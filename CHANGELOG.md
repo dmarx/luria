@@ -5,6 +5,92 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2026-11-30
+
+### Added
+
+- `site.social_cards` (default `true`): set it `false` to drop Quartz's
+  per-page social-card images. Each page's preview then uses one site-wide
+  image. On luria's own site the cards were 54 s of a 74 s Quartz build, and
+  540 of its 1,642 files, so luria's record turns them off.
+
+### Changed
+
+- luria's Pages workflow deploys only from `main`. A run dispatched from
+  another branch, for instance to time a site change before it merges, builds
+  and uploads its `site-perf` report without publishing.
+
+### Added
+
+- The published site titles a page by `site.page_title`, a template over
+  `{code}` and `{title}` ([#405](https://github.com/dmarx/luria/issues/405)). The default, `{code}: {title}`, is today's
+  form; `"{title}"` titles pages by their title alone. A body heading that
+  repeats the page title, with or without the code, is dropped either way.
+  The template is checked by the same rule as a scheme's `heading:`.
+
+### Added
+
+- A scheme can set how its documents write their H1, with `heading:`, a
+  template over `{code}` and `{title}` ([#405](https://github.com/dmarx/luria/issues/405)). The default, `{code}: {title}`,
+  is today's form. `luria new` derives the H1 from it once the title is final,
+  and finds the H1 in either form when replacing a body; `heading: "{title}"`
+  scaffolds `# Title`. A template that does not place `{title}`, or names
+  anything else, is refused at load. Decided in [ADR-144](record/decisions.d/ADR-144.md).
+
+### Added
+
+- `actions/site` takes a `timings` input. On, it runs `luria site` with
+  `LURIA_TIMINGS=1`, runs `quartz build --verbose` with every line stamped by
+  the new `luria.site_perf`, and uploads a `site-perf` artifact — step
+  durations, Quartz's phase totals, a per-emitter timeline, the slowest
+  markdown files, and the built output's files and bytes by kind (per-page
+  social cards counted apart, `contentIndex.json` named) — also written to the
+  job summary. Off by default.
+- luria's own Pages workflow, and the template's, run that timed build weekly
+  (Wednesdays 04:23 UTC) and on demand via the `timings` dispatch input, so the
+  cost of publishing is a series rather than an anecdote.
+
+### Documentation
+
+- Three proposed decisions for replacing the Quartz publisher, with
+  requirements drawn from CI history: a bespoke shell that renders the record
+  in the browser ([ADR-148](record/decisions.d/ADR-148.md)), a LadybugDB export ([ADR-146](record/decisions.d/ADR-146.md)), and views
+  computed in the browser instead of committed as markdown ([ADR-149](record/decisions.d/ADR-149.md)).
+- Two more proposed decisions and a principle for the publishing overhaul:
+  every generated view becomes a template luria ships ([ADR-147](record/decisions.d/ADR-147.md)); a
+  journal may be consumed into its period books on the project's schedule,
+  holding back entries a review hasn't read ([ADR-145](record/decisions.d/ADR-145.md)); and
+  configuration says what the record is while CI says when the work runs
+  ([DP-019](record/principles.d/DP-019.md)).
+
+### Changed
+
+- A journal's books are rendered from a template luria ships,
+  `luria:journal-book.md.j2` (with its section and heading markup in
+  `luria:journal-book-parts.md.j2`), instead of markup in Python. This is
+  the first step of [ADR-147](record/decisions.d/ADR-147.md). The output is byte-identical to before on
+  luria's, nucleation's, strata-g's and mantle's journals.
+- luria's own templates are compiled once per process (`views.shipped`).
+
+### Changed
+
+- A document's H1 may be the title alone, `# Title`, as well as
+  `# CODE: Title` ([#405](https://github.com/dmarx/luria/issues/405)). The lint's title check, the index's title fallback,
+  the assembled principles document and the site's duplicate-heading drop all
+  accept both forms. Only a document's own code is stripped, so a title that
+  starts like a code (`# GPT-4: …`) is compared whole.
+
+### Fixed
+
+- Four decisions ([ADR-053](record/decisions.d/ADR-053.md), [ADR-082](record/decisions.d/ADR-082.md), [ADR-083](record/decisions.d/ADR-083.md), [ADR-086](record/decisions.d/ADR-086.md)) kept the scaffold's
+  `# ADR-NNN:` placeholder in their heading. The old check stripped any
+  code-shaped prefix and passed them; stripping only the document's own code
+  found them, and the headings now carry their codes.
+- The encoding tests passed their subprocess a scratch HOME, which hid the
+  user site-packages. Where dependencies were installed there, `luria init`
+  failed on `import jinja2` and the test reported an encoding crash. The
+  subprocess now inherits the parent's import path.
+
 ## 2026-11-23
 
 ### Changed
