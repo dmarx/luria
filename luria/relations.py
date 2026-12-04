@@ -108,6 +108,38 @@ def edges(prefix: str, field: str) -> dict[str, set[str]]:
     return out
 
 
+@dataclass(frozen=True)
+class Held:
+    """Every relation `held/4` derives, indexed both ways: by the document
+    that stands in it, as (field, other), and by the document it lands on,
+    as (field, document). Both lists are in code order, field order within
+    a code."""
+    outbound: dict[str, list[tuple[str, str]]]
+    inbound: dict[str, list[tuple[str, str]]]
+
+
+_held: dict = {"rows": None, "index": None}
+
+
+def held() -> Held:
+    """The record's relations read from either side (`relations.lp`), the
+    reading chains, patterns, invariants and reliance share, indexed for a
+    reader asking about one document at a time: a template. Rebuilt only
+    when the derivation is: `logic.derive` returns the same rows while the
+    facts are unchanged."""
+    from . import logic
+    rows = logic.derive("relations").get("held", ())
+    if _held["rows"] is not rows:
+        out: dict[str, list[tuple[str, str]]] = {}
+        into: dict[str, list[tuple[str, str]]] = {}
+        for _, field, code, other in sorted(rows, key=lambda r: (
+                r[2], r[1], r[3])):
+            out.setdefault(code, []).append((field, other))
+            into.setdefault(other, []).append((field, code))
+        _held.update(rows=rows, index=Held(out, into))
+    return _held["index"]
+
+
 def converse_of(prefix: str, field: str) -> str:
     """The field holding `field` read backwards, or "" if none is declared."""
     return next((c for p, f, c, _ in pairs() if p == prefix and f == field), "")

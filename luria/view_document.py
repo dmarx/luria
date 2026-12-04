@@ -9,6 +9,7 @@ fields, and the record of where in the template each one was read.
 from __future__ import annotations
 
 import re
+import functools
 import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -92,7 +93,12 @@ class Document:
         spec = next((f for f in self._contract.fields if f.name == name), None)
         raw = meta.get(name)
         if spec is not None and spec.reference is not None:
-            found = [self._record.resolve(c) for c in codes_of(spec, raw)]
+            # What the file states, in its order, then what `held/4` adds:
+            # the relation stated by another document in the converse.
+            codes = [str(c) for c in codes_of(spec, raw)]
+            codes += [x for f, x in self._record.held().outbound.get(
+                self.code, ()) if f == name and x not in codes]
+            found = [self._record.resolve(c) for c in codes]
             return found if spec.many else (found[0] if found else None)
         if spec is not None and spec.vocabulary is not None:
             values = effective_values(spec, raw) or []
@@ -190,10 +196,17 @@ def _site() -> tuple[str, int]:
     while frame is not None:
         template = frame.f_globals.get("__jinja_template__")
         if template is not None:
-            return (template.name or "",
-                    template.get_corresponding_lineno(frame.f_lineno))
+            return (template.name or "", _lineno(template, frame.f_lineno))
         frame = frame.f_back
     return "", 0
+
+
+@functools.lru_cache(maxsize=65536)
+def _lineno(template, line: int) -> int:
+    """The source line of a compiled line. Jinja re-parses the template's
+    debug map on every ask, and a template that maps part of the record
+    reads tens of thousands of fields."""
+    return template.get_corresponding_lineno(line)
 
 
 class _Undefined(jinja2.StrictUndefined):
