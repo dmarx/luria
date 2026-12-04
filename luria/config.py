@@ -2086,6 +2086,15 @@ class View:
     # config key that asked for it (`patterns.NAME`).
     context: dict = dcfield(default_factory=dict, compare=False, hash=False)
     origin: str = ""
+    # A vocabulary to render the template once per term of: one output per
+    # term, its file name spelling the term as `{term}`, the template reading
+    # the term as `term` (`.value`, `.label`, `.blurb`). Each is a view of its
+    # own, named `NAME/VALUE`, pinned and reported by that name. The
+    # directory the pages land in is the generator's, so a page whose term
+    # is gone is an orphan, as a retired tag's page is.
+    each: str = ""
+    # The term one expanded view renders: set by the expansion, not written.
+    _term: str = ""
 
     @property
     def where(self) -> str:
@@ -2111,8 +2120,45 @@ def _repair(raw: dict) -> dict[str, bool]:
     return out
 
 
+PLACEHOLDER = "{term}"
+
+
+def _each(where: str, spec: dict, vocabularies: dict) -> list[str]:
+    """The terms a view renders once per, or `[]` for a view of one output.
+
+    Every way of half-writing it is refused, because each renders something
+    that looks like a page: `each` without the placeholder writes every term
+    over one file, and the placeholder without `each` writes one file
+    literally named `{term}` (DP-15)."""
+    vocabulary = str(spec.get("each") or "").strip()
+    output = str(spec["output"])
+    if not vocabulary:
+        if PLACEHOLDER in output:
+            raise ValueError(f"{where}: `output` spells {PLACEHOLDER} but the "
+                             "view names no vocabulary in `each` to fill it")
+        return []
+    if vocabulary not in vocabularies:
+        raise ValueError(f"{where}: `each: {vocabulary}` names no vocabulary "
+                         f"(vocabularies: "
+                         f"{', '.join(sorted(vocabularies)) or 'none'})")
+    if PLACEHOLDER not in Path(output).name:
+        raise ValueError(
+            f"{where}: `each` needs {PLACEHOLDER} in the output's file name"
+            + (", not its directory, so the directory is the generator's"
+               if PLACEHOLDER in output else
+               ", or every term renders into the same file"))
+    terms = [str(t) for t in vocabularies[vocabulary]]
+    for term in terms:
+        if (not term or term.startswith(".") or "/" in term
+                or "\\" in term):
+            raise ValueError(f"{where}: the term `{term}` of `{vocabulary}` "
+                             "is no file name, so it has no page to render")
+    return terms
+
+
 def _views(raw: dict, root: Path,
-           patterns: dict | None = None) -> dict[str, View]:
+           patterns: dict | None = None,
+           vocabularies: dict | None = None) -> dict[str, View]:
     """Every declared view. Both paths are required: a view without a
     template renders nothing, and a view without an output renders it
     nowhere — either looks exactly like a view that is current (DP-15)."""
@@ -2125,18 +2171,27 @@ def _views(raw: dict, root: Path,
                 raise ValueError(f"{where}: no `{key}` — a view needs the "
                                  "template it renders and the file it "
                                  "renders into")
-        if unknown := sorted(set(spec) - {"template", "output", "pin"}):
+        if unknown := sorted(set(spec) - {"template", "output", "pin",
+                                          "each"}):
             raise ValueError(f"{where}: unknown key(s) {', '.join(unknown)} "
-                             "(a view takes `template`, `output` and `pin`)")
+                             "(a view takes `template`, `output`, `pin` and "
+                             "`each`)")
         if not isinstance(spec.get("pin", False), bool):
             raise ValueError(f"{where}: `pin` is true or false")
-        view = View(name=str(name), template=root / str(spec["template"]),
-                    output=root / str(spec["output"]),
-                    pin=bool(spec.get("pin", False)))
-        if view.template.resolve() == view.output.resolve():
-            raise ValueError(f"{where}: `output` is the template itself, so "
-                             "the first render would overwrite its source")
-        out[str(name)] = view
+        terms = _each(where, spec, vocabularies or {})
+        output = str(spec["output"])
+        for term in terms or [""]:
+            view = View(name=f"{name}/{term}" if terms else str(name),
+                        template=root / str(spec["template"]),
+                        output=root / output.replace(PLACEHOLDER, term),
+                        pin=bool(spec.get("pin", False)),
+                        each=str(spec.get("each") or "").strip(),
+                        _term=term)
+            if view.template.resolve() == view.output.resolve():
+                raise ValueError(f"{where}: `output` is the template itself, "
+                                 "so the first render would overwrite its "
+                                 "source")
+            out[view.name] = view
     # A pattern's page is a view luria supplies (#373), one per output
     # however many patterns share it.
     for group in pages(patterns or {}).values():
@@ -2869,7 +2924,8 @@ def load(root: Path | None = None, text: str | None = None,
         patterns=(patterns := _patterns(raw.get("patterns") or {},
                                         schemes, root)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
-        views=_views(raw.get("views") or {}, root, patterns),
+        views=_views(raw.get("views") or {}, root, patterns,
+                     vocabularies),
         stale_days=int(raw.get("stale_days", 90)),
         user_agent=str(raw.get("user_agent")
                        or DEFAULTS["user_agent"]),

@@ -33,6 +33,10 @@ Composition is Jinja's own: `include`, `import` and `extends` resolve from
 the project root, so a mostly hand-written file is a template that is mostly
 prose.
 
+A view with `each: VOCABULARY` renders once per term, into the output
+whose file name spells the term as `{term}`, and its template reads the term
+as `term`: a page per work, per line, per topic from one template.
+
 A template named `luria:NAME` is one of luria's own (`view_templates/`),
 given its values as `context`: a pattern's page is such a view (#373).
 
@@ -458,8 +462,12 @@ def render(view) -> str:
                        journals=record.journals, chains=record.chains,
                        views=record.views, paths=record.paths)
     env.filters["step"] = record.step
+    context = dict(view.context)
+    if view.each:               # one page of a view rendered per term
+        context["term"] = next(t for t in record.vocabulary(view.each)
+                               if t.value == view._term)
     try:
-        text = env.get_template(_name(view)).render(view.context)
+        text = env.get_template(_name(view)).render(context)
     except (jinja2.TemplateError, _Refused, TypeError, ValueError,
             AttributeError, KeyError, LookupError) as exc:
         raise _located(view, exc) from None
