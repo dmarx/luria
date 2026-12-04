@@ -4,7 +4,7 @@
 
 **config**.
 
-8 of 150 decisions. Back to the [full index](../README.md).
+8 of 151 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|
