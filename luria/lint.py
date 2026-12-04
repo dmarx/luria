@@ -93,6 +93,9 @@ def check_docs_index(errors: list[str]) -> None:
                  if s.render == "index" for f in s.grouped_fields}
               | {j.dir for j in cfg.journals.values()}
               | {j.output for j in cfg.journals.values()}
+              # A view rendered per term (`each:`) owns its pages' directory
+              # as a tag directory is owned: `view_dirs` sweeps its orphans.
+              | {v.output.parent for v in cfg.views.values() if v.each}
               | {cfg.reports})
     pages = sorted(cfg.docs.glob("*.md"))
     for sub in sorted(p for p in cfg.docs.iterdir() if p.is_dir()):

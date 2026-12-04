@@ -120,3 +120,17 @@ def test_a_term_view_is_pinned_by_its_own_name(record, monkeypatch):
     _load(record, monkeypatch, EACH + "    pin: true\n")
     found = config.current().views
     assert found["topic/alpha"].pin and found["topic/beta"].pin
+
+
+def test_the_pages_need_no_docs_index_entry(record):
+    """The pages' directory is the generator's, as a tag directory is, so the
+    docs index links the entrypoint and is not asked to list each page."""
+    from luria import lint
+    write(record, "docs/README.md", "# Docs\n")
+    write(record, "docs/topics/alpha.md", "# Alpha\n")
+    write(record, "docs/topics/beta.md", "# Beta\n")
+    write(record, "docs/notes/hand.md", "# A page a writer added\n")
+    errors: list[str] = []
+    lint.check_docs_index(errors)
+    assert not any("topics/" in e for e in errors), errors
+    assert any("notes/hand.md" in e for e in errors), errors
