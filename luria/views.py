@@ -40,6 +40,10 @@ as `term`: a page per work, per line, per topic from one template.
 A template named `luria:NAME` is one of luria's own (`view_templates/`),
 given its values as `context`: a pattern's page is such a view (#373).
 
+`inbound(doc)` and `outbound(doc)` give a document's typed edges both ways,
+and `dependents(doc)` how many documents rest on it through the chain,
+from the graph and the reliance closure luria derives once per tree.
+
 `outline(names)` merges the matches of one or several patterns into one
 tree by shared prefix, and the `step` filter renders a document as a chain
 page renders a step, `[CODE](link) — title *(facets)*`, so a pattern page's
@@ -80,6 +84,15 @@ class Term:
     value: str
     label: str
     blurb: str
+
+
+@dataclass(frozen=True)
+class Link:
+    """One typed edge as a template reads it: the field that states it and
+    the document at its other end (or the code, when that names no document
+    in this record)."""
+    relation: str
+    doc: object
 
 
 @dataclass(frozen=True)
@@ -162,6 +175,7 @@ class _Record:
         self.out_dir = output.parent
         self._contracts: dict[str, object] = {}
         self._reads: dict[str, tuple] = {}
+        self._graph = None
 
     def saw(self, document: Document, kind: str, value=None) -> None:
         """Record that the template read `value` from `document` here."""
@@ -281,6 +295,50 @@ class _Record:
         # siblings in code order: the outline in reading order.
         steps = [Step(len(key) - 1, nodes[key]) for key in sorted(nodes)]
         return Outline(steps, counts)
+
+    def _code(self, document) -> str:
+        """The code of a document or a code, refused when it names none."""
+        return self.doc(getattr(document, "code", None) or document).code
+
+    def _links(self, document, relations, inbound: bool) -> list[Link]:
+        from . import edges
+        code = self._code(document)
+        # Checked once per render: the fingerprint is a stat of every
+        # document, and a view asks for edges once per member.
+        if self._graph is None:
+            self._graph = edges.cached()
+        graph = self._graph
+        found = graph.inbound(code) if inbound else graph.outbound(code)
+        wanted = set(relations)
+        out = [Link(e.relation,
+                    self.resolve(e.source if inbound else e.target))
+               for e in found if not wanted or e.relation in wanted]
+        held = self.doc(code)
+        self.saw(held, "inbound" if inbound else "outbound",
+                 [(link.relation, getattr(link.doc, "code", str(link.doc)))
+                  for link in out])
+        return out
+
+    def inbound(self, document, *relations: str) -> list[Link]:
+        """Every typed edge landing on `document`, from the documents whose
+        fields state it, optionally only the `relations` named: the
+        backlinks no field of the document holds (`edges.Graph`)."""
+        return self._links(document, relations, inbound=True)
+
+    def outbound(self, document, *relations: str) -> list[Link]:
+        """Every typed edge `document`'s own fields state, as `inbound`
+        gives them."""
+        return self._links(document, relations, inbound=False)
+
+    def dependents(self, document) -> int:
+        """How many documents rest on `document` through the chain, along
+        the fields `reliance:` names: the count the pending report ranks by
+        and `load_bearing` is measured in. 0 when `reliance` is unset."""
+        from . import reliance
+        code = self._code(document)
+        count = reliance.dependents().get(code, 0)
+        self.saw(self.doc(code), "dependents", count)
+        return count
 
     def step(self, document, facet_by=("status",)) -> str:
         """One step as a chain page renders it (`steps.step`), linked from
@@ -460,7 +518,9 @@ def render(view) -> str:
                        vocabulary=record.vocabulary, schemes=record.schemes,
                        match=record.match, outline=record.outline,
                        journals=record.journals, chains=record.chains,
-                       views=record.views, paths=record.paths)
+                       views=record.views, paths=record.paths,
+                       inbound=record.inbound, outbound=record.outbound,
+                       dependents=record.dependents)
     env.filters["step"] = record.step
     context = dict(view.context)
     if view.each:               # one page of a view rendered per term
