@@ -479,6 +479,9 @@ def view_dirs(nested: bool = True) -> list[Path]:
     # in their directory would read as generated, and a report from a retired
     # filename would linger as truth.
     dirs.append(cfg.reports)
+    # A view rendered per term owns the directory its pages land in: a page
+    # whose term was retired would otherwise linger as truth.
+    dirs += sorted({v.output.parent for v in cfg.views.values() if v.each})
     # Same reasoning as `outputs`: an orphan in a nested record's view
     # directory is an orphan in this project.
     if nested:
