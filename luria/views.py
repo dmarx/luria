@@ -40,9 +40,12 @@ as `term`: a page per work, per line, per topic from one template.
 A template named `luria:NAME` is one of luria's own (`view_templates/`),
 given its values as `context`: a pattern's page is such a view (#373).
 
-`inbound(doc)` and `outbound(doc)` give a document's typed edges both ways,
-and `dependents(doc)` how many documents rest on it through the chain,
-from the graph and the reliance closure luria derives once per tree.
+A relation is read as every other reader reads it, from either side
+(`held/4` in `logic/relations.lp`): a reference attribute such as
+`d.rests_on` includes what another document states in the converse, and
+`inbound(doc)`, `outbound(doc)` give every relation landing on a document or
+leaving it. `dependents(doc)` is how many documents rest on it through the
+chain, the reliance closure.
 
 `outline(names)` merges the matches of one or several patterns into one
 tree by shared prefix, and the `step` filter renders a document as a chain
@@ -175,7 +178,9 @@ class _Record:
         self.out_dir = output.parent
         self._contracts: dict[str, object] = {}
         self._reads: dict[str, tuple] = {}
-        self._graph = None
+        self._held = None
+        self._resolved: dict[str, object] = {}
+        self._dependents = None
 
     def saw(self, document: Document, kind: str, value=None) -> None:
         """Record that the template read `value` from `document` here."""
@@ -211,13 +216,21 @@ class _Record:
     def resolve(self, code: str) -> "Document | str":
         """The document `code` names, or the code itself when it names none
         in this record: a remote's, or a dangling one the lint reports."""
+        # Once per code per render: a map of part of the record reaches the
+        # same documents through many relations, and each `Adr` parses and
+        # copies its frontmatter.
+        if code in self._resolved:
+            return self._resolved[code]
         from .adr_index import Adr
         from .referents import path_of
         path = path_of(code)
         if path is None:
-            return str(code)
-        prefix = str(code).partition("-")[0].upper()
-        return Document(Adr(path, self.cfg.schemes[prefix]), self)
+            found = str(code)
+        else:
+            prefix = str(code).partition("-")[0].upper()
+            found = Document(Adr(path, self.cfg.schemes[prefix]), self)
+        self._resolved[code] = found
+        return found
 
     def doc(self, code: str) -> Document:
         found = self.resolve(code)
@@ -300,19 +313,22 @@ class _Record:
         """The code of a document or a code, refused when it names none."""
         return self.doc(getattr(document, "code", None) or document).code
 
+    def held(self):
+        """The record's relations read from either side (`relations.held`),
+        asked for once per render: asking stats every document, and a
+        template asks once per member."""
+        if self._held is None:
+            from . import relations
+            self._held = relations.held()
+        return self._held
+
     def _links(self, document, relations, inbound: bool) -> list[Link]:
-        from . import edges
         code = self._code(document)
-        # Checked once per render: the fingerprint is a stat of every
-        # document, and a view asks for edges once per member.
-        if self._graph is None:
-            self._graph = edges.cached()
-        graph = self._graph
-        found = graph.inbound(code) if inbound else graph.outbound(code)
+        index = self.held()
+        found = (index.inbound if inbound else index.outbound).get(code, ())
         wanted = set(relations)
-        out = [Link(e.relation,
-                    self.resolve(e.source if inbound else e.target))
-               for e in found if not wanted or e.relation in wanted]
+        out = [Link(field, self.resolve(other)) for field, other in found
+               if not wanted or field in wanted]
         held = self.doc(code)
         self.saw(held, "inbound" if inbound else "outbound",
                  [(link.relation, getattr(link.doc, "code", str(link.doc)))
@@ -320,14 +336,15 @@ class _Record:
         return out
 
     def inbound(self, document, *relations: str) -> list[Link]:
-        """Every typed edge landing on `document`, from the documents whose
-        fields state it, optionally only the `relations` named: the
-        backlinks no field of the document holds (`edges.Graph`)."""
+        """Every relation landing on `document`, optionally only the
+        `relations` named, as `held/4` reads it: stated by the other
+        document's field or by this one's converse, so a template sees the
+        backlinks every other reader sees."""
         return self._links(document, relations, inbound=True)
 
     def outbound(self, document, *relations: str) -> list[Link]:
-        """Every typed edge `document`'s own fields state, as `inbound`
-        gives them."""
+        """Every relation `document` stands in, read from either side as
+        `inbound` reads it."""
         return self._links(document, relations, inbound=False)
 
     def dependents(self, document) -> int:
@@ -336,7 +353,10 @@ class _Record:
         and `load_bearing` is measured in. 0 when `reliance` is unset."""
         from . import reliance
         code = self._code(document)
-        count = reliance.dependents().get(code, 0)
+        # Once per render, as `held`: asking stats every document.
+        if self._dependents is None:
+            self._dependents = reliance.dependents()
+        count = self._dependents.get(code, 0)
         self.saw(self.doc(code), "dependents", count)
         return count
 

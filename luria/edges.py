@@ -27,8 +27,6 @@ code is never an edge — the graph has no node for it to land on (ADR-016).
 
 from __future__ import annotations
 
-import functools
-import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -74,26 +72,12 @@ def outbound(doc: Adr) -> list[Edge]:
 class Graph:
     edges: tuple[Edge, ...]
 
-    @functools.cached_property
-    def _by_source(self) -> dict[str, list[Edge]]:
-        found: dict[str, list[Edge]] = {}
-        for e in self.edges:
-            found.setdefault(e.source, []).append(e)
-        return found
-
-    @functools.cached_property
-    def _by_target(self) -> dict[str, list[Edge]]:
-        found: dict[str, list[Edge]] = {}
-        for e in self.edges:
-            found.setdefault(e.target, []).append(e)
-        return found
-
     def outbound(self, code: str) -> list[Edge]:
-        return list(self._by_source.get(code, ()))
+        return [e for e in self.edges if e.source == code]
 
     def inbound(self, code: str) -> list[Edge]:
         """The backlinks: every typed edge that lands on `code`."""
-        return list(self._by_target.get(code, ()))
+        return [e for e in self.edges if e.target == code]
 
 
 def graph() -> Graph:
@@ -103,26 +87,6 @@ def graph() -> Graph:
         for doc in load_scheme(scheme):
             found.extend(outbound(doc))
     return Graph(tuple(found))
-
-
-_held: dict = {"stamp": None, "graph": None}
-_lock = threading.Lock()
-
-
-def cached() -> Graph:
-    """`graph()`, kept until the documents change.
-
-    A run that renders many views asks for the same edges once per view: a
-    view per term of a vocabulary is dozens of renders over one tree. The key
-    is the one the fact store uses (`facts.fingerprint` and the write
-    generation), so an edit inside or outside this process is seen."""
-    from . import facts, writes
-    cfg = current()
-    stamp = (id(cfg), writes.generation(), facts.fingerprint(cfg))
-    with _lock:
-        if _held["stamp"] != stamp:
-            _held.update(stamp=stamp, graph=graph())
-        return _held["graph"]
 
 
 def code_of(path: Path) -> str | None:
