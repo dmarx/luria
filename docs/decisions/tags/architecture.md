@@ -4,7 +4,7 @@
 
 **architecture**.
 
-12 of 149 decisions. Back to the [full index](../README.md).
+12 of 150 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|

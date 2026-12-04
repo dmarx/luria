@@ -5,11 +5,11 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**21 document(s) awaiting a decision.**
+**22 document(s) awaiting a decision.**
 
 ## ADRs
 
-20 of the 21.
+21 of the 22.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -33,10 +33,11 @@
 | 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 3 | 3 | Every generated view is a template luria ships, rendered by one view engine |
 | 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 2 | 2 | luria export writes the record as a LadybugDB graph |
 | 2026-11-26 | Proposed | [ADR-144](../../record/decisions.d/ADR-144.md) | 0 | 0 | A scheme sets its H1's form with a heading template |
+| 2026-12-04 | Proposed | [ADR-150](../../record/decisions.d/ADR-150.md) | 0 | 0 | A view renders once per term of a vocabulary |
 
 ## DPs
 
-1 of the 21.
+1 of the 22.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -46,4 +47,4 @@ The citation count is the second axis, and it flips the priority: an old proposa
 
 This count and the reference-status report's will differ, and that is not an off-by-one. That report covers documents something actually **cites** and hasn't acknowledged; this one covers every **undecided** document. One here is missing from there for exactly one of two reasons: nothing cites it, or every citation carries an `inactive-ok` annotation.
 
-**Cited nowhere at all** (5): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (6): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md) — these are the cheapest to close, since nothing depends on the answer.

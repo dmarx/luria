@@ -676,6 +676,7 @@ template spells a link target. See `luria/views.py`.
 | `pin` | `bool` | `False` |
 | `context` | `dict` | *unset* |
 | `origin` | `str` | *unset* |
+| `each` | `str` | *unset* |
 
 ## Remotes — `remotes.X`
 

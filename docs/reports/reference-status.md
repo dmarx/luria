@@ -169,7 +169,7 @@ Every generated view is a template luria ships, rendered by one view engine
 3 citations in 3 files await a look.
 
 - [`luria/journal.py:180`](../../luria/journal.py)
-- [`luria/views.py:384`](../../luria/views.py)
+- [`luria/views.py:388`](../../luria/views.py)
 - [`tests/test_journal_book_view.py:2`](../../tests/test_journal_book_view.py)
 
 ### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
