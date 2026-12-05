@@ -210,6 +210,10 @@ it adds is when the requirement applies.
 | `unique` | `bool` | `False` |
 | `label` | `str` | *unset* |
 | `blurb` | `str` | *unset* |
+| `type` | `str` | *unset* |
+| `default` | `int \| None` | *unset* |
+| `min` | `int \| None` | *unset* |
+| `max` | `int \| None` | *unset* |
 
 ## Conditions — `…fields.<field>.required_when` and `forbidden_when`
 

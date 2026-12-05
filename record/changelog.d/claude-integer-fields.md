@@ -1,7 +1,7 @@
 ### Added
 
 - A plain field can declare `type: integer`, with an optional `default`,
-  `min` and `max` ([ADR-tmpt1bm2](record/decisions.d/ADR-tmpt1bm2.md)). The lint checks that the value is a whole
+  `min` and `max` ([ADR-152](record/decisions.d/ADR-152.md)). The lint checks that the value is a whole
   number within the bounds, and refuses a boolean, a fraction or a list.
   An absent field is read as its default by the checks, the record page and
   the views, as a vocabulary's default is, so a template can sort on the
