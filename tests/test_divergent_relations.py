@@ -113,3 +113,87 @@ def test_an_acknowledgement_needs_a_reason(tmp_path, monkeypatch):
 
 def test_the_class_is_failable(tmp_path, monkeypatch):
     assert "divergent-relations" in lint.FAILABLE
+
+
+# A scoped acknowledgement names the converses it accepts (#423): the
+# readings the project means, and nothing a later copy might add.
+
+SCOPED = """
+    lint:
+      divergent_relations:
+        superseded_by:
+          converses: [supersedes, null]
+          why: NOTE alone completes its supersessions
+    """
+
+
+def test_a_scoped_acknowledgement_covers_the_converses_it_names(
+        tmp_path, monkeypatch):
+    project(tmp_path, monkeypatch, SCOPED)
+    assert relations.divergent_rows() == []
+
+
+def test_a_converse_outside_the_acknowledgement_is_reported(
+        tmp_path, monkeypatch):
+    project(tmp_path, monkeypatch, """
+        lint:
+          divergent_relations:
+            superseded_by:
+              converses: [supersedes]
+              why: only NOTE's converse is meant
+        """)
+    row, = relations.divergent_rows()
+    assert "superseded_by" in row and "no converse" in row
+    assert "acknowledged" in row
+
+
+def test_a_direction_split_within_an_accepted_converse_is_reported(
+        tmp_path, monkeypatch):
+    project(tmp_path, monkeypatch, """
+        schemes:
+          CASE:
+            references:
+              superseded_by:
+                scheme: CASE
+                required: false
+                many: true
+                converse: supersedes
+                derived: true
+              supersedes:
+                scheme: CASE
+                required: false
+                many: true
+                converse: superseded_by
+        lint:
+          divergent_relations:
+            superseded_by:
+              converses: [supersedes, null]
+              why: NOTE alone completes its supersessions
+        """)
+    rows = [r for r in relations.divergent_rows() if "`superseded_by`" in r]
+    row, = rows
+    assert "derived" in row
+
+
+def test_an_accepted_converse_no_longer_declared_is_reported(
+        tmp_path, monkeypatch):
+    project(tmp_path, monkeypatch, """
+        lint:
+          divergent_relations:
+            superseded_by:
+              converses: [supersedes, null, replaces]
+              why: NOTE alone completes its supersessions
+        """)
+    row, = relations.divergent_rows()
+    assert "replaces" in row and "no longer" in row
+
+
+def test_a_scoped_acknowledgement_needs_a_why(tmp_path, monkeypatch):
+    with pytest.raises(ValueError):
+        project(tmp_path, monkeypatch, """
+            lint:
+              divergent_relations:
+                superseded_by:
+                  converses: [supersedes, null]
+            """)
+        config.current()
