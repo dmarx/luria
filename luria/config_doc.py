@@ -436,6 +436,15 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                         "reported as `narrow-titles`. Luria ships none — the "
                         "words are yours, and empty means the class never "
                         "fires.",
+        "divergent_relations": "Report a reference field declared on several "
+                               "schemes that names a different converse, "
+                               "direction, explanation or invariant on some "
+                               "of them, as `divergent-relations`. Off by "
+                               "default. `true` turns it on; a mapping of "
+                               "field name to reason turns it on and "
+                               "acknowledges those fields, and an "
+                               "acknowledgement that no longer matches a "
+                               "difference is itself reported.",
         "network": "How far `luria lint` may reach to check what a cited "
                    "identifier actually is. `auto` asks only about "
                    "identifiers the lockfile has no answer for and falls back "

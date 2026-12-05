@@ -614,3 +614,61 @@ def relation_spans(path, text: str) -> list[tuple[int, int]]:
             spans.append((at, at + len(line)))
         at += len(line)
     return spans
+
+
+def _reading(ref) -> str:
+    """What a reference declaration says the relation is, beyond where it
+    points and how many it holds: its converse, direction, explanation and
+    invariant. Two declarations of one field that read alike are one
+    relation."""
+    parts = [f"converse {ref.converse}" if ref.converse else "no converse"]
+    if ref.derived:
+        parts.append("derived")
+    if ref.explain:
+        parts.append(f"explain {ref.explain}")
+    if ref.invariant:
+        parts.append(f"invariant {ref.invariant}")
+    return ", ".join(parts)
+
+
+def divergent_rows() -> list[str]:
+    """One reference field declared on several schemes that reads as a
+    different relation on some of them (#423), once per field.
+
+    Opt-in (`lint.divergent_relations`). Targets and cardinality may differ
+    from scheme to scheme without the relation changing; a converse,
+    direction, explanation or invariant may not, and a copy that was not
+    updated is the usual reason one does. A field the project acknowledges
+    is left out; an acknowledgement that matches no divergence is reported,
+    since it now excuses nothing."""
+    cfg = current()
+    acknowledged = cfg.divergent_relations
+    if acknowledged is None:
+        return []
+    readings: dict[str, dict[str, list[str]]] = {}
+    for prefix, scheme in cfg.schemes.items():
+        for ref in scheme.references:
+            readings.setdefault(ref.field, {}).setdefault(
+                _reading(ref), []).append(prefix)
+    found: list[str] = []
+    for field in sorted(readings):
+        variants = readings[field]
+        if len(variants) < 2 or field in acknowledged:
+            continue
+        held = sum(len(v) for v in variants.values())
+        said = "; ".join(
+            f"{reading} on {', '.join(sorted(schemes))}"
+            for reading, schemes in sorted(
+                variants.items(), key=lambda kv: (-len(kv[1]), kv[0])))
+        found.append(
+            f"luria.yaml: `{field}` is declared on {held} schemes as "
+            f"{len(variants)} different relations — {said}. Make the "
+            f"declarations agree, or say why they differ under "
+            f"`lint.divergent_relations`")
+    for field in sorted(acknowledged):
+        if len(readings.get(field, {})) < 2:
+            found.append(
+                f"luria.yaml: `lint.divergent_relations` acknowledges "
+                f"`{field}`, whose declarations no longer differ — remove "
+                f"the acknowledgement")
+    return found
