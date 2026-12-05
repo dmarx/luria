@@ -243,6 +243,12 @@ DEFAULTS: dict = {
     # Whole records nested inside this one (ADR-077, ADR-078). Empty for the
     # ordinary project, which contains no others.
     "include_records": [],
+    # The relation registry and shared field definitions (#423). Empty is
+    # the per-scheme config every record has had: each scheme declares its
+    # own references and fields. Expanded into the schemes at load
+    # (`registry.py`).
+    "relations": {},
+    "fields": {},
     # The published site (ADR-042). Every key is derivable from `issue_url`
     # for a GitHub project, so the conventional case needs no `site`
     # table at all — a default nobody has to read the docs to get.
@@ -553,6 +559,74 @@ class FieldGroup:
 
 
 FIELD_RULES = ("at-least-one", "exactly-one", "at-most-one")
+
+
+@dataclass(frozen=True)
+class RegisteredRelation:
+    """One relation, declared once with both ends (#423).
+
+        relations:
+          supersession:
+            field: superseded_by
+            converse: supersedes
+            derived: converse
+            many: true
+            required: false
+            label: Superseded by
+            converse_label: Supersedes
+            between:
+              CLAIM: [CLAIM, ARG]
+              TERM: TERM
+
+    Luria writes `superseded_by` on CLAIM and TERM, and `supersedes` on
+    CLAIM, ARG and TERM, each naming the schemes that point at it. Per
+    scheme, a relation used by many schemes was a copy on each, both ends,
+    and nothing kept the copies in step: a converse named on five schemes
+    and forgotten on eleven was valid on every one. Here there is one copy
+    to forget nothing from.
+
+    `between` maps each source scheme to the scheme or schemes it points
+    at. A target in a remote's namespace is named and takes no converse,
+    since the other record is not this one's to write into. `derived` says
+    which side is computed: `converse`, `field`, or neither, for a pair
+    that stores both. A scheme may still declare a registered field to
+    narrow it there (`required`, `required_when`, `forbidden_when`,
+    `label`, `blurb`); declaring it as anything else is refused, because
+    then it would not be one relation. Expanded at load (`registry.py`),
+    so everything downstream reads the per-scheme tables it always did."""
+    field: str
+    between: dict[str, tuple[str, ...]]
+    converse: str = ""
+    derived: str = ""
+    many: bool = False
+    required: bool = True
+    label: str = ""
+    blurb: str = ""
+    explain: str = ""
+    invariant: str = ""
+    converse_label: str = ""
+    converse_blurb: str = ""
+
+
+@dataclass(frozen=True)
+class FieldUse:
+    """How a scheme takes a field declared once under `fields:` (#423).
+
+        fields:
+          tags: {vocabulary: topics, closed: true, many: true, required: true}
+        schemes:
+          CLAIM:
+            use: [tags]
+          TERM:
+            use: [tags]
+            fields:
+              tags: {required: false}
+
+    A shared definition is a field table like any scheme's own. A scheme's
+    own `fields.<name>`, where it has one, is laid over the shared
+    definition key by key, so TERM above takes `tags` optional. Naming a
+    field `fields:` does not define is refused."""
+    use: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -2956,6 +3030,11 @@ def load(root: Path | None = None, text: str | None = None,
         for family in FAMILIES:
             if family in parsed:
                 raw[family] = parsed[family]
+
+    # The relation registry and shared fields become per-scheme tables
+    # here, before anything reads a scheme (#423).
+    from .registry import expand as expand_registry
+    raw = expand_registry(raw)
 
     paths = raw["paths"]
     vocabularies, vocabulary_meta = _vocabulary_tables(

@@ -78,6 +78,14 @@ SUNSET = {
                "Nothing reads the old shape at run time, so a record that "
                "has not run it fails to load rather than drifting.",
     ),
+    "relation-registry": Upgrade(
+        summary="declare each relation once under `relations:`, and each "
+                "repeated field once under `fields:`, from the per-scheme "
+                "declarations; writes only if the result loads to the same "
+                "declarations (#423)",
+        sunset="optional: per-scheme declarations still load, so this stays "
+               "while a record wants to move and is not a version boundary.",
+    ),
 }
 
 
@@ -397,6 +405,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "explicit-relations":
         from . import explicit_relations
         return explicit_relations.run(where, dry_run)
+    if name == "relation-registry":
+        from . import registry_migrate
+        return registry_migrate.run(where, dry_run)
     if (where / TOML_NAME).exists() and not (where / CONFIG_NAME).exists():
         raise SystemExit(
             f"luria upgrade {name}: this record still has a {TOML_NAME}, "
