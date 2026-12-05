@@ -638,37 +638,71 @@ def divergent_rows() -> list[str]:
     Opt-in (`lint.divergent_relations`). Targets and cardinality may differ
     from scheme to scheme without the relation changing; a converse,
     direction, explanation or invariant may not, and a copy that was not
-    updated is the usual reason one does. A field the project acknowledges
-    is left out; an acknowledgement that matches no divergence is reported,
-    since it now excuses nothing."""
+    updated is the usual reason one does.
+
+    An acknowledgement that names its converses excuses those and nothing
+    else: a converse outside them is reported, and so is any other
+    difference among the declarations that share one. One that is a reason
+    alone excuses the whole field. Either is reported once it excuses
+    nothing."""
     cfg = current()
     acknowledged = cfg.divergent_relations
     if acknowledged is None:
         return []
-    readings: dict[str, dict[str, list[str]]] = {}
+    refs: dict[str, list[tuple[str, object]]] = {}
     for prefix, scheme in cfg.schemes.items():
         for ref in scheme.references:
-            readings.setdefault(ref.field, {}).setdefault(
-                _reading(ref), []).append(prefix)
+            refs.setdefault(ref.field, []).append((prefix, ref))
     found: list[str] = []
-    for field in sorted(readings):
-        variants = readings[field]
-        if len(variants) < 2 or field in acknowledged:
+    for field in sorted(refs):
+        variants: dict[str, list[str]] = {}
+        for prefix, ref in refs[field]:
+            variants.setdefault(_reading(ref), []).append(prefix)
+        ack = acknowledged.get(field)
+        declared = {ref.converse or None for _, ref in refs[field]}
+        if ack is None:
+            if len(variants) > 1:
+                found.append(_divergent_row(field, variants))
             continue
-        held = sum(len(v) for v in variants.values())
-        said = "; ".join(
-            f"{reading} on {', '.join(sorted(schemes))}"
-            for reading, schemes in sorted(
-                variants.items(), key=lambda kv: (-len(kv[1]), kv[0])))
-        found.append(
-            f"luria.yaml: `{field}` is declared on {held} schemes as "
-            f"{len(variants)} different relations — {said}. Make the "
+        if ack.converses is None:
+            if len(variants) < 2:
+                found.append(_stale_ack(field, "whose declarations no longer "
+                                        "differ"))
+            continue
+        outside = declared - ack.converses
+        split = any(len({_reading(r) for _, r in refs[field]
+                         if (r.converse or None) == c}) > 1 for c in declared)
+        if outside or split:
+            found.append(_divergent_row(
+                field, variants,
+                f" Only converses {_converse_list(ack.converses)} are "
+                f"acknowledged, and each must read alike."))
+        if missing := ack.converses - declared:
+            found.append(_stale_ack(
+                field, f"accepting converses {_converse_list(missing)} that "
+                "are no longer named by any declaration"))
+    for field in sorted(set(acknowledged) - set(refs)):
+        found.append(_stale_ack(field, "which no scheme declares"))
+    return found
+
+
+def _converse_list(converses) -> str:
+    return ", ".join(sorted(c or "none" for c in converses))
+
+
+def _divergent_row(field: str, variants: dict[str, list[str]],
+                   note: str = "") -> str:
+    held = sum(len(v) for v in variants.values())
+    said = "; ".join(
+        f"{reading} on {', '.join(sorted(schemes))}"
+        for reading, schemes in sorted(
+            variants.items(), key=lambda kv: (-len(kv[1]), kv[0])))
+    return (f"luria.yaml: `{field}` is declared on {held} schemes as "
+            f"{len(variants)} different relations — {said}.{note} Make the "
             f"declarations agree, or say why they differ under "
             f"`lint.divergent_relations`")
-    for field in sorted(acknowledged):
-        if len(readings.get(field, {})) < 2:
-            found.append(
-                f"luria.yaml: `lint.divergent_relations` acknowledges "
-                f"`{field}`, whose declarations no longer differ — remove "
-                f"the acknowledgement")
-    return found
+
+
+def _stale_ack(field: str, why: str) -> str:
+    return (f"luria.yaml: `lint.divergent_relations` acknowledges `{field}`, "
+            f"{why} — remove or narrow the acknowledgement")

@@ -2174,11 +2174,26 @@ class View:
         return self.origin or f"views.{self.name}"
 
 
-def _divergent(raw) -> dict[str, str] | None:
+@dataclass(frozen=True)
+class DivergenceAck:
+    """One field's entry under `lint.divergent_relations`: why its
+    declarations differ, and, when scoped, which converses are meant.
+
+    `converses` None excuses the field whatever it comes to say, the first
+    form, kept for the configs written in it. A set names the readings the
+    project means, None in it standing for "no converse", so a later copy
+    that adds another is still reported."""
+    why: str
+    converses: frozenset[str | None] | None = None
+
+
+def _divergent(raw) -> dict[str, DivergenceAck] | None:
     """`lint.divergent_relations` read: off, on, or on with acknowledgements.
 
     An acknowledgement carries its reason, as a directive does: a field
-    excused in silence reads the same as one nobody looked at."""
+    excused in silence reads the same as one nobody looked at. It is either
+    the reason alone, excusing the whole field, or a mapping with `why` and
+    the `converses` it accepts."""
     if raw is None or raw is False:
         return None
     if raw is True:
@@ -2187,12 +2202,29 @@ def _divergent(raw) -> dict[str, str] | None:
         raise ValueError(
             "lint.divergent_relations: give `true`, `false`, or a mapping of "
             f"field name to the reason its declarations differ, not {raw!r}")
-    for field, reason in raw.items():
-        if not isinstance(reason, str) or not reason.strip():
-            raise ValueError(
-                f"lint.divergent_relations.{field}: an acknowledgement needs "
-                "a reason, as a directive does")
-    return {str(k): str(v).strip() for k, v in raw.items()}
+    out: dict[str, DivergenceAck] = {}
+    for field, spec in raw.items():
+        where = f"lint.divergent_relations.{field}"
+        if isinstance(spec, dict):
+            unknown = set(spec) - {"why", "converses"}
+            if unknown:
+                raise ValueError(f"{where}: unknown key(s) {sorted(unknown)}; "
+                                 "an acknowledgement takes `why` and "
+                                 "`converses`")
+            why, converses = spec.get("why"), spec.get("converses")
+            if not isinstance(converses, list) or not converses:
+                raise ValueError(
+                    f"{where}.converses: list the converses the field may "
+                    "name, `null` for none")
+            accepted = frozenset(
+                None if c is None else str(c) for c in converses)
+        else:
+            why, accepted = spec, None
+        if not isinstance(why, str) or not why.strip():
+            raise ValueError(f"{where}: an acknowledgement needs a reason "
+                             "(`why`), as a directive does")
+        out[str(field)] = DivergenceAck(why.strip(), accepted)
+    return out
 
 
 def _repair(raw: dict) -> dict[str, bool]:
@@ -2668,7 +2700,7 @@ class Config:
     load_bearing: int | None = None
     # `divergent-relations` (#423): None is off; a mapping is on, naming the
     # fields whose differing declarations the project means, each with why.
-    divergent_relations: dict[str, str] | None = None
+    divergent_relations: dict[str, DivergenceAck] | None = None
     site: Site = None  # type: ignore[assignment]
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
