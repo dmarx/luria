@@ -10,12 +10,12 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-164 entries across 5 books, newest first.
+165 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
 | [2026-12](2026-12.md) | 1 | 2026-12-05 | 2026-12-05 |
-| [2026-11](2026-11.md) | 6 | 2026-11-04 | 2026-11-27 |
+| [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |
 | [2026-08](2026-08.md) | 46 | 2026-08-03 | 2026-08-28 |
