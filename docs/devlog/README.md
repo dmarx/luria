@@ -4,21 +4,17 @@
 
 The narrative that doesn't fit a changelog entry: root-cause archaeology, failed approaches, verification details, and the traps the next person would otherwise rediscover. Generated from the entries in `record/devlog.d/` — file one with `luria new`.
 
-## Currently — [November 2026](2026-11.md)
+## Currently — [December 2026](2026-12.md)
 
-- [27 Nov 01:50 — The journal book moved to a shipped template, byte-identical, and what it cost until templates were cached](2026-11.md#the-journal-book-moved-to-a-shipped-template-byte-identical-and-what-it-cost-until-templates-were-cached)
-- [26 Nov 18:52 — Measuring the Quartz site build from CI history, and a weekly timed build](2026-11.md#measuring-the-quartz-site-build-from-ci-history-and-a-weekly-timed-build)
-- [26 Nov 00:24 — A scratch HOME hides user site-packages from a subprocess test](2026-11.md#a-scratch-home-hides-user-site-packages-from-a-subprocess-test)
-- [21 Nov 04:29 — Fired once before trusting: luria new now refuses a title that cites a code](2026-11.md#fired-once-before-trusting-luria-new-now-refuses-a-title-that-cites-a-code)
-- [4 Nov 04:47 — unconcretize, fired on nucleation#387](2026-11.md#unconcretize-fired-on-nucleation387)
-- [4 Nov 00:25 — Prune acknowledgements that excuse nothing, fired on Nucleation](2026-11.md#prune-acknowledgements-that-excuse-nothing-fired-on-nucleation)
+- [5 Dec 12:00 — divergent-relations fired on nucleation: three fields declared as two relations each, all three the drift #423 predicted](2026-12.md#divergent-relations-fired-on-nucleation-three-fields-declared-as-two-relations-each-all-three-the-drift-423-predicted)
 
 ## All books
 
-163 entries across 4 books, newest first.
+164 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
+| [2026-12](2026-12.md) | 1 | 2026-12-05 | 2026-12-05 |
 | [2026-11](2026-11.md) | 6 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |
