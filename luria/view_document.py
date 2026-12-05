@@ -100,7 +100,7 @@ class Document:
                 self.code, ()) if f == name and x not in codes]
             found = [self._record.resolve(c) for c in codes]
             return found if spec.many else (found[0] if found else None)
-        if spec is not None and spec.vocabulary is not None:
+        if spec is not None and (spec.vocabulary is not None or spec.type):
             values = effective_values(spec, raw) or []
             return values if spec.many else (values[0] if values else None)
         if name in PROSE_KEYS:

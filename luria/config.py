@@ -446,6 +446,67 @@ class PlainField:
     # available had none.
     label: str = ""
     blurb: str = ""
+    # What the value is, when it is one thing a check can test: `integer`,
+    # a whole number, is the one type so far. A vocabulary names its values;
+    # this is for a field a project orders by — a lead's rank — where the
+    # values are a range rather than a list.
+    type: str = ""
+    # The value an absent field is read as, as a vocabulary's default is
+    # (ADR-076): the source is never touched. Typed fields only.
+    default: int | None = None
+    # Inclusive bounds on an `integer` field; either may be left open.
+    min: int | None = None
+    max: int | None = None
+
+
+# The types a plain field can declare.
+FIELD_TYPES = ("integer",)
+
+
+def whole(value) -> bool:
+    """A whole number as YAML reads one: `True` is an int to Python and
+    `yes` is True to YAML, so a boolean is not one."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _typed(where: str, spec: dict, required: bool, many: bool
+           ) -> tuple[str, int | None, int | None, int | None]:
+    """A plain field's `type`, `default`, `min` and `max`, checked against
+    each other. Every refusal names the line to change."""
+    kind = str(spec.get("type") or "")
+    bounds = {k: spec.get(k) for k in ("default", "min", "max")
+              if spec.get(k) is not None}
+    if not kind:
+        if bounds:
+            raise ValueError(
+                f"{where}: declares no type for "
+                f"{', '.join(f'`{k}`' for k in bounds)} to be read against "
+                f"— `type: integer` for a whole number, or `vocabulary` for "
+                f"a named value")
+        return "", None, None, None
+    if kind not in FIELD_TYPES:
+        raise ValueError(f"{where}: `type: {kind}` is not a type a field can "
+                         f"declare (types: {', '.join(FIELD_TYPES)})")
+    for key, value in bounds.items():
+        if not whole(value):
+            raise ValueError(f"{where}: `{key}: {value}` is not a whole "
+                             f"number")
+    if many:
+        raise ValueError(f"{where}: `many` with `type: {kind}` — a typed "
+                         f"field holds one value to order by; declare one "
+                         f"field per value")
+    if required and "default" in bounds:
+        raise ValueError(f"{where}: `required` and `default` are exclusive — "
+                         f"a field with a default is never absent")
+    low, high = bounds.get("min"), bounds.get("max")
+    default = bounds.get("default")
+    if low is not None and high is not None and low > high:
+        raise ValueError(f"{where}: `min: {low}` is above `max: {high}`")
+    if default is not None and ((low is not None and default < low)
+                                or (high is not None and default > high)):
+        raise ValueError(f"{where}: `default: {default}` is outside the "
+                         f"field's own range, {low} to {high}")
+    return kind, default, low, high
 
 
 @dataclass(frozen=True)
@@ -1949,15 +2010,18 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
             many = bool(spec.get("many", False))
             when = _required_when(where, spec, required)
             forbid = _forbidden_when(where, spec, required, when)
+            kind, default, low, high = _typed(where, spec, required, many)
             # `many` types a field too: it says the field holds a list, which
             # is what makes it nameable in a derivation or a chain and gives
             # the record page something to print. That is exactly what being
             # built in used to say about `tags` (ADR-098).
             if (when is None and forbid is None and not required
-                    and rule is None
+                    and rule is None and not kind
                     and not declares_groups and not many and not unique):
                 raise ValueError(f"{where}: declares no type — `vocabulary = "
-                                 f"\"NAME\"` types the field, `derive` says "
+                                 f"\"NAME\"` types the field, `type = "
+                                 f"\"integer\"` makes it a whole number, "
+                                 f"`derive` says "
                                  f"where its value comes from, `many` says it "
                                  f"holds a list, `unique` says no two "
                                  f"documents share a value, `required_when` "
@@ -1969,7 +2033,9 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
                                     many=many, required_when=when,
                                     forbidden_when=forbid, unique=unique,
                                     label=str(spec.get("label", "")).strip(),
-                                    blurb=str(spec.get("blurb", "")).strip()))
+                                    blurb=str(spec.get("blurb", "")).strip(),
+                                    type=kind, default=default,
+                                    min=low, max=high))
             # No vocabulary to derive membership from, so every group here
             # lists its own values — which `_tag_groups` already requires.
             groups.extend(_tag_groups(prefix, str(field),
