@@ -70,7 +70,7 @@ from . import config as config_mod
 from .adr_index import escape_cell
 from .config import (FAMILIES, Chain, FieldGroup, Fragment, Journal,
                      NamedPattern, PlainField, Reference, Remote,
-                     RemoteScheme, RequiredWhen,
+                     RemoteScheme, RequiredWhen, RegisteredRelation, FieldUse,
                      Scheme, Site, TagGroup, View, Vocabulary, VocabularyTable,
                      current)
 from . import writes
@@ -274,6 +274,13 @@ PROSE: dict[type, tuple[str, str]] = {
      "Optional, and only for a remote whose code families do not all "
      "construct the same way — a file per code in one, sections of a single "
      "page in another."),
+    RegisteredRelation: ("The relation registry — `relations.X`",
+     "Each relation declared once, with both ends, for schemes to share "
+     "rather than copy. Optional: a config that declares every reference on "
+     "its scheme loads as it always did, and `luria upgrade "
+     "relation-registry` writes this table from one."),
+    FieldUse: ("Shared fields — `fields.<name>` and `schemes.X.use`",
+     "A field table declared once, for any scheme to take by name."),
     Site: ("The site — `site`",
      "Publishing the record as a browsable vault. Every key derives from "
      "`issue_url` for a GitHub project, so the conventional case needs no "
@@ -294,7 +301,7 @@ NOT_A_TABLE = ("Config",)
 ORDER = [Scheme, Vocabulary, PlainField, RequiredWhen, Reference, TagGroup,
          FieldGroup, VocabularyTable, Fragment, Journal, Chain,
          NamedPattern, View, Remote,
-         RemoteScheme, Site]
+         RemoteScheme, RegisteredRelation, FieldUse, Site]
 
 
 def tables() -> list[type]:
@@ -336,7 +343,7 @@ SECTION_SUBTREES: frozenset[str] = frozenset(
     {"paths", "lint", "repair", "site", "code", "schemes", "chains",
      "patterns",
      "views", "remotes",
-     "journals", "fragments", "vocabularies"})
+     "journals", "fragments", "vocabularies", "relations", "fields"})
 
 # Prose for the tables that have no dataclass behind them: scalars at the top
 # level, and the three flat sub-tables. Each is (title, DEFAULTS subtree, blurb,

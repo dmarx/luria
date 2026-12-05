@@ -197,7 +197,10 @@ def _value(v) -> str:
 
 #: Family tables describe themselves in the sections above; repeating their
 #: keys here would be a third copy of the same fact.
-FAMILIES = ("schemes", "fragments", "journals", "remotes")
+# The registry tables are declarations, read into the scheme sections
+# above, not settings with a default to differ from.
+FAMILIES = ("schemes", "fragments", "journals", "remotes", "relations",
+            "fields")
 
 
 def settings_rows(cfg) -> list[list[str]]:
