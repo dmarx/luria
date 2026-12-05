@@ -710,7 +710,8 @@ FAILABLE = ("retired-citations", "unresolved-codes", "foreign-temp-codes",
             "template-drift", "broken-chains", "retired-transclusions",
             "view-drift",
             "one-sided-relations", "derived-relations",
-            "undirected-relations", "unbound-relations", "unbound-lines",
+            "undirected-relations", "divergent-relations",
+            "unbound-relations", "unbound-lines",
             "unrecorded-relations", "unannotated-relations",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
@@ -1092,6 +1093,16 @@ def status_sections(rendered: dict[Path, str] | None = None
             "undirected-relations",
             f"{len(loose_pairs)} converse pair(s) declare no derived side, so "
             "both sides are stored (mark one `derived: true`)", loose_pairs))
+
+    # One field, several schemes, more than one relation (#423). Opt-in:
+    # nothing here unless `lint.divergent_relations` is set.
+    split = relations.divergent_rows()
+    if split:
+        sections.append((
+            "divergent-relations",
+            f"{len(split)} reference field(s) declared as different relations "
+            "on different schemes, or acknowledged and no longer different",
+            split))
 
     # A relation stated in prose and one stated in frontmatter are the same
     # fact (#333). Two of the four ways they part are mechanical — the fixer

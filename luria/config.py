@@ -221,6 +221,13 @@ DEFAULTS: dict = {
         # is what CI wants: a green build then means the references were
         # verified rather than merely remembered.
         "network": "auto",
+        # One reference field declared on several schemes that names a
+        # different converse, direction, explanation or invariant on some of
+        # them (`divergent-relations`, #423). Off: a project may mean the
+        # difference, and per-scheme declarations are how luria has always
+        # been written. `true` turns it on; a mapping of field name to
+        # reason turns it on and acknowledges those fields' differences.
+        "divergent_relations": False,
     },
     # inactive-ok: ADR-138 — the decision this table implements, Proposed with it
     # The standing values of `luria repair`'s flags (ADR-138). A flag
@@ -2167,6 +2174,27 @@ class View:
         return self.origin or f"views.{self.name}"
 
 
+def _divergent(raw) -> dict[str, str] | None:
+    """`lint.divergent_relations` read: off, on, or on with acknowledgements.
+
+    An acknowledgement carries its reason, as a directive does: a field
+    excused in silence reads the same as one nobody looked at."""
+    if raw is None or raw is False:
+        return None
+    if raw is True:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(
+            "lint.divergent_relations: give `true`, `false`, or a mapping of "
+            f"field name to the reason its declarations differ, not {raw!r}")
+    for field, reason in raw.items():
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError(
+                f"lint.divergent_relations.{field}: an acknowledgement needs "
+                "a reason, as a directive does")
+    return {str(k): str(v).strip() for k, v in raw.items()}
+
+
 def _repair(raw: dict) -> dict[str, bool]:
     """The `repair:` table, every flag present and each one true or false.
 
@@ -2619,6 +2647,8 @@ class Config:
     mute: tuple[str, ...]               # warning classes suppressed entirely
     narrow_terms: tuple[str, ...]       # this project's nouns (narrow-titles)
     network: str                        # "auto" | "never" | "require"
+    # `divergent-relations` (#423): None is off; a mapping is on, naming the
+    # fields whose differing declarations the project means, each with why.
     # `luria repair`'s flags as this record sets them (`repair:`): flag name →
     # value, every flag present. The command line overrides one for one run.
     repair: dict[str, bool]
@@ -2636,6 +2666,9 @@ class Config:
     # an undecided document is `load-bearing` (`reliance.py`).
     reliance: tuple[str, ...] = ()
     load_bearing: int | None = None
+    # `divergent-relations` (#423): None is off; a mapping is on, naming the
+    # fields whose differing declarations the project means, each with why.
+    divergent_relations: dict[str, str] | None = None
     site: Site = None  # type: ignore[assignment]
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
@@ -3000,6 +3033,7 @@ def load(root: Path | None = None, text: str | None = None,
         mute=tuple(raw["lint"]["mute"]),
         narrow_terms=tuple(raw["lint"].get("narrow_terms", [])),
         network=str(raw["lint"].get("network", "auto")),
+        divergent_relations=_divergent(raw["lint"].get("divergent_relations")),
         repair=_repair(raw.get("repair") or {}),
         include_records=tuple(raw.get("include_records", ())),
         reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
