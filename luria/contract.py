@@ -80,6 +80,12 @@ class Field:
     # one.
     blurb: str = ""
     because: tuple[str, ...] = ()
+    # A plain field's declared type (`integer`) and its inclusive bounds.
+    # An integer field keeps its default in `default` as a one-element
+    # tuple, so `effective_values` reads it as it reads a vocabulary's.
+    type: str = ""
+    minimum: int | None = None
+    maximum: int | None = None
 
 
 
@@ -158,7 +164,7 @@ class Contract:
             return [of(meta).value]
         spec = next((f for f in self.fields if f.name == name), None)
         raw = meta.get(name)
-        if spec is not None and spec.vocabulary is not None:
+        if spec is not None and (spec.vocabulary is not None or spec.type):
             return effective_values(spec, raw) or []
         if raw is None or raw == "":
             return []
@@ -261,6 +267,8 @@ def for_scheme(scheme) -> Contract:
             reference=prior.reference if prior is not None else None,
             required_when=plain.required_when,
             forbidden_when=plain.forbidden_when, blurb=plain.blurb,
+            type=plain.type, minimum=plain.min, maximum=plain.max,
+            default=(plain.default,) if plain.default is not None else None,
             because=because)
     return Contract(scheme.prefix, tuple(fields.values()), scheme.tag_groups,
                     field_groups=scheme.field_groups,
@@ -392,7 +400,14 @@ def describe(contract: Contract) -> list[str]:
         what = ("required" if field.required else
                 (f"required when `{field.required_when.on}` is "
                  + ", ".join(f"`{v}`" for v in field.required_when.values))
-                if field.required_when is not None else "optional")
+                if field.required_when is not None
+                else "" if field.default else "optional")
+        if field.type:
+            bounds = _range(field)
+            what = ((what + ", " if what else "") + "a whole number"
+                    + (f" {bounds}" if bounds else ""))
+            if field.default:
+                what += f"; absent means `{field.default[0]}`"
         if field.reference is not None:
             # Every target the declaration names, remotes included: a
             # record page hiding that a successor may be a paper would
@@ -561,6 +576,9 @@ def violations(contract: Contract, rel: str, meta: dict,
         if field.vocabulary is not None:
             out.extend(_vocabulary_violations(contract, field, rel, raw, meta))
             continue
+        if field.type:
+            out.extend(_typed_violations(contract, field, rel, raw, meta))
+            continue
         target = field.reference
         if target is None:
             if not raw and contract.demands(field, meta):
@@ -632,6 +650,45 @@ def violations(contract: Contract, rel: str, meta: dict,
                        f"but the document also has {', '.join(present)} "
                        f"{cite}{tail}")
     return out
+
+
+def _range(field: Field) -> str:
+    """The bounds of an integer field in words, or "" when it has none."""
+    low, high = field.minimum, field.maximum
+    if low is not None and high is not None:
+        return f"from {low} to {high}"
+    if low is not None:
+        return f"at least {low}"
+    if high is not None:
+        return f"at most {high}"
+    return ""
+
+
+def _typed_violations(contract: Contract, field: Field, rel: str,
+                      raw, meta: dict | None = None) -> list[str]:
+    """A typed plain field against its declaration: one value, present
+    unless it has a default, a whole number, inside its bounds."""
+    from .config import whole
+    if isinstance(raw, list):
+        return [f"{rel}: `{field.name}:` holds {len(raw)} values, but the "
+                f"{contract.scheme} scheme declares it one whole number "
+                f"{_cite(field.because)}"]
+    if raw in (None, ""):
+        if contract.demands(field, meta or {}) and field.default is None:
+            return [f"{rel}: no `{field.name}:` in frontmatter — "
+                    f"{explain(contract, field, meta)}"]
+        return []
+    bounds = _range(field)
+    if not whole(raw):
+        return [f"{rel}: `{field.name}: {raw}` is not a whole number — the "
+                f"{contract.scheme} scheme declares it an integer"
+                f"{' ' + bounds if bounds else ''} {_cite(field.because)}"]
+    if ((field.minimum is not None and raw < field.minimum)
+            or (field.maximum is not None and raw > field.maximum)):
+        return [f"{rel}: `{field.name}: {raw}` is out of range — the "
+                f"{contract.scheme} scheme declares it an integer {bounds} "
+                f"{_cite(field.because)}"]
+    return []
 
 
 def _vocabulary_violations(contract: Contract, field: Field, rel: str,
