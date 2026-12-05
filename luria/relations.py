@@ -69,16 +69,20 @@ def pairs() -> list[tuple[str, str, str, str]]:
     field on `LIT` (#253).
 
     Both directions appear, so a caller iterating this sees each edge from
-    the side that declares it. A self-converse relation appears once."""
+    the side that declares it. A self-converse relation appears once. A
+    remote target appears in none: there is no far side to hold."""
+    cfg = current()
     out = []
-    for prefix, scheme in current().schemes.items():
+    for prefix, scheme in cfg.schemes.items():
         for ref in scheme.references:
             if ref.converse:
                 # One pair per scheme the field may name (#160): each target
                 # holds its own half, and completing one says nothing about
-                # the others.
+                # the others. A remote's scheme holds no half: its documents
+                # are another record's (ADR-016), so a relation that may name
+                # them has a far side only on its local targets.
                 out.extend((prefix, ref.field, ref.converse, far)
-                           for far in ref.scheme)
+                           for far in ref.scheme if far in cfg.schemes)
     return sorted(set(out))
 
 

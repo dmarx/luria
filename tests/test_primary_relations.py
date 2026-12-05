@@ -354,3 +354,34 @@ def test_relate_says_where_each_side_lives(tmp_path, monkeypatch):
     assert any("`luria repair` moves it" in n
                for n in derived.notes), derived.notes
     assert relations.direction("LIT", "compared_against") == "symmetric"
+
+
+REMOTE_TARGET = """
+remotes:
+  LU: {name: luria, repo: dmarx/luria, dir: record/decisions.d}
+schemes:
+  LIT:
+    references:
+      superseded_by:
+        scheme: [LIT, LU]
+        required: false
+        many: true
+        converse: supersedes
+      supersedes:
+        scheme: LIT
+        required: false
+        many: true
+        converse: superseded_by
+        derived: true
+"""
+
+
+def test_a_remote_target_has_no_converse_side(tmp_path, monkeypatch):
+    # A relation may name a remote's codes and still declare a converse for
+    # its local targets. The remote's documents are not this record's, so
+    # there is no far side there: no pair, and nothing looks the remote up
+    # as a local scheme (a KeyError in `relation_spans`, `luria repair`).
+    root = project(tmp_path, monkeypatch, REMOTE_TARGET)
+    assert all(far != "LU" for *_, far in relations.pairs())
+    path = note(root, "LIT-001", superseded_by=["LU-ADR-013"])
+    relations.relation_spans(path, path.read_text())
