@@ -4,7 +4,7 @@
 
 **Process** — how the machinery is adopted, run, and reported on.
 
-31 of 152 decisions. Back to the [full index](../README.md).
+31 of 153 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|

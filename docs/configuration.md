@@ -805,6 +805,86 @@ family alone — both with the full template vocabulary (see `Remote`).
 | `pin` | `bool` | `False` |
 | `uris` | `dict[str, str]` | *unset* |
 
+## The relation registry — `relations.X`
+
+Each relation declared once, with both ends, for schemes to share rather than copy. Optional: a config that declares every reference on its scheme loads as it always did, and `luria upgrade relation-registry` writes this table from one.
+
+One relation, declared once with both ends (#423).
+
+```yaml
+relations:
+  supersession:
+    field: superseded_by
+    converse: supersedes
+    derived: converse
+    many: true
+    required: false
+    label: Superseded by
+    converse_label: Supersedes
+    between:
+      CLAIM: [CLAIM, ARG]
+      TERM: TERM
+```
+
+Luria writes `superseded_by` on CLAIM and TERM, and `supersedes` on
+CLAIM, ARG and TERM, each naming the schemes that point at it. Per
+scheme, a relation used by many schemes was a copy on each, both ends,
+and nothing kept the copies in step: a converse named on five schemes
+and forgotten on eleven was valid on every one. Here there is one copy
+to forget nothing from.
+
+`between` maps each source scheme to the scheme or schemes it points
+at. A target in a remote's namespace is named and takes no converse,
+since the other record is not this one's to write into. `derived` says
+which side is computed: `converse`, `field`, or neither, for a pair
+that stores both. A scheme may still declare a registered field to
+narrow it there (`required`, `required_when`, `forbidden_when`,
+`label`, `blurb`); declaring it as anything else is refused, because
+then it would not be one relation. Expanded at load (`registry.py`),
+so everything downstream reads the per-scheme tables it always did.
+
+| key | type | default |
+|---|---|---|
+| `field` | `str` | *required* |
+| `between` | `dict[str, tuple[str, ...]]` | *required* |
+| `converse` | `str` | *unset* |
+| `derived` | `str` | *unset* |
+| `many` | `bool` | `False` |
+| `required` | `bool` | `True` |
+| `label` | `str` | *unset* |
+| `blurb` | `str` | *unset* |
+| `explain` | `str` | *unset* |
+| `invariant` | `str` | *unset* |
+| `converse_label` | `str` | *unset* |
+| `converse_blurb` | `str` | *unset* |
+
+## Shared fields — `fields.<name>` and `schemes.X.use`
+
+A field table declared once, for any scheme to take by name.
+
+How a scheme takes a field declared once under `fields:` (#423).
+
+```yaml
+fields:
+  tags: {vocabulary: topics, closed: true, many: true, required: true}
+schemes:
+  CLAIM:
+    use: [tags]
+  TERM:
+    use: [tags]
+    fields:
+      tags: {required: false}
+```
+
+A shared definition is a field table like any scheme's own. A scheme's
+own `fields.<name>`, where it has one, is laid over the shared
+definition key by key, so TERM above takes `tags` optional. Naming a
+field `fields:` does not define is refused.
+
+| key | type | default |
+|---|---|---|
+| `use` | `tuple[str, ...]` | *unset* |
+
 ## The site — `site`
 
 Publishing the record as a browsable vault. Every key derives from `issue_url` for a GitHub project, so the conventional case needs no table at all.

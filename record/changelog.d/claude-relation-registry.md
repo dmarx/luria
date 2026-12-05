@@ -1,6 +1,6 @@
 ### Added
 
-- **A relation registry** ([ADR-tmp4mhl8](record/decisions.d/ADR-tmp4mhl8.md), [#423](https://github.com/dmarx/luria/issues/423)). A top-level `relations:`
+- **A relation registry** ([ADR-153](record/decisions.d/ADR-153.md), [#423](https://github.com/dmarx/luria/issues/423)). A top-level `relations:`
   table declares a relation once: its `field`, `converse`, which side is
   `derived`, and `between`, each source scheme mapped to its targets.
   Luria writes the forward declaration on every source and the converse
