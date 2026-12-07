@@ -529,10 +529,9 @@ def rendering(view, text: str | None = None) -> Rendering:
     return _RENDERED[view.output]
 
 
-def render(view) -> str:
-    """The text `view` renders to, linked and stamped. Raises ViewError."""
-    from . import doc_refs
-    record = _Record(view.output)
+def _bound(record: "_Record") -> SandboxedEnvironment:
+    """An environment with every function a template may call, bound to
+    one output's frame."""
     env = _environment()
     env.globals.update(doc=record.doc, docs=record.docs,
                        vocabulary=record.vocabulary, schemes=record.schemes,
@@ -542,6 +541,31 @@ def render(view) -> str:
                        inbound=record.inbound, outbound=record.outbound,
                        dependents=record.dependents)
     env.filters["step"] = record.step
+    return env
+
+
+def render_page(template: str, context: dict, output: Path) -> str:
+    """A project's template for a page luria generates (ADR-147): rendered
+    over the generator's `context` with every view's functions, linked in
+    the output's frame and stamped like a view. Raises ViewError naming the
+    template and the page."""
+    from . import doc_refs
+    env = _bound(_Record(output))
+    try:
+        text = env.get_template(template).render(context)
+    except (jinja2.TemplateError, _Refused, TypeError, ValueError,
+            AttributeError, KeyError, LookupError) as exc:
+        raise ViewError(f"{template} (rendering "
+                        f"{current().rel(output)}): {exc}") from None
+    text, _ = doc_refs.linkify(text, output)
+    return STAMP.format(template=template) + text
+
+
+def render(view) -> str:
+    """The text `view` renders to, linked and stamped. Raises ViewError."""
+    from . import doc_refs
+    record = _Record(view.output)
+    env = _bound(record)
     context = dict(view.context)
     if view.each:               # one page of a view rendered per term
         context["term"] = next(t for t in record.vocabulary(view.each)

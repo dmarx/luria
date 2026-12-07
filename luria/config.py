@@ -966,6 +966,11 @@ class Scheme:
     # a time. "document" concatenates the bodies into one page — right when the
     # set is read as a whole, which is what a principles doc is (ADR-012).
     render: str = "index"
+    # A project's own templates for the pages luria generates for this
+    # scheme, by page (ADR-147): `value`, a grouped field's per-value page,
+    # in place of `luria:scheme-value.md.j2`. Given the same context, and
+    # every view's functions.
+    templates: dict[str, str] = dcfield(default_factory=dict)
     # Where the generated view lands. For `render = "document"` this is the
     # assembled page itself; for `render = "index"` it is the directory the
     # index and its tag pages render into. Unset means the view renders beside
@@ -3666,6 +3671,32 @@ def _conditions(scheme):
                     yield entry.field, key, when
 
 
+PAGE_TEMPLATES = ("value",)
+
+
+def _page_templates(prefix: str, raw, root: Path,
+                    scaffolding: bool = False) -> dict[str, str]:
+    """`schemes.X.templates`: which generated page, and the project
+    template that renders it. A page luria does not render from a template
+    yet, or a template that is not there, is refused rather than ignored:
+    either would render the shipped page and look like the override took."""
+    where = f"luria.yaml: schemes.{prefix}.templates"
+    if not raw:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{where}: a mapping of page to template, as "
+                         f"`{{value: record/views.d/value.md.j2}}`")
+    if unknown := sorted(set(raw) - set(PAGE_TEMPLATES)):
+        raise ValueError(f"{where}: {', '.join(unknown)} is not a page a "
+                         f"scheme renders from a template (pages: "
+                         f"{', '.join(PAGE_TEMPLATES)})")
+    out = {str(k): str(v) for k, v in raw.items()}
+    for page, template in out.items():
+        if not scaffolding and not (root / template).is_file():
+            raise ValueError(f"{where}.{page}: {template} is not a file")
+    return out
+
+
 def _schemes(raw: dict, root: Path, scaffolding: bool = False,
              vocabularies: dict | None = None,
              vocabulary_meta: dict | None = None,
@@ -3749,6 +3780,8 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             field_groups=_field_groups(prefix, spec.get("field_groups", {})),
             uniform_ok=(spec.get("uniform_ok") or None),
             uniform_share=float(spec.get("uniform_share", 1.0)),
+            templates=_page_templates(prefix, spec.get("templates"), root,
+                                      scaffolding),
         )
     # Which cross-scheme declarations are wrong is decided by rules
     # (`luria/consistency.py`); the order they are raised in is this loop's.
