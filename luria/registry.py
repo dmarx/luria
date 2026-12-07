@@ -131,7 +131,8 @@ def _relations(schemes: dict, relations: dict,
             forward = {"scheme": sorted(set(targets)),
                        "many": spec.get("many", False),
                        "required": spec.get("required", True)}
-            for key in ("label", "blurb", "explain", "invariant"):
+            for key in ("label", "blurb", "explain", "invariant",
+                        "group"):
                 if spec.get(key):
                     forward[key] = spec[key]
             if converse:

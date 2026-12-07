@@ -770,9 +770,13 @@ def run(spec: str, dry_run: bool = False, commit: bool = False) -> None:
     print(f"migrated: {len(plan.moves)} move(s), {len(plan.copies)} "
           f"cop(y/ies), {swept} rewrite(s) in {files} file(s)")
     for promotion in plan.promotions:
+        effect = (f"the vocabulary reads its terms from them; "
+                  f"{len(promotion.fields)} field(s) keep their values"
+                  if promotion.keep_values else
+                  f"{len(promotion.fields)} field(s) now reference it")
         print(f"promoted: vocabulary {promotion.vocabulary} -> scheme "
               f"{promotion.prefix}, {len(promotion.values)} document(s) "
-              f"filed, {len(promotion.fields)} field(s) now reference it")
+              f"filed, {effect}")
 
     if commit:
         _git(["add", "-A"])

@@ -336,3 +336,24 @@ def test_a_forbidden_when_rides_the_promotion(tmp_path, monkeypatch):
     raw = yaml.safe_load(cfg.read_text())
     assert raw["schemes"]["RFC"]["references"]["area"]["forbidden_when"] == {
         "status": ["Superseded"]}
+
+
+def test_a_view_iterating_the_vocabulary_is_refused(tmp_path, monkeypatch):
+    """A view with `each: area` renders a page per term; promotion removes
+    the vocabulary, so the config it writes would not load. Refused before
+    anything is written, not discovered after (DP-1)."""
+    root = project(tmp_path, monkeypatch, extra="""\
+views:
+  area:
+    each: area
+    template: record/views.d/area.md.j2
+    output: docs/area/{term}.md
+""")
+    tpl = root / "record/views.d/area.md.j2"
+    tpl.parent.mkdir(parents=True)
+    tpl.write_text("# {{ term }}\n")
+    before = (root / "luria.yaml").read_text()
+    with pytest.raises(SystemExit, match="views.area"):
+        migrate.run("0001")
+    assert (root / "luria.yaml").read_text() == before
+    assert not (root / "record/areas.d").exists()

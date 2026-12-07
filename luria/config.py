@@ -606,6 +606,10 @@ class RegisteredRelation:
     invariant: str = ""
     converse_label: str = ""
     converse_blurb: str = ""
+    # Whether views group documents by the forward field, a page per target,
+    # as a reference's own `group` does. What a vocabulary field shared under
+    # `fields:` becomes when the vocabulary is promoted to a scheme.
+    group: bool = False
 
 
 @dataclass(frozen=True)
@@ -1693,6 +1697,11 @@ class VocabularyTable:
     # commonest thing a vocabulary's own values are called, which is what made
     # the ambiguity below worth a refusal in the first place.
     terms: dict[str, dict] = dcfield(default_factory=dict)
+    # Or the terms are a scheme's documents, one per document, spelled by
+    # its `slug` (`vocabulary_source.py`): `source: TOPIC`, or
+    # `{scheme: TOPIC, key: slug, label: title, blurb: summary}` to name
+    # the fields read. The values entries hold stay bare slugs.
+    source: str | dict = ""
 
     KEYS: ClassVar[frozenset[str]]
     META: ClassVar[frozenset[str]]
@@ -1708,7 +1717,7 @@ class VocabularyTable:
 
 
 VocabularyTable.KEYS = frozenset(f.name for f in dcfields(VocabularyTable))
-VocabularyTable.META = VocabularyTable.KEYS - {"terms"}
+VocabularyTable.META = VocabularyTable.KEYS - {"terms", "source"}
 
 
 def _vocabulary_tables(raw: dict) -> tuple[dict, dict]:
@@ -3083,8 +3092,11 @@ def load(root: Path | None = None, text: str | None = None,
     raw = expand_registry(raw)
 
     paths = raw["paths"]
-    vocabularies, vocabulary_meta = _vocabulary_tables(
-        raw.get("vocabularies") or {})
+    # A sourced vocabulary's terms are its scheme's documents, read in here
+    # so everything after reads one table (`vocabulary_source.py`).
+    from .vocabulary_source import resolve as resolve_sources
+    vocabularies, vocabulary_meta = _vocabulary_tables(resolve_sources(
+        raw.get("vocabularies") or {}, raw.get("schemes") or {}, root))
     cfg = Config(
         root=root,
         vocabularies=vocabularies,
