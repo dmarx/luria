@@ -1,0 +1,3 @@
+### Added
+
+- A code a line wrap split at its hyphen, `CLAIM-` ending one line and `1081` opening the next, is reported by `luria lint` as `split-codes` and rejoined by `luria repair` before the link fixer runs, so it is linked in the same pass ([ADR-tmpx6swt](record/decisions.d/ADR-tmpx6swt.md)). Python's `textwrap` writes one whenever `break_on_hyphens` is left on, and no other scan reads it as a code. It is rejoined only when the joined code names a document or a former spelling of one. `CLAIM- 1081` on one line is rejoined in frontmatter, where a YAML dumper writes it back from a wrapped folded scalar, and left in the body, where it is a quotation of the defect.

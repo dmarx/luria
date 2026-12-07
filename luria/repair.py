@@ -42,6 +42,11 @@ def apply(prune_stale: bool | None = None) -> list[Path]:
     if prune_stale is None:
         prune_stale = cfg.repair["prune_stale"]
     changed: list[Path] = []
+    # A code a line wrap split at its hyphen is no code to any scan, so it is
+    # rejoined first, and the link fixer then links it in the same pass.
+    for rejoined in doc_refs.rejoin_split_codes():
+        print(f"rejoined a code split across a line in {cfg.rel(rejoined)}")
+        changed.append(rejoined)
     _, linked = link_refs.linkify_files(doc_refs.doc_files(), fix=True)
     changed += linked
     # An already-concretized old spelling: reported by `legacy-spellings`,

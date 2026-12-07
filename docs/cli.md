@@ -392,7 +392,7 @@ add the narrative and say how many sites are already acknowledged:
 `unresolved-citations` ·
 `hand-written-urls` · `broken-targets` · `remote-drift` ·
 `source-mismatch` · `source-unchecked` · `inert-status` ·
-`legacy-spellings` · `narrow-titles` · `stale-directives` ·
+`legacy-spellings` · `split-codes` · `narrow-titles` · `stale-directives` ·
 `template-drift` · `broken-chains` · `one-sided-relations` ·
 `unbound-relations` · `unbound-lines` ·
 `unrecorded-relations` · `unannotated-relations` ·
