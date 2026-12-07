@@ -161,6 +161,8 @@ def schema_facts(cfg=None) -> Iterator[Fact]:
                 yield Fact("ref_invariant", (prefix, ref.field, ref.invariant))
             if ref.label:
                 yield Fact("ref_label", (prefix, ref.field, ref.label))
+        from .vocabulary_source import relation_facts
+        yield from relation_facts(prefix, scheme)
     for name, chain in cfg.chains.items():
         yield Fact("chain", (name, chain.scheme))
         for i, field in enumerate(chain.relation):
@@ -191,6 +193,8 @@ def document_facts(cfg=None, families: Iterable[str] = FAMILIES
             contract = for_scheme(scheme)
             references = [f for f in contract.fields
                           if f.reference is not None]
+            from .vocabulary_source import codes, typed
+            sourced = typed(scheme)
             for adr in load_scheme(scheme):
                 if "values" in families:
                     for code, field, i, value in field_rows(adr.code,
@@ -206,6 +210,9 @@ def document_facts(cfg=None, families: Iterable[str] = FAMILIES
                 for field in references:
                     for target in codes_of(field, adr.meta.get(field.name)):
                         yield Fact("ref_value", (adr.code, field.name, target))
+                for v in sourced:
+                    for target in codes(v, adr.meta.get(v.field)):
+                        yield Fact("ref_value", (adr.code, v.field, target))
     if "graph" in families:
         from . import edges
         for edge in edges.graph().edges:

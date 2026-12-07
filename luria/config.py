@@ -791,6 +791,10 @@ class Vocabulary:
     # The values, resolved from the central `vocabularies:` table at load.
     # Was a Path to `<name>.yaml` beside the records (ADR-098).
     values_by_name: dict[str, dict] = dcfield(default_factory=dict)
+    # The scheme whose documents are this vocabulary's terms, when it is
+    # sourced (ADR-156): the field is then also a relation to them, read by
+    # the graph, patterns and chains as a reference field is. "" otherwise.
+    source: str = ""
     many: bool = False
     required: bool = False
     # Normalised to a tuple of values whatever the shape declared; None when
@@ -1717,7 +1721,7 @@ class VocabularyTable:
 
 
 VocabularyTable.KEYS = frozenset(f.name for f in dcfields(VocabularyTable))
-VocabularyTable.META = VocabularyTable.KEYS - {"terms", "source"}
+VocabularyTable.META = VocabularyTable.KEYS - {"terms"}
 
 
 def _vocabulary_tables(raw: dict) -> tuple[dict, dict]:
@@ -2186,6 +2190,7 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
                     f"{name!r} (values: {', '.join(values)})")
         found.append(Vocabulary(field=str(field), name=name,
                                 values_by_name=values,
+                                source=str(meta.get("source") or ""),
                                 many=many, required=required,
                                 default=defaults,
                                 closed=bool(spec.get("closed", True)),
