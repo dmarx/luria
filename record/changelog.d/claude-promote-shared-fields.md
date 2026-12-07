@@ -1,4 +1,0 @@
-### Fixed
-
-- `promote_vocabulary` sees a field declared once under the top-level `fields:` and taken with `use:`. It read only each scheme's own `fields:`, so on a config using the registry it filed the documents, removed the vocabulary, and left every entry using a shared field holding values nothing declared. A shared field now becomes a registered relation, declared once as it was, and each scheme's narrowing of it rides along as a narrowing of the relation; a scheme that redefines the field rather than narrowing it is refused. Registered relations take `group`, which a promoted field needs. Found on Nucleation, where the planner saw 1 of the 9 fields drawing from `lines`.
-- `promote_vocabulary` refuses a vocabulary a view iterates with `each:`, before writing anything. It used to write the config and then fail to load it, leaving the record half-migrated.

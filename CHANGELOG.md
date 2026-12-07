@@ -7,6 +7,32 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 ## 2026-12-07
 
+Value pages (`<view>/<field>/<value>.md`) are rendered from a shipped template, `luria:scheme-value.md.j2`, with output byte-identical to before. A scheme may replace that template with its own through `templates: {value: path}`, which gives the page the full view environment (`doc`, `inbound`, `outbound`, and the rest). A document's site page no longer lists every inbound edge through a field the citing scheme groups by. It shows one count per citing scheme instead, linked to that value's page. The new example `examples/topic-hierarchy` shows a topic template that collapses long member lists and subtopic lists by count.
+
+### Added
+
+- A vocabulary can read its terms from a scheme's documents: `vocabularies.<name>.source: TOPIC`, or `{scheme: TOPIC, key: slug, label: title, blurb: summary}` to name the fields read. Entries keep tagging by bare slug; each document is one term, a document under a temporary code included, and every reader of the vocabulary (closed fields, `each:`, `axis`, templates) sees the terms as before, each with its `code`. A document without the key, or two spelling one key, is refused at load ([ADR-156](record/decisions.d/ADR-156.md)).
+- `promote_vocabulary` takes `keep_values: true`: it files one document per term and points the vocabulary at them, rewriting no entry, field or view.
+
+### Added
+
+- A field drawing from a sourced vocabulary is a typed relation to the documents its values spell ([ADR-158](record/decisions.d/ADR-158.md)). `tags: [endosymbiosis]` is an edge `tags` to the TOPIC whose slug it is, in the graph, the logic core's facts and the config's pattern checks, so a pattern can hop over it: `(c:CLAIM)-[:tags]->(t:TOPIC)-[:broader*]->(p:TOPIC)` reaches every ancestor of a claim's tags while the claim carries only its own. The value on disk stays a slug; a value no document spells is no edge.
+
+### Fixed
+
+- `promote_vocabulary` sees a field declared once under the top-level `fields:` and taken with `use:`. It read only each scheme's own `fields:`, so on a config using the registry it filed the documents, removed the vocabulary, and left every entry using a shared field holding values nothing declared. A shared field now becomes a registered relation, declared once as it was, and each scheme's narrowing of it rides along as a narrowing of the relation; a scheme that redefines the field rather than narrowing it is refused. Registered relations take `group`, which a promoted field needs. Found on Nucleation, where the planner saw 1 of the 9 fields drawing from `lines`.
+- `promote_vocabulary` refuses a vocabulary a view iterates with `each:`, before writing anything. It used to write the config and then fail to load it, leaving the record half-migrated.
+
+### Changed
+
+- CI started by hand (`workflow_dispatch`) takes two inputs ([ADR-155](record/decisions.d/ADR-155.md)):
+  `docs`, on by default, regenerates and lints the default branch as a push
+  does, and `collect`, off by default, runs the changelog collection. The
+  docs workflow `luria init` scaffolds has the same shape. A manual run
+  started without inputs no longer collects.
+
+## 2026-12-07
+
 ### Added
 
 - `luria lint` fails a document whose `formerly:` list names its own code. A past address can never be the present one, and the way a list comes to do so is a rewrite of temporary codes to concrete ones that reaches the `formerly:` block, losing the old address with no other sign. Upstreamed from Nucleation, where a back-merge after a promotion had left 56 entries listing themselves.
