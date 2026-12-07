@@ -26,7 +26,7 @@ def test_the_kind_that_claims_the_state_wins_over_a_mention():
 
 def test_a_document_in_force_is_answered_only_by_a_mention():
     out = run(("site", 0, "a.md", 3, "ADR-001"), ("resolves", "ADR-001"),
-              ("active", "ADR-001"),
+              ("citable", "ADR-001"),
               ("ann", 0, "a.md", "inactive-ok"), ("ann_code", 0, "ADR-001"),
               ("ann_file", 0))
     assert "excused" not in out
@@ -45,7 +45,7 @@ def test_the_first_annotation_in_the_file_answers():
 def test_a_malformed_annotation_loses_what_it_would_have_excused():
     out = run(("site", 0, "a.md", 3, "ADR-001"), ("resolves", "ADR-001"),
               ("site", 1, "a.md", 3, "ADR-002"), ("resolves", "ADR-002"),
-              ("active", "ADR-002"),
+              ("citable", "ADR-002"),
               ("ann", 0, "a.md", "inactive-ok"), ("ann_problem", 0),
               ("ann_code", 0, "ADR-001"), ("ann_code", 0, "ADR-002"),
               ("ann_line", 0, 3))

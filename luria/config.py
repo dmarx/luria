@@ -936,6 +936,11 @@ class Scheme:
     # vocabulary holds, and both are unset unless luria.yaml sets them.
     successor: str = ""
     retires_on: str = ""
+    # Statuses besides `active` that a citation may lean on: settled, not
+    # replaced — an answered question, a finished lead, a skimmed reading.
+    # Only the citation check reads it; `active` keeps meaning in force, is
+    # implied here and is refused if listed, as is the `retires_on` word.
+    also_citable: tuple[str, ...] = ()
     # The declared reference naming what shaped a document, which the
     # index renders as "shaped by …" (ADR-012). A role like `successor`:
     # it names a reference the scheme declares, and is unset unless set.
@@ -1832,6 +1837,15 @@ def spelled(prefixes) -> str:
 
 
 CITE_TARGETS = ("page", "view")
+
+
+def _words(value) -> tuple[str, ...]:
+    """A list of words, or one bare word read as a list of one."""
+    if not value:
+        return ()
+    if isinstance(value, str):
+        return (value,)
+    return tuple(str(w) for w in value)
 
 
 def _cite(prefix: str, spec: dict) -> str:
@@ -3701,6 +3715,7 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             axis=axis,
             successor=str(spec.get("successor", "") or ""),
             retires_on=str(spec.get("retires_on", "") or ""),
+            also_citable=_words(spec.get("also_citable")),
             influence=str(spec.get("influence", "") or ""),
             render=spec.get("render", "index"),
             output=root / spec["output"] if spec.get("output") else None,

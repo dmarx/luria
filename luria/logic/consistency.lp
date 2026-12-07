@@ -6,7 +6,8 @@
 % Facts: scheme/1, remote/1, ref/2, ref_target/3, ref_converse/3,
 % ref_many/2, ref_derived/2, ref_invariant/3, nameable/2 (every field a
 % scheme can hold),
-% role_successor/2, role_retires_on/2, role_influence/2, status_word/2, and
+% role_successor/2, role_retires_on/2, role_influence/2, role_active/2,
+% role_also_citable/2, status_word/2, and
 % per raw
 % chain: chain_scheme/2, chain_facet/2, chain_walks/3 (relation or sibling),
 % chain_output/1, chain_invariant/2; and per pattern: pattern/1,
@@ -56,6 +57,11 @@ invariant_unheld(S, F, T) :- ref_invariant(S, F, I), ref_target(S, F, T),
 successor_undeclared(S, F) :- role_successor(S, F), not ref(S, F).
 retires_unknown(S, W) :- role_retires_on(S, W), not status_word(S, W).
 influence_undeclared(S, F) :- role_influence(S, F), not ref(S, F).
+% The citable role names words besides the active one, and never the retiring
+% one: in force is implied, and replaced is what the citation check is for.
+citable_unknown(S, W) :- role_also_citable(S, W), not status_word(S, W).
+citable_active(S, W) :- role_also_citable(S, W), role_active(S, W).
+citable_retired(S, W) :- role_also_citable(S, W), role_retires_on(S, W).
 
 % ── chains ──────────────────────────────────────────────────────────────
 chain_unknown(N) :- chain_scheme(N, S), not scheme(S).
@@ -112,6 +118,9 @@ pattern_facet_unheld(P, X) :- pat_facet(P, X), not pattern_facet_held(P, X).
 #show successor_undeclared/2.
 #show retires_unknown/2.
 #show influence_undeclared/2.
+#show citable_unknown/2.
+#show citable_active/2.
+#show citable_retired/2.
 #show chain_unknown/1.
 #show facet_unheld/2.
 #show walk_undeclared/3.
