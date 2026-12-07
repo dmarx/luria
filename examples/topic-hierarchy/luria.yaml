@@ -1,0 +1,55 @@
+# examples/topic-hierarchy/luria.yaml
+#
+# Topics that are documents, a hierarchy among them, and a per-topic page a
+# project template decides the shape of. See README.md.
+vocabularies:
+  statuses:
+    Active: {}
+    Superseded: {}
+  # The topics are TOPIC documents, one term per document, spelled by its
+  # slug (ADR-156). Notes tag by slug, as with any vocabulary.
+  topics:
+    label: Topics
+    blurb: what a note is about
+    source: TOPIC
+issue_url: https://github.com/acme/notebook/issues/{n}
+schemes:
+  TOPIC:
+    title: Topics
+    blurb: one document per topic, placed under its broader topics
+    dir: record/topics.d
+    output: docs/topics
+    render: index
+    active: Active
+    alias: TOPIC-{slug}
+    fields:
+      status:
+        vocabulary: statuses
+      slug:
+        unique: true
+    references:
+      # A topic may sit under several (a polyhierarchy), or none.
+      broader:
+        scheme: TOPIC
+        many: true
+        required: false
+  NOTE:
+    title: Notes
+    blurb: what was read or thought, tagged with its topics
+    dir: record/notes.d
+    output: docs/notes
+    render: index
+    active: Active
+    axis: tags
+    fields:
+      status:
+        vocabulary: statuses
+      tags:
+        vocabulary: topics
+        many: true
+        required: true
+    # Each topic's page (`docs/notes/tags/<topic>.md`) is this project's
+    # template rather than luria's own (ADR-147): it decides when a list is
+    # short enough to show and when to collapse it.
+    templates:
+      value: record/views.d/topic.md.j2

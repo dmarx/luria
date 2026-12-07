@@ -1,0 +1,65 @@
+{#- examples/topic-hierarchy/record/views.d/topic.md.j2
+
+A topic's page: the notes tagged with it, and the topics under it. It
+replaces luria's `luria:scheme-value.md.j2` for NOTE's grouped fields
+(`schemes.NOTE.templates.value`) and gets the same context, documented in
+that template's header, plus every view's functions.
+
+The point is the two thresholds: a short list is shown in full, a long one
+is collapsed behind its count, so a busy topic's page stays readable and a
+quiet one hides nothing. They are template logic, not configuration: a
+record wanting other numbers, or another rule (collapse only past ten AND
+when there are subtopics to read first), edits this file.
+-#}
+{% set list_members_up_to = 5 %}
+{% set list_subtopics_up_to = 2 %}
+{% set term = doc(target) if target else none %}
+{% set subtopics = inbound(term, "broader") if term else [] %}
+{% set broader = outbound(term, "broader") if term else [] %}
+# {{ label }}
+
+{% if blurb %}
+{{ blurb }}
+
+{% endif %}
+{% if broader %}
+Under {% for link in broader %}{{ link.doc.code }}{{ ", " if not loop.last }}{% endfor %}.
+
+{% endif %}
+{% if subtopics %}
+## Subtopics
+
+{% if subtopics | length <= list_subtopics_up_to %}
+{% for link in subtopics %}
+- {{ link.doc.code }}: {{ link.doc.title }}
+{% endfor %}
+{% else %}
+<details>
+<summary>{{ subtopics | length }} subtopics</summary>
+
+{% for link in subtopics %}
+- {{ link.doc.code }}: {{ link.doc.title }}
+{% endfor %}
+
+</details>
+{% endif %}
+
+{% endif %}
+## Notes
+
+{% if count == 0 %}
+No note is tagged `{{ value }}` yet.
+{% elif count <= list_members_up_to %}
+{{ count }} of {{ total }} notes.
+
+{{ table_head }}{{ rows | join("\n") }}
+{% else %}
+<details>
+<summary>{{ count }} of {{ total }} notes</summary>
+
+{{ table_head }}{{ rows | join("\n") }}
+
+</details>
+{% endif %}
+
+Back to the [full index](../README.md).

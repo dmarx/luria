@@ -170,20 +170,57 @@ def _edges(outbound, inbound, scheme, links: Links,
             for relation, targets in out.items()]
     held = {(e.relation, e.target) for e in outbound}
     grouped: dict[str, list[str]] = {}
+    paged: dict[tuple[str, str], tuple[Path, set[str]]] = {}
     for edge in inbound:
-        if not _repeats_an_outbound(edge, held):
+        if _repeats_an_outbound(edge, held):
+            continue
+        page = _value_page(edge)
+        if page is not None:
+            from .contract import local_scheme
+            prefix = local_scheme(edge.source)
+            paged.setdefault((edge.relation, prefix), (page, set()))[1].add(
+                edge.source)
+        else:
             grouped.setdefault(edge.relation, []).append(edge.source)
 
     def order(relation: str) -> tuple[int, str]:
         known_ = relation in order_of
         return (order_of.index(relation) if known_ else len(order_of), relation)
 
-    for relation in sorted(grouped, key=order):
+    for relation in sorted(set(grouped) | {r for r, _ in paged}, key=order):
         label = (labels.get(relation)
                  or f"Cited as “{relation.replace('_', ' ')}” by")
-        rows.append((label, [links.code(c, known)
-                             for c in sorted(set(grouped[relation]))]))
+        items = [links.code(c, known)
+                 for c in sorted(set(grouped.get(relation, ())))]
+        for (rel, prefix), (page, sources) in sorted(paged.items()):
+            if rel == relation:
+                items.append(links.vault(
+                    f"{len(sources)} {prefix} documents", posixpath.relpath(
+                        page.as_posix(), links.source.parent.as_posix())))
+        rows.append((label, items))
     return rows
+
+
+def _value_page(edge) -> Path | None:
+    """The page that lists the documents holding this edge's target in
+    this field, when the source's scheme groups by the field: a grouped
+    reference's page is the target's code, a sourced vocabulary's the term
+    the target is (ADR-156). None for a field no view groups by."""
+    from .contract import local_scheme
+    prefix = local_scheme(edge.source)
+    scheme = current().schemes.get(prefix) if prefix else None
+    if scheme is None or edge.relation not in scheme.grouped_fields:
+        return None
+    vocab = next((v for v in scheme.vocabularies
+                  if v.field == edge.relation), None)
+    if vocab is None:
+        value = edge.target
+    else:
+        value = next((term for term, meta in vocab.values_by_name.items()
+                      if (meta or {}).get("code") == edge.target), None)
+        if value is None:
+            return None
+    return scheme.vocab_dir(edge.relation) / f"{value}.md"
 
 
 def _scheme_of(source: Path, cfg):
