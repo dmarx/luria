@@ -732,6 +732,7 @@ FAILABLE = ("retired-citations", "unresolved-codes", "foreign-temp-codes",
             "template-drift", "broken-chains", "retired-transclusions",
             "view-drift",
             "one-sided-relations", "derived-relations",
+            "unwritten-patterns",
             "undirected-relations", "divergent-relations",
             "unbound-relations", "unbound-lines",
             "unrecorded-relations", "unannotated-relations",
@@ -1095,6 +1096,16 @@ def status_sections(rendered: dict[Path, str] | None = None
             f"{len(lopsided)} symmetric or undirected relation(s) are held "
             "by one side only (`luria link --fix` writes the other)",
             lopsided))
+
+    # A pattern that `writes:` a field derives a value to store, as a
+    # converse is one: what is not stored yet is a write nobody has made.
+    from . import materialize
+    unwritten = materialize.rows()
+    if unwritten:
+        sections.append((
+            "unwritten-patterns",
+            f"{len(unwritten)} value(s) a pattern derives are not stored "
+            "(`luria link --fix` writes them)", unwritten))
 
     # A directed pair stores its primary side alone; an entry written on the
     # derived side is a source repair waiting for `luria repair`, or one it

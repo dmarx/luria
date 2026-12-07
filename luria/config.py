@@ -2548,6 +2548,10 @@ class NamedPattern:
     layout: str = "outline"
     # What each step of an outline shows beside its title, as on a chain.
     facet_by: tuple[str, ...] = ("status",)
+    # A field of the first node's scheme that every match's last node should
+    # be stored in (`materialize.py`): the lint names what is missing and
+    # `luria link --fix` writes it, as it writes a converse. "" for none.
+    writes: str = ""
     # The keys the table set, so a page several patterns share can tell a
     # value one of them chose from a default.
     _set: frozenset = dcfield(default=frozenset(), compare=False, repr=False)
@@ -3215,12 +3219,12 @@ def _patterns(raw: dict, schemes: dict,
         name = str(name)
         table = spec if isinstance(spec, dict) else {"match": spec}
         if unknown := set(table) - {"match", "blurb", "report", "output",
-                                    "title", "layout", "facet_by"}:
+                                    "title", "layout", "facet_by", "writes"}:
             raise ValueError(
                 f"luria.yaml: patterns.{name}: {', '.join(sorted(unknown))} "
                 f"is not a key — a pattern is its `match:`, an optional "
-                f"`blurb:`, `report:`, `output:`, `title:`, `layout:` and "
-                f"`facet_by:`")
+                f"`blurb:`, `report:`, `output:`, `title:`, `layout:`, "
+                f"`facet_by:` and `writes:`")
         report = table.get("report", False)
         if not isinstance(report, bool):
             raise ValueError(
@@ -3269,10 +3273,15 @@ def _patterns(raw: dict, schemes: dict,
                                  blurb=str(table.get("blurb", "")).strip(),
                                  report=report, output=output, title=title,
                                  layout=layout, facet_by=facet_by,
+                                 writes=str(table.get("writes") or ""),
                                  _set=frozenset(table), _parsed=parsed)
     if out:
         from . import consistency
         consistency.check_patterns(out, schemes)
+        from .materialize import check as check_writes
+        for p in out.values():
+            if p.writes:
+                check_writes(p.name, p.parsed, p.writes, schemes)
         _shared_pages(out, root)
     return out
 

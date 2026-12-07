@@ -121,6 +121,12 @@ def run(*paths: str, fix: bool = False, links_only: bool = False) -> None:
               f"frontmatter and {len(stated.inserts)} relation statement(s) "
               f"into prose")
     repairs = relations.complete(fix=fix)
+    # After the converses, so a relation completed in this run counts.
+    from . import materialize
+    if derived := materialize.complete(fix=fix):
+        did = "wrote" if fix else "would write"
+        print(f"{did} {len(derived)} pattern-derived value(s) in "
+              f"{len({str(d.path) for d in derived})} file(s)")
     if repairs:
         files = len({str(r.path) for r in repairs})
         added = sum(1 for r in repairs if r.op == "add")

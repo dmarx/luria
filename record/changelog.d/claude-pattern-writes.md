@@ -1,0 +1,3 @@
+### Added
+
+- A pattern may declare `writes: <field>`: each match's last node should be stored in that field of its first node ([ADR-tmpwwqv6](record/decisions.d/ADR-tmpwwqv6.md)). It is materialized as an undirected converse is: `luria lint` reports each value not yet stored (`unwritten-patterns`), and `luria link --fix` appends it, after the converses. The field must be a `many` reference to the last node's scheme or draw from a vocabulary sourced from it, checked at load; a reference takes the readable code, a sourced field the slug. Only additions are derived: a value the pattern no longer yields is left, since a person may have asserted it too.
