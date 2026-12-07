@@ -1240,3 +1240,97 @@ def doc_files() -> list[Path]:
             seen.add(path)
             out.append(path)
     return out
+
+
+# A wrapper that breaks at hyphens leaves `CLAIM-` ending one line and `1081`
+# opening the next. The continuation may be indented (a folded YAML scalar, a
+# list item's hang), and the code's tail is a number or a temporary tail. A
+# folded scalar written back by a YAML dumper turns that line break into a
+# space, so in frontmatter `CLAIM- 1081` on one line is the same defect; in
+# the body it is how a record quotes the defect, and is left.
+def _split_re(scheme) -> re.Pattern:
+    return re.compile(rf"(?<![\w-]){re.escape(scheme.prefix)}-"
+                      rf"(?P<gap>[ \t]*\n[ \t]*|[ \t]+)"
+                      rf"(?P<tail>\d+|{scheme.TEMP_TAIL})(?![\w-])")
+
+
+def _split_matches(text: str) -> list[tuple[int, int, str]]:
+    """`(start, end, code)` for each code split across a line at its hyphen
+    whose rejoined spelling names a document or a former spelling of one."""
+    cfg = current()
+    keep = (_fence_spans(text) + _code_span_spans(text)
+            + [m.span() for m in
+               re.finditer(r"^formerly:(?:\n- .*)*", text, re.MULTILINE)])
+    front = _frontmatter_span(text) or (0, 0)
+    found: list[tuple[int, int, str]] = []
+    for scheme in cfg.schemes.values():
+        if f"{scheme.prefix}-" not in text:
+            continue
+        for m in _split_re(scheme).finditer(text):
+            if any(a <= m.start() < b for a, b in keep):
+                continue
+            if "\n" not in m.group("gap") and not (
+                    front[0] <= m.start() < front[1]):
+                continue
+            tail = m.group("tail")
+            if tail.isdigit():
+                named = int(tail) in scheme.documents()
+            else:
+                named = tail in scheme.temp_documents()
+            if named or alias_number(scheme, tail) is not None:
+                found.append((m.start(), m.end(), f"{scheme.prefix}-{tail}"))
+    return found
+
+
+def _reference_files() -> list[Path]:
+    cfg = current()
+    files = list(doc_files())
+    for pattern in cfg.code_globs:
+        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
+    return list(dict.fromkeys(files))
+
+
+def split_codes() -> list[str]:
+    """Every code a line wrap split at its hyphen, as `path:line CODE-⏎TAIL →
+    CODE` (the `split-codes` warning class).
+
+    No scan reads `CLAIM-` at a line's end and `1081` at the next line's start
+    as a code, so such a citation is never linked, never checked and never
+    renumbered by concretization. Python's `textwrap` makes it by default
+    (`break_on_hyphens`), and nucleation found 81 in one pass. A tail is
+    rejoined only when the joined code names a document or one of its former
+    spellings, so a hyphenated word that happens to end a line is left.
+
+    `CODE- tail` on one line is reported in frontmatter only. There a YAML
+    dumper writing back a wrapped folded scalar turns the line break into a
+    space (nucleation had two). In the body no tool writes it, and where a
+    record has it, it is a quotation of this defect (nucleation had two of
+    those). Fenced blocks, code spans and `formerly:` lists are skipped, as
+    `legacy_spellings()` skips them."""
+    cfg = current()
+    rows: list[str] = []
+    for path in _reference_files():
+        text = path.read_text(encoding="utf-8")
+        for start, end, code in _split_matches(text):
+            line = text.count("\n", 0, start) + 1
+            prefix, tail = code.rsplit("-", 1)
+            gap = "⏎" if "\n" in text[start:end] else " "
+            rows.append(f"{cfg.rel(path)}:{line} {prefix}-{gap}{tail} → {code}")
+    return sorted(rows)
+
+
+def rejoin_split_codes() -> list[Path]:
+    """Rejoin every code `split_codes()` reports, and return the files that
+    changed. The repair runs it before the link fixer, so a rejoined code is
+    linked in the same pass."""
+    changed: list[Path] = []
+    for path in _reference_files():
+        text = path.read_text(encoding="utf-8")
+        edits = _split_matches(text)
+        if not edits:
+            continue
+        for start, end, code in sorted(edits, reverse=True):
+            text = text[:start] + code + text[end:]
+        writes.write_text(path, text)
+        changed.append(path)
+    return changed

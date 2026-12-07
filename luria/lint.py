@@ -728,7 +728,7 @@ FAILABLE = ("retired-citations", "unresolved-codes", "foreign-temp-codes",
             "hand-written-urls",
             "broken-targets", "remote-drift", "inert-status",
             "source-mismatch", "source-unchecked",
-            "legacy-spellings", "narrow-titles", "stale-directives",
+            "legacy-spellings", "split-codes", "narrow-titles", "stale-directives",
             "template-drift", "broken-chains", "retired-transclusions",
             "view-drift",
             "one-sided-relations", "derived-relations",
@@ -1037,6 +1037,16 @@ def status_sections(rendered: dict[Path, str] | None = None
             f"{len(legacy)} citation(s) in a concretized code's old spelling "
             "(`luria repair` upgrades them; one quoted in a code span or a "
             "fenced block stays quoted)", legacy))
+
+    # A code a line wrap split at its hyphen: invisible to every other scan,
+    # so never linked, checked or renumbered. Rejoined only when the joined
+    # code names a document, so a hyphenated word ending a line is left.
+    split = doc_refs.split_codes()
+    if split:
+        sections.append((
+            "split-codes",
+            f"{len(split)} code(s) split across a line at the hyphen "
+            "(`luria repair` rejoins them)", split))
 
     # A title in a scheme that claims to transfer, spelled in this project's
     # own nouns. Absent entirely unless the project supplies a vocabulary AND
