@@ -16,6 +16,19 @@ on:
     # per-merge bot commit races in-flight rebases (ADR-002).
     - cron: "0 9 * * 1"
   workflow_dispatch:
+    # A run started by hand does what a push or the schedule does, so a
+    # stranded push run (an Actions outage, 2026-12-07) can be replaced.
+    # The docs jobs run on the default branch only, where codes are
+    # concretized (ADR-049); collecting commits too, so it is asked for.
+    inputs:
+      docs:
+        description: "Repair, regenerate and lint, as a push to the default branch does"
+        type: boolean
+        default: true
+      collect:
+        description: "Collect changelog fragments, as the weekly run does"
+        type: boolean
+        default: false
 
 # On a pull request, a newer push cancels the run it overtakes: the newer
 # push's run repeats its tests and its docs-check, whose repair rebases onto
@@ -37,7 +50,10 @@ jobs:
   # writing no view — so branches never carry the decision index or the
   # devlog book, and two branches cannot conflict on them.
   docs-generate:
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.docs &&
+      github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -62,7 +78,10 @@ jobs:
   # commit would fail on staleness the bot just repaired — or, worse, never
   # re-run to clear it.
   docs-lint:
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.docs &&
+      github.ref_name == github.event.repository.default_branch)
     needs: docs-generate
     runs-on: ubuntu-latest
     steps:
@@ -138,12 +157,19 @@ jobs:
       - run: python tools/wheel_smoke.py --python /tmp/wheel-env/bin/python
 
   collect:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # After docs-generate, from the branch tip, so the two bot pushes do not
+    # race; `!cancelled()` lets it run when docs-generate was skipped.
+    needs: docs-generate
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.collect)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
