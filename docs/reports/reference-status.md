@@ -9,7 +9,7 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**17 documents cited without acknowledgement.** Not listed: 93 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**18 documents cited without acknowledgement.** Not listed: 93 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
@@ -237,11 +237,19 @@ A field drawing from a sourced vocabulary is a relation to the documents its val
 - [`docs/project-memory.md:504`](../project-memory.md)
 - [`record/decisions.d/ADR-157.md:30`](../../record/decisions.d/ADR-157.md)
 
+### [ADR-159](../../record/decisions.d/ADR-159.md) — Proposed
+
+A code split across a line at its hyphen is rejoined by the repair
+
+1 citation in 1 file awaits a look.
+
+- [`luria/directives.py:78`](../../luria/directives.py)
+
 ## Codes that resolve to no document
 
 A reference the reader cannot follow: the code names no document in this record. A typo, a number carried in from another project, and an illustrative code in an example all look identical from here — telling them apart takes a human, so this is a report, not an error.
 
-**8 codes unaccounted for.** Not listed: 70 mentions marked deliberate with an `unresolved-ok:` comment (same syntax and scopes as `inactive-ok:` above).
+**7 codes unaccounted for.** Not listed: 70 mentions marked deliberate with an `unresolved-ok:` comment (same syntax and scopes as `inactive-ok:` above).
 
 
 ### ADR-919 — resolves to nothing (4 unmarked sites · 12 other mentions marked deliberate)
@@ -268,10 +276,6 @@ A reference the reader cannot follow: the code names no document in this record.
 - [`tests/test_lint.py:491`](../../tests/test_lint.py)
 - [`tests/test_relate.py:158`](../../tests/test_relate.py)
 
-### ADR-159 — resolves to nothing (1 unmarked site)
-
-- [`luria/directives.py:78`](../../luria/directives.py)
-
 ### ADR-231 — resolves to nothing (1 unmarked site)
 
 - [`luria/relate.py:5`](../../luria/relate.py)
@@ -288,8 +292,13 @@ A reference the reader cannot follow: the code names no document in this record.
 
 A temporary code belongs to the contribution that created it, and only that contribution can cite it safely. One cited here with no document behind it is another branch's — it resolves for as long as both are open, and stops the moment the other merges and its code is numbered. The trunk never sees the spelling this record wrote down.
 
-**2 codes not minted here.** Not listed: 47 mentions marked deliberate with an `unresolved-ok:` comment — an illustrative code in an example is the usual one.
+**3 codes not minted here.** Not listed: 47 mentions marked deliberate with an `unresolved-ok:` comment — an illustrative code in an example is the usual one.
 
+
+### ADR-tmpab123 — not minted here (2 unmarked sites · 1 other mention marked deliberate)
+
+- [`tests/test_split_codes.py:66`](../../tests/test_split_codes.py)
+- [`tests/test_split_codes.py:69`](../../tests/test_split_codes.py)
 
 ### ADR-tmpxxxxx — not minted here (2 unmarked sites · 3 other mentions marked deliberate)
 
@@ -309,6 +318,6 @@ None. Every scanned file is checked. ✅
 ## Directives that no longer apply
 
 - docs/project-memory.md:503: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
-- luria/directives.py:94: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-159 (1 site) unacknowledged
+- luria/directives.py:94: annotation names ADR-157, ADR-159, which does resolve here
 - luria/doc_refs.py:38: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-919 (3 sites), ADR-tmpxxxxx (2 sites) unacknowledged
 - record/decisions.d/ADR-008.md:93: annotation names ADR-157, which does resolve here

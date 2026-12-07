@@ -5,11 +5,11 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**28 document(s) awaiting a decision.**
+**29 document(s) awaiting a decision.**
 
 ## ADRs
 
-27 of the 28.
+28 of the 29.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -40,10 +40,11 @@
 | 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 10 | 10 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
 | 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 3 | 3 | A site page counts the backlinks a value's page lists, and links to it |
 | 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
+| 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | 1 | A code split across a line at its hyphen is rejoined by the repair |
 
 ## DPs
 
-1 of the 28.
+1 of the 29.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
