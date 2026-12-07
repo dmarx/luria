@@ -5,11 +5,11 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**26 document(s) awaiting a decision.**
+**27 document(s) awaiting a decision.**
 
 ## ADRs
 
-25 of the 26.
+26 of the 27.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -27,21 +27,22 @@
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | 0 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 4 | 4 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
+| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 13 | 13 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
 | 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 4 | 4 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
 | 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 3 | 3 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 3 | 3 | Every generated view is a template luria ships, rendered by one view engine |
 | 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 2 | 2 | luria export writes the record as a LadybugDB graph |
 | 2026-11-26 | Proposed | [ADR-144](../../record/decisions.d/ADR-144.md) | 0 | 0 | A scheme sets its H1's form with a heading template |
 | 2026-12-04 | Proposed | [ADR-150](../../record/decisions.d/ADR-150.md) | 0 | 0 | A view renders once per term of a vocabulary |
 | 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | 0 | A template reads relations from either side, as every other reader does |
 | 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | 0 | A plain field can be typed as a whole number, with a default and a range |
 | 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
-| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 0 | 0 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
+| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 3 | 3 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
+| 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 3 | 3 | A site page counts the backlinks a value's page lists, and links to it |
 
 ## DPs
 
-1 of the 26.
+1 of the 27.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -51,4 +52,4 @@ The citation count is the second axis, and it flips the priority: an old proposa
 
 This count and the reference-status report's will differ, and that is not an off-by-one. That report covers documents something actually **cites** and hasn't acknowledged; this one covers every **undecided** document. One here is missing from there for exactly one of two reasons: nothing cites it, or every citation carries an `inactive-ok` annotation.
 
-**Cited nowhere at all** (10): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-156](../../record/decisions.d/ADR-156.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (9): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md) — these are the cheapest to close, since nothing depends on the answer.

@@ -4,8 +4,8 @@
 </p>
 
 <!-- luria:badges -->
-[![needs decision: 26](https://img.shields.io/badge/needs%20decision-26-orange)](docs/reports/pending-decisions.md)
-[![cited, not in force: 14](https://img.shields.io/badge/cited,%20not%20in%20force-14-orange)](docs/reports/reference-status.md)
+[![needs decision: 27](https://img.shields.io/badge/needs%20decision-27-orange)](docs/reports/pending-decisions.md)
+[![cited, not in force: 16](https://img.shields.io/badge/cited,%20not%20in%20force-16-orange)](docs/reports/reference-status.md)
 <!-- /luria:badges -->
 
 <!-- luria:site -->

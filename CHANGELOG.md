@@ -1584,7 +1584,7 @@ A config without these tables loads as before.
 
 - **Four deliberately-acknowledged citations had silently stopped being
   acknowledged.** `luria/doc_refs.py` carried one `unresolved-ok-file:`
-  naming four illustrative codes — ADR-919, ADR-157, [DP-017](record/principles.d/DP-017.md), [DP-018](record/principles.d/DP-018.md). When a
+  naming four illustrative codes — ADR-919, [ADR-157](record/decisions.d/ADR-157.md), [DP-017](record/principles.d/DP-017.md), [DP-018](record/principles.d/DP-018.md). When a
   principle was later written at [DP-017](record/principles.d/DP-017.md) that code began resolving, which gave
   the annotation a `problem`, and `ref_status.scan` only excuses a citation
   with an annotation that has none:
@@ -1592,7 +1592,7 @@ A config without these tables loads as before.
       usable = [a for a in anns if not a.problem]
 
   So the whole directive went unusable, and ADR-919 at three sites and
-  ADR-157 at one stopped being excused along with it. The reference-status
+  [ADR-157](record/decisions.d/ADR-157.md) at one stopped being excused along with it. The reference-status
   report listed them as unaccounted for; nothing was wrong with them.
 
   Dropping the one stale code from the list restores the other three. This is
