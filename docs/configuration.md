@@ -438,6 +438,7 @@ the metadata in the same edit.
 | `blurb` | `str` | *unset* |
 | `alert` | `str` | *unset* |
 | `terms` | `dict[str, dict]` | *unset* |
+| `source` | `str \| dict` | *unset* |
 
 ## Fragment directories — `fragments.<dir>`
 
@@ -858,6 +859,7 @@ so everything downstream reads the per-scheme tables it always did.
 | `invariant` | `str` | *unset* |
 | `converse_label` | `str` | *unset* |
 | `converse_blurb` | `str` | *unset* |
+| `group` | `bool` | `False` |
 
 ## Shared fields — `fields.<name>` and `schemes.X.use`
 
