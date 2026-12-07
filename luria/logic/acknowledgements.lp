@@ -5,8 +5,9 @@
 % program decides who answers for each site.
 %
 % Facts: site(I, P, L, C) — the I-th citation found, of code C on line L of
-% file P; resolves(C) and active(C) for local documents; ann(A, P, K), the
-% A-th annotation found, of kind K, in file P; ann_code(A, C); ann_line(A, L)
+% file P; resolves(C) and citable(C) for local documents (in force, or a
+% status the scheme lists under `also_citable`); ann(A, P, K), the A-th
+% annotation found, of kind K, in file P; ann_code(A, C); ann_line(A, L)
 % for each line it governs, or ann_file(A) when it governs the whole file;
 % ann_problem(A) when it is malformed.
 
@@ -20,11 +21,13 @@ can(I, A, K) :- site(I, P, L, C), ann(A, P, K), usable(A), ann_code(A, C),
                 covers(A, L).
 
 % What a site needs excusing for. A code naming nothing here wants an
-% `unresolved-ok`; a retired document wants an `inactive-ok`; a document in
-% force is no finding, so only a mention is recorded against it — which is
-% what keeps that mention alive when its document goes Active (ADR-105).
+% `unresolved-ok`; a retired document wants an `inactive-ok`; a citable
+% document (in force, or settled in a status its scheme lists under
+% `also_citable`) is no finding, so only a mention is recorded against it —
+% which is what keeps that mention alive when its document goes Active
+% (ADR-105).
 dangling(I) :- site(I, _, _, C), not resolves(C).
-retired(I) :- site(I, _, _, C), resolves(C), not active(C).
+retired(I) :- site(I, _, _, C), resolves(C), not citable(C).
 wants(I, "unresolved-ok") :- dangling(I).
 wants(I, "inactive-ok") :- retired(I).
 

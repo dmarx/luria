@@ -54,6 +54,9 @@ def _scheme_facts(schemes: dict, remotes=()) -> list[Fact]:
             out.append(Fact("role_retires_on", (prefix, scheme.retires_on)))
         if scheme.influence:
             out.append(Fact("role_influence", (prefix, scheme.influence)))
+        out.append(Fact("role_active", (prefix, scheme.active)))
+        out += [Fact("role_also_citable", (prefix, w))
+                for w in scheme.also_citable]
         out += [Fact("status_word", (prefix, w)) for w in vocabulary(scheme)]
         out += [Fact("nameable", (prefix, f)) for f in nameable(scheme)]
         for ref in scheme.references:
@@ -270,6 +273,23 @@ def check_references(schemes: dict, remotes=()) -> None:
             f"{prefix}'s status vocabulary does not hold — the role says "
             f"which status means replaced; it does not add one (have: "
             f"{', '.join(vocabulary(schemes[prefix]))})")))
+    for prefix, word in derived.get("citable_unknown", ()):
+        found.append(((order.index(prefix), 2, 3, 0, 0, 0), (
+            f"luria.yaml: schemes.{prefix}.also_citable: names {word!r}, "
+            f"which {prefix}'s status vocabulary does not hold — the role "
+            f"says which statuses a citation may lean on; it does not add "
+            f"one (have: {', '.join(vocabulary(schemes[prefix]))})")))
+    for prefix, word in derived.get("citable_active", ()):
+        found.append(((order.index(prefix), 2, 4, 0, 0, 0), (
+            f"luria.yaml: schemes.{prefix}.also_citable: names {word!r}, "
+            f"which is {prefix}'s `active` word — a document in force is "
+            f"always citable, so list only the statuses besides it")))
+    for prefix, word in derived.get("citable_retired", ()):
+        found.append(((order.index(prefix), 2, 5, 0, 0, 0), (
+            f"luria.yaml: schemes.{prefix}.also_citable: names {word!r}, "
+            f"which is {prefix}'s `retires_on` word — a replaced document "
+            f"is what the citation check exists to find; excuse a citation "
+            f"of one with `inactive-ok`")))
     if found:
         raise ValueError(min(found)[1])
 

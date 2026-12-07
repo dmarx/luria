@@ -99,12 +99,18 @@ def _rel(path: Path) -> str:
 
 @dataclass(frozen=True)
 class Doc:
-    """A referable document: its code, its status, and whether that's in force."""
+    """A referable document: its code, its status, whether that's in force,
+    and whether a citation may lean on it.
+
+    `citable` is `active` or a status the scheme lists under `also_citable`:
+    settled without being replaced. The citation check reads `citable`;
+    anything asking "in force?" reads `active`."""
     code: str
     status: str
     title: str
     path: Path
     active: bool
+    citable: bool
 
 
 def _load_scheme(scheme) -> dict[str, Doc]:
@@ -123,7 +129,9 @@ def _load_scheme(scheme) -> dict[str, Doc]:
     for doc in builder.load_scheme(scheme):
         status = doc.status_value
         docs[doc.code] = Doc(doc.code, status, doc.title, doc.path,
-                             status == scheme.active)
+                             status == scheme.active,
+                             status == scheme.active
+                             or status in scheme.also_citable)
     return docs
 
 
@@ -471,8 +479,8 @@ def _acknowledge(result: Scan, sites: list[tuple[Path, int, str]],
         found.append(Fact("site", (i, str(path), line, code)))
     for code in {c for _, _, c in sites} & set(docs):
         found.append(Fact("resolves", (code,)))
-        if docs[code].active:
-            found.append(Fact("active", (code,)))
+        if docs[code].citable:
+            found.append(Fact("citable", (code,)))
     for a, ann in enumerate(result.annotations):
         d = ann.directive
         found.append(Fact("ann", (a, str(d.path), ann.kind)))
@@ -522,7 +530,7 @@ def flagged(result: Scan | None = None, docs: dict[str, Doc] | None = None):
     rows = []
     for code, sites in result.cited.items():
         doc = docs[code]
-        if doc.active:
+        if doc.citable:
             continue
         loud = [c for c in sites if c.excused_by is None]
         if loud:
@@ -616,7 +624,7 @@ def acknowledged_count(result: Scan | None = None,
     docs = load_docs() if docs is None else docs
     result = scan(docs=docs) if result is None else result
     return sum(1 for code, sites in result.cited.items()
-               if not docs[code].active
+               if not docs[code].citable
                for c in sites if c.excused_by is not None)
 
 
@@ -649,7 +657,22 @@ def settled_codes(ann: Annotation, docs: dict[str, Doc]) -> list[str]:
     it should have said is a judgement."""
     if ann.kind != DIRECTIVE or ann.problem:
         return []
-    return sorted(c for c in ann.codes if c in docs and docs[c].active)
+    return sorted(c for c in ann.codes if c in docs and docs[c].citable)
+
+
+def _now(codes: list[str], docs: dict[str, Doc]) -> str:
+    """Why each code excuses nothing: "ADR-001 is Active now", or, for a
+    status its scheme lists under `also_citable`, that status named as
+    itself and why it counts. It is not passed off as Active, and not "now":
+    a reading that was always Unavailable did not just become so."""
+    by: dict[tuple[str, bool], list[str]] = {}
+    for c in codes:
+        by.setdefault((docs[c].status, docs[c].active), []).append(c)
+    return "; ".join(
+        f"{', '.join(cs)} is {status} now" if active else
+        f"{', '.join(cs)} is {status}, which its scheme lists under "
+        f"`also_citable`"
+        for (status, active), cs in by.items())
 
 
 def stale_annotations(result: Scan | None = None,
@@ -680,16 +703,16 @@ def stale_annotations(result: Scan | None = None,
             if ann.kind in (DANGLING_DIRECTIVE, MENTION_DIRECTIVE):
                 why = f"nothing in scope cites {named}"
             else:
-                active = settled_codes(ann, docs)
-                why = (f"{', '.join(active)} is Active now" if active
+                settled = settled_codes(ann, docs)
+                why = (_now(settled, docs) if settled
                        else f"nothing in scope cites {named}")
             out.append(f"{ann}: annotation no longer applies — {why}")
-        elif active := settled_codes(ann, docs):
+        elif settled := settled_codes(ann, docs):
             # Still answering for its other codes, so not stale as a whole —
             # but these ones vouch for a retirement that is over.
             out.append(f"{ann}: annotation no longer applies to "
-                       f"{', '.join(active)} — Active now; `luria repair` "
-                       "removes it from the directive")
+                       f"{', '.join(settled)} — {_now(settled, docs)}; "
+                       "`luria repair` removes it from the directive")
     return sorted(out)
 
 

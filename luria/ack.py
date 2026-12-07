@@ -94,9 +94,11 @@ def plan(code: str, docs=None, result=None) -> tuple[str, list[ref_status.Citati
 
     if code in result.cited:
         doc = docs[code]
-        if doc.active:
+        if doc.citable:
+            kind = ("in force" if doc.active
+                    else "its scheme lists as citable (`also_citable`)")
             return "", [], (f"{code} is {doc.status} — a directive over a "
-                            f"document in force acknowledges nothing, and is "
+                            f"document {kind} acknowledges nothing, and is "
                             f"itself a `stale-directives` finding")
         name, sites = ref_status.DIRECTIVE, result.cited[code]
     elif code in result.dangling:
