@@ -131,6 +131,7 @@ Without it, `docs/record.md` could say a scheme's codes look like
 | `active` | `str` | `"Active"` |
 | `successor` | `str` | *unset* |
 | `retires_on` | `str` | *unset* |
+| `also_citable` | `tuple[str, ...]` | *unset* |
 | `influence` | `str` | *unset* |
 | `alias` | `str` | *unset* |
 | `render` | `str` | `"index"` |

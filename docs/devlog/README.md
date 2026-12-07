@@ -6,16 +6,17 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [7 Dec 18:44 — also_citable: what it touches and what it leaves](2026-12.md#also_citable-what-it-touches-and-what-it-leaves)
 - [5 Dec 18:00 — The relation registry fired on nucleation: three wrong first cuts, each found by the equivalence check or by reading its notes](2026-12.md#the-relation-registry-fired-on-nucleation-three-wrong-first-cuts-each-found-by-the-equivalence-check-or-by-reading-its-notes)
 - [5 Dec 12:00 — divergent-relations fired on nucleation: three fields declared as two relations each, all three the drift #423 predicted](2026-12.md#divergent-relations-fired-on-nucleation-three-fields-declared-as-two-relations-each-all-three-the-drift-423-predicted)
 
 ## All books
 
-166 entries across 5 books, newest first.
+167 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 2 | 2026-12-05 | 2026-12-05 |
+| [2026-12](2026-12.md) | 3 | 2026-12-05 | 2026-12-07 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

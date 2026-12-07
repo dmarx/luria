@@ -4,7 +4,7 @@
 
 **ci**.
 
-5 of 153 decisions. Back to the [full index](../README.md).
+5 of 155 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|

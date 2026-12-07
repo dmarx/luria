@@ -121,7 +121,7 @@ A config without these tables loads as before.
 
 ### Added
 
-- `also_citable:` on a scheme ([ADR-tmp0o0iu](record/decisions.d/ADR-tmp0o0iu.md)) lists statuses besides `active`
+- `also_citable:` on a scheme ([ADR-154](record/decisions.d/ADR-154.md)) lists statuses besides `active`
   that a citation may lean on: settled, but not replaced, such as an
   answered question, a finished lead or a skimmed reading. A citation of
   such a document is no longer reported as a citation of a retired one, and

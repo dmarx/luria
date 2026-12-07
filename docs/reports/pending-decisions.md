@@ -5,11 +5,11 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**25 document(s) awaiting a decision.**
+**27 document(s) awaiting a decision.**
 
 ## ADRs
 
-24 of the 25.
+26 of the 27.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -37,10 +37,12 @@
 | 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | 0 | A template reads relations from either side, as every other reader does |
 | 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | 0 | A plain field can be typed as a whole number, with a default and a range |
 | 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
+| 2026-12-07 | Proposed | [ADR-154](../../record/decisions.d/ADR-154.md) | 0 | 0 | A scheme may list statuses besides active that a citation may lean on |
+| 2026-12-07 | Proposed | [ADR-155](../../record/decisions.d/ADR-155.md) | 0 | 0 | A run started by hand can do what a push or the schedule does |
 
 ## DPs
 
-1 of the 25.
+1 of the 27.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -50,4 +52,4 @@ The citation count is the second axis, and it flips the priority: an old proposa
 
 This count and the reference-status report's will differ, and that is not an off-by-one. That report covers documents something actually **cites** and hasn't acknowledged; this one covers every **undecided** document. One here is missing from there for exactly one of two reasons: nothing cites it, or every citation carries an `inactive-ok` annotation.
 
-**Cited nowhere at all** (9): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (11): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-154](../../record/decisions.d/ADR-154.md), [ADR-155](../../record/decisions.d/ADR-155.md) — these are the cheapest to close, since nothing depends on the answer.
