@@ -9,7 +9,7 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**16 documents cited without acknowledgement.** Not listed: 93 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**17 documents cited without acknowledgement.** Not listed: 93 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
@@ -46,7 +46,7 @@ Every generated view is a template luria ships, rendered by one view engine
 13 citations in 9 files await a look.
 
 - [`examples/topic-hierarchy/luria.yaml:52`](../../examples/topic-hierarchy/luria.yaml)
-- [`luria/config.py:970`](../../luria/config.py)
+- [`luria/config.py:974`](../../luria/config.py)
 - [`luria/journal.py:180`](../../luria/journal.py)
 - [`luria/views.py:466`](../../luria/views.py)
 - [`luria/views.py:548`](../../luria/views.py)
@@ -75,6 +75,23 @@ A logic core in clingo, behind a procedural shell
 - [`record/decisions.d/ADR-129.md:184`](../../record/decisions.d/ADR-129.md)
 - [`record/decisions.d/ADR-129.md:225`](../../record/decisions.d/ADR-129.md)
 - [`record/decisions.d/ADR-135.md:117`](../../record/decisions.d/ADR-135.md)
+
+### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
+
+A vocabulary may read its terms from a scheme's documents, keeping its values as slugs
+
+10 citations in 7 files await a look.
+
+- [`examples/topic-hierarchy/luria.yaml:10`](../../examples/topic-hierarchy/luria.yaml)
+- [`luria/config.py:795`](../../luria/config.py)
+- [`luria/edges.py:11`](../../luria/edges.py)
+- [`luria/site_page.py:208`](../../luria/site_page.py)
+- [`luria/vocabularies.py:268`](../../luria/vocabularies.py)
+- [`record/decisions.d/ADR-158.md:12`](../../record/decisions.d/ADR-158.md)
+- [`record/decisions.d/ADR-158.md:14`](../../record/decisions.d/ADR-158.md)
+- [`record/decisions.d/ADR-158.md:21`](../../record/decisions.d/ADR-158.md)
+- [`record/decisions.d/ADR-158.md:61`](../../record/decisions.d/ADR-158.md)
+- [`tests/test_vocabulary_edges.py:5`](../../tests/test_vocabulary_edges.py)
 
 ### [ADR-132](../../record/decisions.d/ADR-132.md) — Proposed
 
@@ -183,16 +200,6 @@ A journal may be consumed into its books on the project's schedule, and consumpt
 - [`record/principles.d/DP-019.md:12`](../../record/principles.d/DP-019.md)
 - [`record/principles.d/DP-019.md:48`](../../record/principles.d/DP-019.md)
 
-### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
-
-A vocabulary may read its terms from a scheme's documents, keeping its values as slugs
-
-3 citations in 3 files await a look.
-
-- [`examples/topic-hierarchy/luria.yaml:10`](../../examples/topic-hierarchy/luria.yaml)
-- [`luria/site_page.py:208`](../../luria/site_page.py)
-- [`luria/vocabularies.py:268`](../../luria/vocabularies.py)
-
 ### [ADR-157](../../record/decisions.d/ADR-157.md) — Proposed
 
 A site page counts the backlinks a value's page lists, and links to it
@@ -221,11 +228,20 @@ luria export writes the record as a LadybugDB graph
 - [`record/decisions.d/ADR-149.md:13`](../../record/decisions.d/ADR-149.md)
 - [`record/decisions.d/ADR-149.md:38`](../../record/decisions.d/ADR-149.md)
 
+### [ADR-158](../../record/decisions.d/ADR-158.md) — Proposed
+
+A field drawing from a sourced vocabulary is a relation to the documents its values spell
+
+2 citations in 2 files await a look.
+
+- [`docs/project-memory.md:504`](../project-memory.md)
+- [`record/decisions.d/ADR-157.md:30`](../../record/decisions.d/ADR-157.md)
+
 ## Codes that resolve to no document
 
 A reference the reader cannot follow: the code names no document in this record. A typo, a number carried in from another project, and an illustrative code in an example all look identical from here — telling them apart takes a human, so this is a report, not an error.
 
-**7 codes unaccounted for.** Not listed: 71 mentions marked deliberate with an `unresolved-ok:` comment (same syntax and scopes as `inactive-ok:` above).
+**8 codes unaccounted for.** Not listed: 70 mentions marked deliberate with an `unresolved-ok:` comment (same syntax and scopes as `inactive-ok:` above).
 
 
 ### ADR-919 — resolves to nothing (4 unmarked sites · 12 other mentions marked deliberate)
@@ -234,6 +250,12 @@ A reference the reader cannot follow: the code names no document in this record.
 - [`luria/doc_refs.py:1104`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1106`](../../luria/doc_refs.py)
 - [`tests/test_documents_cache.py:125`](../../tests/test_documents_cache.py)
+
+### ADR-164 — resolves to nothing (3 unmarked sites)
+
+- [`record/decisions.d/ADR-158.md:28`](../../record/decisions.d/ADR-158.md)
+- [`record/decisions.d/ADR-158.md:64`](../../record/decisions.d/ADR-158.md)
+- [`record/decisions.d/ADR-158.md:73`](../../record/decisions.d/ADR-158.md)
 
 ### ADR-404 — resolves to nothing (3 unmarked sites · 14 other mentions marked deliberate)
 
@@ -266,7 +288,7 @@ A reference the reader cannot follow: the code names no document in this record.
 
 A temporary code belongs to the contribution that created it, and only that contribution can cite it safely. One cited here with no document behind it is another branch's — it resolves for as long as both are open, and stops the moment the other merges and its code is numbered. The trunk never sees the spelling this record wrote down.
 
-**2 codes not minted here.** Not listed: 48 mentions marked deliberate with an `unresolved-ok:` comment — an illustrative code in an example is the usual one.
+**2 codes not minted here.** Not listed: 47 mentions marked deliberate with an `unresolved-ok:` comment — an illustrative code in an example is the usual one.
 
 
 ### ADR-tmpxxxxx — not minted here (2 unmarked sites · 3 other mentions marked deliberate)
@@ -274,9 +296,9 @@ A temporary code belongs to the contribution that created it, and only that cont
 - [`luria/doc_refs.py:853`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:863`](../../luria/doc_refs.py)
 
-### ADR-tmpiakau — not minted here (1 unmarked site)
+### ADR-tmp3kf9x — not minted here (1 unmarked site · 1 other mention marked deliberate)
 
-- [`record/decisions.d/ADR-157.md:30`](../../record/decisions.d/ADR-157.md)
+- [`docs/project-memory.md:507`](../project-memory.md)
 
 ## Files that opt out of reference checking
 
@@ -286,6 +308,7 @@ None. Every scanned file is checked. ✅
 
 ## Directives that no longer apply
 
+- docs/project-memory.md:503: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
 - luria/directives.py:94: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-159 (1 site) unacknowledged
 - luria/doc_refs.py:38: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-919 (3 sites), ADR-tmpxxxxx (2 sites) unacknowledged
 - record/decisions.d/ADR-008.md:93: annotation names ADR-157, which does resolve here

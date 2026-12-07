@@ -187,6 +187,7 @@ would say nothing.
 | `label` | `str` | *unset* |
 | `blurb` | `str` | *unset* |
 | `values_by_name` | `dict[str, dict]` | *unset* |
+| `source` | `str` | *unset* |
 | `many` | `bool` | `False` |
 | `required` | `bool` | `False` |
 | `default` | `tuple[str, ...] \| None` | *unset* |

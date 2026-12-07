@@ -5,11 +5,11 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**27 document(s) awaiting a decision.**
+**28 document(s) awaiting a decision.**
 
 ## ADRs
 
-26 of the 27.
+27 of the 28.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -37,12 +37,13 @@
 | 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | 0 | A template reads relations from either side, as every other reader does |
 | 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | 0 | A plain field can be typed as a whole number, with a default and a range |
 | 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
-| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 3 | 3 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
+| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 10 | 10 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
 | 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 3 | 3 | A site page counts the backlinks a value's page lists, and links to it |
+| 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
 
 ## DPs
 
-1 of the 27.
+1 of the 28.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
