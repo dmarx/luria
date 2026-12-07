@@ -56,7 +56,7 @@ def spec_of(where: str, source) -> dict[str, str]:
 
 def terms(where: str, source, schemes: dict, root: Path) -> dict[str, dict]:
     """The terms `source` names: value → {label, blurb, code}."""
-    from .adr_index import parse_frontmatter
+    from .adr_index import read_document
     from .config import Scheme
     spec = spec_of(where, source)
     prefix = spec["scheme"]
@@ -71,7 +71,7 @@ def terms(where: str, source, schemes: dict, root: Path) -> dict[str, dict]:
               for tail, p in scheme.temp_documents().items()]
     out: dict[str, dict] = {}
     for code, path in paths:
-        meta, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
+        meta, _ = read_document(path)
         value = meta.get(spec["key"])
         if value in (None, "") or isinstance(value, (list, dict)):
             raise ValueError(
