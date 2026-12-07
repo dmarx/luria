@@ -10,6 +10,8 @@ the scheme it was abbreviating.
       output: docs/areas        # optional: defaults from the prefix
       status_vocabulary: statuses   # optional: defaults to `statuses`
       active: Active            # optional: the word that means in force
+      keep_values: true         # optional: keep the values as slugs, and
+                                # read the vocabulary from the documents
 
 A vocabulary is a shorthand for a tiny constrained scheme: named values with
 a label and a blurb, and nothing else. A record that needs a value to carry
@@ -27,7 +29,9 @@ shorthand. Promotion writes it:
   new scheme, `group: true`, so the views it had — a page per value, the
   scheme's `axis` — survive as a page per target. `required` is written out:
   a reference is required unless it says otherwise, a vocabulary field was
-  optional unless it said so.
+  optional unless it said so. A field declared once under the top-level
+  `fields:` becomes a relation declared once under `relations:`, its
+  schemes' narrowings kept as narrowings of it.
 - **Documents now hold the term's alias**, `AREA-runtime` for `runtime`: a
   typed reference that still reads as the value did. Only the frontmatter
   field is rewritten;
@@ -36,11 +40,19 @@ shorthand. Promotion writes it:
 - **The vocabulary is removed**, and its own `label`/`blurb`, if it had
   them, become the new scheme's `title`/`blurb`.
 
+With `keep_values: true` the values are not rewritten. The vocabulary
+stays, its terms read from the new documents (`source:`,
+`vocabulary_source.py`), so every field, entry, template and view that read
+it reads the same terms; only the documents and the `source:` are new. A
+value an alias cannot spell is refused there, since the document's slug
+must be the value as written.
+
 What a reference cannot carry is refused, not dropped: a `default`, value
 `groups`, a derivation, an `alert`. A migration that silently loses a
 constraint reports success over a record that now checks less (DP-1). So is
 a vocabulary behind a `status` field — standing is read off those words, and
-they are not documents.
+they are not documents. So is a vocabulary a view renders a page per term
+of (`each:`): the config the promotion wrote would not load.
 """
 
 from __future__ import annotations
@@ -53,12 +65,8 @@ import yaml
 from . import yaml_edit
 from .config import current, reset
 from . import writes
+from .promote_shared import CARRIED, edit_shared, plan_shared
 
-# What a vocabulary field may say that a reference can say too. `closed` is
-# dropped on purpose: a reference is closed by construction, which is the
-# promotion's point.
-CARRIED = {"vocabulary", "many", "required", "required_when",
-           "forbidden_when", "label", "blurb", "closed"}
 
 
 @dataclass(frozen=True)
@@ -77,6 +85,14 @@ class Promotion:
     fields: tuple[tuple[str, str], ...]
     # The vocabulary's own description, for the scheme's title and blurb.
     about: tuple[tuple[str, str], ...] = ()
+    # Fields declared once under the top-level `fields:` that draw from the
+    # vocabulary, each with the schemes that take it with `use:`. Their
+    # (scheme, field) pairs are in `fields` too, for the rewrite.
+    shared: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # `keep_values: true`: the values stay bare slugs and the vocabulary
+    # reads its terms from the new documents (`source:`), so no field,
+    # entry or view changes (`vocabulary_source.py`).
+    keep_values: bool = False
 
     @property
     def mapping(self) -> dict[str, str]:
@@ -133,19 +149,31 @@ def plan(op: dict) -> Promotion:
     name = str(op.get("vocabulary", ""))
     prefix = str(op.get("to", "")).upper()
     where = f"luria migrate: promote_vocabulary {name!r}"
+    keep = bool(op.get("keep_values"))
     vocabularies = raw.get("vocabularies") or {}
     if name not in vocabularies:
         raise SystemExit(f"{where}: no vocabulary named {name!r} "
                          f"(declared: {', '.join(sorted(vocabularies))})")
     if not prefix:
         raise SystemExit(f"{where}: `to` names the new scheme's prefix")
+    for view, vspec in (raw.get("views") or {}).items():
+        if not keep and isinstance(vspec, dict) and vspec.get("each") == name:
+            raise SystemExit(
+                f"{where}: views.{view} renders a page per term with "
+                f"`each: {name}`, and promotion removes the vocabulary, so "
+                f"the config it wrote would not load — retarget or remove "
+                f"the view first")
     if prefix in (raw.get("schemes") or {}):
         raise SystemExit(f"{where}: scheme {prefix!r} already exists — "
                          f"promotion writes a new one")
 
-    fields: list[tuple[str, str]] = []
+    shared = plan_shared(raw, name, where, keep)
+    taken = {(scheme, field) for field, users in shared for scheme in users}
+    fields: list[tuple[str, str]] = sorted(taken)
     for scheme_prefix, spec in (raw.get("schemes") or {}).items():
         for field, fspec in ((spec or {}).get("fields") or {}).items():
+            if (scheme_prefix, field) in taken:
+                continue
             if not isinstance(fspec, dict) or fspec.get("vocabulary") != name:
                 continue
             if field == "status":
@@ -154,7 +182,7 @@ def plan(op: dict) -> Promotion:
                     f"standing is read off a status vocabulary's words — they "
                     f"are not documents")
             extra = sorted(set(fspec) - CARRIED)
-            if extra:
+            if extra and not keep:
                 raise SystemExit(
                     f"{where}: {scheme_prefix}.{field} declares "
                     f"{', '.join(chr(96) + k + chr(96) for k in extra)}, which "
@@ -201,6 +229,11 @@ def plan(op: dict) -> Promotion:
                 f"{where}: value {value!r} reads as a code ({prefix}-{tail}), "
                 f"and a code outranks an alias — it would cite whatever "
                 f"document holds that number; rename the value first")
+        if keep and tail != value:
+            raise SystemExit(
+                f"{where}: value {value!r} is kept as its document's slug, "
+                f"and a slug is what an alias spells ({prefix}-{tail}) — "
+                f"rename the value first, or promote without keep_values")
         if tail in slugged:
             raise SystemExit(
                 f"{where}: values {slugged[tail]!r} and {value!r} both spell "
@@ -217,7 +250,8 @@ def plan(op: dict) -> Promotion:
         status_vocabulary=status_vocabulary, active=active,
         values=tuple(triples), fields=tuple(fields),
         about=tuple((k, str(v)) for k, v in about.items()
-                    if k in ("label", "blurb") and v))
+                    if k in ("label", "blurb") and v),
+        shared=shared, keep_values=keep)
 
 
 def describe(p: Promotion) -> list[str]:
@@ -225,6 +259,10 @@ def describe(p: Promotion) -> list[str]:
              f"({p.dir}, {p.output})"]
     lines += [f"  {value} -> {code} (cited as {p.spellings[value]})"
               for value, code in p.mapping.items()]
+    if p.keep_values:
+        lines.append(f"  vocabulary {p.vocabulary}: terms read from "
+                     f"{p.prefix} (source); values and fields kept")
+        return lines
     lines += [f"  {scheme}.{field}: vocabulary -> grouped reference to "
               f"{p.prefix}" for scheme, field in p.fields]
     return lines
@@ -249,7 +287,16 @@ def _config_edit(p: Promotion) -> None:
     entry["fields"] = fields
     yaml_edit.ensure(data, ("schemes",))[p.prefix] = entry
 
+    if p.keep_values:
+        # The vocabulary turns to its source once the documents are filed
+        # (`_source_edit`): an empty vocabulary is refused at load.
+        writes.write_text(path, yaml_edit.dump(data))
+        return
+    edit_shared(data, p)
+    taken = {(scheme, f) for f, users in p.shared for scheme in users}
     for scheme, field in p.fields:
+        if (scheme, field) in taken:
+            continue
         spec = data["schemes"][scheme]
         old = spec["fields"][field]
         ref = {"scheme": p.prefix, "many": bool(old.get("many", False)),
@@ -265,6 +312,19 @@ def _config_edit(p: Promotion) -> None:
     del data["vocabularies"][p.vocabulary]
     if not data["vocabularies"]:
         del data["vocabularies"]
+    writes.write_text(path, yaml_edit.dump(data))
+
+
+def _source_edit(p: Promotion) -> None:
+    """The vocabulary, kept, now reads its terms from the documents: its
+    own description stays, its declared terms go — they are documents."""
+    path = current().root / "luria.yaml"
+    data = yaml_edit.load(path.read_text(encoding="utf-8"))
+    own = data["vocabularies"][p.vocabulary]
+    kept = ({k: own[k] for k in ("label", "blurb", "alert") if k in own}
+            if isinstance(own, dict) and isinstance(own.get("terms"), dict)
+            else {})
+    data["vocabularies"][p.vocabulary] = {**kept, "source": p.prefix}
     writes.write_text(path, yaml_edit.dump(data))
 
 
@@ -326,6 +386,10 @@ def apply(p: Promotion) -> int:
     _scaffold(p)
     _file_documents(p)
     reset()
+    if p.keep_values:
+        _source_edit(p)
+        reset()
+        return 0
     cfg, mapping, rewritten = current(), p.spellings, 0
     for scheme_prefix, field in p.fields:
         scheme = cfg.schemes[scheme_prefix]
