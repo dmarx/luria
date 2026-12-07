@@ -73,6 +73,8 @@ def _scheme_facts(schemes: dict, remotes=()) -> list[Fact]:
             if ref.invariant:
                 out.append(Fact("ref_invariant",
                                 (prefix, ref.field, ref.invariant)))
+        from .vocabulary_source import relation_facts
+        out += relation_facts(prefix, scheme)
     return out
 
 

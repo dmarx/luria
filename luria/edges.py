@@ -6,6 +6,9 @@ facts in the record are stronger than a mention, and each was already
 written down before this module read it as an edge:
 
     A ──source─────────→ B     any field a scheme declares a reference (ADR-060)
+    A ──tags───────────→ B     a field drawing from a vocabulary whose terms
+                               are documents, B the one its value spells
+                               (ADR-156)
     A ──superseded_by──→ B     the built-in `superseded_by:` field
     A ──influenced_by──→ B     the `influenced_by:` list (ADR-012)
 
@@ -65,6 +68,13 @@ def outbound(doc: Adr) -> list[Edge]:
             if code and code != doc.code and _lands(field, code):
                 out.append(Edge(doc.code, field.name, code,
                                 f"frontmatter `{field.name}:`"))
+    from .vocabulary_source import codes, typed
+    for v in typed(doc.scheme):
+        for code in codes(v, doc.meta.get(v.field)):
+            if code != doc.code:
+                out.append(Edge(doc.code, v.field, code,
+                                f"frontmatter `{v.field}:`, vocabulary "
+                                f"`{v.name}`"))
     return out
 
 

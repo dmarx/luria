@@ -16,6 +16,13 @@ read from the documents, one per document, in the scheme's order —
 numbered documents first, then those still under a temporary code, so a
 term filed in the same contribution as its first use is already a term.
 
+A field drawing from a sourced vocabulary is also a relation to the
+documents its values spell (`typed`, `codes`, `relation_facts`): the graph
+(`edges.py`), the logic core's facts and the config's consistency check
+read it as they read a reference field, so a pattern can walk from an
+entry's tags into the terms' own relations, `-[:tags]->(t:TOPIC)-
+[:broader*]->`. The value on disk stays a slug.
+
 The documents are then the one place a term is defined (DP-003), and
 everything that reads a vocabulary — a closed field's check, `each:`, an
 `axis`, a template — reads these terms as it read declared ones, because
@@ -91,6 +98,39 @@ def terms(where: str, source, schemes: dict, root: Path) -> dict[str, dict]:
     return out
 
 
+def typed(scheme) -> list:
+    """The fields of `scheme` drawing from a sourced vocabulary: each a
+    relation to the source scheme's documents, as a reference field is."""
+    return [v for v in scheme.vocabularies if v.source]
+
+
+def relation_facts(prefix: str, scheme) -> list:
+    """Each sourced field of `scheme` declared as the relation to its
+    terms' documents that it is, in the schema facts both the logic core
+    and the config's consistency check read — so a pattern or chain may hop
+    over it, and only to the source scheme."""
+    from .facts import Fact
+    out = []
+    for v in typed(scheme):
+        out += [Fact("ref", (prefix, v.field)),
+                Fact("ref_target", (prefix, v.field, v.source))]
+        if v.many:
+            out.append(Fact("ref_many", (prefix, v.field)))
+    return out
+
+
+def codes(vocabulary, raw) -> list[str]:
+    """The documents a sourced field's values spell, in order. A value no
+    document spells is the closed field's finding, and names nothing here."""
+    values = raw if isinstance(raw, list) else [] if raw is None else [raw]
+    out = []
+    for value in values:
+        code = (vocabulary.values_by_name.get(str(value)) or {}).get("code")
+        if code and code not in out:
+            out.append(code)
+    return out
+
+
 def resolve(raw: dict, schemes: dict, root: Path) -> dict:
     """The `vocabularies:` table with each sourced vocabulary's terms read
     in, in the nested form, so the loader reads it like any other."""
@@ -110,6 +150,7 @@ def resolve(raw: dict, schemes: dict, root: Path) -> dict:
             raise ValueError(f"{where}: a sourced vocabulary describes "
                              f"itself (`label`, `blurb`, `alert`); its terms "
                              f"are its documents, not {', '.join(unknown)}")
-        out[name] = {**rest,
+        out[name] = {**rest, "source": spec_of(where, table["source"])[
+                         "scheme"],
                      "terms": terms(where, table["source"], schemes, root)}
     return out
