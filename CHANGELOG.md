@@ -5,6 +5,131 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2026-12-07
+
+### Added
+
+- `luria lint` fails a document whose `formerly:` list names its own code. A past address can never be the present one, and the way a list comes to do so is a rewrite of temporary codes to concrete ones that reaches the `formerly:` block, losing the old address with no other sign. Upstreamed from Nucleation, where a back-merge after a promotion had left 56 entries listing themselves.
+
+### Added
+
+- A template can ask what lands on a document and what rests on it
+  ([ADR-151](record/decisions.d/ADR-151.md)): `inbound(doc, *fields)` and `outbound(doc, *fields)` give
+  every relation into or out of a document, and `dependents(doc)` gives the
+  reliance closure's count.
+
+### Fixed
+
+- A template reads a relation from either side, as chains, patterns and the
+  lint do (`held/4`). A reference attribute such as `d.rests_on` now
+  includes what another document states in the converse, after what the
+  file itself states.
+
+### Changed
+
+- A view asks for the relations, the reliance closure, each document and
+  each source line once per render. A 2,800-line page in nucleation went
+  from 51 s to 3.9 s.
+
+### Added
+
+- A view may render once per term of a vocabulary ([ADR-150](record/decisions.d/ADR-150.md)). With
+  `each: VOCABULARY` and `{term}` in the output's file name, one template
+  renders one page per term, and reads the term as `term` (`value`, `label`,
+  `blurb`). Each page is a view named `NAME/VALUE`, pinned and reported by
+  that name. A page whose term is gone is an orphan, which `luria index`
+  removes.
+
+### Changed
+
+- A `divergent-relations` acknowledgement can name the converses it
+  accepts: `{converses: [grounds, rests_on], why: ...}`, with `null` for
+  "no converse" ([#423](https://github.com/dmarx/luria/issues/423)).
+  - A converse outside the list is still reported.
+  - So is a difference of direction, explanation or invariant among the
+    declarations that share an accepted converse.
+  - An accepted converse that no declaration names any more is reported.
+  - The reason-only form, which excuses the whole field, still works.
+    Prefer the scoped form: the reason-only form also hid drift added
+    after it was written.
+
+### Fixed
+
+- A reference that may name a remote's codes and declares a converse no
+  longer crashes `luria repair` and the citation scan with `KeyError`. The
+  remote has no far side to hold the converse, so `relations.pairs()` now
+  yields pairs only for local targets. `superseded_by: {scheme: [LIT,
+  ANTH], converse: supersedes}` was valid config that failed at the first
+  document scan.
+
+### Added
+
+- **A relation registry** ([ADR-153](record/decisions.d/ADR-153.md), [#423](https://github.com/dmarx/luria/issues/423)). A top-level `relations:`
+  table declares a relation once: its `field`, `converse`, which side is
+  `derived`, and `between`, each source scheme mapped to its targets.
+  Luria writes the forward declaration on every source and the converse
+  on every target. A scheme can still declare a registered field to
+  narrow it (`required`, `required_when`, `forbidden_when`, `label`,
+  `blurb`). Declaring it as anything else is refused at load.
+- **Shared fields.** A top-level `fields:` table declares a field table
+  once, and a scheme takes it with `use: [name]`. The scheme's own table
+  for that field, if any, is laid over the shared one.
+- **`luria upgrade relation-registry`** rewrites a per-scheme config to
+  use both tables:
+  - it keeps comments, and prints any it could not keep;
+  - it reports each field it left per scheme, and why;
+  - it writes only if the result loads to the same declarations as
+    before.
+
+  On Nucleation's config it cut 3,209 lines to 2,268.
+
+A config without these tables loads as before.
+
+### Added
+
+- A plain field can declare `type: integer`, with an optional `default`,
+  `min` and `max` ([ADR-152](record/decisions.d/ADR-152.md)). The lint checks that the value is a whole
+  number within the bounds, and refuses a boolean, a fraction or a list.
+  An absent field is read as its default by the checks, the record page and
+  the views, as a vocabulary's default is, so a template can sort on the
+  field without guessing what an unwritten value means. A malformed
+  declaration is refused when the config loads: a `default`, `min` or `max`
+  without a type, a bound that is not a whole number, `min` above `max`, a
+  default outside the range, `required` with a default, and `many`.
+
+### Fixed
+
+- The docs index check no longer asks for an entry per page of a view
+  rendered per term ([ADR-150](record/decisions.d/ADR-150.md)). The pages' directory is the generator's, as a
+  tag directory is, so `luria lint` exempts it as it exempts other generated
+  view directories. Before, a project adopting `each:` passed its branch
+  lint, where views are not generated, and failed on its default branch,
+  with one "missing index entry" per page.
+
+### Added
+
+- An opt-in lint class, `divergent-relations` ([#423](https://github.com/dmarx/luria/issues/423)). It reports a
+  reference field declared on several schemes that names a different
+  converse, direction, explanation or invariant on some of them. Different
+  targets and cardinality are not reported: a relation can point at
+  different schemes and stay the same relation.
+  - `lint.divergent_relations: true` turns it on.
+  - A mapping of field name to reason turns it on and acknowledges those
+    fields. An acknowledgement whose field no longer differs is reported.
+  - Off by default. Each check is per-scheme, so luria had no way to see
+    that copies of one relation had drifted apart.
+
+### Added
+
+- `also_citable:` on a scheme ([ADR-tmp0o0iu](record/decisions.d/ADR-tmp0o0iu.md)) lists statuses besides `active`
+  that a citation may lean on: settled, but not replaced, such as an
+  answered question, a finished lead or a skimmed reading. A citation of
+  such a document is no longer reported as a citation of a retired one, and
+  needs no `inactive-ok`. `luria ack` refuses to write one, and an existing
+  one is reported stale and trimmed by `luria repair`. `active` keeps its
+  meaning everywhere else. Listing the `active` word, the `retires_on` word,
+  or a word the status vocabulary lacks is refused at load.
+
 ## 2026-11-30
 
 ### Added
