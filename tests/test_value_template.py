@@ -161,7 +161,8 @@ def test_a_project_template_gets_every_view_function(tmp_path, monkeypatch):
 def test_a_broken_template_names_itself_and_the_page(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, OWN, template="{{ no_such_thing }}\n")
     with pytest.raises(views.ViewError,
-                       match=r"topic\.md\.j2 \(rendering docs/notes/tags/"):
+                       match=r"topic\.md\.j2:1: .* \(rendering "
+                             r"docs/notes/tags/ecology\.md\)"):
         builder.outputs()
 
 
@@ -203,3 +204,34 @@ def test_the_upgrade_declares_the_pages_a_record_had(tmp_path, monkeypatch):
     assert "templates" not in (root / "luria.yaml").read_text()
     assert not value_views.pending(root)
     assert "1 subtopic(s)" in builder.outputs()[root / "docs/notes/tags/ecology.md"]
+
+
+def test_a_page_another_renderer_writes_is_refused(tmp_path, monkeypatch):
+    """Checked when the pages are known, as every other output is at load:
+    whichever wrote last would look exactly like a correct page."""
+    root = project(tmp_path, monkeypatch, SHIPPED + """\
+  ecology:
+    template: record/views.d/topic.md.j2
+    output: docs/notes/tags/ecology.md
+""")
+    with pytest.raises(views.ViewError, match=r"docs/notes/tags/ecology\.md "
+                                              r"is already where views\.ecology"):
+        builder.outputs()
+    assert "views.note-tags: docs/notes/tags/ecology.md is already" in \
+        views.errors()[0]
+
+
+def test_a_value_page_is_a_view_page_like_any_other(tmp_path, monkeypatch,
+                                                    capsys):
+    """Named `NAME/VALUE`, listed by `luria views`, and what its template
+    reads is tracked, as for a vocabulary's per-term pages."""
+    from luria import view_pins, view_reads
+    root = project(tmp_path, monkeypatch, OWN)
+    found = view_reads.renderings()
+    assert {"note-tags/ecology", "note-tags/endosymbiosis"} <= set(found)
+    # The template read TOPIC-001 through `doc(target)`.
+    assert "docs/notes/tags/ecology.md" in \
+        view_reads.rendered_into()["TOPIC-001"]
+    view_pins.run()
+    assert "note-tags/ecology: docs/notes/tags/ecology.md (unpinned)" in \
+        capsys.readouterr().out
