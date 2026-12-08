@@ -89,5 +89,8 @@ Everything not listed here is at Luria's default.
 | `patterns.unfinished` | *4 keys set* | *unset* |
 | `patterns.steps` | *4 keys set* | *unset* |
 | `patterns.disputed` | *2 keys set* | *unset* |
+| `views.claim-status` | *3 keys set* | *unset* |
+| `views.inf-status` | *3 keys set* | *unset* |
+| `views.obj-status` | *3 keys set* | *unset* |
 | `site.title` | `Argument map` | *empty* |
 | `vocabularies.statuses` | *3 keys set* | *unset* |

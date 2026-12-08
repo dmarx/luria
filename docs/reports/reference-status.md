@@ -9,13 +9,45 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**18 documents cited without acknowledgement.** Not listed: 93 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**19 documents cited without acknowledgement.** Not listed: 93 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
 ```
 <!-- inactive-ok: ADR-012 — why this citation is right -->
 ```
+
+### [ADR-147](../../record/decisions.d/ADR-147.md) — Proposed
+
+Every generated view is a template luria ships, rendered by one view engine
+
+25 citations in 16 files await a look.
+
+- [`docs/project-memory.md:416`](../project-memory.md)
+- [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
+- [`luria/adr_index.py:536`](../../luria/adr_index.py)
+- [`luria/config.py:2274`](../../luria/config.py)
+- [`luria/config.py:2884`](../../luria/config.py)
+- [`luria/config.py:3752`](../../luria/config.py)
+- [`luria/journal.py:180`](../../luria/journal.py)
+- [`luria/site_page.py:207`](../../luria/site_page.py)
+- [`luria/upgrade.py:92`](../../luria/upgrade.py)
+- [`luria/value_views.py:3`](../../luria/value_views.py)
+- [`luria/views.py:466`](../../luria/views.py)
+- [`luria/views.py:580`](../../luria/views.py)
+- [`luria/vocabularies.py:201`](../../luria/vocabularies.py)
+- [`luria/vocabularies.py:243`](../../luria/vocabularies.py)
+- [`record/decisions.d/ADR-157.md:12`](../../record/decisions.d/ADR-157.md)
+- [`record/decisions.d/ADR-157.md:14`](../../record/decisions.d/ADR-157.md)
+- [`record/decisions.d/ADR-157.md:25`](../../record/decisions.d/ADR-157.md)
+- [`record/decisions.d/ADR-157.md:53`](../../record/decisions.d/ADR-157.md)
+- [`record/decisions.d/ADR-161.md:14`](../../record/decisions.d/ADR-161.md)
+- [`record/decisions.d/ADR-161.md:21`](../../record/decisions.d/ADR-161.md)
+- [`tests/test_generated_targets.py:45`](../../tests/test_generated_targets.py)
+- [`tests/test_journal_book_view.py:2`](../../tests/test_journal_book_view.py)
+- [`tests/test_site_grouped_backlinks.py:4`](../../tests/test_site_grouped_backlinks.py)
+- [`tests/test_site_grouped_backlinks.py:9`](../../tests/test_site_grouped_backlinks.py)
+- [`tests/test_value_template.py:2`](../../tests/test_value_template.py)
 
 ### [ADR-129](../../record/decisions.d/ADR-129.md) — Proposed
 
@@ -38,26 +70,6 @@ A chain may walk a named path pattern
 - [`record/decisions.d/ADR-135.md:151`](../../record/decisions.d/ADR-135.md)
 - [`record/decisions.d/ADR-145.md:126`](../../record/decisions.d/ADR-145.md)
 - [`record/decisions.d/ADR-146.md:31`](../../record/decisions.d/ADR-146.md)
-
-### [ADR-147](../../record/decisions.d/ADR-147.md) — Proposed
-
-Every generated view is a template luria ships, rendered by one view engine
-
-13 citations in 9 files await a look.
-
-- [`examples/topic-hierarchy/luria.yaml:52`](../../examples/topic-hierarchy/luria.yaml)
-- [`luria/config.py:974`](../../luria/config.py)
-- [`luria/journal.py:180`](../../luria/journal.py)
-- [`luria/views.py:466`](../../luria/views.py)
-- [`luria/views.py:548`](../../luria/views.py)
-- [`luria/vocabularies.py:238`](../../luria/vocabularies.py)
-- [`record/decisions.d/ADR-157.md:12`](../../record/decisions.d/ADR-157.md)
-- [`record/decisions.d/ADR-157.md:14`](../../record/decisions.d/ADR-157.md)
-- [`record/decisions.d/ADR-157.md:25`](../../record/decisions.d/ADR-157.md)
-- [`record/decisions.d/ADR-157.md:53`](../../record/decisions.d/ADR-157.md)
-- [`tests/test_journal_book_view.py:2`](../../tests/test_journal_book_view.py)
-- [`tests/test_site_grouped_backlinks.py:6`](../../tests/test_site_grouped_backlinks.py)
-- [`tests/test_value_template.py:2`](../../tests/test_value_template.py)
 
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
 
@@ -86,7 +98,7 @@ A vocabulary may read its terms from a scheme's documents, keeping its values as
 - [`luria/config.py:795`](../../luria/config.py)
 - [`luria/edges.py:11`](../../luria/edges.py)
 - [`luria/site_page.py:208`](../../luria/site_page.py)
-- [`luria/vocabularies.py:268`](../../luria/vocabularies.py)
+- [`luria/vocabularies.py:285`](../../luria/vocabularies.py)
 - [`record/decisions.d/ADR-158.md:12`](../../record/decisions.d/ADR-158.md)
 - [`record/decisions.d/ADR-158.md:14`](../../record/decisions.d/ADR-158.md)
 - [`record/decisions.d/ADR-158.md:21`](../../record/decisions.d/ADR-158.md)
@@ -170,6 +182,17 @@ Views render in the visitor's browser from the graph, and are not committed as m
 - [`record/decisions.d/ADR-147.md:49`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-148.md:118`](../../record/decisions.d/ADR-148.md)
 
+### [ADR-157](../../record/decisions.d/ADR-157.md) — Proposed
+
+A site page counts the backlinks a value's page lists, and links to it
+
+4 citations in 4 files await a look.
+
+- [`luria/directives.py:78`](../../luria/directives.py)
+- [`luria/doc_refs.py:373`](../../luria/doc_refs.py)
+- [`record/decisions.d/ADR-008.md:94`](../../record/decisions.d/ADR-008.md)
+- [`record/decisions.d/ADR-161.md:45`](../../record/decisions.d/ADR-161.md)
+
 ### [ADR-136](../../record/decisions.d/ADR-136.md) — Proposed
 
 luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies
@@ -200,15 +223,15 @@ A journal may be consumed into its books on the project's schedule, and consumpt
 - [`record/principles.d/DP-019.md:12`](../../record/principles.d/DP-019.md)
 - [`record/principles.d/DP-019.md:48`](../../record/principles.d/DP-019.md)
 
-### [ADR-157](../../record/decisions.d/ADR-157.md) — Proposed
+### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
 
-A site page counts the backlinks a value's page lists, and links to it
+A value page exists only because a view renders it
 
-3 citations in 3 files await a look.
+3 citations in 1 file await a look.
 
-- [`luria/directives.py:78`](../../luria/directives.py)
-- [`luria/doc_refs.py:373`](../../luria/doc_refs.py)
-- [`record/decisions.d/ADR-008.md:94`](../../record/decisions.d/ADR-008.md)
+- [`record/decisions.d/ADR-160.md:14`](../../record/decisions.d/ADR-160.md)
+- [`record/decisions.d/ADR-160.md:21`](../../record/decisions.d/ADR-160.md)
+- [`record/decisions.d/ADR-160.md:59`](../../record/decisions.d/ADR-160.md)
 
 ### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
 
@@ -234,7 +257,7 @@ A field drawing from a sourced vocabulary is a relation to the documents its val
 
 2 citations in 2 files await a look.
 
-- [`docs/project-memory.md:504`](../project-memory.md)
+- [`docs/project-memory.md:523`](../project-memory.md)
 - [`record/decisions.d/ADR-157.md:30`](../../record/decisions.d/ADR-157.md)
 
 ### [ADR-159](../../record/decisions.d/ADR-159.md) — Proposed
@@ -307,7 +330,7 @@ A temporary code belongs to the contribution that created it, and only that cont
 
 ### ADR-tmp3kf9x — not minted here (1 unmarked site · 1 other mention marked deliberate)
 
-- [`docs/project-memory.md:507`](../project-memory.md)
+- [`docs/project-memory.md:526`](../project-memory.md)
 
 ## Files that opt out of reference checking
 
@@ -317,7 +340,7 @@ None. Every scanned file is checked. ✅
 
 ## Directives that no longer apply
 
-- docs/project-memory.md:503: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
+- docs/project-memory.md:522: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
 - luria/directives.py:94: annotation names ADR-157, ADR-159, which does resolve here
 - luria/doc_refs.py:38: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-919 (3 sites), ADR-tmpxxxxx (2 sites) unacknowledged
 - record/decisions.d/ADR-008.md:93: annotation names ADR-157, which does resolve here

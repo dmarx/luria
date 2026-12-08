@@ -8,4 +8,4 @@ views:
     output: docs/notes/tags/{term}.md
 ```
 
-Without such a view, `luria index` neither renders nor links a page per value, and deletes the pages it wrote before. `schemes.X.templates` is refused. To keep a record's pages as they were, run `luria upgrade value-views`: it declares a view for each grouped field and folds `templates.value` into it ([ADR-tmpzjlw1](record/decisions.d/ADR-tmpzjlw1.md)).
+Without such a view, `luria index` neither renders nor links a page per value, and deletes the pages it wrote before. `schemes.X.templates` is refused. To keep a record's pages as they were, run `luria upgrade value-views`: it declares a view for each grouped field and folds `templates.value` into it ([ADR-161](record/decisions.d/ADR-161.md)).

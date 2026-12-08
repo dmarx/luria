@@ -76,5 +76,7 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/widgets/issues/{n}` | *empty* |
+| `views.rfc-tags` | *3 keys set* | *unset* |
+| `views.rfc-status` | *3 keys set* | *unset* |
 | `site.title` | `RFCs and specs` | *empty* |
 | `vocabularies.rfc-statuses` | *5 keys set* | *unset* |

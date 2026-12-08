@@ -81,6 +81,10 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/anthology/issues/{n}` | *empty* |
+| `views.lit-tags` | *3 keys set* | *unset* |
+| `views.lit-status` | *3 keys set* | *unset* |
+| `views.sota-tags` | *3 keys set* | *unset* |
+| `views.sota-status` | *3 keys set* | *unset* |
 | `site.title` | `Knowledge base` | *empty* |
 | `vocabularies.lit-tags` | *3 keys set* | *unset* |
 | `vocabularies.lit-statuses` | *3 keys set* | *unset* |

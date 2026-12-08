@@ -70,6 +70,9 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/bible/issues/{n}` | *empty* |
+| `views.scene-tags` | *3 keys set* | *unset* |
+| `views.scene-worlds` | *3 keys set* | *unset* |
+| `views.scene-status` | *3 keys set* | *unset* |
 | `site.title` | `World bible` | *empty* |
 | `vocabularies.scene-tags` | *2 keys set* | *unset* |
 | `vocabularies.scene-statuses` | *5 keys set* | *unset* |

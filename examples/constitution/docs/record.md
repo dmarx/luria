@@ -88,6 +88,11 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |
+| `views.practice-tags` | *3 keys set* | *unset* |
+| `views.practice-surface` | *3 keys set* | *unset* |
+| `views.practice-status` | *3 keys set* | *unset* |
+| `views.boundary-tags` | *3 keys set* | *unset* |
+| `views.boundary-status` | *3 keys set* | *unset* |
 | `site.title` | `A constitution as a record` | *empty* |
 | `vocabularies.value-statuses` | *5 keys set* | *unset* |
 | `vocabularies.practice-tags` | *6 keys set* | *unset* |

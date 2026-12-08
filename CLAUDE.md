@@ -39,6 +39,8 @@ Orient first:
   - the Design principles document: `docs/design-principles.md`
   - the Development log books: `docs/devlog`
   - the `bootloader` view: `CLAUDE.md`
+  - the `adr-tags` view: `docs/decisions/tags/{term}.md`
+  - the `adr-status` view: `docs/decisions/status/{term}.md`
   - the status reports: `docs/reports`
   - the record description: `docs/record.md`
   - the configuration reference: `docs/configuration.md`

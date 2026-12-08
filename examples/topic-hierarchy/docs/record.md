@@ -87,5 +87,8 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/notebook/issues/{n}` | *empty* |
+| `views.topic-status` | *3 keys set* | *unset* |
+| `views.note-tags` | *3 keys set* | *unset* |
+| `views.note-status` | *3 keys set* | *unset* |
 | `vocabularies.statuses` | *2 keys set* | *unset* |
 | `vocabularies.topics` | *3 keys set* | *unset* |

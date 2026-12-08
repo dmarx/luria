@@ -6,6 +6,8 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [8 Dec 05:30 — Field views now expand through one function](2026-12.md#field-views-now-expand-through-one-function)
+- [8 Dec 04:35 — Value pages became views; the upgrade was fired on every test project](2026-12.md#value-pages-became-views-the-upgrade-was-fired-on-every-test-project)
 - [7 Dec 23:31 — Split codes, fired on nucleation: the one-line form was a wrap artifact too, but only in frontmatter](2026-12.md#split-codes-fired-on-nucleation-the-one-line-form-was-a-wrap-artifact-too-but-only-in-frontmatter)
 - [7 Dec 21:29 — Value pages migrated to a template; site backlinks deferred to them](2026-12.md#value-pages-migrated-to-a-template-site-backlinks-deferred-to-them)
 - [7 Dec 20:55 — Tags as edges, fired on nucleation: a two-level hierarchy reached 29 claims none of which carries an ancestor tag](2026-12.md#tags-as-edges-fired-on-nucleation-a-two-level-hierarchy-reached-29-claims-none-of-which-carries-an-ancestor-tag)
@@ -16,11 +18,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-171 entries across 5 books, newest first.
+173 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 7 | 2026-12-05 | 2026-12-07 |
+| [2026-12](2026-12.md) | 9 | 2026-12-05 | 2026-12-08 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

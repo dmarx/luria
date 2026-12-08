@@ -68,5 +68,7 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/monolith/issues/{n}` | *empty* |
+| `views.adr-tags` | *3 keys set* | *unset* |
+| `views.adr-status` | *3 keys set* | *unset* |
 | `site.title` | `Collocated views` | *empty* |
 | `vocabularies.adr-statuses` | *5 keys set* | *unset* |

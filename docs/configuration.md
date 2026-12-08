@@ -135,7 +135,6 @@ Without it, `docs/record.md` could say a scheme's codes look like
 | `influence` | `str` | *unset* |
 | `alias` | `str` | *unset* |
 | `render` | `str` | `"index"` |
-| `templates` | `dict[str, str]` | *unset* |
 | `output` | `Path \| None` | *unset* |
 | `cite` | `str` | `"view"` |
 | `allocate` | `str` | `"filing"` |
