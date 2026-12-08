@@ -98,3 +98,16 @@ chains:
     blurb: Only the steps no objection challenges.
 site:
   title: Argument map
+views:
+  claim-status:
+    template: luria:scheme-value.md.j2
+    each: CLAIM.status
+    output: docs/claims/status/{term}.md
+  inf-status:
+    template: luria:scheme-value.md.j2
+    each: INF.status
+    output: docs/inferences/status/{term}.md
+  obj-status:
+    template: luria:scheme-value.md.j2
+    each: OBJ.status
+    output: docs/objections/status/{term}.md

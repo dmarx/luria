@@ -42,4 +42,7 @@ def test_paths_and_scheme_render_kinds_reach_a_template():
     kinds = {s.prefix: s.render for s in record.schemes()}
     assert kinds == {"ADR": "index", "DP": "document"}
     assert record.paths().record == "docs/record.md"
-    assert [v.output for v in record.views()] == ["CLAUDE.md"]
+    # Its value pages are views too, one per grouped field (ADR-147).
+    assert [v.output for v in record.views()] == [
+        "CLAUDE.md", "docs/decisions/tags/{term}.md",
+        "docs/decisions/status/{term}.md"]

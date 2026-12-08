@@ -533,12 +533,8 @@ def _render_scheme(scheme) -> dict[Path, str]:
     docs = load_scheme(scheme)
     if scheme.render == "document":
         return {scheme.output: render_document(scheme, docs)} if scheme.output else {}
-    from . import vocabularies
-    out = {scheme.index_path: render_index(docs, scheme)}
-    # The axis's pages come through here with every other field's: same
-    # directory, same table, one template (ADR-098).
-    out.update(vocabularies.pages(scheme, docs))
-    return out
+    # A page per value is a view's, rendered with the views (ADR-147).
+    return {scheme.index_path: render_index(docs, scheme)}
 
 
 def outputs(nested: bool = True,

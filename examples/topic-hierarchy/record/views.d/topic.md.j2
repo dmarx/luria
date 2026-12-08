@@ -1,9 +1,9 @@
 {#- examples/topic-hierarchy/record/views.d/topic.md.j2
 
-A topic's page: the notes tagged with it, and the topics under it. It
-replaces luria's `luria:scheme-value.md.j2` for NOTE's grouped fields
-(`schemes.NOTE.templates.value`) and gets the same context, documented in
-that template's header, plus every view's functions.
+A topic's page: the notes tagged with it, and the topics under it,
+rendered by the view `note-tags` (`each: NOTE.tags`) in place of luria's
+`luria:scheme-value.md.j2`. It gets the same context, documented in that
+template's header, plus every view's functions.
 
 The point is the two thresholds: a short list is shown in full, a long one
 is collapsed behind its count, so a busy topic's page stays readable and a
@@ -62,4 +62,4 @@ No note is tagged `{{ value }}` yet.
 </details>
 {% endif %}
 
-Back to the [full index](../README.md).
+Back to the [full index]({{ index }}).

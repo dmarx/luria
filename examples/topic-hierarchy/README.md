@@ -9,10 +9,11 @@ shape the project decides.
   topic is a new document.
 - **The hierarchy is a reference.** `broader` places a topic under one or
   more others (astronomy sits under both natural sciences and physics).
-- **A topic's page is a project template.** NOTE's per-value pages
-  (`docs/notes/tags/<topic>.md`) are rendered by
-  `record/views.d/topic.md.j2`, named in `schemes.NOTE.templates.value`
-  in place of luria's `luria:scheme-value.md.j2` (ADR-147). It gets the
+- **A topic's page exists because a view renders it.** The view
+  `note-tags` (`each: NOTE.tags`) renders NOTE's per-value pages
+  (`docs/notes/tags/<topic>.md`) from `record/views.d/topic.md.j2`, in
+  place of luria's `luria:scheme-value.md.j2` (ADR-147). Without the view
+  there would be no topic pages and no links to them. The template gets the
   page's context and every view's function, and reads the term's own
   document (`doc(target)`) for its subtopics (`inbound(..., "broader")`).
 

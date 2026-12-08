@@ -66,3 +66,12 @@ schemes:
           - Active
 site:
   title: RFCs and specs
+views:
+  rfc-tags:
+    template: luria:scheme-value.md.j2
+    each: RFC.tags
+    output: docs/rfcs/tags/{term}.md
+  rfc-status:
+    template: luria:scheme-value.md.j2
+    each: RFC.status
+    output: docs/rfcs/status/{term}.md

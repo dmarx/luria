@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from luria import adr_index, config, contract
+from _value_views import value_pages, with_value_views
 
 
 def write(root: Path, rel: str, text: str) -> Path:
@@ -349,9 +350,10 @@ def test_the_tag_pages_of_a_derived_axis_are_written(tmp_path, monkeypatch):
     gets a page per value."""
     from luria import vocabularies
     root = project(tmp_path, monkeypatch, PLURAL)
+    with_value_views(root)
     paper(root, 1, extra="tags:\n- optimizers\n- stability")
     practice(root, 1, source=["LIT-001"], paper_code="LIT-001")
-    pages = vocabularies.pages(sota(), adr_index.load_scheme(sota()))
+    pages = value_pages(root, "SOTA")
     assert {p.name for p in pages} == {"optimizers.md", "stability.md"}
 
 

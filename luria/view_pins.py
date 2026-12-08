@@ -149,8 +149,15 @@ def run(pin: str = "") -> None:
         endorse(pin)
         return
     drift = {row.split(":", 1)[0] for row in drift_rows()}
+    taken = views.claimed()
     for view in current().views.values():
         state = ("unpinned" if not view.pin
                  else "drifted" if f"views.{view.name}" in drift
                  else "pinned")
-        print(f"{view.name}: {current().rel(view.output)} ({state})")
+        try:
+            pages = views.expand(view, taken)
+        except views.ViewError as exc:
+            print(f"{view.name}: {exc}")
+            continue
+        for page in pages:      # a field view's pages one by one, as terms are
+            print(f"{page.name}: {current().rel(page.output)} ({state})")

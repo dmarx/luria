@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from luria import adr_index as builder, config, lint
+from _value_views import value_pages, with_value_views
 
 CONFIG = """
 issue_url: https://example.test/issues/{n}
@@ -93,6 +94,7 @@ def test_a_reference_is_not_grouped_unless_it_says_so(tmp_path, monkeypatch):
 
 def test_a_grouped_reference_gets_a_page_per_target(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch, group=True)
+    with_value_views(root)
     out = builder.outputs()
     page = out[root / "docs/rfcs/area/AREA-001.md"]
     # Titled and described by the target document, the way a vocabulary
@@ -110,6 +112,7 @@ def test_a_target_nobody_references_still_has_a_page(tmp_path, monkeypatch):
     """As a declared vocabulary value nobody uses does: the target exists,
     and `(0)` is the useful thing to know about it."""
     root = project(tmp_path, monkeypatch, group=True)
+    with_value_views(root)
     out = builder.outputs()
     assert root / "docs/rfcs/area/AREA-003.md" in out
     assert "Nobody uses this" in out[root / "docs/rfcs/README.md"]
@@ -117,6 +120,7 @@ def test_a_target_nobody_references_still_has_a_page(tmp_path, monkeypatch):
 
 def test_the_axis_lists_documents_under_each_target(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch, axis=True)
+    with_value_views(root)
     index = builder.outputs()[root / "docs/rfcs/README.md"]
     assert "**[Runtime](area/AREA-001.md)** (2) — the execution engine" \
         in index

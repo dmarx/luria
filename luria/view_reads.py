@@ -34,14 +34,18 @@ from . import views
 from .config import current
 
 
-def renderings(rendered: dict | None = None) -> dict[str, "views.Rendering"]:
-    """Every view that renders, by name, with what it read. `rendered` is a
-    view tree already built, whose renderings are reused."""
+def renderings(rendered: dict | None = None
+               ) -> dict[str, tuple[object, "views.Rendering"]]:
+    """Every page a view renders, by name, as the page and what it read: a
+    field view's pages each under `NAME/VALUE`. `rendered` is a view tree
+    already built, whose renderings are reused."""
     out = {}
+    taken = views.claimed()
     for view in current().views.values():
         try:
-            out[view.name] = views.rendering(
-                view, (rendered or {}).get(view.output))
+            for page in views.expand(view, taken):
+                out[page.name] = (page, views.rendering(
+                    page, (rendered or {}).get(page.output)))
         except views.ViewError:
             continue        # `views.errors` reports it; nothing was read
     return out
@@ -62,7 +66,7 @@ def _acknowledged(template: str, line: int, code: str) -> bool:
 def retired_rows(rendered: dict | None = None) -> list[str]:
     """One line per template site transcluding a retired document."""
     rows = []
-    for name, found in renderings(rendered).items():
+    for page, found in renderings(rendered).values():
         for read in found.reads.values():
             if not read.retired:
                 continue
@@ -72,7 +76,7 @@ def retired_rows(rendered: dict | None = None) -> list[str]:
                 if site.kind != "transcluded" or _acknowledged(
                         site.template, site.line, read.code):
                     continue
-                rows.append(f"{current().views[name].where}: "
+                rows.append(f"{page.where}: "
                             f"{site.template}:{site.line} "
                             f"transcludes {read.code}, which is "
                             f"{read.status}{after}")
@@ -84,8 +88,8 @@ def rendered_into(rendered: dict | None = None) -> dict[str, list[str]]:
     root-relative, in view order."""
     cfg = current()
     out: dict[str, list[str]] = {}
-    for name, found in renderings(rendered).items():
-        target = cfg.rel(cfg.views[name].output)
+    for page, found in renderings(rendered).values():
+        target = cfg.rel(page.output)
         for code in found.reads:
             out.setdefault(code, [])
             if target not in out[code]:

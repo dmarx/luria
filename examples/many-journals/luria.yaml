@@ -57,3 +57,12 @@ schemes:
         forbidden_when:
           status:
           - Active
+views:
+  adr-tags:
+    template: luria:scheme-value.md.j2
+    each: ADR.tags
+    output: docs/decisions/tags/{term}.md
+  adr-status:
+    template: luria:scheme-value.md.j2
+    each: ADR.status
+    output: docs/decisions/status/{term}.md

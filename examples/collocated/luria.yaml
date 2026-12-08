@@ -40,3 +40,12 @@ schemes:
           - Active
 site:
   title: Collocated views
+views:
+  adr-tags:
+    template: luria:scheme-value.md.j2
+    each: ADR.tags
+    output: decisions/tags/{term}.md
+  adr-status:
+    template: luria:scheme-value.md.j2
+    each: ADR.status
+    output: decisions/status/{term}.md

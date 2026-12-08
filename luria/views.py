@@ -544,38 +544,29 @@ def _bound(record: "_Record") -> SandboxedEnvironment:
     return env
 
 
-def render_page(template: str, context: dict, output: Path) -> str:
-    """A project's template for a page luria generates (ADR-147): rendered
-    over the generator's `context` with every view's functions, linked in
-    the output's frame and stamped like a view. Raises ViewError naming the
-    template and the page."""
-    from . import doc_refs
-    env = _bound(_Record(output))
-    try:
-        text = env.get_template(template).render(context)
-    except (jinja2.TemplateError, _Refused, TypeError, ValueError,
-            AttributeError, KeyError, LookupError) as exc:
-        raise ViewError(f"{template} (rendering "
-                        f"{current().rel(output)}): {exc}") from None
-    text, _ = doc_refs.linkify(text, output)
-    return STAMP.format(template=template) + text
-
-
 def render(view) -> str:
     """The text `view` renders to, linked and stamped. Raises ViewError."""
     from . import doc_refs
     record = _Record(view.output)
     env = _bound(record)
     context = dict(view.context)
-    if view.each:               # one page of a view rendered per term
+    if view.each and not view.field:    # one page per vocabulary term
         context["term"] = next(t for t in record.vocabulary(view.each)
                                if t.value == view._term)
     try:
         text = env.get_template(_name(view)).render(context)
     except (jinja2.TemplateError, _Refused, TypeError, ValueError,
             AttributeError, KeyError, LookupError) as exc:
-        raise _located(view, exc) from None
-    text, _ = doc_refs.linkify(text, view.output)
+        located = _located(view, exc)
+        if view.field:          # one of many pages: say which
+            located = ViewError(f"{located} (rendering "
+                                f"{current().rel(view.output)})")
+        raise located from None
+    # luria's own value template writes only rows the index already linked;
+    # linking them again would link a code their prose mentions without
+    # citing it. A project's template is linked like any view.
+    if not (view.field and _name(view).startswith("luria:")):
+        text, _ = doc_refs.linkify(text, view.output)
     if view.output.suffix == ".md":
         text = (SUPPLIED_STAMP.format(origin=view.where) if view.origin
                 else STAMP.format(template=_name(view))) + text
@@ -583,12 +574,46 @@ def render(view) -> str:
     return text
 
 
+def expand(view, taken: dict[str, str] | None = None) -> list:
+    """The pages `view` renders, each a view of one concrete output: the
+    view itself, or for `each: SCHEME.field` one per value, named
+    `NAME/VALUE` as a vocabulary's terms are (ADR-147). Every consumer of
+    views iterates this, so a field view is checked, rendered and read like
+    any other.
+
+    A field view's pages are known only once the documents are read, so the
+    check that no two renderers write one path, made for every other view
+    at load, is made for them here, against `taken` (what the load-time
+    check saw, plus the pages expanded so far). Raises ViewError."""
+    if not view.field:
+        return [view]
+    from .vocabularies import field_views
+    pages = field_views(view)
+    if taken is None:
+        taken = claimed()
+    cfg = current()
+    for page in pages:
+        path = os.path.normpath(page.output)
+        if (other := taken.setdefault(path, view.where)) != view.where:
+            raise ViewError(f"{cfg.rel(page.output)} is already where "
+                            f"{other} renders")
+    return pages
+
+
+def claimed() -> dict[str, str]:
+    """Every path a renderer other than a field view writes, and whose."""
+    from .config import claims
+    return {os.path.normpath(path): owner
+            for path, owner, _ in claims(current())}
+
+
 def outputs(skip_broken: bool = False) -> dict[Path, str]:
-    """Every view, rendered. A broken one raises unless `skip_broken`, which
-    is for the lint: it reports the failure itself (`errors`) and needs every
-    other view to go on checking."""
+    """Every view's pages, rendered. A broken view raises unless
+    `skip_broken`, which is for the lint: it reports the failure itself
+    (`errors`) and needs every other view to go on checking."""
     from . import view_pins
     out: dict[Path, str] = {}
+    taken = claimed()
     for view in current().views.values():
         # A pinned view holds its committed output: it is what was endorsed,
         # and `view_pins.drift_rows` says when the record has moved under it.
@@ -596,7 +621,8 @@ def outputs(skip_broken: bool = False) -> dict[Path, str]:
             out[view.output] = kept
             continue
         try:
-            out[view.output] = render(view)
+            for page in expand(view, taken):
+                out[page.output] = render(page)
         except ViewError:
             if not skip_broken:
                 raise
@@ -605,14 +631,15 @@ def outputs(skip_broken: bool = False) -> dict[Path, str]:
 
 def errors(rendered: dict[Path, str] | None = None) -> list[str]:
     """One line per view that does not render. Given what the lint already
-    rendered, only the views missing from it are rendered again, so a lint
-    renders a working view once."""
+    rendered, only the pages missing from it are rendered again, so a lint
+    renders a working page once."""
     found = []
+    taken = claimed()
     for view in current().views.values():
-        if rendered is not None and view.output in rendered:
-            continue
         try:
-            render(view)
+            for page in expand(view, taken):
+                if rendered is None or page.output not in rendered:
+                    render(page)
         except ViewError as exc:
             found.append(f"{view.where}: {exc}")
     return found

@@ -20,6 +20,7 @@ import pytest
 
 from luria import adr_index, config, contract, doc_refs, lint, ref_status, site, site_page
 from luria.config import current
+from _value_views import value_pages, with_value_views
 
 
 WORLDS = """\
@@ -192,6 +193,7 @@ def test_the_field_and_its_vocabulary_may_be_named_differently(tmp_path, monkeyp
     inactive-ok: ADR-098 — Proposed, named as the decision that moved
     this path; the citation is to the reasoning."""
     root = world(tmp_path, monkeypatch, field="world", table={})
+    with_value_views(root)
     scene(root, 1, "world: C")
     scene(root, 2, "world: Z")
     e, = findings()
@@ -268,6 +270,7 @@ def rendered(root: Path) -> dict[Path, str]:
 
 def test_the_index_renders_a_page_per_value_beside_the_tag_pages(tmp_path, monkeypatch):
     root = world(tmp_path, monkeypatch)
+    with_value_views(root)
     scene(root, 1, "worlds:\n- A\n- C")
     scene(root, 2)
     out = rendered(root)
@@ -279,6 +282,7 @@ def test_the_index_renders_a_page_per_value_beside_the_tag_pages(tmp_path, monke
 
 def test_an_absent_field_lists_the_entry_under_the_default(tmp_path, monkeypatch):
     root = world(tmp_path, monkeypatch)
+    with_value_views(root)
     scene(root, 1, "worlds:\n- A")
     scene(root, 2)
     out = rendered(root)
@@ -291,6 +295,7 @@ def test_an_absent_field_lists_the_entry_under_the_default(tmp_path, monkeypatch
 
 def test_the_index_links_every_value_and_says_which_is_the_default(tmp_path, monkeypatch):
     root = world(tmp_path, monkeypatch)
+    with_value_views(root)
     scene(root, 1, "worlds:\n- A")
     index = rendered(root)[root / "docs/scenes/README.md"]
     assert "(worlds/A.md)" in index and "(worlds/B.md)" in index
@@ -338,6 +343,7 @@ def test_a_value_page_is_generated_by_the_reference_machinery_too(tmp_path, monk
     would flag — so it was present from the day vocabularies shipped and found
     about 26 hours later, by an example that happened to retire one."""
     root = world(tmp_path, monkeypatch)
+    with_value_views(root)
     scene(root, 1, "worlds:\n- A")
     adr_index.run()
 
@@ -389,6 +395,7 @@ def test_indexing_twice_leaves_the_reports_unchanged(tmp_path, monkeypatch):
 
 def test_the_site_properties_show_the_written_values_not_the_default(tmp_path, monkeypatch):
     root = world(tmp_path, monkeypatch)
+    with_value_views(root)
     path = scene(root, 1, "worlds:\n- A\n- C")
     props, _ = site_page.properties({"status": "Active", "worlds": ["A", "C"]},
                                     path)
