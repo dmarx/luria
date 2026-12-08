@@ -203,13 +203,14 @@ def _edges(outbound, inbound, scheme, links: Links,
 
 def _value_page(edge) -> Path | None:
     """The page that lists the documents holding this edge's target in
-    this field, when the source's scheme groups by the field: a grouped
-    reference's page is the target's code, a sourced vocabulary's the term
-    the target is (ADR-156). None for a field no view groups by."""
+    this field, when a view renders one per value of the source scheme's
+    field (ADR-147): a grouped reference's page is the target's code, a
+    sourced vocabulary's the term the target is (ADR-156). None when no
+    view renders the field's values."""
     from .contract import local_scheme
     prefix = local_scheme(edge.source)
     scheme = current().schemes.get(prefix) if prefix else None
-    if scheme is None or edge.relation not in scheme.grouped_fields:
+    if scheme is None or current().value_view(prefix, edge.relation) is None:
         return None
     vocab = next((v for v in scheme.vocabularies
                   if v.field == edge.relation), None)
@@ -220,7 +221,7 @@ def _value_page(edge) -> Path | None:
                       if (meta or {}).get("code") == edge.target), None)
         if value is None:
             return None
-    return scheme.vocab_dir(edge.relation) / f"{value}.md"
+    return current().value_page(prefix, edge.relation, value)
 
 
 def _scheme_of(source: Path, cfg):
@@ -245,10 +246,13 @@ def _vocabulary(meta: dict, source: Path, scheme, links: Links):
             [] if raw in (None, "") else [raw])
         if not values:
             continue
-        page = scheme.vocab_dir(vocab.field)
+        pages = {v: current().value_page(scheme.prefix, vocab.field, str(v))
+                 for v in values}
+        # A value is linked to its page only when a view renders one.
         rows.append((_label(vocab.field), [
             links.vault(str(v), posixpath.relpath(
-                (page / f"{v}.md").as_posix(), source.parent.as_posix()))
+                pages[v].as_posix(), source.parent.as_posix()))
+            if pages[v] is not None else str(v)
             for v in values]))
     return rows
 

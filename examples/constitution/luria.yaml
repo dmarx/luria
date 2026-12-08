@@ -160,3 +160,24 @@ journals:
     blurb: 'What happened in a conversation, written by the participant with the worse memory of it. Entries persist: a dated observation stays true even after the practice it describes is superseded.'
 site:
   title: A constitution as a record
+views:
+  practice-tags:
+    template: luria:scheme-value.md.j2
+    each: PRACTICE.tags
+    output: docs/practices/tags/{term}.md
+  practice-surface:
+    template: luria:scheme-value.md.j2
+    each: PRACTICE.surface
+    output: docs/practices/surface/{term}.md
+  practice-status:
+    template: luria:scheme-value.md.j2
+    each: PRACTICE.status
+    output: docs/practices/status/{term}.md
+  boundary-tags:
+    template: luria:scheme-value.md.j2
+    each: BOUNDARY.tags
+    output: docs/boundaries/tags/{term}.md
+  boundary-status:
+    template: luria:scheme-value.md.j2
+    each: BOUNDARY.status
+    output: docs/boundaries/status/{term}.md

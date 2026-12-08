@@ -970,11 +970,6 @@ class Scheme:
     # a time. "document" concatenates the bodies into one page — right when the
     # set is read as a whole, which is what a principles doc is (ADR-012).
     render: str = "index"
-    # A project's own templates for the pages luria generates for this
-    # scheme, by page (ADR-147): `value`, a grouped field's per-value page,
-    # in place of `luria:scheme-value.md.j2`. Given the same context, and
-    # every view's functions.
-    templates: dict[str, str] = dcfield(default_factory=dict)
     # Where the generated view lands. For `render = "document"` this is the
     # assembled page itself; for `render = "index"` it is the directory the
     # index and its tag pages render into. Unset means the view renders beside
@@ -2272,6 +2267,13 @@ class View:
     # own, named `NAME/VALUE`, pinned and reported by that name. The
     # directory the pages land in is the generator's, so a page whose term
     # is gone is an orphan, as a retired tag's page is.
+    #
+    # Or `SCHEME.field`, a field the scheme's index groups by: one page per
+    # value the index lists, the template reading the value's page context
+    # (`luria:scheme-value.md.j2` documents it). A value page exists only
+    # because a view like this renders it (ADR-147). The values are the
+    # documents', so they are expanded when the record is read, not here:
+    # the view stays one entry, its output keeping `{term}`.
     each: str = ""
     # The term one expanded view renders: set by the expansion, not written.
     _term: str = ""
@@ -2279,6 +2281,15 @@ class View:
     @property
     def where(self) -> str:
         return self.origin or f"views.{self.name}"
+
+    @property
+    def field(self) -> tuple[str, str] | None:
+        """`(prefix, field)` for a view rendered per value of a scheme's
+        grouped field; None for any other."""
+        if "." not in self.each:
+            return None
+        prefix, field = self.each.split(".", 1)
+        return prefix, field
 
 
 @dataclass(frozen=True)
@@ -2356,8 +2367,11 @@ def _repair(raw: dict) -> dict[str, bool]:
 PLACEHOLDER = "{term}"
 
 
-def _each(where: str, spec: dict, vocabularies: dict) -> list[str]:
-    """The terms a view renders once per, or `[]` for a view of one output.
+def _each(where: str, spec: dict, vocabularies: dict,
+          schemes: dict | None = None) -> list[str] | None:
+    """The terms a view renders once per, `[]` for a view of one output, or
+    None for one rendered per value of a scheme's grouped field, whose
+    values are only known once the documents are read.
 
     Every way of half-writing it is refused, because each renders something
     that looks like a page: `each` without the placeholder writes every term
@@ -2370,16 +2384,18 @@ def _each(where: str, spec: dict, vocabularies: dict) -> list[str]:
             raise ValueError(f"{where}: `output` spells {PLACEHOLDER} but the "
                              "view names no vocabulary in `each` to fill it")
         return []
-    if vocabulary not in vocabularies:
-        raise ValueError(f"{where}: `each: {vocabulary}` names no vocabulary "
-                         f"(vocabularies: "
-                         f"{', '.join(sorted(vocabularies)) or 'none'})")
     if PLACEHOLDER not in Path(output).name:
         raise ValueError(
             f"{where}: `each` needs {PLACEHOLDER} in the output's file name"
             + (", not its directory, so the directory is the generator's"
                if PLACEHOLDER in output else
                ", or every term renders into the same file"))
+    if "." in vocabulary:
+        return _each_field(where, vocabulary, spec, schemes or {})
+    if vocabulary not in vocabularies:
+        raise ValueError(f"{where}: `each: {vocabulary}` names no vocabulary "
+                         f"(vocabularies: "
+                         f"{', '.join(sorted(vocabularies)) or 'none'})")
     terms = [str(t) for t in vocabularies[vocabulary]]
     for term in terms:
         if (not term or term.startswith(".") or "/" in term
@@ -2389,9 +2405,30 @@ def _each(where: str, spec: dict, vocabularies: dict) -> list[str]:
     return terms
 
 
+def _each_field(where: str, each: str, spec: dict, schemes: dict) -> None:
+    """`each: SCHEME.field`, checked: an index-rendered scheme, a field
+    its index groups by. A pinned one is refused: its pages come and go
+    with the values, so there is no fixed set to endorse."""
+    prefix, field = each.split(".", 1)
+    scheme = schemes.get(prefix)
+    if scheme is None or scheme.render != "index":
+        raise ValueError(f"{where}: `each: {each}` names no scheme whose "
+                         f"index groups by a field (schemes: "
+                         f"{', '.join(sorted(p for p, s in schemes.items() if s.render == 'index')) or 'none'})")
+    if field not in scheme.grouped_fields:
+        raise ValueError(f"{where}: `each: {each}`: {prefix}'s index does not "
+                         f"group by `{field}` (it groups by "
+                         f"{', '.join(scheme.grouped_fields) or 'nothing'})")
+    if spec.get("pin"):
+        raise ValueError(f"{where}: a view per value of {each} cannot be "
+                         "pinned: its pages come and go with the values")
+    return None
+
+
 def _views(raw: dict, root: Path,
            patterns: dict | None = None,
-           vocabularies: dict | None = None) -> dict[str, View]:
+           vocabularies: dict | None = None,
+           schemes: dict | None = None) -> dict[str, View]:
     """Every declared view. Both paths are required: a view without a
     template renders nothing, and a view without an output renders it
     nowhere — either looks exactly like a view that is current (DP-15)."""
@@ -2411,8 +2448,16 @@ def _views(raw: dict, root: Path,
                              "`each`)")
         if not isinstance(spec.get("pin", False), bool):
             raise ValueError(f"{where}: `pin` is true or false")
-        terms = _each(where, spec, vocabularies or {})
+        terms = _each(where, spec, vocabularies or {}, schemes)
         output = str(spec["output"])
+        if terms is None:
+            template = str(spec["template"])
+            out[str(name)] = View(
+                name=str(name),
+                template=(template if template.startswith("luria:")
+                          else root / template),
+                output=root / output, each=str(spec["each"]).strip())
+            continue
         for term in terms or [""]:
             view = View(name=f"{name}/{term}" if terms else str(name),
                         template=root / str(spec["template"]),
@@ -2833,6 +2878,21 @@ class Config:
                     out.append(path)
         return out
 
+    def value_view(self, prefix: str, field: str) -> "View | None":
+        """The view that renders a page per value of this scheme's field,
+        if one does: a value page exists only because a view renders it
+        (ADR-147)."""
+        return next((v for v in self.views.values()
+                     if v.field == (prefix, field)), None)
+
+    def value_page(self, prefix: str, field: str, value: str) -> Path | None:
+        """Where a value's page renders, or None when no view renders the
+        field's values — so nothing links to a page that is not there."""
+        view = self.value_view(prefix, field)
+        return (None if view is None else
+                view.output.with_name(view.output.name.replace(
+                    PLACEHOLDER, str(value))))
+
     def unmatched_record_patterns(self) -> list[str]:
         """Patterns in `include_records` that name no record at all."""
         import fnmatch
@@ -2946,7 +3006,8 @@ class Config:
         # code in it was put there by a template, so a finding sited in the
         # output names a line nobody can annotate. What a view reads is
         # checked at the template line instead (`view_reads`).
-        files.update(v.output for v in self.views.values())
+        files.update(v.output for v in self.views.values() if not v.field)
+        dirs.update(v.output.parent for v in self.views.values() if v.field)
         for s in self.schemes.values():
             # The index, and a page per value of every field it groups by —
             # the axis's among them, on the same template and in the same
@@ -3171,7 +3232,7 @@ def load(root: Path | None = None, text: str | None = None,
                                         schemes, root)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
         views=_views(raw.get("views") or {}, root, patterns,
-                     vocabularies),
+                     vocabularies, schemes),
         stale_days=int(raw.get("stale_days", 90)),
         user_agent=str(raw.get("user_agent")
                        or DEFAULTS["user_agent"]),
@@ -3676,30 +3737,17 @@ def _conditions(scheme):
                     yield entry.field, key, when
 
 
-PAGE_TEMPLATES = ("value",)
-
-
-def _page_templates(prefix: str, raw, root: Path,
-                    scaffolding: bool = False) -> dict[str, str]:
-    """`schemes.X.templates`: which generated page, and the project
-    template that renders it. A page luria does not render from a template
-    yet, or a template that is not there, is refused rather than ignored:
-    either would render the shipped page and look like the override took."""
-    where = f"luria.yaml: schemes.{prefix}.templates"
-    if not raw:
-        return {}
-    if not isinstance(raw, dict):
-        raise ValueError(f"{where}: a mapping of page to template, as "
-                         f"`{{value: record/views.d/value.md.j2}}`")
-    if unknown := sorted(set(raw) - set(PAGE_TEMPLATES)):
-        raise ValueError(f"{where}: {', '.join(unknown)} is not a page a "
-                         f"scheme renders from a template (pages: "
-                         f"{', '.join(PAGE_TEMPLATES)})")
-    out = {str(k): str(v) for k, v in raw.items()}
-    for page, template in out.items():
-        if not scaffolding and not (root / template).is_file():
-            raise ValueError(f"{where}.{page}: {template} is not a file")
-    return out
+def _no_templates(prefix: str, raw) -> None:
+    """`schemes.X.templates`, from 1.23.0, is gone: a value page is a view's
+    page now, and only a view's (ADR-147). Refused with the replacement
+    rather than ignored, which would quietly drop the project's pages."""
+    if raw:
+        raise ValueError(
+            f"luria.yaml: schemes.{prefix}.templates is gone — a value page "
+            "exists only because a view renders it. Declare one per field: "
+            f"`views: {{NAME: {{template: luria:scheme-value.md.j2, each: "
+            f"{prefix}.FIELD, output: <dir>/{{term}}.md}}}}`, naming your own "
+            "template in place of luria's")
 
 
 def _schemes(raw: dict, root: Path, scaffolding: bool = False,
@@ -3754,6 +3802,7 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
                 f"{spec['statuses']}`")
         statuses_vocab = str(((spec.get("fields") or {}).get("status") or {})
                              .get("vocabulary", "") or "")
+        _no_templates(prefix, spec.get("templates"))
         schemes[prefix] = Scheme(
             prefix=prefix,
             dir=root / spec["dir"],
@@ -3785,8 +3834,6 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             field_groups=_field_groups(prefix, spec.get("field_groups", {})),
             uniform_ok=(spec.get("uniform_ok") or None),
             uniform_share=float(spec.get("uniform_share", 1.0)),
-            templates=_page_templates(prefix, spec.get("templates"), root,
-                                      scaffolding),
         )
     # Which cross-scheme declarations are wrong is decided by rules
     # (`luria/consistency.py`); the order they are raised in is this loop's.

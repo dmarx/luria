@@ -86,6 +86,14 @@ SUNSET = {
         sunset="optional: per-scheme declarations still load, so this stays "
                "while a record wants to move and is not a version boundary.",
     ),
+    "value-views": Upgrade(
+        summary="declare a view for each grouped field's value pages, "
+                "which luria no longer writes without one, folding "
+                "`templates: {value: ...}` into it (ADR-147)",
+        sunset="1.0.0, once the anthology has crossed the version that "
+               "made value pages views'. A record that wants none of them "
+               "never runs it.",
+    ),
 }
 
 
@@ -96,6 +104,9 @@ def pending(name: str, root: Path) -> bool:
         return explicit_relations.pending(root)
     if name == "yaml":
         return (root / TOML_NAME).exists()
+    if name == "value-views":
+        from . import value_views
+        return value_views.pending(root)
     writes_, lines, _ = _plan(root)
     return bool(writes_ or lines)
 
@@ -408,6 +419,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "relation-registry":
         from . import registry_migrate
         return registry_migrate.run(where, dry_run)
+    if name == "value-views":
+        from . import value_views
+        return value_views.run(where, dry_run)
     if (where / TOML_NAME).exists() and not (where / CONFIG_NAME).exists():
         raise SystemExit(
             f"luria upgrade {name}: this record still has a {TOML_NAME}, "

@@ -120,13 +120,17 @@ views:
     each: topics
     template: record/views.d/topic.md.j2
     output: docs/topic/{term}.md
+  note-tags:
+    each: NOTE.tags
+    template: luria:scheme-value.md.j2
+    output: docs/notes/tags/{term}.md
 """)
     tpl = root / "record/views.d/topic.md.j2"
     tpl.parent.mkdir(parents=True)
     tpl.write_text("# {{ term }}\n")
     config.reset()
     assert sorted(config.current().views) == [
-        "topic/ecology", "topic/endosymbiosis"]
+        "note-tags", "topic/ecology", "topic/endosymbiosis"]
     out = builder.outputs()
     assert root / "docs/notes/tags/ecology.md" in out
 

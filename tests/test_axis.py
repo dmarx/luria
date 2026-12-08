@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from luria import adr_index as builder, config, lint
+from _value_views import value_pages, with_value_views
 
 BASE = """
 issue_url: https://example.test/issues/{n}
@@ -105,6 +106,7 @@ def test_a_scheme_may_head_its_index_with_a_field_that_is_not_tags(
         many: true
         closed: false
 """, front="worlds:\n- A\n")
+    with_value_views(root)
     scheme = config.current().schemes["SCENE"]
     assert scheme.axis == "worlds" and scheme.tags_vocab == "worlds"
     assert scheme.tag_dir == root / "docs" / "scenes" / "worlds"
@@ -218,6 +220,7 @@ def test_the_axis_heads_the_index_whatever_order_the_fields_are_in(
     answer about which taxonomy comes first."""
     root = project(tmp_path, monkeypatch, BOTH,
                    front="tags:\n- record\nworlds:\n- A\n")
+    with_value_views(root)
     index = builder.outputs()[root / "docs/scenes/README.md"]
     assert index.index("(tags/record.md)") < index.index("**By worlds:**")
 
@@ -228,6 +231,7 @@ def test_both_kinds_of_page_come_off_one_template(tmp_path, monkeypatch):
     which module wrote them."""
     root = project(tmp_path, monkeypatch, BOTH,
                    front="tags:\n- record\nworlds:\n- A\n")
+    with_value_views(root)
     out = builder.outputs()
     tag = out[root / "docs/scenes/tags/record.md"]
     world = out[root / "docs/scenes/worlds/A.md"]
@@ -247,6 +251,7 @@ def test_an_open_fields_undeclared_value_gets_a_row_and_a_page(
     is what decides it."""
     root = project(tmp_path, monkeypatch, BOTH,
                    front="tags:\n- homemade\nworlds:\n- A\n")
+    with_value_views(root)
     out = builder.outputs()
     assert (root / "docs/scenes/tags/homemade.md") in out
     assert "(tags/homemade.md)" in out[root / "docs/scenes/README.md"]
@@ -271,6 +276,7 @@ def test_a_declared_value_nobody_uses_still_has_a_row_and_a_page(
     documents to introduce."""
     root = project(tmp_path, monkeypatch, BOTH,
                    front="tags:\n- record\nworlds:\n- A\n")
+    with_value_views(root)
     out = builder.outputs()
     assert (root / "docs/scenes/worlds/B.md") in out
     index = out[root / "docs/scenes/README.md"]

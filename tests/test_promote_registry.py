@@ -18,6 +18,7 @@ import pytest
 import yaml
 
 from luria import adr_index as builder, config, lint, migrate
+from _value_views import value_pages, with_value_views
 
 CONFIG = """\
 issue_url: https://example.test/issues/{n}
@@ -125,6 +126,7 @@ def test_documents_using_a_shared_field_are_rewritten(tmp_path, monkeypatch):
 
 def test_the_promoted_record_lints_and_keeps_its_views(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)
+    with_value_views(root)
     migrate.run("0001")
     config.reset()
     errors: list[str] = []

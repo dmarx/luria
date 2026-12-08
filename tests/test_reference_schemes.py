@@ -22,6 +22,7 @@ import yaml
 from _config import merged
 
 from luria import config, contract, edges, lint, relations
+from _value_views import value_pages, with_value_views
 
 BASE = """
 issue_url: https://example.test/issues/{n}
@@ -325,6 +326,7 @@ def test_a_grouped_reference_has_a_page_per_target_in_every_scheme(
     from luria import adr_index as builder
     root = project(tmp_path, monkeypatch, {"schemes": {"CLAIM": {
         "references": {"rests_on": {"group": True}}}}})
+    with_value_views(root)
     doc(root, "LIT", 1)
     doc(root, "CASE", 1)
     doc(root, "CLAIM", 1, "rests_on:\n- CASE-001\n")

@@ -39,6 +39,8 @@ def renderings(rendered: dict | None = None) -> dict[str, "views.Rendering"]:
     view tree already built, whose renderings are reused."""
     out = {}
     for view in current().views.values():
+        if view.field:      # its pages are the record's, read whole
+            continue
         try:
             out[view.name] = views.rendering(
                 view, (rendered or {}).get(view.output))

@@ -191,8 +191,19 @@ def index_blocks(scheme, docs) -> str:
     holds the table (ADR-098). One walk, one label rule, one blurb
     rule, one ordering rule — where there were two of each, and they had
     drifted."""
+    import os
     from .adr_index import prefix_for
+    from .config import current
     prefix = prefix_for(scheme, scheme.view)
+    here = scheme.index_path.parent
+
+    def linked(text: str, name: str, value: str) -> str:
+        # A value is linked only to a page a view renders (ADR-147).
+        page = current().value_page(scheme.prefix, name, value)
+        if page is None:
+            return text
+        return f"[{text}]({os.path.relpath(page, here).replace(os.sep, '/')})"
+
     blocks = []
     for name, vocab, field, under in _listing(scheme, docs):
         meta = _meta_of(vocab, field)
@@ -210,7 +221,7 @@ def index_blocks(scheme, docs) -> str:
                 # page — the vocabulary says the value exists, and `(0)` is
                 # the useful thing to know about it — but not a colon
                 # introducing a list of nothing.
-                head = f"**[{_label(info, value)}]({name}/{value}.md)** " \
+                head = f"**{linked(_label(info, value), name, value)}** " \
                        f"({len(listed)}){blurb}"
                 blocks.append(f"{head}:\n{links}" if listed else f"{head}.")
             continue
@@ -218,50 +229,56 @@ def index_blocks(scheme, docs) -> str:
         for value, listed in under.items():
             note = (", the default" if field.default
                     and value in field.default else "")
-            chips.append(f"[{_label(meta.get(value, {}), value)}]"
-                         f"({name}/{value}.md) ({len(listed)}{note})")
+            chips.append(f"{linked(_label(meta.get(value, {}), value), name, value)}"
+                         f" ({len(listed)}{note})")
         if chips:
             blocks.append(f"**By {name.replace('_', ' ')}:** " + " · ".join(chips))
     return "\n\n".join(blocks)
 
 
-def pages(scheme, docs) -> dict[Path, str]:
-    """A page per value, at `<view>/<field>/<value>.md` — the axis's pages
-    among them, on the same template.
+def field_pages(view) -> dict[Path, str]:
+    """A view's pages for `each: SCHEME.field`: one per value the scheme's
+    index lists under the field, at the view's output with the value for
+    `{term}`. A value page exists only because a view like this renders it
+    (ADR-147); without one the field still heads its block on the index, but
+    nothing renders or links a page per value.
 
-    They were two templates: the axis's said "ADRs tagged `x`" and
-    sentence-cased the blurb, every other field's named the field and
-    rendered `**Label** — blurb`. Same directory, same table, same footer,
-    two spellings of the heading and two of the blurb (ADR-098).
-
-    The markup is a template luria ships, `luria:scheme-value.md.j2`
-    (ADR-147); this half selects and groups. A scheme naming its own in
-    `templates: {value: PATH}` gets the same context and every view's
-    functions, so a project decides what a value's page shows — how many
-    members to list before collapsing them, what else to show of the term."""
+    This half selects and groups; the template decides what a value's page
+    shows (luria's `luria:scheme-value.md.j2`, or the project's own, with
+    every view's functions) — how many members to list before collapsing
+    them, what else to show of the term."""
     from . import views
+    from .adr_index import load_scheme
+    from .config import current
+    prefix, name = view.field
+    template = views.template_name(view)
+    scheme = current().schemes[prefix]
+    docs = load_scheme(scheme)
     out: dict[Path, str] = {}
-    own = scheme.templates.get("value")
-    for name, vocab, field, under in _listing(scheme, docs):
-        where = scheme.vocab_dir(name)
+    for field_name, vocab, field, under in _listing(scheme, docs):
+        if field_name != name:
+            continue
         for value, listed in under.items():
+            path = current().value_page(prefix, name, value)
             context = value_context(scheme, docs, name, vocab, field, value,
-                                    listed)
-            path = where / f"{value}.md"
-            out[path] = (views.render_page(own, context, path) if own else
-                         views.shipped(VALUE_TEMPLATE).render(context))
+                                    listed, path.parent)
+            # luria's own writes only rows the index already linked; linking
+            # again would link a code their prose mentions without citing.
+            out[path] = views.render_page(template, context, path,
+                                          link=not template.startswith("luria:"))
     return out
 
 
 VALUE_TEMPLATE = "luria:scheme-value.md.j2"
 
 
-def value_context(scheme, docs, name, vocab, field, value, listed) -> dict:
-    """What a value's page is rendered from: the interface a project's
-    override depends on, documented in the shipped template's header."""
+def value_context(scheme, docs, name, vocab, field, value, listed,
+                  where: Path) -> dict:
+    """What a value's page is rendered from, for a page in `where`: the
+    interface a project's template depends on, documented in the shipped
+    template's header."""
     import os
     from .adr_index import TABLE_HEAD, prefix_for
-    where = scheme.vocab_dir(name)
     prefix = prefix_for(scheme, where)
     info = _meta_of(vocab, field).get(value, {})
     # A reference's target is a document a reader can open, so its label
@@ -291,4 +308,8 @@ def value_context(scheme, docs, name, vocab, field, value, listed) -> dict:
                      "status": d.status_value} for d in listed],
         "table_head": TABLE_HEAD,
         "rows": [d.row(prefix=prefix) for d in listed],
+        "index": os.path.relpath(scheme.index_path, where).replace(os.sep, "/"),
+        # As a vocabulary's `each:` view reads its term.
+        "term": {"value": value, "label": _label(info, value),
+                 "blurb": str(info.get("blurb") or "")},
     }

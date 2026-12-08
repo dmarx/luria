@@ -409,9 +409,28 @@ default: a value the vocabulary does not name is a finding. `closed: false`
 is the other posture — the declaration supplies order, label and blurb, and
 a document may still reach for a new value, which is what `tags` needs. The
 default is an effective value — the lint, the index and the record page read
-an absent field as `B` — and is never written into the source. `luria index`
-renders a page per value, for every grouped field alike: `status` and `tags`
-are two instances of this shape, not two special cases beside it.
+an absent field as `B` — and is never written into the source. The index
+groups by every such field alike: `status` and `tags` are two instances of
+this shape, not two special cases beside it.
+
+**A value page exists only because a view renders it** ([ADR-147](../record/decisions.d/ADR-147.md)). The index
+names each value with its count; a page listing one value's documents is a
+view, declared per field, from luria's template or your own:
+
+```yaml
+views:
+  scene-worlds:
+    template: luria:scheme-value.md.j2   # or record/views.d/world.md.j2
+    each: SCENE.worlds
+    output: docs/scenes/worlds/{term}.md
+```
+
+Without the view there are no such pages and nothing links to one; with it,
+the index and each document's site page link the value to its page. A
+template of your own gets the page's context (documented in the header of
+`luria:scheme-value.md.j2`) and every view's functions, so it decides what a
+value's page shows. `luria upgrade value-views` declares the views that
+reproduce the pages a record had before value pages became views.
 
 **What a rule says when it fires.** A vocabulary or a tag group can carry an
 `alert` — prose printed after its own violation:

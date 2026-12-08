@@ -67,3 +67,16 @@ schemes:
     successor: superseded_by
 site:
   title: World bible
+views:
+  scene-tags:
+    template: luria:scheme-value.md.j2
+    each: SCENE.tags
+    output: docs/scenes/tags/{term}.md
+  scene-worlds:
+    template: luria:scheme-value.md.j2
+    each: SCENE.worlds
+    output: docs/scenes/worlds/{term}.md
+  scene-status:
+    template: luria:scheme-value.md.j2
+    each: SCENE.status
+    output: docs/scenes/status/{term}.md

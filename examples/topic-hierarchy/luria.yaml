@@ -48,8 +48,20 @@ schemes:
         vocabulary: topics
         many: true
         required: true
-    # Each topic's page (`docs/notes/tags/<topic>.md`) is this project's
-    # template rather than luria's own (ADR-147): it decides when a list is
-    # short enough to show and when to collapse it.
-    templates:
-      value: record/views.d/topic.md.j2
+# A value's page exists only because a view renders it (ADR-147). Each
+# topic's page (`docs/notes/tags/<topic>.md`) is this project's template
+# rather than luria's own: it decides when a list is short enough to show
+# and when to collapse it.
+views:
+  topic-status:
+    template: luria:scheme-value.md.j2
+    each: TOPIC.status
+    output: docs/topics/status/{term}.md
+  note-tags:
+    template: record/views.d/topic.md.j2
+    each: NOTE.tags
+    output: docs/notes/tags/{term}.md
+  note-status:
+    template: luria:scheme-value.md.j2
+    each: NOTE.status
+    output: docs/notes/status/{term}.md

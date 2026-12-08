@@ -53,3 +53,12 @@ remotes:
     url: https://nvd.nist.gov/vuln/detail/CVE-{uid}
 site:
   title: External citations
+views:
+  note-tags:
+    template: luria:scheme-value.md.j2
+    each: NOTE.tags
+    output: docs/notes/tags/{term}.md
+  note-status:
+    template: luria:scheme-value.md.j2
+    each: NOTE.status
+    output: docs/notes/status/{term}.md

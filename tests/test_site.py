@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from _value_views import with_value_views
 from luria import adr_index, config, site
 from luria.config import current, load, rooted
 
@@ -633,7 +634,7 @@ def test_a_view_the_branch_has_not_regenerated_is_still_published(
         "date: '2026-01-01'\n---\n\n# A decision\n\nBody.\n",
         encoding="utf-8")
     monkeypatch.setenv("LURIA_ROOT", str(root))
-    config.reset()
+    with_value_views(root)
 
     adr_index.run()
     page = root / "docs" / "decisions" / "tags" / "alpha.md"

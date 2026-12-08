@@ -482,6 +482,12 @@ def shipped(name: str) -> jinja2.Template:
     return env.get_template(name)
 
 
+def template_name(view) -> str:
+    """The name a view's template is loaded by: `luria:NAME` for one of
+    luria's own, the project-relative path otherwise."""
+    return _name(view)
+
+
 def _name(view) -> str:
     if isinstance(view.template, str):         # `luria:NAME`
         return view.template
@@ -544,10 +550,12 @@ def _bound(record: "_Record") -> SandboxedEnvironment:
     return env
 
 
-def render_page(template: str, context: dict, output: Path) -> str:
+def render_page(template: str, context: dict, output: Path,
+                link: bool = True) -> str:
     """A project's template for a page luria generates (ADR-147): rendered
     over the generator's `context` with every view's functions, linked in
-    the output's frame and stamped like a view. Raises ViewError naming the
+    the output's frame (unless `link` is off, for text already linked) and
+    stamped like a view. Raises ViewError naming the
     template and the page."""
     from . import doc_refs
     env = _bound(_Record(output))
@@ -557,7 +565,8 @@ def render_page(template: str, context: dict, output: Path) -> str:
             AttributeError, KeyError, LookupError) as exc:
         raise ViewError(f"{template} (rendering "
                         f"{current().rel(output)}): {exc}") from None
-    text, _ = doc_refs.linkify(text, output)
+    if link:
+        text, _ = doc_refs.linkify(text, output)
     return STAMP.format(template=template) + text
 
 
@@ -596,7 +605,11 @@ def outputs(skip_broken: bool = False) -> dict[Path, str]:
             out[view.output] = kept
             continue
         try:
-            out[view.output] = render(view)
+            if view.field:      # a page per value of a scheme's field
+                from .vocabularies import field_pages
+                out.update(field_pages(view))
+            else:
+                out[view.output] = render(view)
         except ViewError:
             if not skip_broken:
                 raise
@@ -612,7 +625,11 @@ def errors(rendered: dict[Path, str] | None = None) -> list[str]:
         if rendered is not None and view.output in rendered:
             continue
         try:
-            render(view)
+            if view.field:
+                from .vocabularies import field_pages
+                field_pages(view)
+            else:
+                render(view)
         except ViewError as exc:
             found.append(f"{view.where}: {exc}")
     return found

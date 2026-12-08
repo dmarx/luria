@@ -113,3 +113,20 @@ remotes:
     url: https://arxiv.org/abs/{1}.{2}
 site:
   title: Knowledge base
+views:
+  lit-tags:
+    template: luria:scheme-value.md.j2
+    each: LIT.tags
+    output: docs/literature/tags/{term}.md
+  lit-status:
+    template: luria:scheme-value.md.j2
+    each: LIT.status
+    output: docs/literature/status/{term}.md
+  sota-tags:
+    template: luria:scheme-value.md.j2
+    each: SOTA.tags
+    output: docs/practices/tags/{term}.md
+  sota-status:
+    template: luria:scheme-value.md.j2
+    each: SOTA.status
+    output: docs/practices/status/{term}.md

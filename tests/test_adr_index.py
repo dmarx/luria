@@ -22,6 +22,7 @@ REPO = Path(__file__).resolve().parents[1]
 from luria import adr_index as builder  # noqa: E402
 from luria import doc_refs  # noqa: E402
 from luria.config import Scheme  # noqa: E402
+from _value_views import value_pages, with_value_views
 
 rebase = builder.rebase_links
 
@@ -295,7 +296,7 @@ def test_split_scheme_rows_link_into_the_source_tree(project, monkeypatch):
               tags:
                 many: true
         """)
-    config.reset()
+    with_value_views(project)
     from tests import _scheme
     _scheme.decision(project, 1, "Active", summary="see [ADR-002](ADR-002.md)")
     _scheme.decision(project, 2, "Active")
@@ -480,21 +481,19 @@ def _rfc_project(tmp_path, monkeypatch):
         "---\nstatus: Active\ntitle: 'A proposal'\nversion: 1\n"
         "tags:\n- network\ndate: '2026-01-01'\n---\n\n# RFC-001: A proposal\n")
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
-    config.reset()
+    with_value_views(tmp_path)
     return config.current().schemes["RFC"]
 
 
 def _axis_page(root, scheme, value: str = "network") -> str:
-    from luria import vocabularies
-    docs = builder.load_scheme(scheme)
-    return vocabularies.pages(scheme, docs)[scheme.tag_dir / f"{value}.md"]
+    return value_pages(root, "RFC")[scheme.tag_dir / f"{value}.md"]
 
 
 def test_an_axis_page_names_its_own_scheme_not_decisions(tmp_path, monkeypatch):
     """A project's RFC tag page should not be titled after this package's
     decisions — the same rule DEFAULT_STUB already states for the index.
 
-    Rendered by `vocabularies.pages` since ADR-098: the axis's pages go
+    Rendered by the value-page template since ADR-098: the axis's pages go
     through the same template as every other field's, into the same kind of
     directory, and `render_tag_page` was the second copy of it."""
     scheme = _rfc_project(tmp_path, monkeypatch)
