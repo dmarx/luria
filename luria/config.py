@@ -3006,8 +3006,10 @@ class Config:
         # code in it was put there by a template, so a finding sited in the
         # output names a line nobody can annotate. What a view reads is
         # checked at the template line instead (`view_reads`).
-        files.update(v.output for v in self.views.values() if not v.field)
-        dirs.update(v.output.parent for v in self.views.values() if v.field)
+        # A view rendered per term or per value owns its pages' directory,
+        # as `adr_index.view_dirs` and the lint's exemptions already say.
+        files.update(v.output for v in self.views.values() if not v.each)
+        dirs.update(v.output.parent for v in self.views.values() if v.each)
         for s in self.schemes.values():
             # The index, and a page per value of every field it groups by —
             # the axis's among them, on the same template and in the same
@@ -3450,10 +3452,10 @@ def _chains(raw: dict, schemes: dict, root: Path,
             for name, s in specs.items()}
 
 
-def _check_rendered(cfg: "Config") -> None:
-    """Refuse two renderers writing one path, naming both: whichever wins
-    looks exactly like a correct page (DP-15). Every renderer is gathered
-    here, so none is checked against only some of the others."""
+def claims(cfg: "Config") -> list[tuple[Path, str, str]]:
+    """(path, owner, key) for every path a renderer writes that is known
+    from the configuration alone. A field view's pages are known only once
+    the documents are read, so `views.expand` checks them against this."""
     from . import reports
     claimed = []                                    # (path, owner, key)
     for prefix, s in cfg.schemes.items():
@@ -3471,9 +3473,17 @@ def _check_rendered(cfg: "Config") -> None:
     # A pattern page names every pattern sharing it as its owner, and the
     # first as the key to fix.
     claimed += [(v.output, v.where, v.name if v.origin else v.where)
-                for v in cfg.views.values()]
+                for v in cfg.views.values() if not v.field]
+    return claimed
+
+
+def _check_rendered(cfg: "Config") -> None:
+    """Refuse two renderers writing one path, naming both: whichever wins
+    looks exactly like a correct page (DP-15). Every renderer is gathered
+    here, so none is checked against only some of the others; a field
+    view's pages are checked when they are expanded (`views.expand`)."""
     taken: dict[Path, str] = {}
-    for path, owner, key in claimed:
+    for path, owner, key in claims(cfg):
         path = Path(os.path.normpath(path))
         if taken.setdefault(path, owner) != owner:
             raise ValueError(

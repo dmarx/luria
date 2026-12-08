@@ -236,36 +236,36 @@ def index_blocks(scheme, docs) -> str:
     return "\n\n".join(blocks)
 
 
-def field_pages(view) -> dict[Path, str]:
-    """A view's pages for `each: SCHEME.field`: one per value the scheme's
-    index lists under the field, at the view's output with the value for
-    `{term}`. A value page exists only because a view like this renders it
-    (ADR-147); without one the field still heads its block on the index, but
-    nothing renders or links a page per value.
+def field_views(view) -> list:
+    """A view with `each: SCHEME.field`, as one view per value the scheme's
+    index lists under the field: output the view's with the value for
+    `{term}`, name `NAME/VALUE`, and the value's page context. A value page
+    exists only because a view like this renders it (ADR-147); without one
+    the field still heads its block on the index, but nothing renders or
+    links a page per value.
 
     This half selects and groups; the template decides what a value's page
     shows (luria's `luria:scheme-value.md.j2`, or the project's own, with
     every view's functions) — how many members to list before collapsing
-    them, what else to show of the term."""
-    from . import views
+    them, what else to show of the term. `views.expand` is the caller."""
+    from dataclasses import replace
     from .adr_index import load_scheme
     from .config import current
     prefix, name = view.field
-    template = views.template_name(view)
-    scheme = current().schemes[prefix]
+    cfg = current()
+    scheme = cfg.schemes[prefix]
     docs = load_scheme(scheme)
-    out: dict[Path, str] = {}
+    out = []
     for field_name, vocab, field, under in _listing(scheme, docs):
         if field_name != name:
             continue
         for value, listed in under.items():
-            path = current().value_page(prefix, name, value)
+            path = cfg.value_page(prefix, name, value)
             context = value_context(scheme, docs, name, vocab, field, value,
                                     listed, path.parent)
-            # luria's own writes only rows the index already linked; linking
-            # again would link a code their prose mentions without citing.
-            out[path] = views.render_page(template, context, path,
-                                          link=not template.startswith("luria:"))
+            out.append(replace(view, name=f"{view.name}/{value}", output=path,
+                               _term=str(value),
+                               context={**view.context, **context}))
     return out
 
 
