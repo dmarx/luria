@@ -5,6 +5,28 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2026-12-15
+
+### Changed
+
+- A value page is now a view page like any other ([ADR-160](record/decisions.d/ADR-160.md)). `luria views` lists each value page with its state, as `note-tags/ecology: docs/notes/tags/ecology.md (unpinned)`. A value page that lands where another view renders is refused, naming both. A template error names the page it broke on. Value pages carry the view stamp, which names their template.
+
+**Breaking.** A value page (`<view>/<field>/<value>.md`) exists only because a view renders it. Declare one per field with `each: SCHEME.field`:
+
+```yaml
+views:
+  note-tags:
+    template: luria:scheme-value.md.j2   # or your own template
+    each: NOTE.tags
+    output: docs/notes/tags/{term}.md
+```
+
+Without such a view, `luria index` neither renders nor links a page per value, and deletes the pages it wrote before. `schemes.X.templates` is refused. To keep a record's pages as they were, run `luria upgrade value-views`: it declares a view for each grouped field and folds `templates.value` into it ([ADR-161](record/decisions.d/ADR-161.md)).
+
+### Added
+
+- A code a line wrap split at its hyphen, `CLAIM-` ending one line and `1081` opening the next, is reported by `luria lint` as `split-codes` and rejoined by `luria repair` before the link fixer runs, so it is linked in the same pass ([ADR-159](record/decisions.d/ADR-159.md)). Python's `textwrap` writes one whenever `break_on_hyphens` is left on, and no other scan reads it as a code. It is rejoined only when the joined code names a document or a former spelling of one. `CLAIM- 1081` on one line is rejoined in frontmatter, where a YAML dumper writes it back from a wrapped folded scalar, and left in the body, where it is a quotation of the defect.
+
 ## 2026-12-07
 
 Value pages (`<view>/<field>/<value>.md`) are rendered from a shipped template, `luria:scheme-value.md.j2`, with output byte-identical to before. A scheme may replace that template with its own through `templates: {value: path}`, which gives the page the full view environment (`doc`, `inbound`, `outbound`, and the rest). A document's site page no longer lists every inbound edge through a field the citing scheme groups by. It shows one count per citing scheme instead, linked to that value's page. The new example `examples/topic-hierarchy` shows a topic template that collapses long member lists and subtopic lists by count.
