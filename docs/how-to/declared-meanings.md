@@ -35,8 +35,8 @@ scan reads, of a document whose status is neither `active` nor one of
 The run prints how many (file, code) pairs the old check reported. The
 pattern's rows afterwards are the same set.
 
-On nucleation it rewrote 11,579 directives in 7,937 files. The pattern then
-reports 3,937 pairs.
+On nucleation it rewrote 11,589 directives in 7,945 files. The pattern then
+reports 3,840 pairs, the same set the old check reported.
 
 ## 2. Then the reliance upgrade
 
@@ -109,7 +109,7 @@ cites its successor is usually telling the history on purpose:
 ```
 
 On nucleation, adding the exception alone takes `retired-citations` from
-3,937 rows to 3,847.
+3,840 rows to 3,750.
 
 **What `retired` holds.** The reliance upgrade's groups hold every word but
 `active`, `Proposed` and `Deferred`. On nucleation that gives:
@@ -140,18 +140,12 @@ match holds from one that still answers. It re-scans afterwards and restores
 every file if any pattern's matches changed. It leaves an undated
 acknowledgement of a dated pattern alone, because the date is a person's to
 choose, and it leaves a directive naming no declared pattern, since the name
-may be a typo. On nucleation, with the successor exception added, 435
-directives are stale. Prune deletes 262 of them and drops a code from 60
+may be a typo. On nucleation, with the successor exception added, 359
+directives are stale. Prune deletes 263 of them and drops a code from 96
 more.
 
-## Known gaps
+## Still to come
 
-- **A prefix longer than ten letters is not read as a code** by
-  `inactive-ok`, so `inactive-ok: DISTINCTION-005` never excused anything.
-  The citation upgrade carries such a directive over as written and says so.
-  It is then reported stale. On nucleation, 113 directives name a
-  `DISTINCTION` code.
-- **Still to come** ([#448](https://github.com/dmarx/luria/issues/448)): an upgrade step that writes the pending
-  report's `pending:` group and the other groups that read `active`,
-  `also_citable` or `retires_on` today, and then the removal of those keys.
-  Until then they still load.
+An upgrade step that writes the pending report's `pending:` group and the
+other groups that read `active`, `also_citable` or `retires_on` today, and
+then the removal of those keys ([#448](https://github.com/dmarx/luria/issues/448)). Until then they still load.

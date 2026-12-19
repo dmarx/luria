@@ -39,9 +39,9 @@ import subprocess
 from dataclasses import dataclass
 
 from .adr_index import parse_frontmatter, read_document
-from .config import Config, current
+from .config import PREFIX, Config, current
 
-CODE_RE = re.compile(r"^([A-Za-z]{2,10})[- ]0*(\d{1,4})$")
+CODE_RE = re.compile(rf"^({PREFIX})[- ]0*(\d{{1,4}})$")
 
 # An alias tail is anything a template can render: words, digits, hyphens.
 # Deliberately loose, because precision comes from the map rather than from
@@ -49,7 +49,7 @@ CODE_RE = re.compile(r"^([A-Za-z]{2,10})[- ]0*(\d{1,4})$")
 # `legacy_spellings` already names the rule: a string that resolves to no
 # document is not a reference. So this decides what to *look up*, never what
 # to accept.
-ALIAS_RE = re.compile(r"^([A-Za-z]{2,10})-([A-Za-z0-9][A-Za-z0-9.-]{0,80})$")
+ALIAS_RE = re.compile(rf"^({PREFIX})-([A-Za-z0-9][A-Za-z0-9.-]{{0,80}})$")
 
 FORMERLY, ALSO_KNOWN_AS = "fka", "aka"
 

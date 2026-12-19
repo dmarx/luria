@@ -73,7 +73,7 @@ from typing import Callable
 
 from . import adr_index as builder
 from . import directives, doc_refs, remotes, fact_cache
-from .config import TEMP_TAIL, current, is_temp_tail
+from .config import PREFIX, TEMP_TAIL, current, is_temp_tail
 
 DEFAULT_SITES = 5
 
@@ -152,7 +152,7 @@ def load_docs() -> dict[str, Doc]:
 # Full codes only — a bare number is rejected. It reads as an ADR here and as
 # something else in the next repo that borrows this; requiring the prefix is
 # what lets one vocabulary serve more than one reference scheme.
-CODE_RE = re.compile(rf"\b([A-Za-z]{{2,10}})-(\d{{1,4}}|{TEMP_TAIL})\b")
+CODE_RE = re.compile(rf"\b({PREFIX})-(\d{{1,4}}|{TEMP_TAIL})\b")
 BARE_NUMBER_RE = re.compile(r"(?<![\w-])\d{1,4}(?![\w-])")
 URL_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s<>)\]\"']+", re.IGNORECASE)
 DIRECTIVE = "inactive-ok"

@@ -59,7 +59,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import Remote, current
+from .config import PREFIX, Remote, current
 from .fetch import request
 from . import writes
 
@@ -68,7 +68,7 @@ from . import writes
 # otherwise a hyphenated word before a code would be read as a namespace. The
 # tail defaults to the Luria scheme shape; a `uid` remote supplies its own
 # pattern, so a reference need not be a number at all (ADR-024).
-DEFAULT_TAIL = r"[A-Z]{2,10}-\d{1,4}"
+DEFAULT_TAIL = r"[A-Z]{2,}-\d{1,4}"
 
 
 def tail_re(remote: Remote) -> str:
@@ -346,7 +346,7 @@ def _same_code(arg: str, code: str) -> bool:
 
 # ── Discovery ────────────────────────────────────────────────────────────
 
-FILENAME_RE = re.compile(r"^([A-Za-z]{2,10})-0*(\d{1,4})(?:-[^/]*)?\.md$")
+FILENAME_RE = re.compile(rf"^({PREFIX})-0*(\d{{1,4}})(?:-[^/]*)?\.md$")
 
 
 def _from_names(names: list[str]) -> dict[str, str]:
