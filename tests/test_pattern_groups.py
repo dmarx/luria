@@ -1,6 +1,6 @@
 # tests/test_pattern_groups.py
 """A pattern test may name a declared group instead of listing its words
-(ADR-tmp2q8cm, phase 1 of #448).
+(ADR-167, phase 1 of #448).
 
 What a status means belongs to the record: a group on the status field
 says which words are, say, retired. A pattern that has to repeat those

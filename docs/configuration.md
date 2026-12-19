@@ -672,7 +672,7 @@ transitive walk, which is a chain's.
 
 One entry per set of files that play a part by where they live — briefs, skills, view templates — so a pattern can stand on them and follow what they cite, as `(w:working)-[:CITES]->(c:CLAIM)`. A file is not a document: it has no code and no frontmatter, so a role node takes no property and leaves only by `CITES`.
 
-Files that play a part by where they live, named once (ADR-tmp2q8cm).
+Files that play a part by where they live, named once (ADR-167).
 
 ```yaml
 roles:
