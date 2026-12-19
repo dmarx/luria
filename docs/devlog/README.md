@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [19 Dec 15:26 — The successor rule reads the declaration it duplicated (P3 of #448)](2026-12.md#the-successor-rule-reads-the-declaration-it-duplicated-p3-of-448)
 - [19 Dec 14:36 — The pending report selects a declared group (P3 of #448)](2026-12.md#the-pending-report-selects-a-declared-group-p3-of-448)
 - [19 Dec 13:58 — Phase 3 of #448 begins: a feature that needs a status meaning is declared](2026-12.md#phase-3-of-448-begins-a-feature-that-needs-a-status-meaning-is-declared)
 - [19 Dec 09:21 — Prose citations as pattern edges, and roles for files that are not documents (phase 2 of #448)](2026-12.md#prose-citations-as-pattern-edges-and-roles-for-files-that-are-not-documents-phase-2-of-448)
@@ -30,11 +31,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-185 entries across 5 books, newest first.
+186 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 21 | 2026-12-05 | 2026-12-19 |
+| [2026-12](2026-12.md) | 22 | 2026-12-05 | 2026-12-19 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

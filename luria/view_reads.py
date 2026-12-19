@@ -15,9 +15,11 @@ render knows which document each template line read.
 **Only a transclusion of a retired document is a finding.** Naming a
 superseded claim, listing its title or printing its status is what a page
 about revisions does. Carrying its body, a part of it or its summary into
-the output is asserting what it says. Retired means its status is the word
-its scheme gives `retires_on`, the one word luria knows means "no longer
-held"; a Proposed claim is still in play and is not reported.
+the output is asserting what it says. Retired means its status is one the
+successor field's `required_when` names — the statuses the record says
+demand a replacement (`statuses.retiring`), or the scheme's `retires_on`
+where no such rule is declared; a Proposed claim is still in play and is
+not reported.
 
 It is a warning, failable through `lint.fail_on` like the other reference
 findings (ADR-035), acknowledged at the template line that reads it, or on

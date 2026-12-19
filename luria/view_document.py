@@ -176,7 +176,7 @@ class Read:
     """Everything one render read of one document."""
     code: str
     status: str
-    retired: bool           # its status is its scheme's `retires_on`
+    retired: bool           # its status retires it (`statuses.retiring`)
     successors: tuple[str, ...]
     sites: tuple[Site, ...]
     # A hash of every value the render read from this document, in the

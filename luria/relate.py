@@ -117,10 +117,14 @@ def relate(source: str, field: str, target: str) -> Related:
     meta, _ = parse_frontmatter(text)
     held = _listed(meta.get(field))
     notes = []
-    if field == scheme.successor and str(meta.get("status", "")).strip() != scheme.retires_on:
-        notes.append(f"status is {str(meta.get('status', '')).strip()!r}, and "
-                     f"{field} is what a {scheme.retires_on} document names — "
-                     f"set the status, or the lint will ask")
+    from .config import spelled
+    from .statuses import retiring
+    words = retiring(scheme)
+    status = str(meta.get("status", "")).strip()
+    if field == scheme.successor and words and status not in words:
+        notes.append(f"status is {status!r}, and {field} is what a "
+                     f"{spelled(words)} document names — set the status, "
+                     f"or the lint will ask")
     from .relations import direction
     ref = next((r for r in scheme.references
                 if r.field == field and getattr(r, "converse", "")), None)

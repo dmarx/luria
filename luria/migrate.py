@@ -200,9 +200,11 @@ def _spec_path(ref: str) -> Path:
 
 def _retirable(scheme) -> None:
     """Refuse, while planning, a tombstone its scheme has no words for: the
-    `retires_on` status and the `successor` reference it is retired with.
-    Writing them anyway would invent a relation nobody declared."""
-    if not (scheme.retires_on and scheme.successor):
+    status that retires a document (`statuses.retiring`) and the `successor`
+    reference it is retired with. Writing them anyway would invent a
+    relation nobody declared."""
+    from .statuses import retiring
+    if not (scheme.successor and retiring(scheme)):
         raise SystemExit(
             f"luria migrate: strategy=\"supersede\" leaves {scheme.prefix} "
             f"documents as tombstones, but {scheme.prefix} declares no "
@@ -606,8 +608,11 @@ def apply(plan: Plan) -> tuple[int, int]:
         scheme = next(s for s in cfg.schemes.values()
                       if source.parent.resolve() == s.dir.resolve())
         text = source.read_text(encoding="utf-8")
+        # The first retiring word the successor field's rule lists: the
+        # record chose the order, so it chose this one.
         writes.write_text(source, statuses.set_status(
-            text, scheme.retires_on, superseded_by=[new_code], scheme=scheme))
+            text, statuses.retiring(scheme)[0], superseded_by=[new_code],
+            scheme=scheme))
     for config_file, path, old_key, new_key in plan.section_renames:
         text = config_file.read_text(encoding="utf-8")
         renamed = rename_key_at(text, path, old_key, new_key)

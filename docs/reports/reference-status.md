@@ -94,6 +94,28 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 - [`record/decisions.d/ADR-167.md:71`](../../record/decisions.d/ADR-167.md)
 - [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
 
+### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
+
+No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
+
+15 citations in 14 files await a look.
+
+- [`luria/adr_pending.py:21`](../../luria/adr_pending.py)
+- [`luria/config.py:149`](../../luria/config.py)
+- [`luria/config.py:2547`](../../luria/config.py)
+- [`luria/config_doc.py:380`](../../luria/config_doc.py)
+- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
+- [`luria/statuses.py:125`](../../luria/statuses.py)
+- [`luria/views.py:285`](../../luria/views.py)
+- [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
+- [`tests/test_migrations.py:655`](../../tests/test_migrations.py)
+- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
+- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
+- [`tests/test_pending_declared.py:3`](../../tests/test_pending_declared.py)
+- [`tests/test_roles.py:3`](../../tests/test_roles.py)
+- [`tests/test_successor_rule.py:3`](../../tests/test_successor_rule.py)
+- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
+
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
 
 A logic core in clingo, behind a procedural shell
@@ -112,25 +134,6 @@ A logic core in clingo, behind a procedural shell
 - [`record/decisions.d/ADR-135.md:117`](../../record/decisions.d/ADR-135.md)
 - [`record/decisions.d/ADR-162.md:27`](../../record/decisions.d/ADR-162.md)
 - [`record/decisions.d/ADR-162.md:54`](../../record/decisions.d/ADR-162.md)
-
-### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
-
-No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
-
-12 citations in 11 files await a look.
-
-- [`luria/adr_pending.py:21`](../../luria/adr_pending.py)
-- [`luria/config.py:149`](../../luria/config.py)
-- [`luria/config.py:2547`](../../luria/config.py)
-- [`luria/config_doc.py:380`](../../luria/config_doc.py)
-- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
-- [`luria/views.py:285`](../../luria/views.py)
-- [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
-- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
-- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
-- [`tests/test_pending_declared.py:3`](../../tests/test_pending_declared.py)
-- [`tests/test_roles.py:3`](../../tests/test_roles.py)
-- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
 
 ### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
 
