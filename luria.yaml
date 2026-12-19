@@ -159,6 +159,13 @@ schemes:
     fields:
       status:
         vocabulary: statuses
+        # What "in force" means for a principle, said here rather than
+        # known to luria: the bootloader lists these.
+        groups:
+          in_force:
+            tags: [Active]
+            label: In force
+            blurb: a principle the record stands on, listed in the bootloader
       tags:
         many: true
         required: true

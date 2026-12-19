@@ -33,8 +33,8 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
 - [`luria/value_views.py:3`](../../luria/value_views.py)
-- [`luria/views.py:520`](../../luria/views.py)
-- [`luria/views.py:634`](../../luria/views.py)
+- [`luria/views.py:521`](../../luria/views.py)
+- [`luria/views.py:635`](../../luria/views.py)
 - [`luria/vocabularies.py:201`](../../luria/vocabularies.py)
 - [`luria/vocabularies.py:243`](../../luria/vocabularies.py)
 - [`record/decisions.d/ADR-157.md:12`](../../record/decisions.d/ADR-157.md)
@@ -178,6 +178,22 @@ Rendering and linting are independent: the lint reads sources, and luria index -
 - [`tests/test_one_render.py:12`](../../tests/test_one_render.py)
 - [`tests/test_view_checks.py:4`](../../tests/test_view_checks.py)
 
+### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
+
+No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
+
+9 citations in 8 files await a look.
+
+- [`luria/config.py:149`](../../luria/config.py)
+- [`luria/config.py:2543`](../../luria/config.py)
+- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
+- [`luria/views.py:285`](../../luria/views.py)
+- [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
+- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
+- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
+- [`tests/test_roles.py:3`](../../tests/test_roles.py)
+- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
+
 ### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
 
 A value page exists only because a view renders it
@@ -192,21 +208,6 @@ A value page exists only because a view renders it
 - [`record/decisions.d/ADR-163.md:118`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-163.md:141`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-163.md:156`](../../record/decisions.d/ADR-163.md)
-
-### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
-
-No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
-
-8 citations in 7 files await a look.
-
-- [`luria/config.py:149`](../../luria/config.py)
-- [`luria/config.py:2543`](../../luria/config.py)
-- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
-- [`luria/views.py:284`](../../luria/views.py)
-- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
-- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
-- [`tests/test_roles.py:3`](../../tests/test_roles.py)
-- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
 
 ### [ADR-137](../../record/decisions.d/ADR-137.md) — Proposed
 

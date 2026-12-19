@@ -277,8 +277,9 @@ class _Record:
              group: dict | None = None, **where) -> list[Document]:
         """A scheme's documents in code order, filtered on fields read as
         the contract reads them. `in_force=True` keeps the documents whose
-        status is the scheme's own `active` word, `False` the rest, so a
-        template need not spell a word each scheme chooses for itself.
+        status is the scheme's own `active` word, `False` the rest; it reads
+        a meaning luria knows, and goes with the `active` key — a template
+        names a group the record declares instead.
         `group={field: name}` keeps the documents whose field holds a word
         of that declared group: what the words mean is the record's to say
         (ADR-167)."""

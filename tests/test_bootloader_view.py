@@ -21,13 +21,24 @@ def test_claude_md_is_rendered_from_a_template():
     assert view.template == root / "record/views.d/CLAUDE.md.j2"
 
 
-def test_it_lists_exactly_the_principles_in_force():
+def test_it_lists_exactly_the_principles_in_the_declared_group():
+    """What "in force" means for a principle is the record's to say: the
+    `in_force` group on DP's status field, not a word luria knows
+    (ADR-167)."""
     text = views.render(bootloader())
     section = text.split("## Principles in force", 1)[1]
-    for scheme in [config.current().schemes["DP"]]:
-        for doc in adr_index.load_scheme(scheme):
-            listed = f"[{doc.code}]" in section
-            assert listed == (doc.status_value == scheme.active), doc.code
+    scheme = config.current().schemes["DP"]
+    group, = [g for g in scheme.tag_groups
+              if g.field == "status" and g.name == "in_force"]
+    for doc in adr_index.load_scheme(scheme):
+        listed = f"[{doc.code}]" in section
+        assert listed == (doc.status_value in group.tags), doc.code
+
+
+def test_the_template_asks_for_no_built_in_meaning():
+    template = bootloader().template.read_text(encoding="utf-8")
+    assert "in_force=" not in template
+    assert "group={'status': 'in_force'}" in template
 
 
 def test_it_keeps_the_hand_written_map():
