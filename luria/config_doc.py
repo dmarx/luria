@@ -370,6 +370,14 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                      "linking somewhere wrong.",
         "stale_days": "How long a document may sit undecided before the "
                       "pending-decisions report calls it out.",
+        "pending": "The status group that marks a document undecided for "
+                   "the pending-decisions report: each scheme declaring a "
+                   "group by this name on its `status` field is covered, in "
+                   "its own words, and the report names the schemes that "
+                   "are not. A name no scheme declares is refused. Unset, "
+                   "the report reads the built-in `Proposed` and "
+                   "`Deferred` until the upgrade step declares the group "
+                   "(ADR-tmp2q8cm).",
         "reliance": "The reference fields that carry dependence — "
                     "`[rests_on, grounds, uses]` — each one a reference "
                     "some scheme declares. A document depends on another "

@@ -82,6 +82,9 @@ def load_bearing_rows(rows: list | None = None) -> list[str]:
 
 
 def _retired(doc: ref_status.Doc) -> bool:
+    # The built-in words, deliberately, not the `pending:` group: this is
+    # its own consumer, moved on its own (#448), and reading the group here
+    # would make every document of a scheme without one read as retired.
     return not doc.active and doc.status not in adr_pending.UNDECIDED
 
 
