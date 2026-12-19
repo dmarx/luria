@@ -97,6 +97,11 @@ code:
   # why no check complained — a shipped example simply read as though it had
   # been authored mid-branch.
   - examples/**/*.yaml
+  # The extensions in this repository are this project's code as well, and
+  # the same gap opened again for them: concretize numbered three decisions
+  # on main and left `luria-sources` citing one by its temporary code.
+  - extensions/**/*.py
+  - extensions/**/*.md
   historical:
   - CHANGELOG.md
 schemes:

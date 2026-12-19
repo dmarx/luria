@@ -94,7 +94,7 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |
-| `code.globs` | `luria/*.py`, `tests/*.py`, `.github/workflows/*.yml`, `actions/**/*.yml`, `template/**/*.yml`, `template/**/*.md`, `template/**/*.stub`, `examples/**/*.yaml` | *empty* |
+| `code.globs` | `luria/*.py`, `tests/*.py`, `.github/workflows/*.yml`, `actions/**/*.yml`, `template/**/*.yml`, `template/**/*.md`, `template/**/*.stub`, `examples/**/*.yaml`, `extensions/**/*.py`, `extensions/**/*.md` | *empty* |
 | `views.bootloader` | *2 keys set* | *unset* |
 | `views.adr-tags` | *3 keys set* | *unset* |
 | `views.adr-status` | *3 keys set* | *unset* |
