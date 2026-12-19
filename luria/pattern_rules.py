@@ -4,8 +4,9 @@
 The translation is mechanical, which is why a pattern can be the notation
 and the logic core can stay the engine (ADR-127):
 
-- a node is `doc(V, "LABEL")`, and a property map adds `status/2` or
-  `value/4` literals;
+- a node is `stands(V, "LABEL")`: a document of that scheme, or a file
+  or document of that role (`roles:`), and a property map adds `status/2`
+  or `value/4` literals;
 - a node's inline test reads the same facts: `IN` is a pool of the listed
   values, `<>` and `NOT ... IN` are the field present and none of the values
   among it — negation over facts, so the program stays stratified. A
@@ -15,6 +16,8 @@ and the logic core can stay the engine (ADR-127):
   invariant already uses, so a hop stated only on its converse side counts —
   oriented by the arrow: `-[:f]->` is held by the node before it,
   `<-[:f]-` by the node after;
+- a `CITES` hop is `cites/2`, the prose citations the reference scan
+  reads (the `citations` facts), oriented by the arrow like any other;
 - `|` between fields is one rule per field;
 - variable length is a closure that counts steps up to the bound it needs,
   so it terminates on a cycle;
@@ -56,6 +59,7 @@ can collide with a rule or inject one.
 """
 from __future__ import annotations
 
+from .config import CITES
 from .facts import _term
 from .patterns import Path, Pattern
 
@@ -65,7 +69,10 @@ def program(patterns: dict[str, Pattern], rows: bool = False,
     """The clingo text for every pattern, in declaration order. `rows` adds
     `pattern_row/4`, which only a view reads; `nodes` adds `pattern_node/4`,
     which only the lint's pattern-backed classes read."""
-    out = ["% Generated from luria.yaml `patterns:` — see pattern_rules.py."]
+    out = ["% Generated from luria.yaml `patterns:` — see pattern_rules.py.",
+           "stands(C, S) :- doc(C, S).",
+           "stands(N, R) :- role(N, R).",
+           "#defined role/2.", "#defined cites/2."]
     for k, pattern in enumerate(patterns.values()):
         out += _Lowering(f"pat{k}", pattern, rows, nodes).rules()
     out += ["#show pattern_edge/3.", "#show pattern_via/5."]
@@ -76,13 +83,21 @@ def program(patterns: dict[str, Pattern], rows: bool = False,
     return "\n".join(out) + "\n"
 
 
-def needs_values(patterns: dict[str, Pattern]) -> bool:
-    """Whether any property map reads a field other than `status`, which is
-    the only one the `documents` facts carry."""
-    return any(key != "status"
-               for p in patterns.values()
-               for path in (p.path, *p.negations)
-               for node in path.nodes for key in _fields(node))
+def families(patterns: dict[str, Pattern], roles=()) -> frozenset[str]:
+    """The fact families the patterns read beyond `relations.lp`'s:
+    `values` when a node reads a field other than `status`, the only one
+    the `documents` facts carry, and `citations` when a hop is `CITES` or a
+    label is one of `roles` — the reference scan, which no other pattern
+    pays for."""
+    paths = [path for p in patterns.values() for path in (p.path, *p.negations)]
+    nodes = [node for path in paths for node in path.nodes]
+    out = set()
+    if any(key != "status" for node in nodes for key in _fields(node)):
+        out.add("values")
+    if (any(CITES in hop.fields for path in paths for hop in path.hops)
+            or any(node.label in roles for node in nodes)):
+        out.add("citations")
+    return frozenset(out)
 
 
 def _fields(node) -> list[str]:
@@ -131,7 +146,7 @@ class _Lowering:
     # ── bodies ─────────────────────────────────────────────────────────────
 
     def _node(self, node, var: str, first: bool) -> list[str]:
-        out = [f"doc({var}, {_term(node.label)})"] if first else []
+        out = [f"stands({var}, {_term(node.label)})"] if first else []
         for key, value in node.props:
             out.append(_holds(var, key, _term(value)))
         if node.test:
@@ -152,8 +167,11 @@ class _Lowering:
         near = _term(path.near(i).label)
         step = f"{tag}_s" if hop.variable else tag
         for field in hop.fields:
-            held = (f"held({near}, {_term(field)}, X, Y)" if hop.right
-                    else f"held({near}, {_term(field)}, Y, X)")
+            if field == CITES:
+                held = "cites(X, Y)" if hop.right else "cites(Y, X)"
+            else:
+                held = (f"held({near}, {_term(field)}, X, Y)" if hop.right
+                        else f"held({near}, {_term(field)}, Y, X)")
             self.lines.append(f"{step}(X, Y) :- {held}.")
         if hop.variable:
             r = f"{tag}_r"
@@ -261,8 +279,7 @@ def record_program(cfg=None) -> tuple[str, frozenset[str]]:
     if not cfg.patterns:
         return "", frozenset()
     parsed = {name: p.parsed for name, p in cfg.patterns.items()}
-    return program(parsed), (frozenset({"values"}) if needs_values(parsed)
-                             else frozenset())
+    return program(parsed), families(parsed, cfg.roles)
 
 
 def derived() -> dict[str, set[tuple]]:
@@ -304,11 +321,10 @@ def reported(cfg=None) -> dict[str, list[tuple[str, ...]]]:
     if not parsed:
         return {}
     text = program(parsed, nodes=True)
-    families = (frozenset({"values"}) if needs_values(parsed)
-                else frozenset())
     found: dict[tuple[str, str], dict[int, str]] = {}
     for name, key, i, code in logic.derive(
-            "relations", extra=text, families=families).get("pattern_node", ()):
+            "relations", extra=text,
+            families=families(parsed, cfg.roles)).get("pattern_node", ()):
         found.setdefault((name, key), {})[i] = code
     out: dict[str, list[tuple[str, ...]]] = {}
     for (name, _), nodes in found.items():

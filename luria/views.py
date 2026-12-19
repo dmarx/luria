@@ -318,9 +318,8 @@ class _Record:
             raise _Refused(f"`{pattern}` names no node, so a match has "
                            "nothing to show — name one, as in `(c:CLAIM)`")
         text = pattern_rules.program({parsed.name: parsed}, rows=True)
-        families = (frozenset({"values"})
-                    if pattern_rules.needs_values({parsed.name: parsed})
-                    else frozenset())
+        families = pattern_rules.families({parsed.name: parsed},
+                                          self.cfg.roles)
         found: dict[str, dict[str, str]] = {}
         for _, key, var, code in logic.derive(
                 "relations", extra=text,
@@ -473,7 +472,7 @@ def _pattern(cfg, source: str):
                              _parsed=resolve_groups(
                                  parse(name, source), cfg.schemes,
                                  f"luria.yaml: patterns.{name}: "))
-        consistency.check_patterns({name: named}, cfg.schemes)
+        consistency.check_patterns({name: named}, cfg.schemes, cfg.roles)
     except ValueError as exc:
         raise _Refused(str(exc).replace(
             f"luria.yaml: patterns.{name}: ", "")) from None

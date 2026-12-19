@@ -69,7 +69,7 @@ from pathlib import Path
 from . import config as config_mod
 from .adr_index import escape_cell
 from .config import (FAMILIES, Chain, FieldGroup, Fragment, Journal,
-                     NamedPattern, PlainField, Reference, Remote,
+                     NamedPattern, PlainField, Reference, Remote, Role,
                      RemoteScheme, RequiredWhen, RegisteredRelation, FieldUse,
                      Scheme, Site, TagGroup, View, Vocabulary, VocabularyTable,
                      current)
@@ -137,6 +137,7 @@ it to inherit from.
 | `journals.X` | dated entries that persist, rendered into books | yes, keyed by name |
 | `chains.X` | a relation walked transitively, rendered as sequences | yes, keyed by name |
 | `patterns.X` | a path between documents no single field holds | yes, keyed by name |
+| `roles.X` | files that play a part by where they live, for patterns | yes, keyed by name |
 | `views.X` | a Jinja template rendered over the record into a file | yes, keyed by name |
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
 | `code` | which source files are scanned for stale references | — |
@@ -260,6 +261,12 @@ PROSE: dict[type, tuple[str, str]] = {
      "field, which is how a line passes through a document of another "
      "kind — a claim to the claims it follows from, through the inference "
      "that concludes it."),
+    Role: ("Roles — `roles.X`",
+     "One entry per set of files that play a part by where they live — "
+     "briefs, skills, view templates — so a pattern can stand on them and "
+     "follow what they cite, as `(w:working)-[:CITES]->(c:CLAIM)`. A file "
+     "is not a document: it has no code and no frontmatter, so a role node "
+     "takes no property and leaves only by `CITES`."),
     View: ("Views — `views.X`",
      "One entry per Jinja template rendered over the record into a file. "
      "Every other view is a generator luria ships; a view is one the project "
@@ -301,7 +308,7 @@ NOT_A_TABLE = ("Config",)
 #: of the page instead of nowhere.
 ORDER = [Scheme, Vocabulary, PlainField, RequiredWhen, Reference, TagGroup,
          FieldGroup, VocabularyTable, Fragment, Journal, Chain,
-         NamedPattern, View, Remote,
+         NamedPattern, Role, View, Remote,
          RemoteScheme, RegisteredRelation, FieldUse, Site]
 
 
@@ -342,7 +349,7 @@ SECTIONS: list[tuple[str, type, str]] = sections()
 # it, as a row like any other key.
 SECTION_SUBTREES: frozenset[str] = frozenset(
     {"paths", "lint", "repair", "site", "code", "schemes", "chains",
-     "patterns",
+     "patterns", "roles",
      "views", "remotes",
      "journals", "fragments", "vocabularies", "relations", "fields",
      "extensions"})
@@ -525,6 +532,7 @@ FROM_TABLE_NAME: dict[type, set[str]] = {
     Scheme: {"prefix"},          # `schemes.ADR` → prefix "ADR"
     Journal: {"name"},           # `journals.devlog` → name "devlog"
     NamedPattern: {"name"},      # `patterns.follows_from` → its name
+    Role: {"name"},              # `roles.working` → its name
     View: {"name"},              # `views.bootloader` → its name
     Remote: {"prefix"},          # …but `Remote.name` IS a key, deliberately
     RemoteScheme: {"prefix"},

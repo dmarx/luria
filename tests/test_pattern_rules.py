@@ -189,9 +189,11 @@ def test_a_node_test_inside_where_not_finds_what_is_ready_for_a_ruling():
 
 
 def test_a_node_test_on_a_field_other_than_status_needs_values():
-    from luria.pattern_rules import needs_values
-    assert not needs_values({"x": parse("x", "(c:CLAIM WHERE c.status <> 'A')")})
-    assert needs_values({"x": parse("x", "(c:CLAIM WHERE c.kind <> 'A')")})
+    from luria.pattern_rules import families
+    assert "values" not in families(
+        {"x": parse("x", "(c:CLAIM WHERE c.status <> 'A')")})
+    assert "values" in families(
+        {"x": parse("x", "(c:CLAIM WHERE c.kind <> 'A')")})
 
 
 def test_where_not_removes_matches_with_the_negated_path():
