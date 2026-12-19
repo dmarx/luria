@@ -26,8 +26,9 @@
 #     with GITHUB_TOKEN does not retrigger workflows, so a lint in a separate
 #     workflow would keep a red it can never clear.
 #   - On a pull request, pass `views: "false"` and run the lint action in
-#     the SAME job: the repairs are pushed, no view is written, and the lint
-#     reads sources (LU-ADR-068).
+#     the SAME job: the repairs are pushed, no view is written, the views
+#     are rendered in memory and checked (`verify`), and the lint reads
+#     sources (LU-ADR-068).
 name: luria docs generate
 description: >-
   Run luria's source repairs (`luria repair`) and, on the default branch,
@@ -84,6 +85,16 @@ inputs:
       "false" — the pull-request shape — commits and pushes the source
       repairs alone and writes no view: a branch carries none and is not
       checked for one; run the lint action in the SAME job afterwards.
+    default: "true"
+  verify:
+    description: >-
+      "true" runs `luria index --verify` after the views step: every view
+      rendered in memory, nothing written, and what only the rendering can
+      show reported — a template that fails, a hand-written file in a view
+      directory, a fragment link that reaches nothing, a retired document
+      transcluded, a pinned view that drifted (LU-ADR-tmpuc5lo). The lint
+      renders nothing, so on a pull request this is where those are checked.
+      "false" skips it.
     default: "true"
   commit-message:
     description: >-
@@ -216,6 +227,13 @@ runs:
     - if: ${{ inputs.views == 'true' }}
       shell: bash
       run: luria index --check
+    # What only the rendering can show (LU-ADR-tmpuc5lo). The lint reads
+    # sources and renders nothing, so this is where a broken template or a
+    # dead fragment link is caught — on a branch before it merges, with no
+    # view written, and on the default branch against the views just made.
+    - if: ${{ inputs.verify == 'true' }}
+      shell: bash
+      run: luria index --verify
     # The trunk's guard (LU-ADR-049): where concretization runs, a temporary
     # code surviving it means the concretizer is broken — fail here, at the
     # serialization point, not in some later reader's checkout.

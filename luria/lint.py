@@ -69,7 +69,6 @@ from . import (adr_pending, annotations, badges, chains, ci, contract,
                referents, link_targets, narrow_titles, pins, ref_status, remotes,
                relations, statuses, templates)
 from . import aliases as aliases_mod
-from . import anchors as anchors_mod
 from . import config as config_mod
 from .config import current
 
@@ -538,39 +537,6 @@ def check_version_history(errors: list[str]) -> None:
                         f"document says {version}")
 
 
-def check_views(errors: list[str],
-                rendered: dict[Path, str] | None = None) -> None:
-    """A template that does not render (ADR-130). Views are rendered
-    on the default branch only, so without this a typo in a code, a field
-    or a template's syntax would merge clean and fail the job after it."""
-    from . import views
-    errors.extend(views.errors(rendered))
-
-
-def check_view_dirs(errors: list[str],
-                    rendered: dict[Path, str] | None = None) -> None:
-    """A view directory holds only generated files (ADR-021), so a
-    hand-written file inside one is a violation — computed against what the
-    generator would write, in memory, so the check reads sources and writes
-    nothing.
-
-    Staleness — a committed view that differs from the generator's output —
-    is not checked here. It is a property of the default branch, where the
-    views are committed, and `luria index --check` in the generation job
-    answers it there (ADR-068); a branch carries the default branch's copies
-    and has nothing to be stale against. For the same reason a file in a view
-    directory that says it was generated is left alone: it is a view the
-    generator no longer writes, which `luria index` deletes and `--check`
-    reports, not something a person wrote."""
-    cfg = current()
-    for path in builder.staleness(rendered).orphaned:
-        if "luria index" in path.read_text(encoding="utf-8"):
-            continue
-        errors.append(f"{cfg.rel(path)}: not something the generator wrote — "
-                      "a view directory holds only generated files (ADR-021); "
-                      "file the content as a source")
-
-
 def workflow_temp_code_lines() -> list[str]:
     """A temporary code (ADR-049) cited from a workflow file, one line per
     site. `luria concretize` rewrites the code with everything else when the
@@ -617,38 +583,6 @@ def check_wikilinks(errors: list[str]) -> None:
                 errors.append(f"{rel}:{w.line}: [[{w.inner}]] is not yet a "
                               "link — run `luria link --fix`")
 
-
-def check_anchors(errors: list[str],
-                  rendered: dict[Path, str] | None = None) -> None:
-    """A fragment link that does not reach what it names.
-
-    Two shapes. `<a name=>` alone is addressable in the repository and on
-    GitHub, where a fragment is a real navigation, and not on the site the
-    record publishes to, whose router scrolls with `getElementById` — so the
-    link works everywhere a contributor checks and fails where readers use
-    it (ADR-099). Nothing at all is the plainer case, and it became
-    checkable only once luria owned a slugger of its own: a heading's anchor
-    is the publisher's, and a check that guessed at it would report links
-    that work (ADR-100).
-
-    Read against the RENDER, not the committed tree — see
-    `anchors.documents`."""
-    cfg = current()
-    for f in anchors_mod.scan(anchors_mod.documents(rendered), cfg.is_generated,
-                              cfg.link_base):
-        where = (f"{cfg.rel(f.source)}:{f.line}: `#{f.fragment}` "
-                 f"in {cfg.rel(f.target)}")
-        if f.kind == "name-only":
-            # A view's anchor is the generator's, so the remedy is a code
-            # change and not an edit to the page the next build would erase.
-            fix = ("the generator writes it that way"
-                   if f.generated else "run `luria link --fix`")
-            errors.append(f"{where} is reachable by `<a name=>` only, which a "
-                          f"published site cannot scroll to — {fix}")
-        else:
-            errors.append(f"{where} reaches no heading and no `id` — a "
-                          f"reworded heading, a typo, or a link written "
-                          f"against a page that has moved on")
 
 
 def cite_target_lines() -> list[str]:
@@ -861,14 +795,17 @@ LOOKUP_CLASSES = ("retired-citations", "unresolved-codes",
                   "foreign-temp-codes")
 
 
-def status_sections(rendered: dict[Path, str] | None = None,
-                    quick: bool = False
+# The classes that read the rendered views. They are reported by
+# `luria index --verify`, not by the lint, which renders nothing.
+RENDER_CLASSES = ("retired-transclusions", "view-drift")
+
+
+def status_sections(quick: bool = False
                     ) -> list[tuple[str, str, list[str]]]:
-    """Every status finding, as (class, headline, detail lines) — computed
-    once, so the warning path and the `fail_on` path cannot disagree.
-    `rendered` is the view tree the lint already built, so a view is not
-    rendered a second time to learn what it read. `quick` stops after the
-    `LOOKUP_CLASSES`."""
+    """Every status finding the lint reports, as (class, headline, detail
+    lines) — computed once, so the warning path and the `fail_on` path
+    cannot disagree. `quick` stops after the `LOOKUP_CLASSES`. The
+    `RENDER_CLASSES` are `view_checks.render_sections`'."""
     docs = ref_status.load_docs()
     # `scan()`, not `scan(docs=docs)`, for the reason `reports.reference_status`
     # gives: the same corpus either way, and only the bare call is served
@@ -1059,29 +996,6 @@ def status_sections(rendered: dict[Path, str] | None = None,
     # a comparison one side declares and the other does not. Both are
     # structural, so neither needs an acknowledgement — there is no reading
     # under which either is what the author meant.
-    # A view carrying a retired document's text into its output
-    # (ADR-130). The citation scan cannot see it: the output is
-    # generated, so it is excluded and nobody could annotate it there. The
-    # render knows which template line read what, so the site is that line.
-    from . import view_reads
-    transcluded = view_reads.retired_rows(rendered)
-    if transcluded:
-        sections.append((
-            "retired-transclusions",
-            f"{len(transcluded)} template site(s) transclude a retired "
-            "document into a view (`inactive-ok:` in a template comment at "
-            "the site acknowledges it)", transcluded))
-
-    # A pinned view whose pin no longer holds (ADR-130): the record
-    # moved under a published output, or the output was edited by hand.
-    from . import view_pins
-    drifted = view_pins.drift_rows()
-    if drifted:
-        sections.append((
-            "view-drift",
-            f"{len(drifted)} pinned view(s) no longer match what was "
-            "endorsed", drifted))
-
     broken = chains.rows()
     if broken:
         sections.append((
@@ -1277,16 +1191,39 @@ def expired_directives(as_of: dt.date | None = None) -> list[str]:
     return sorted(out)
 
 
-def report_warnings(errors: list[str],
-                    rendered: dict[Path, str] | None = None,
-                    quick: bool = False) -> None:
+def report_warnings(errors: list[str], quick: bool = False) -> None:
     """Status findings: warnings by default, failures on request (ADR-035).
 
     Citing a retired document is often correct — a `Rejected` decision exists
     to be pointed at — so by default every class here is reported and none
     fails the build. A project that wants a class *enforced* names it in
     `lint.fail_on`, and its unacknowledged rows become violations;
-    the acknowledgement directives keep working either way."""
+    the acknowledgement directives keep working either way.
+
+    The classes that read the rendered views are not the lint's: they are
+    reported by `luria index --verify` (`view_checks`), through `enforce`."""
+    dials = _dials(errors, quick)
+    sections = status_sections(quick=quick)
+    # Only for a class this run computed can an absent section mean it is
+    # clear: a quick lint computes the lookup classes, and no lint computes
+    # the rendering's.
+    asked = (set(LOOKUP_CLASSES) if quick
+             else set(failable()) - set(RENDER_CLASSES))
+    _apply(errors, sections, asked, *dials)
+
+
+def enforce(errors: list[str], sections: list[tuple[str, str, list[str]]],
+            asked: set[str]) -> None:
+    """Apply `fail_on`, `mute` and `baseline` to sections computed outside
+    the lint. The dials themselves are checked by the lint, once, so a
+    misconfigured one is not reported twice."""
+    _apply(errors, sections, asked, *_dials([], quick=True))
+
+
+def _dials(errors: list[str], quick: bool
+           ) -> tuple[set[str], set[str], dict[str, int], dict[str, str]]:
+    """`fail_on`, `mute`, `baseline` and the classes an extension enforces,
+    each misconfiguration reported into `errors` and then left out."""
     fail = set(current().fail_on)
     # A class an extension says fails on its own setting, without `fail_on`
     # naming it, e.g. `luria-sources` under `network: require`, where a green
@@ -1351,14 +1288,16 @@ def report_warnings(errors: list[str],
         errors.append(f"luria.yaml: {name!r} is named in both `fail_on` and "
                       "`mute` — a class cannot be both enforced and hidden")
 
+    return fail, mute, base, required
+
+
+def _apply(errors: list[str], sections, asked: set[str], fail: set[str],
+           mute: set[str], base: dict[str, int],
+           required: dict[str, str]) -> None:
     # A class with no findings yields no section, so a baseline it has already
     # met would otherwise go unmentioned forever — the one state where the
     # number is certainly stale is the one nothing would have reported.
-    sections = status_sections(rendered, quick=quick)
     seen = {name for name, _, _ in sections}
-    # A quick lint computed only the lookup classes, so only for those can
-    # an absent section mean the class is clear.
-    asked = set(LOOKUP_CLASSES) if quick else set(base)
     for name in sorted(set(base) & asked - seen - mute - fail):
         print(f"luria: {name}: 0 against a `baseline` of {base[name]} — the "
               f"class is clear, remove it from luria.yaml", file=sys.stderr)
@@ -1403,23 +1342,23 @@ def report_warnings(errors: list[str],
 
 
 # What `--quick` leaves out, named in its verdict so a quick pass cannot be
-# read as a full one (DP-015): rendering, and every status class that reads
-# more than one hop from the citing file.
-QUICK_SKIPS = ("view rendering (template errors, stray files in view "
-               "directories, fragment links into views)",
-               "every status warning but retired-citations, "
+# read as a full one (DP-015): every status class that reads more than one
+# hop from the citing file.
+QUICK_SKIPS = ("every status warning but retired-citations, "
                "unresolved-codes and foreign-temp-codes, extensions' "
-               "included")
+               "included",)
 
 
 def run(quick: bool = False) -> None:
     """Check the record; exits 1 with one line per violation.
 
+    The lint reads sources and renders nothing: what only the rendered
+    views can show is `luria index --verify`'s (`view_checks`).
+
     `--quick` runs the checks that read one document at a time and the
     one-hop lookups (`LOOKUP_CLASSES`), and skips what reads further
-    (`QUICK_SKIPS`): the cheap check for
-    every commit, where the full lint gates the merge. When each runs is
-    the workflow's to say (DP-019).
+    (`QUICK_SKIPS`): the cheap check for every commit, where the full lint
+    gates the merge. When each runs is the workflow's to say (DP-019).
 
     One pass (`read_pass`): the lint writes no source, and its checks,
     reports and status sections each loaded the schemes they read — 178
@@ -1448,16 +1387,6 @@ def _findings(quick: bool = False) -> list[str]:
     check_status_vocabulary(errors)
     check_reserved_prefix(errors)
     check_contracts(errors)
-    # One render, two readers. `check_view_dirs` compares the committed tree
-    # against what the generator would write, and `check_anchors` reads links
-    # out of the same pages — and each used to render it for itself, so a lint
-    # rendered every view of every nested record (ADR-078) twice, re-scanning
-    # every corpus for the reports in each pass. Both have taken a `rendered`
-    # argument since they were written; nothing had ever passed one.
-    rendered = None if quick else builder.outputs(skip_broken_views=True)
-    if not quick:
-        check_views(errors, rendered)
-        check_view_dirs(errors, rendered)
     check_numbers(errors)
     check_alias_collisions(errors)
     check_unique_fields(errors)
@@ -1465,9 +1394,7 @@ def _findings(quick: bool = False) -> list[str]:
     check_version_history(errors)
     check_bare_refs(errors)
     check_wikilinks(errors)
-    if not quick:
-        check_anchors(errors, rendered)
-    report_warnings(errors, rendered, quick=quick)
+    report_warnings(errors, quick=quick)
     return errors
 
 

@@ -24,7 +24,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 
-from luria import lint  # noqa: E402
+from luria import lint, view_checks  # noqa: E402
 from tests import _scheme  # noqa: E402
 
 
@@ -242,7 +242,7 @@ def test_history_that_lags_the_version_is_reported(project):
 
 def generated_errors(project) -> list[str]:
     found: list[str] = []
-    lint.check_view_dirs(found)
+    view_checks.check_view_dirs(found)
     return found
 
 

@@ -12,7 +12,7 @@ import json
 import pytest
 
 from _config import merged
-from luria import adr_index, config, lint, view_pins
+from luria import adr_index, config, lint, view_checks, view_pins
 from test_views import BASE, CLAIM_1, CLAIM_2, write
 
 PINNED = """
@@ -126,5 +126,5 @@ def test_pinning_an_unknown_view_says_so(record):
 
 def test_the_lint_reports_the_class(record):
     assert "view-drift" in lint.FAILABLE
-    sections = {name: rows for name, _, rows in lint.status_sections()}
+    sections = {name: rows for name, _, rows in view_checks.render_sections()}
     assert len(sections["view-drift"]) == 1

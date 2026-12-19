@@ -1,19 +1,15 @@
 # tests/test_one_render.py
-"""One render of the view tree per lint, shared by the checks that read it.
+"""One render of the view tree per verify, shared by the checks that read it,
+and none per lint.
 
 `adr_index.outputs()` renders every view of every scheme, every journal and
 every report — and then again for each nested record (ADR-078). It is the most
-expensive thing `luria lint` does.
+expensive thing the render check does. Three checks read it, and each used
+to reach for it independently, so it was rendered twice. Each takes a
+`rendered` argument, and `luria index --verify` renders once and hands the
+same dict to all.
 
-Two checks need it, and each reached for it independently: `check_view_dirs`
-compares the tree against it, and `check_anchors` reads links out of it via
-`anchors.documents`. So one lint rendered everything twice — on this record,
-two passes over eight records, each pass re-scanning every corpus for the
-reports it renders.
-
-Both consumers already took a `rendered` argument for exactly this reason, and
-nothing had ever passed one. `run` now renders once and hands the same dict to
-both.
+The lint reads sources and renders nothing (ADR-tmpuc5lo).
 """
 import sys
 from pathlib import Path
@@ -21,7 +17,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from luria import adr_index, anchors, lint, ref_status, reports  # noqa: E402
+from luria import adr_index, anchors, lint, ref_status, reports, view_checks  # noqa: E402
 
 
 def _doc(root: Path, number: int, body: str = "Body.") -> Path:
@@ -34,22 +30,34 @@ def _doc(root: Path, number: int, body: str = "Body.") -> Path:
     return path
 
 
-def test_one_lint_renders_the_view_tree_once(project, monkeypatch):
-    _doc(project, 1)
-
+def _count_renders(monkeypatch) -> list[bool]:
     calls = []
     real = adr_index.outputs
     monkeypatch.setattr(adr_index, "outputs",
                         lambda nested=True, **kw: calls.append(nested) or real(nested, **kw))
+    return calls
 
+
+def test_a_lint_renders_nothing(project, monkeypatch):
+    _doc(project, 1)
+    calls = _count_renders(monkeypatch)
     try:
         lint.run()
     except SystemExit:
         pass                                # findings are not this test's point
+    assert calls == [], "the lint reads sources; rendering is the verify's"
 
+
+def test_one_verify_renders_the_view_tree_once(project, monkeypatch):
+    _doc(project, 1)
+    calls = _count_renders(monkeypatch)
+    try:
+        view_checks.run()
+    except SystemExit:
+        pass
     top_level = [n for n in calls if n is True]
     assert len(top_level) == 1, \
-        f"the tree should be rendered once per lint, not {len(top_level)}x"
+        f"the tree should be rendered once per verify, not {len(top_level)}x"
 
 
 def test_check_view_dirs_uses_the_render_it_is_given(project, monkeypatch):
@@ -58,7 +66,7 @@ def test_check_view_dirs_uses_the_render_it_is_given(project, monkeypatch):
 
     monkeypatch.setattr(adr_index, "outputs",
                         lambda nested=True, **kw: pytest_fail("rendered again"))
-    lint.check_view_dirs([], rendered)      # must not re-render
+    view_checks.check_view_dirs([], rendered)      # must not re-render
 
 
 def test_check_anchors_uses_the_render_it_is_given(project, monkeypatch):
@@ -67,7 +75,7 @@ def test_check_anchors_uses_the_render_it_is_given(project, monkeypatch):
 
     monkeypatch.setattr(adr_index, "outputs",
                         lambda nested=True, **kw: pytest_fail("rendered again"))
-    lint.check_anchors([], rendered)        # must not re-render
+    view_checks.check_anchors([], rendered)        # must not re-render
 
 
 def pytest_fail(msg):
@@ -81,13 +89,13 @@ def test_a_given_render_finds_what_rendering_itself_would(project):
     rendered = adr_index.outputs()
 
     shared_dirs, own_dirs = [], []
-    lint.check_view_dirs(shared_dirs, rendered)
-    lint.check_view_dirs(own_dirs)
+    view_checks.check_view_dirs(shared_dirs, rendered)
+    view_checks.check_view_dirs(own_dirs)
     assert shared_dirs == own_dirs
 
     shared_anchors, own_anchors = [], []
-    lint.check_anchors(shared_anchors, rendered)
-    lint.check_anchors(own_anchors)
+    view_checks.check_anchors(shared_anchors, rendered)
+    view_checks.check_anchors(own_anchors)
     assert shared_anchors == own_anchors
 
 

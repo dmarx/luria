@@ -14,8 +14,9 @@
 name: luria docs lint
 description: >-
   Run luria lint — unresolved references, wikilinks that resolve to nothing, a
-  title disagreeing with its heading, stray files in a view directory — then
-  write and upload the status reports whether or not the lint passed.
+  title disagreeing with its heading — then write and upload the status
+  reports whether or not the lint passed. The lint renders nothing: what only
+  the rendered views can show is the generate action's `verify` step.
 inputs:
   pip-spec:
     description: >-

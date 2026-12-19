@@ -25,7 +25,7 @@ from _config import merged
 import re
 from pathlib import Path
 
-from luria import adr_index, config, journal, lint
+from luria import adr_index, config, journal, lint, view_checks
 
 ANCHOR_RE = re.compile(r'<a\s+([^>]*)></a>')
 
@@ -62,14 +62,14 @@ def test_an_anchor_reachable_only_by_name_is_a_finding(project, monkeypatch):
     anchor puts the bug back."""
     root = _linked_pair(project, monkeypatch, '<a name="here"></a>')
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert any("here" in e and "luria link --fix" in e for e in errors), errors
 
 
 def test_an_anchor_that_is_an_id_is_silent(project, monkeypatch):
     root = _linked_pair(project, monkeypatch, '<a id="here"></a>')
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert errors == [], errors
 
 
@@ -78,7 +78,7 @@ def test_a_fragment_naming_a_heading_is_silent(project, monkeypatch):
     anchor can be addressable in one place and not another."""
     root = _linked_pair(project, monkeypatch, "## Here", frag="here")
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert errors == [], errors
 
 
@@ -90,7 +90,7 @@ def test_the_fixer_rewrites_the_anchor_it_named(project, monkeypatch):
     assert link_refs.fix_anchors(fix=True)
     assert '<a id="here"></a>' in (root / "docs" / "target.md").read_text()
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert errors == [], errors
 
 
@@ -108,7 +108,7 @@ def test_a_stale_committed_view_is_not_a_finding(project, monkeypatch):
         "# Development log\n\n- [An entry](2026-09.md#20260901120000)\n")
     config.reset()
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert errors == [], errors
 
 
@@ -127,7 +127,7 @@ def test_an_anchor_that_reaches_a_view_through_a_stub_is_a_finding(
         "See [the reason](README.md#why).\n\n{categories}\n\n{table}\n")
     config.reset()
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert len(errors) == 1, errors
     assert "README.stub" in errors[0] and "#why" in errors[0]
 
@@ -135,7 +135,7 @@ def test_an_anchor_that_reaches_a_view_through_a_stub_is_a_finding(
     assert link_refs.fix_anchors(fix=True) == 1
     assert '<a id="why"></a>' in scheme.stub.read_text()
     errors = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert errors == [], errors
 
 
@@ -194,7 +194,7 @@ def test_a_fragment_that_names_no_heading_and_no_id_is_a_finding(
         project, monkeypatch):
     root = _linked_pair(project, monkeypatch, "## Something else", frag="here")
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert len(errors) == 1, errors
     assert "reaches no heading and no `id`" in errors[0]
 
@@ -207,7 +207,7 @@ def test_a_reworded_heading_is_what_this_catches(project, monkeypatch):
     (root / "docs" / "target.md").write_text("# Target\n\n## Here now\n\nBody.\n")
     config.reset()
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert any("#here" in e for e in errors), errors
 
 
@@ -215,7 +215,7 @@ def test_a_fragment_naming_a_heading_that_is_there_is_silent(
         project, monkeypatch):
     _linked_pair(project, monkeypatch, "## Here", frag="here")
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert errors == [], errors
 
 
@@ -227,7 +227,7 @@ def test_a_link_into_a_file_this_record_does_not_own_is_not_a_finding(
         "# Source\n\nSee [elsewhere](../../outside/thing.md#whatever).\n")
     config.reset()
     errors: list[str] = []
-    lint.check_anchors(errors)
+    view_checks.check_anchors(errors)
     assert errors == [], errors
 
 

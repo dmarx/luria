@@ -9,7 +9,7 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**22 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**23 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
@@ -144,6 +144,38 @@ A named path pattern may render a page of its matches
 - [`record/decisions.d/ADR-133.md:64`](../../record/decisions.d/ADR-133.md)
 - [`record/decisions.d/ADR-146.md:31`](../../record/decisions.d/ADR-146.md)
 
+### [ADR-163](../../record/decisions.d/ADR-163.md) — Proposed
+
+A view renders only what a reader can use, and a pass over the views does shared work once
+
+9 citations in 3 files await a look.
+
+- [`record/decisions.d/ADR-162.md:171`](../../record/decisions.d/ADR-162.md)
+- [`record/decisions.d/ADR-tmphxsth.md:62`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:61`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:69`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:77`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:82`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:90`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:91`](../../record/decisions.d/ADR-tmpuc5lo.md)
+
+### [ADR-tmpuc5lo](../../record/decisions.d/ADR-tmpuc5lo.md) — Proposed
+
+Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering
+
+9 citations in 6 files await a look.
+
+- [`actions/generate/action.yml:95`](../../actions/generate/action.yml)
+- [`actions/generate/action.yml:230`](../../actions/generate/action.yml)
+- [`luria/view_checks.py:4`](../../luria/view_checks.py)
+- [`record/decisions.d/ADR-163.md:17`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:99`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-tmphxsth.md:80`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`record/decisions.d/ADR-tmphxsth.md:90`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`tests/test_one_render.py:12`](../../tests/test_one_render.py)
+- [`tests/test_view_checks.py:4`](../../tests/test_view_checks.py)
+
 ### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
 
 A value page exists only because a view renders it
@@ -155,9 +187,9 @@ A value page exists only because a view renders it
 - [`record/decisions.d/ADR-160.md:59`](../../record/decisions.d/ADR-160.md)
 - [`record/decisions.d/ADR-163.md:30`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-163.md:59`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:119`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:146`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:165`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:118`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:141`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:156`](../../record/decisions.d/ADR-163.md)
 
 ### [ADR-137](../../record/decisions.d/ADR-137.md) — Proposed
 
@@ -184,8 +216,8 @@ Views render in the visitor's browser from the graph, and are not committed as m
 - [`record/decisions.d/ADR-147.md:49`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-148.md:118`](../../record/decisions.d/ADR-148.md)
 - [`record/decisions.d/ADR-163.md:29`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:110`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:149`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:109`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:144`](../../record/decisions.d/ADR-163.md)
 
 ### [ADR-126](../../record/decisions.d/ADR-126.md) — Proposed
 
@@ -230,7 +262,7 @@ A journal may be consumed into its books on the project's schedule, and consumpt
 4 citations in 3 files await a look.
 
 - [`record/decisions.d/ADR-147.md:81`](../../record/decisions.d/ADR-147.md)
-- [`record/decisions.d/ADR-163.md:123`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:122`](../../record/decisions.d/ADR-163.md)
 - [`record/principles.d/DP-019.md:12`](../../record/principles.d/DP-019.md)
 - [`record/principles.d/DP-019.md:48`](../../record/principles.d/DP-019.md)
 
@@ -265,15 +297,15 @@ The record description is rendered from a template luria ships, with its prose i
 - [`record/decisions.d/ADR-147.md:20`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-147.md:35`](../../record/decisions.d/ADR-147.md)
 
-### [ADR-163](../../record/decisions.d/ADR-163.md) — Proposed
+### [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) — Proposed
 
-A view renders only what a reader can use, and a pass over the views does shared work once
+A quick lint runs on every commit; the full lint gates the merge
 
 3 citations in 2 files await a look.
 
-- [`record/decisions.d/ADR-162.md:171`](../../record/decisions.d/ADR-162.md)
-- [`record/decisions.d/ADR-tmphxsth.md:62`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`luria/lint.py:793`](../../luria/lint.py)
+- [`record/decisions.d/ADR-tmpuc5lo.md:62`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:71`](../../record/decisions.d/ADR-tmpuc5lo.md)
 
 ### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
 
@@ -309,14 +341,6 @@ A code split across a line at its hyphen is rejoined by the repair
 1 citation in 1 file awaits a look.
 
 - [`luria/directives.py:78`](../../luria/directives.py)
-
-### [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) — Proposed
-
-A quick lint runs on every commit; the full lint gates the merge
-
-1 citation in 1 file awaits a look.
-
-- [`luria/lint.py:859`](../../luria/lint.py)
 
 ## Codes that resolve to no document
 

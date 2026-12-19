@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 from _scheme import decision
 
-from luria import adr_index, adr_pending, config, lint, ref_status, reports
+from luria import adr_index, adr_pending, config, lint, ref_status, reports, view_checks
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -267,7 +267,7 @@ def test_index_check_is_the_one_staleness_verdict(tmp_path, monkeypatch):
         except SystemExit:
             index_stale = True
         errors: list[str] = []
-        lint.check_view_dirs(errors)
+        view_checks.check_view_dirs(errors)
         return index_stale, errors
 
     adr_index.run()

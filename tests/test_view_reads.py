@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from _config import merged
-from luria import config, doc_refs, lint, site_page, view_reads, views
+from luria import config, doc_refs, lint, site_page, view_checks, view_reads, views
 from test_views import BASE, CLAIM_1, CLAIM_2, VIEW, write
 
 RETIRING = """
@@ -121,7 +121,7 @@ def test_an_acknowledgement_for_another_code_does_not(record):
 def test_the_lint_reports_the_class(record):
     template(record, "{{ doc('CLAIM-002').body }}\n")
     assert "retired-transclusions" in lint.FAILABLE
-    sections = {name: rows for name, _, rows in lint.status_sections()}
+    sections = {name: rows for name, _, rows in view_checks.render_sections()}
     assert len(sections["retired-transclusions"]) == 1
 
 

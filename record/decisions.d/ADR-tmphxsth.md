@@ -56,7 +56,7 @@ date: '2026-12-19'
 # frontmatter is data and stays plain. (`origin:` on a principle is
 # prose for the same reason — the generator renders it.)
 summary: >-
-  Proposed. `luria lint --quick` runs the checks that read one document at a time, and the status classes whose finding at a site reads only the citing file and the documents it names (one hop): retired citations, unresolved codes and foreign temporary codes. It skips view rendering and every check that reads further. 38 s instead of 116 s warm on nucleation, with identical lookup findings. The full lint stays the default and gates the merge, and a quick pass names what it did not check. The workflow says which runs when; the record gains no key. Rejected: incremental lint by commit, and a configured quick set. Deferred: caching the one-hop checks per file by their inputs, which measured at most 5 s of the 13 s they cost.
+  Proposed. `luria lint --quick` runs the checks that read one document at a time, and the status classes whose finding at a site reads only the citing file and the documents it names (one hop): retired citations, unresolved codes and foreign temporary codes. It skips every check that reads further. 38 s instead of 116 s warm on nucleation, with identical lookup findings. The full lint stays the default and gates the merge, and a quick pass names what it did not check. The workflow says which runs when; the record gains no key. Rejected: incremental lint by commit, and a configured quick set. Deferred: caching the one-hop checks per file by their inputs, which measured at most 5 s of the 13 s they cost.
 influenced_by:
 - ADR-162
 - ADR-163
@@ -77,7 +77,7 @@ That is a long wait on every commit for a contributor who changed one file. Most
 - every check that reads one document at a time: frontmatter, form text, contracts, numbers, aliases, unique fields, journals, version history, bare codes, wikilinks;
 - the three status classes whose finding at a site depends only on the citing file and the documents it names: `retired-citations`, `unresolved-codes` and `foreign-temp-codes`. Every join in `acknowledgements.lp` stays inside one file. From outside it, the rules read only whether each cited code resolves and whether it is citable.
 
-It skips view rendering and every status class that reads further: relations, chains, patterns, annotations surveyed across documents, targets, remotes, and extensions. A check whose rule follows more than one edge has a radius that grows with the data, and a quick run is meant to have a cost that does not.
+It skips every status class that reads further: relations, chains, patterns, annotations surveyed across documents, targets, remotes, and extensions. A check whose rule follows more than one edge has a radius that grows with the data, and a quick run is meant to have a cost that does not. (Neither lint renders the views: that is `luria index --verify`'s, [ADR-tmpuc5lo](ADR-tmpuc5lo.md).)
 
 **The full lint stays the default** ([DP-010](../principles.d/DP-010.md): a guard opts out, so the cheap mode is the one asked for by name). It is the run that gates a merge.
 
@@ -87,7 +87,7 @@ It skips view rendering and every status class that reads further: relations, ch
 
 The quick set is a subset of the full lint, not an approximation of it: every check it runs, it runs whole. So a quick finding is always a real one, and a quick pass promises nothing about what it skipped.
 
-Measured on nucleation, warm: the per-document checks take 25 s, and the three lookup classes 13 s more, for 38 s, against 116 s for the full lint. The three classes' findings are identical to the full lint's: 7,128, 14 and 6 lines.
+Measured on nucleation, warm: the per-document checks take 25 s, and the three lookup classes 13 s more, for 38 s, against 116 s for the full lint. The three classes' findings are identical to the full lint's: 7,128, 14 and 6 lines. Once the lint stopped rendering ([ADR-tmpuc5lo](ADR-tmpuc5lo.md)), the full lint takes 87 s.
 
 ## Alternatives
 

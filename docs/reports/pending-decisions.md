@@ -5,11 +5,11 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**34 document(s) awaiting a decision.**
+**35 document(s) awaiting a decision.**
 
 ## ADRs
 
-33 of the 34.
+34 of the 35.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -44,12 +44,13 @@
 | 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | 8 | A value page exists only because a view renders it |
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | 0 | A field view expands into ordinary view pages |
 | 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 13 | 13 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
-| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 3 | 3 | A view renders only what a reader can use, and a pass over the views does shared work once |
-| 2026-12-19 | Proposed | [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) | 1 | 1 | A quick lint runs on every commit; the full lint gates the merge |
+| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
+| 2026-12-19 | Proposed | [ADR-tmpuc5lo](../../record/decisions.d/ADR-tmpuc5lo.md) | 9 | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
+| 2026-12-19 | Proposed | [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) | 3 | 3 | A quick lint runs on every commit; the full lint gates the merge |
 
 ## DPs
 
-1 of the 34.
+1 of the 35.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
