@@ -104,6 +104,10 @@ def _pattern_facts(patterns: dict) -> list[Fact]:
                                      pattern.last.label)))
         for w, path in enumerate((pattern.path, *pattern.negations)):
             for i, node in enumerate(path.nodes):
+                if not node.label:
+                    # Any document: no label to check, and the parser
+                    # has refused a field or a hop leaving it.
+                    continue
                 out.append(Fact("pat_node", (name, w, i, node.label)))
                 out += [Fact("pat_prop", (name, w, i, key))
                         for key in dict.fromkeys(
@@ -390,7 +394,7 @@ def check_chains(chains: dict[str, dict], schemes: dict,
 # ── the patterns ──────────────────────────────────────────────────────────
 
 def _node_text(node) -> str:
-    if node.bound:
+    if node.bound or not node.label:
         return f"({node.var})"
     return f"({node.var}:{node.label})"
 
@@ -407,7 +411,26 @@ def _hop_text(hop) -> str:
 def check_patterns(patterns: dict, schemes: dict, roles=()) -> None:
     """Refuse the first pattern that cannot match what it says: per pattern
     in order, a name a reference already uses, then each path (the match,
-    then each `WHERE NOT`) node by node and hop by hop."""
+    then each `WHERE NOT`) node by node and hop by hop. A label alternation
+    is checked one variant at a time (`Pattern.each`), so a hop or a group
+    that one of its schemes cannot take is refused naming that scheme."""
+    from dataclasses import replace
+    order = list(patterns)
+    found: list[tuple[tuple, str]] = []
+    for e in range(max(len(s.parsed.each) for s in patterns.values())):
+        variant = {name: replace(spec, _parsed=spec.parsed.each[e])
+                   for name, spec in patterns.items()
+                   if len(spec.parsed.each) > e}
+        found += [((order.index(name), e, *key[1:]), text) for key, text, name
+                  in _pattern_findings(variant, schemes, roles)]
+    if found:
+        raise ValueError(min(found)[1])
+
+
+def _pattern_findings(patterns: dict, schemes: dict, roles=()
+                      ) -> list[tuple[tuple, str, str]]:
+    """The refusals for one variant of each pattern, each with its sort key
+    and the pattern's name."""
     from .config import CITES, nameable, spelled
     roles = sorted(roles)
     derived = _derived(schemes, {}, patterns=patterns, roles=roles)
@@ -514,5 +537,4 @@ def check_patterns(patterns: dict, schemes: dict, roles=()) -> None:
                       where(name) + (
             f"`facet_by` names {facet!r}, which {who}, so every step would "
             f"render it blank (nameable: {', '.join(known)})")))
-    if found:
-        raise ValueError(min(found)[1])
+    return [(key, text, order[key[0]]) for key, text in found]

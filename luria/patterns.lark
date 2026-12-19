@@ -9,7 +9,10 @@ start: path (_WHERE _NOT path)*
 
 path: node (edge node)*
 
-node: "(" [NAME] [":" NAME] [props] [test] ")"
+node: "(" [NAME] [":" labels] [props] [test] ")"
+// `(r:CLAIM|ADR)`: Cypher's label alternation, read as one variant of the
+// whole pattern per label (`Pattern.each`).
+labels: NAME ("|" NAME)*
 props: "{" prop ("," prop)* "}"
 prop: NAME ":" literal
 

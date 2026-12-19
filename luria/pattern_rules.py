@@ -74,7 +74,11 @@ def program(patterns: dict[str, Pattern], rows: bool = False,
            "stands(N, R) :- role(N, R).",
            "#defined role/2.", "#defined cites/2."]
     for k, pattern in enumerate(patterns.values()):
-        out += _Lowering(f"pat{k}", pattern, rows, nodes).rules()
+        # A label alternation lowers once per variant, under the pattern's
+        # one name: its rules are the union of each variant's.
+        for e, variant in enumerate(pattern.each):
+            prefix = f"pat{k}" if len(pattern.each) == 1 else f"pat{k}_{e}"
+            out += _Lowering(prefix, variant, rows, nodes).rules()
     out += ["#show pattern_edge/3.", "#show pattern_via/5."]
     if rows:
         out.append("#show pattern_row/4.")
@@ -89,7 +93,8 @@ def families(patterns: dict[str, Pattern], roles=()) -> frozenset[str]:
     the `documents` facts carry, and `citations` when a hop is `CITES` or a
     label is one of `roles` — the reference scan, which no other pattern
     pays for."""
-    paths = [path for p in patterns.values() for path in (p.path, *p.negations)]
+    paths = [path for p in patterns.values() for v in p.each
+             for path in (v.path, *v.negations)]
     nodes = [node for path in paths for node in path.nodes]
     out = set()
     if any(key != "status" for node in nodes for key in _fields(node)):
@@ -146,7 +151,9 @@ class _Lowering:
     # ── bodies ─────────────────────────────────────────────────────────────
 
     def _node(self, node, var: str, first: bool) -> list[str]:
-        out = [f"stands({var}, {_term(node.label)})"] if first else []
+        # An unlabelled node (only in a negation) stands on any document.
+        label = _term(node.label) if node.label else "_"
+        out = [f"stands({var}, {label})"] if first else []
         for key, value in node.props:
             out.append(_holds(var, key, _term(value)))
         if node.test:

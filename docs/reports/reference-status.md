@@ -27,8 +27,8 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
 - [`luria/adr_index.py:585`](../../luria/adr_index.py)
 - [`luria/config.py:2274`](../../luria/config.py)
-- [`luria/config.py:3021`](../../luria/config.py)
-- [`luria/config.py:3919`](../../luria/config.py)
+- [`luria/config.py:3035`](../../luria/config.py)
+- [`luria/config.py:3933`](../../luria/config.py)
 - [`luria/journal.py:180`](../../luria/journal.py)
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
@@ -49,6 +49,30 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`tests/test_site_grouped_backlinks.py:4`](../../tests/test_site_grouped_backlinks.py)
 - [`tests/test_site_grouped_backlinks.py:9`](../../tests/test_site_grouped_backlinks.py)
 - [`tests/test_value_template.py:2`](../../tests/test_value_template.py)
+
+### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
+
+No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
+
+17 citations in 16 files await a look.
+
+- [`luria/adr_pending.py:21`](../../luria/adr_pending.py)
+- [`luria/config.py:149`](../../luria/config.py)
+- [`luria/config.py:2547`](../../luria/config.py)
+- [`luria/config_doc.py:380`](../../luria/config_doc.py)
+- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
+- [`luria/statuses.py:125`](../../luria/statuses.py)
+- [`luria/views.py:285`](../../luria/views.py)
+- [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
+- [`tests/test_migrations.py:655`](../../tests/test_migrations.py)
+- [`tests/test_pattern_alternation.py:3`](../../tests/test_pattern_alternation.py)
+- [`tests/test_pattern_any_node.py:11`](../../tests/test_pattern_any_node.py)
+- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
+- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
+- [`tests/test_pending_declared.py:3`](../../tests/test_pending_declared.py)
+- [`tests/test_roles.py:3`](../../tests/test_roles.py)
+- [`tests/test_successor_rule.py:3`](../../tests/test_successor_rule.py)
+- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
 
 ### [ADR-129](../../record/decisions.d/ADR-129.md) — Proposed
 
@@ -79,7 +103,7 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 15 citations in 12 files await a look.
 
 - [`luria/annotations.py:190`](../../luria/annotations.py)
-- [`luria/config.py:2991`](../../luria/config.py)
+- [`luria/config.py:3005`](../../luria/config.py)
 - [`luria/config_doc.py:158`](../../luria/config_doc.py)
 - [`luria/directives.py:416`](../../luria/directives.py)
 - [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
@@ -93,28 +117,6 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 - [`record/decisions.d/ADR-166.md:101`](../../record/decisions.d/ADR-166.md)
 - [`record/decisions.d/ADR-167.md:71`](../../record/decisions.d/ADR-167.md)
 - [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
-
-### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
-
-No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
-
-15 citations in 14 files await a look.
-
-- [`luria/adr_pending.py:21`](../../luria/adr_pending.py)
-- [`luria/config.py:149`](../../luria/config.py)
-- [`luria/config.py:2547`](../../luria/config.py)
-- [`luria/config_doc.py:380`](../../luria/config_doc.py)
-- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
-- [`luria/statuses.py:125`](../../luria/statuses.py)
-- [`luria/views.py:285`](../../luria/views.py)
-- [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
-- [`tests/test_migrations.py:655`](../../tests/test_migrations.py)
-- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
-- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
-- [`tests/test_pending_declared.py:3`](../../tests/test_pending_declared.py)
-- [`tests/test_roles.py:3`](../../tests/test_roles.py)
-- [`tests/test_successor_rule.py:3`](../../tests/test_successor_rule.py)
-- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
 
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
 

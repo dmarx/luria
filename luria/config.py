@@ -2635,8 +2635,9 @@ class NamedPattern:
     the step went *through*; an anonymous one (`(:INF)`) is matched and not
     shown.
 
-    The subset: one label per node (or a bare `(c)` naming a node bound
-    earlier), directed typed hops with `|` between fields, variable length on
+    The subset: one label per node, or several with `|` between them
+    (`(r:CLAIM|LEAD)`, a node of either scheme), or a bare `(c)` naming a
+    node bound earlier; directed typed hops with `|` between fields, variable length on
     one hop (`-[:extends*]->`, `*2..`, `*..3`), literal equality on a node's
     frontmatter (`{status: 'Active'}`), one comparison of a node's own field
     inside it (`(p:CLAIM WHERE p.status <> 'Active')`, `... IN ['Proposed',
@@ -2649,7 +2650,20 @@ class NamedPattern:
     `-[:CITES]->` is the hop from a document or a file to each document its
     text cites — the citations the reference scan reads. A file has no
     frontmatter and holds no field, so a role node takes no property or
-    test, leaves only by `CITES`, and is never cited. A document without the field matches no comparison, as Cypher's
+    test, leaves only by `CITES`, and is never cited. An alternation reads
+    as one pattern per label, every combination of them, each checked on
+    its own: a hop, a property or a group is refused naming the one label
+    that cannot take it, and a group named in a test resolves in each
+    label's own scheme — `(r:CLAIM|LEAD WHERE r.status IN retired)` means
+    whatever each declares `retired` to be. A label named twice, or more
+    than 256 combinations, is refused. Inside a `WHERE NOT` a node may
+    go unlabelled, `(s)` or `()`, and stands on any document: alternations
+    multiply independently, so a successor exception written across
+    schemes — `WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)` — leaves
+    the successor's scheme to the field. Hops land on such a node but none
+    leaves it, and it reads no field, since no scheme says what it holds.
+    A document without the field
+    matches no comparison, as Cypher's
     null; on a list field `IN` holds when any value is listed, and `<>` and
     `NOT ... IN` when none is. `MATCH`, `RETURN`, `OPTIONAL MATCH`, undirected and named edges,
     shortest paths and writes are refused at load, by name. Every label,

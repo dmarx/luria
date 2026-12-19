@@ -92,7 +92,6 @@ def test_keywords_are_case_insensitive_and_whitespace_is_free():
     ("(a:LIT)-->(b:LIT)", "needs a type"),
     ("(a:LIT)-[]->(b:LIT)", "needs a type"),
     ("(a:LIT:SOTA)", "one label"),
-    ("(a:LIT|SOTA)", "one label"),
     ("(a:LIT)-[e:extends]->(b:LIT)", "named edge"),
     ("(a:LIT)-[:extends*0..]->(b:LIT)", "at least 1"),
     ("(a:LIT)-[:extends*3..2]->(b:LIT)", "3..2"),

@@ -32,8 +32,9 @@ asked in `consistency.py` with every scheme in view.
 from __future__ import annotations
 
 import functools
+import itertools
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import resources
 
 import lark
@@ -57,6 +58,11 @@ class Node:
     bound: bool = False
     test: tuple[str, str, tuple[str, ...]] | None = None
     group: str = ""
+
+    @property
+    def labels(self) -> tuple[str, ...]:
+        """Each label an alternation names (`CLAIM|ADR`), or the one."""
+        return tuple(self.label.split("|")) if self.label else ()
 
 
 @dataclass(frozen=True)
@@ -94,6 +100,15 @@ class Pattern:
     source: str
     path: Path
     negations: tuple[Path, ...]
+    # One single-label pattern per combination of an alternation's labels,
+    # in written order; () when no node alternates. Every reading of what
+    # a pattern means — the lowering, the scheme checks, a group's words —
+    # reads `each`; this pattern's own labels (`CLAIM|ADR`) are for display.
+    variants: tuple["Pattern", ...] = ()
+
+    @property
+    def each(self) -> tuple["Pattern", ...]:
+        return self.variants or (self,)
 
     @property
     def first(self) -> Node:
@@ -131,7 +146,48 @@ def parse(name: str, source: str) -> Pattern:
     except lark.UnexpectedInput as exc:
         raise PatternError(where + _diagnose(text, exc)) from None
     paths = [_path(where, p) for p in tree.children]
-    return _bind(where, name, text.strip(), paths[0], paths[1:])
+    whole = _bind(where, name, text.strip(), paths[0], paths[1:])
+    combos = _combinations(where, paths)
+    if len(combos) == 1:
+        return whole
+    variants = tuple(_bind(where, name, text.strip(), c[0], c[1:])
+                     for c in combos)
+    return replace(whole, variants=variants)
+
+
+# An alternation multiplies: two nodes of 16 labels each are 256 variants,
+# every one lowered and checked. Past this, a pattern is a sign the record
+# wants a label it has not declared, not a bigger product.
+MAX_VARIANTS = 256
+
+
+def _combinations(where: str, paths: list) -> list[list]:
+    """Each way to pick one label per alternating node, as the raw paths
+    `_bind` reads, in written order."""
+    slots = [(p, i) for p, (nodes, _) in enumerate(paths)
+             for i, node in enumerate(nodes) if "|" in node[1]]
+    choices = [paths[p][0][i][1].split("|") for p, i in slots]
+    for (p, i), labels in zip(slots, choices):
+        if len(set(labels)) != len(labels):
+            twice = next(l for l in labels if labels.count(l) > 1)
+            raise PatternError(
+                where + f"`({paths[p][0][i][0]}:{paths[p][0][i][1]})` names "
+                f"{twice} twice")
+    total = 1
+    for labels in choices:
+        total *= len(labels)
+    if total > MAX_VARIANTS:
+        raise PatternError(
+            where + f"its alternations make {total} variants, past the "
+            f"{MAX_VARIANTS} a pattern may — split it, or name fewer labels")
+    out = []
+    for picked in itertools.product(*choices) if choices else [()]:
+        copy = [(list(nodes), hops) for nodes, hops in paths]
+        for (p, i), label in zip(slots, picked):
+            node = copy[p][0][i]
+            copy[p][0][i] = (node[0], label, *node[2:])
+        out.append(copy)
+    return out
 
 
 # ── shape ──────────────────────────────────────────────────────────────────
@@ -140,8 +196,9 @@ def _path(where: str, tree: lark.Tree) -> tuple[list, list[Hop]]:
     nodes, hops = [], []
     for child in tree.children:
         if child.data == "node":
-            var, label, props, test = child.children
-            nodes.append((str(var or ""), str(label or ""), _props(props),
+            var, labels, props, test = child.children
+            label = "|".join(str(n) for n in labels.children) if labels else ""
+            nodes.append((str(var or ""), label, _props(props),
                           _test(where, var, label, test)))
         else:
             hops.append(_hop(where, child))
@@ -231,6 +288,14 @@ def _bind(where: str, name: str, source: str, main, negated) -> Pattern:
         out = []
         for var, label, props, full in raw_nodes:
             test, group = (full[:3], full[3]) if full else (None, "")
+            if not label and not shared and var not in local:
+                # Inside a `WHERE NOT`, an unlabelled node is any document:
+                # where a successor lives is the field's to say, not the
+                # pattern's.
+                if var:
+                    local[var] = ""
+                out.append(Node(var, "", props, test=test, group=group))
+                continue
             if not label:
                 if not var:
                     raise PatternError(where + "`()` needs a label — a node's "
@@ -264,8 +329,27 @@ def _bind(where: str, name: str, source: str, main, negated) -> Pattern:
                 "variable-length one — negation over a closure is the "
                 "recursion through negation the logic core cannot evaluate "
                 "deterministically")
-        negations.append(Path(resolve(nodes, shared=False), tuple(hops)))
+        negation = Path(resolve(nodes, shared=False), tuple(hops))
+        _any_lands_only(where, negation)
+        negations.append(negation)
     return Pattern(name, source, path, tuple(negations))
+
+
+def _any_lands_only(where: str, path: Path) -> None:
+    """Refuse what an unlabelled node cannot take: with no scheme there is
+    no field to read and none to leave by, so hops only land on it."""
+    for node in path.nodes:
+        if not node.label and (node.props or node.test):
+            raise PatternError(
+                where + f"`({node.var})` has no label, so it reads no field — "
+                f"it stands on any document, and only a scheme says what "
+                f"fields a document holds")
+    for h, hop in enumerate(path.hops):
+        if not path.near(h).label:
+            raise PatternError(
+                where + f"`({path.near(h).var})` has no label, so no hop "
+                f"leaves it — a hop follows a field its scheme declares; "
+                f"an unlabelled node is only where hops land")
 
 
 # ── refusals by name ───────────────────────────────────────────────────────
@@ -323,9 +407,9 @@ def _diagnose(text: str, exc: lark.UnexpectedInput) -> str:
     if has(r"-->|<--|\)\s*--\s*\(") or has(r"\[\s*\]"):
         return ("an edge needs a type — the reference field it follows, "
                 "such as `-[:extends]->`")
-    if has(r"\(\s*\w*\s*:\s*\w+\s*[:|]"):
+    if has(r"\(\s*\w*\s*:\s*\w+\s*:"):
         return ("a node takes one label — the one scheme its documents "
-                "belong to")
+                "belong to; `(a:LIT|SOTA)` matches either")
     column = getattr(exc, "column", "?")
     return (f"cannot read this at column {column} (`{text.strip()}`) — "
             f"see the configuration reference for the pattern subset")
