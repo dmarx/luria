@@ -9,7 +9,7 @@ to reach for it independently, so it was rendered twice. Each takes a
 `rendered` argument, and `luria index --verify` renders once and hands the
 same dict to all.
 
-The lint reads sources and renders nothing (ADR-tmpuc5lo).
+The lint reads sources and renders nothing (ADR-166).
 """
 import sys
 from pathlib import Path

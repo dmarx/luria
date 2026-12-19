@@ -1,7 +1,7 @@
 # luria/view_checks.py
 """What only the rendered views can show: `luria index --verify`.
 
-Rendering and linting are independent (ADR-tmpuc5lo). The lint reads
+Rendering and linting are independent (ADR-166). The lint reads
 sources and renders nothing; this renders every view and report in memory,
 writes nothing, and reports what the rendering found:
 

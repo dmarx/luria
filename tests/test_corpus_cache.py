@@ -1,7 +1,7 @@
 # tests/test_corpus_cache.py
 """Whole-record results kept between processes, keyed by every input.
 
-Rendering and linting are two processes (ADR-tmpuc5lo), and each did the
+Rendering and linting are two processes (ADR-166), and each did the
 same whole-record work: on nucleation the reference scan and the clingo
 solves were rebuilt by `luria index --verify` and again by `luria lint`.
 Both are pure functions of inputs that can be named exactly:

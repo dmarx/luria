@@ -87,10 +87,10 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 - [`luria/fact_cache.py:2`](../../luria/fact_cache.py)
 - [`luria/ref_status.py:454`](../../luria/ref_status.py)
 - [`record/decisions.d/ADR-163.md:88`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-tmphxsth.md:61`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmphxsth.md:94`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:98`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-165.md:64`](../../record/decisions.d/ADR-165.md)
+- [`record/decisions.d/ADR-165.md:72`](../../record/decisions.d/ADR-165.md)
+- [`record/decisions.d/ADR-165.md:97`](../../record/decisions.d/ADR-165.md)
+- [`record/decisions.d/ADR-166.md:101`](../../record/decisions.d/ADR-166.md)
 - [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
 
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
@@ -111,24 +111,6 @@ A logic core in clingo, behind a procedural shell
 - [`record/decisions.d/ADR-135.md:117`](../../record/decisions.d/ADR-135.md)
 - [`record/decisions.d/ADR-162.md:27`](../../record/decisions.d/ADR-162.md)
 - [`record/decisions.d/ADR-162.md:54`](../../record/decisions.d/ADR-162.md)
-
-### [ADR-tmpuc5lo](../../record/decisions.d/ADR-tmpuc5lo.md) — Proposed
-
-Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering
-
-11 citations in 8 files await a look.
-
-- [`actions/generate/action.yml:95`](../../actions/generate/action.yml)
-- [`actions/generate/action.yml:230`](../../actions/generate/action.yml)
-- [`luria/view_checks.py:4`](../../luria/view_checks.py)
-- [`record/decisions.d/ADR-162.md:115`](../../record/decisions.d/ADR-162.md)
-- [`record/decisions.d/ADR-163.md:17`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:99`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-tmphxsth.md:80`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmphxsth.md:90`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`tests/test_corpus_cache.py:4`](../../tests/test_corpus_cache.py)
-- [`tests/test_one_render.py:12`](../../tests/test_one_render.py)
-- [`tests/test_view_checks.py:4`](../../tests/test_view_checks.py)
 
 ### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
 
@@ -170,14 +152,30 @@ A view renders only what a reader can use, and a pass over the views does shared
 9 citations in 3 files await a look.
 
 - [`record/decisions.d/ADR-162.md:189`](../../record/decisions.d/ADR-162.md)
-- [`record/decisions.d/ADR-tmphxsth.md:62`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:61`](../../record/decisions.d/ADR-tmpuc5lo.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:69`](../../record/decisions.d/ADR-tmpuc5lo.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:77`](../../record/decisions.d/ADR-tmpuc5lo.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:82`](../../record/decisions.d/ADR-tmpuc5lo.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:90`](../../record/decisions.d/ADR-tmpuc5lo.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:91`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-165.md:65`](../../record/decisions.d/ADR-165.md)
+- [`record/decisions.d/ADR-165.md:72`](../../record/decisions.d/ADR-165.md)
+- [`record/decisions.d/ADR-166.md:64`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-166.md:72`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-166.md:80`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-166.md:85`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-166.md:93`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-166.md:94`](../../record/decisions.d/ADR-166.md)
+
+### [ADR-166](../../record/decisions.d/ADR-166.md) — Proposed
+
+Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering
+
+9 citations in 7 files await a look.
+
+- [`luria/view_checks.py:4`](../../luria/view_checks.py)
+- [`record/decisions.d/ADR-162.md:115`](../../record/decisions.d/ADR-162.md)
+- [`record/decisions.d/ADR-163.md:17`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:99`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-165.md:83`](../../record/decisions.d/ADR-165.md)
+- [`record/decisions.d/ADR-165.md:93`](../../record/decisions.d/ADR-165.md)
+- [`tests/test_corpus_cache.py:4`](../../tests/test_corpus_cache.py)
+- [`tests/test_one_render.py:12`](../../tests/test_one_render.py)
+- [`tests/test_view_checks.py:4`](../../tests/test_view_checks.py)
 
 ### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
 
@@ -300,15 +298,15 @@ The record description is rendered from a template luria ships, with its prose i
 - [`record/decisions.d/ADR-147.md:20`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-147.md:35`](../../record/decisions.d/ADR-147.md)
 
-### [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) — Proposed
+### [ADR-165](../../record/decisions.d/ADR-165.md) — Proposed
 
 A quick lint runs on every commit; the full lint gates the merge
 
 3 citations in 2 files await a look.
 
 - [`luria/lint.py:793`](../../luria/lint.py)
-- [`record/decisions.d/ADR-tmpuc5lo.md:62`](../../record/decisions.d/ADR-tmpuc5lo.md)
-- [`record/decisions.d/ADR-tmpuc5lo.md:71`](../../record/decisions.d/ADR-tmpuc5lo.md)
+- [`record/decisions.d/ADR-166.md:65`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-166.md:74`](../../record/decisions.d/ADR-166.md)
 
 ### [ADR-007](../../record/decisions.d/ADR-007.md) — Superseded
 

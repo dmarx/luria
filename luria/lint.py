@@ -790,7 +790,7 @@ def spent_upgrades() -> list[str]:
 
 # The classes a quick lint keeps. Each finding sits at one citing site and
 # depends on that file and the documents it names, nothing further: one hop
-# (ADR-tmphxsth).
+# (ADR-165).
 LOOKUP_CLASSES = ("retired-citations", "unresolved-codes",
                   "foreign-temp-codes")
 
