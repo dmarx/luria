@@ -699,11 +699,19 @@ def staleness(rendered: dict[Path, str] | None = None) -> Staleness:
     )
 
 
-def run(check: bool = False) -> None:
+def run(check: bool = False, verify: bool = False) -> None:
     """Regenerate every view — the decision index and tag pages, the
     principles document, the devlog books, the status reports, the README
     badges — and nothing else: sources are `luria repair`'s. --check exits 1
-    if any view is stale instead of writing."""
+    if any view is stale instead of writing. --verify renders every view in
+    memory, writes nothing, and reports what only the rendering can show:
+    a template that fails, a hand-written file in a view directory, a
+    fragment link that reaches nothing, and the status classes the
+    rendering finds (`view_checks`)."""
+    if verify:
+        from . import view_checks
+        view_checks.run()
+        return
     # Views only. The source repairs that used to run first — a journal
     # entry's missing `created:`, a retired configuration reference — are
     # `luria repair`'s (ADR-068): a repair is committed on the branch

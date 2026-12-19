@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, config, contract, doc_refs, lint, ref_status, site, site_page
+from luria import adr_index, config, contract, doc_refs, lint, ref_status, site, site_page, view_checks
 from luria.config import current
 from _value_views import value_pages, with_value_views
 
@@ -312,11 +312,11 @@ def test_value_pages_are_generated_views_nobody_has_to_link(tmp_path, monkeypatc
     assert root / "docs/scenes/worlds" in adr_index.view_dirs()
     errors: list[str] = []
     lint.check_docs_index(errors)
-    lint.check_view_dirs(errors)
+    view_checks.check_view_dirs(errors)
     assert errors == [], errors
     write(root, "docs/scenes/worlds/Z.md", "# stale\n")
     errors = []
-    lint.check_view_dirs(errors)
+    view_checks.check_view_dirs(errors)
     assert any("Z.md" in e for e in errors), errors
 
 

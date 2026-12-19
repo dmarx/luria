@@ -201,6 +201,65 @@ def memo(kind: str, path: Path, text: str,
     return value
 
 
+def corpus_memo(kind: str, label: str, inputs: str,
+                compute: Callable[[], T]) -> T:
+    """`compute()`, from the cache when `inputs` — a digest the caller
+    builds from everything the value reads — is unchanged since it was last
+    computed, in this process or an earlier one.
+
+    For whole-record work two commands both do: the reference scan, a
+    clingo solve. One row per `(kind, label)`, so the file holds the latest
+    generation of each. As with `memo`, the namespace adds luria's source,
+    the config and the root, and the value may be shared, so callers must
+    not mutate it."""
+    # Only under a config already loaded. Asking for one would load
+    # whatever record the working directory holds, for a caller — a solve
+    # over facts it built itself — that never needed one (as `writes`).
+    if not enabled() or current.cache_info().currsize == 0:
+        return compute()
+    cfg = current()
+    root = _resolved(cfg.root)
+    namespace = f"{_luria_digest()}:{cfg.source_digest}:{root}"
+    key = (namespace, kind, label, inputs)
+    hit = _memory.get(key, _MISS)
+    if hit is not _MISS:
+        return hit  # type: ignore[return-value]
+    with _lock:
+        conn = _db(root)
+        if conn is not None:
+            row = conn.execute(
+                "select value from facts where kind=? and path=? "
+                "and namespace=? and digest=?",
+                (kind, label, namespace, inputs)).fetchone()
+            if row is not None:
+                try:
+                    value = pickle.loads(row[0])
+                except Exception:
+                    pass   # unreadable: recompute and overwrite
+                else:
+                    _memory[key] = value
+                    return value
+    value = compute()
+    with _lock:
+        _memory[key] = value
+        if _db(root) is not None:
+            _pending.setdefault(root, []).append(
+                (kind, label, namespace, inputs,
+                 pickle.dumps(value, pickle.HIGHEST_PROTOCOL)))
+    return value
+
+
+def digest_of(*parts: str) -> str:
+    """One digest over several texts, each length-prefixed so no two
+    different sequences of parts can collide by concatenation."""
+    h = hashlib.blake2b(digest_size=16)
+    for part in parts:
+        data = part.encode("utf-8", "surrogatepass")
+        h.update(len(data).to_bytes(8, "little"))
+        h.update(data)
+    return h.hexdigest()
+
+
 def _flush(root: Path) -> None:
     rows = _pending.pop(root, [])
     conn = _dbs.get(root)

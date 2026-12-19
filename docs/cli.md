@@ -223,7 +223,7 @@ key for that run: `--noprune_stale` turns it off.
 ## luria index
 
 ```
-luria index [--check]
+luria index [--check | --verify]
 ```
 
 Renders every generated view from the sources: scheme indexes and tag
@@ -239,6 +239,23 @@ staleness check there is, run by the generation job on the default branch
 right after it regenerates. `luria lint` asks no staleness question, so it
 runs on a branch as it is. (Views listed in `.gitignore` are exempt: an
 uncommitted view cannot be stale.)
+
+`--verify` renders every view in memory, writes nothing, and reports what
+only the rendering can show. Rendering and linting are independent:
+`luria lint` reads sources and renders nothing, so these are checked here.
+Violations (exit 1):
+
+- a template that does not render;
+- a hand-written file in a view directory ([ADR-021](../record/decisions.d/ADR-021.md));
+- a fragment link that reaches no heading and no `id`, or only an
+  `<a name=>` a published site cannot scroll to.
+
+Two status classes, under the same `lint.fail_on`, `lint.mute` and
+`lint.baseline` as the lint's: `retired-transclusions`, a template
+carrying a retired document's text into a view, and `view-drift`, a pinned
+view that no longer matches what was endorsed. The generate action runs
+`--verify` by default (`verify: "true"`): on a branch with no view
+written, and on the default branch after the views are.
 
 ## luria link
 
@@ -345,7 +362,7 @@ because the explanation is prose. See
 ## luria lint
 
 ```
-luria lint
+luria lint [--quick]
 ```
 
 The contract, in two halves.
@@ -372,9 +389,6 @@ The contract, in two halves.
   timestamp says is wrong
 - a number collision inside a scheme, an alias two documents both claim,
   or a code on the reserved `tmp` prefix
-- a stray hand-written file in a view directory (whether a committed view
-  is *current* is `luria index --check`'s question, asked in the generation
-  job on the default branch; a branch carries no view of its own)
 - a bare code or unexpanded wikilink that `luria link --fix` would rewrite,
   or a wikilink that resolves to nothing
 - a docs page missing from the docs index (`docs/README.md`)
@@ -405,6 +419,18 @@ plus the classes of any [extension](#extensions) the record names.
 Any of those class names listed in `lint.fail_on` fails the build
 instead. Only unacknowledged findings ever reach a class, so
 acknowledgements keep working under enforcement.
+
+**`--quick`** runs the checks that read one document at a time, and the
+three status classes whose finding at a site depends only on the citing
+file and the documents it names: `retired-citations`, `unresolved-codes`
+and `foreign-temp-codes`. It skips what reads further: every other
+status class, and extensions. A
+`fail_on` or `baseline` on one of the three is enforced; on any other
+class it is not. It is the check for every commit, and the full lint is
+the one that gates a merge. Its verdict says what it did not check, so a
+quick pass never reads as a full one. On nucleation's 14,000 documents a
+warm quick lint takes 38 s, and a full one 87 s; `luria index --verify` takes 61 s. Which runs when is the
+workflow's choice; the lint action takes `quick: "true"`.
 
 `lint.mute` is the other direction: a class named there is not reported at
 all. Where `fail_on` changes what a finding *costs*, `mute` decides whether

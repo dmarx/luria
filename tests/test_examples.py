@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, config, doc_refs, lint, site, statuses
+from luria import adr_index, config, doc_refs, lint, site, statuses, view_checks
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 NAMES = ["rfcs-and-specs", "collocated", "many-journals", "external-citations",
@@ -57,7 +57,7 @@ def lint_errors() -> list[str]:
     lint.check_frontmatter(errors)
     lint.check_status_vocabulary(errors)
     lint.check_contracts(errors)
-    lint.check_view_dirs(errors)
+    view_checks.check_view_dirs(errors)
     lint.check_journals(errors)
     lint.check_version_history(errors)
     lint.check_bare_refs(errors)
