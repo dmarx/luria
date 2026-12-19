@@ -5,7 +5,7 @@
 
 <!-- luria:badges -->
 [![needs decision: 34](https://img.shields.io/badge/needs%20decision-34-orange)](docs/reports/pending-decisions.md)
-[![cited, not in force: 21](https://img.shields.io/badge/cited,%20not%20in%20force-21-orange)](docs/reports/reference-status.md)
+[![cited, not in force: 22](https://img.shields.io/badge/cited,%20not%20in%20force-22-orange)](docs/reports/reference-status.md)
 <!-- /luria:badges -->
 
 <!-- luria:site -->

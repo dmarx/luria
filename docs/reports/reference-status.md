@@ -9,7 +9,7 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**21 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**22 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
@@ -72,6 +72,26 @@ A chain may walk a named path pattern
 - [`record/decisions.d/ADR-145.md:126`](../../record/decisions.d/ADR-145.md)
 - [`record/decisions.d/ADR-146.md:31`](../../record/decisions.d/ADR-146.md)
 
+### [ADR-162](../../record/decisions.d/ADR-162.md) — Proposed
+
+What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed
+
+13 citations in 10 files await a look.
+
+- [`luria/annotations.py:190`](../../luria/annotations.py)
+- [`luria/config.py:2888`](../../luria/config.py)
+- [`luria/config_doc.py:157`](../../luria/config_doc.py)
+- [`luria/directives.py:416`](../../luria/directives.py)
+- [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:1276`](../../luria/doc_refs.py)
+- [`luria/fact_cache.py:2`](../../luria/fact_cache.py)
+- [`luria/ref_status.py:425`](../../luria/ref_status.py)
+- [`record/decisions.d/ADR-163.md:88`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-tmphxsth.md:61`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`record/decisions.d/ADR-tmphxsth.md:94`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
+
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
 
 A logic core in clingo, behind a procedural shell
@@ -90,25 +110,6 @@ A logic core in clingo, behind a procedural shell
 - [`record/decisions.d/ADR-135.md:117`](../../record/decisions.d/ADR-135.md)
 - [`record/decisions.d/ADR-162.md:27`](../../record/decisions.d/ADR-162.md)
 - [`record/decisions.d/ADR-162.md:54`](../../record/decisions.d/ADR-162.md)
-
-### [ADR-162](../../record/decisions.d/ADR-162.md) — Proposed
-
-What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed
-
-12 citations in 10 files await a look.
-
-- [`luria/annotations.py:190`](../../luria/annotations.py)
-- [`luria/config.py:2888`](../../luria/config.py)
-- [`luria/config_doc.py:157`](../../luria/config_doc.py)
-- [`luria/directives.py:416`](../../luria/directives.py)
-- [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
-- [`luria/doc_refs.py:1276`](../../luria/doc_refs.py)
-- [`luria/fact_cache.py:2`](../../luria/fact_cache.py)
-- [`luria/ref_status.py:425`](../../luria/ref_status.py)
-- [`record/decisions.d/ADR-163.md:88`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-tmphxsth.md:61`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
 
 ### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
 
@@ -308,6 +309,14 @@ A code split across a line at its hyphen is rejoined by the repair
 1 citation in 1 file awaits a look.
 
 - [`luria/directives.py:78`](../../luria/directives.py)
+
+### [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) — Proposed
+
+A quick lint runs on every commit; the full lint gates the merge
+
+1 citation in 1 file awaits a look.
+
+- [`luria/lint.py:859`](../../luria/lint.py)
 
 ## Codes that resolve to no document
 

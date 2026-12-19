@@ -39,9 +39,11 @@ inputs:
   quick:
     description: >-
       "true" runs `luria lint --quick`: the checks that read one document at
-      a time, without rendering the views or computing the status warnings.
-      For a check on every push. A run that gates a merge leaves it "false",
-      the default, because a quick pass enforces no `fail_on` class.
+      a time and the three lookup classes (retired citations, unresolved
+      codes, foreign temporary codes), without rendering the views or the
+      other status warnings. For a check on every push. A run that gates a
+      merge leaves it "false", the default, because a quick pass enforces no
+      other `fail_on` class.
     default: "false"
 runs:
   using: composite

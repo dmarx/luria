@@ -854,12 +854,21 @@ def spent_upgrades() -> list[str]:
     return out
 
 
-def status_sections(rendered: dict[Path, str] | None = None
+# The classes a quick lint keeps. Each finding sits at one citing site and
+# depends on that file and the documents it names, nothing further: one hop
+# (ADR-tmphxsth).
+LOOKUP_CLASSES = ("retired-citations", "unresolved-codes",
+                  "foreign-temp-codes")
+
+
+def status_sections(rendered: dict[Path, str] | None = None,
+                    quick: bool = False
                     ) -> list[tuple[str, str, list[str]]]:
     """Every status finding, as (class, headline, detail lines) — computed
     once, so the warning path and the `fail_on` path cannot disagree.
     `rendered` is the view tree the lint already built, so a view is not
-    rendered a second time to learn what it read."""
+    rendered a second time to learn what it read. `quick` stops after the
+    `LOOKUP_CLASSES`."""
     docs = ref_status.load_docs()
     # `scan()`, not `scan(docs=docs)`, for the reason `reports.reference_status`
     # gives: the same corpus either way, and only the bare call is served
@@ -896,6 +905,9 @@ def status_sections(rendered: dict[Path, str] | None = None
             f"{len(foreign)} temporary code(s) no document here mints — "
             "another contribution's, or a typo; wait for it to merge or stop "
             "citing it (`unresolved-ok:` for an illustrative one)", foreign))
+
+    if quick:
+        return sections
 
     if lines := cite_target_lines():
         sections.append((
@@ -1266,7 +1278,8 @@ def expired_directives(as_of: dt.date | None = None) -> list[str]:
 
 
 def report_warnings(errors: list[str],
-                    rendered: dict[Path, str] | None = None) -> None:
+                    rendered: dict[Path, str] | None = None,
+                    quick: bool = False) -> None:
     """Status findings: warnings by default, failures on request (ADR-035).
 
     Citing a retired document is often correct — a `Rejected` decision exists
@@ -1278,8 +1291,9 @@ def report_warnings(errors: list[str],
     # A class an extension says fails on its own setting, without `fail_on`
     # naming it, e.g. `luria-sources` under `network: require`, where a green
     # build has to mean the references were checked.
-    required = {cls: why for r in extensions.reports()
-                for cls, why in r.required.items()}
+    # A quick lint runs no extension, so it enforces none of their classes.
+    required = {} if quick else {cls: why for r in extensions.reports()
+                                 for cls, why in r.required.items()}
     fail |= set(required)
     # A component the record asked for and this environment lacks: its
     # checks did not run, so the build must not read as though they passed.
@@ -1340,9 +1354,12 @@ def report_warnings(errors: list[str],
     # A class with no findings yields no section, so a baseline it has already
     # met would otherwise go unmentioned forever — the one state where the
     # number is certainly stale is the one nothing would have reported.
-    sections = status_sections(rendered)
+    sections = status_sections(rendered, quick=quick)
     seen = {name for name, _, _ in sections}
-    for name in sorted(set(base) - seen - mute - fail):
+    # A quick lint computed only the lookup classes, so only for those can
+    # an absent section mean the class is clear.
+    asked = set(LOOKUP_CLASSES) if quick else set(base)
+    for name in sorted(set(base) & asked - seen - mute - fail):
         print(f"luria: {name}: 0 against a `baseline` of {base[name]} — the "
               f"class is clear, remove it from luria.yaml", file=sys.stderr)
 
@@ -1386,18 +1403,21 @@ def report_warnings(errors: list[str],
 
 
 # What `--quick` leaves out, named in its verdict so a quick pass cannot be
-# read as a full one (DP-015): the two stages that read the whole corpus.
+# read as a full one (DP-015): rendering, and every status class that reads
+# more than one hop from the citing file.
 QUICK_SKIPS = ("view rendering (template errors, stray files in view "
                "directories, fragment links into views)",
-               "status sections (retired citations, unresolved codes, and "
-               "every other class `fail_on` can name)")
+               "every status warning but retired-citations, "
+               "unresolved-codes and foreign-temp-codes, extensions' "
+               "included")
 
 
 def run(quick: bool = False) -> None:
     """Check the record; exits 1 with one line per violation.
 
-    `--quick` runs the checks that read one document at a time, and skips
-    the two that read the whole corpus (`QUICK_SKIPS`): the cheap check for
+    `--quick` runs the checks that read one document at a time and the
+    one-hop lookups (`LOOKUP_CLASSES`), and skips what reads further
+    (`QUICK_SKIPS`): the cheap check for
     every commit, where the full lint gates the merge. When each runs is
     the workflow's to say (DP-019).
 
@@ -1447,7 +1467,7 @@ def _findings(quick: bool = False) -> list[str]:
     check_wikilinks(errors)
     if not quick:
         check_anchors(errors, rendered)
-        report_warnings(errors, rendered)
+    report_warnings(errors, rendered, quick=quick)
     return errors
 
 
