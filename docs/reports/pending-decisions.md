@@ -25,7 +25,7 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 | 2026-10-30 | Proposed | [ADR-137](../../record/decisions.d/ADR-137.md) | 7 | A directed converse pair stores its primary side; the derived side is computed |
 | 2026-10-30 | Proposed | [ADR-136](../../record/decisions.d/ADR-136.md) | 4 | luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies |
 | 2026-10-30 | Proposed | [ADR-135](../../record/decisions.d/ADR-135.md) | 3 | A pattern node may test its own field for inequality or membership |
-| 2026-11-04 | Proposed | [ADR-138](../../record/decisions.d/ADR-138.md) | 3 | luria repair prunes acknowledgements that excuse nothing only when asked, and checks the findings did not move |
+| 2026-11-04 | Proposed | [ADR-138](../../record/decisions.d/ADR-138.md) | 4 | luria repair prunes acknowledgements that excuse nothing only when asked, and checks the findings did not move |
 | 2026-11-04 | Proposed | [ADR-139](../../record/decisions.d/ADR-139.md) | 3 | The record description is rendered from a template luria ships, with its prose in the template and its facts from the config |
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
@@ -48,7 +48,7 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | A field view expands into ordinary view pages |
 | 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 15 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
 | 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
-| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 41 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
+| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 48 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
 | 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 

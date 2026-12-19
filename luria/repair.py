@@ -108,9 +108,11 @@ def apply(prune_stale: bool | None = None) -> list[Path]:
     if prune_stale:
         from . import prune
         for p, codes, whole in prune.prune_stale():
-            what = "a directive" if whole else "from a directive"
-            print(f"removed {', '.join(codes)} {what} in {cfg.rel(p)} — "
-                  "it excuses nothing")
+            said = "; ".join(codes)
+            print(f"removed a directive naming {said} in {cfg.rel(p)} — it "
+                  "excuses nothing" if whole else
+                  f"removed {said} from a directive in {cfg.rel(p)} — it "
+                  "excuses nothing")
             if p not in changed:
                 changed.append(p)
     # One-time cleanup for a project upgrading past ADR-059, which stopped
@@ -205,10 +207,9 @@ def retire_aliases(scheme) -> list[Path]:
 def run(prune_stale: bool | None = None) -> None:
     """Write every mechanical source repair: link bare references, populate
     `created:` from a journal entry's path, move a note out of `status:`
-    into `status_note:` and `superseded_by:`, remove from an `inactive-ok`
-    a code whose document is in force, retire a stale configuration
+    into `status_note:` and `superseded_by:`, retire a stale configuration
     reference. `--prune_stale` also removes acknowledgement codes that
-    answer for no site, and directives left naming nothing; it re-scans
+    answer for no site or match, and directives left naming nothing; it re-scans
     and restores every file if that changed a finding. Each flag left unset
     takes its value from `repair:` in luria.yaml; `--noprune_stale` turns
     it off for one run. Prints what changed;

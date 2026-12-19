@@ -167,21 +167,13 @@ def _head(text: str, ann: "ref_status.Annotation") -> "re.Match[str] | None":
 
 
 def _comment_extent(text: str, start: int) -> tuple[int, int]:
-    """Where the comment holding the directive at `start` begins and ends.
-
-    An HTML comment runs to its `-->`; anything else to its `*/` or the end of
-    the line, opened by the last comment marker before the directive."""
-    line_start = text.rfind("\n", 0, start) + 1
-    opened = text.rfind("<!--", line_start, start)
-    if opened != -1:
-        return opened, text.index("-->", start) + 3
-    before = text[line_start:start]
-    markers = list(directives.COMMENT_MARKER_RE.finditer(before))
-    begin = line_start + markers[-1].start() if markers else start
+    """Where the comment holding the directive at `start` begins and ends:
+    `directives.comment_extent`, the one reading of a comment's reach, or
+    the rest of the line when no comment opens before it."""
+    if (extent := directives.comment_extent(text, start)) is not None:
+        return extent
     end = text.find("\n", start)
-    end = len(text) if end == -1 else end
-    close = text.find("*/", start, end)
-    return begin, (close + 2 if close != -1 else end)
+    return start, len(text) if end == -1 else end
 
 
 def _without(text: str, begin: int, end: int) -> str:

@@ -479,7 +479,6 @@ def test_split_moves_the_note_out_of_status(project):
 
 
 def test_split_carries_a_quoted_multi_line_note_intact(project):
-    # pattern-ok: retired-citations ADR-015 — its note is the fixture's shape; retired is why it has one
     """ADR-015's shape: a quoted scalar that runs onto a second line."""
     text = ("---\nstatus: 'Superseded — by [ADR-016](ADR-016.md), which drops\n"
             "  the local-clone path'\ntitle: 'T'\n---\n\nBody.\n")
@@ -539,7 +538,6 @@ def test_a_code_in_the_note_is_a_citation_the_fixer_links(project):
 
 
 def test_the_repair_keeps_a_note_that_says_more_than_the_code(project):
-    # pattern-ok: retired-citations ADR-015 — its note is the fixture's shape; retired is why it has one
     """ADR-015's shape: the successor goes to the field, and the rest of the
     sentence stays as prose, verbatim — the repair never rewrites what an
     author wrote beyond the shape the machinery itself used to write."""

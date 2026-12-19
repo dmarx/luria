@@ -57,6 +57,12 @@ class Findings:
     rows: dict[str, list[str]] = field(default_factory=dict)
     acknowledged: int = 0
     stale: list[str] = field(default_factory=list)
+    # The well-formed `pattern-ok` directives that answer for nothing, and
+    # which of their codes: `None` for the whole directive. What
+    # `luria repair --prune_stale` removes; a malformed one, or one naming
+    # no pattern (a typo of one, perhaps), is a person's call.
+    idle: list[tuple[directives.Directive, frozenset[str] | None]] = field(
+        default_factory=list)
 
 
 def _acks(paths: set[Path]) -> dict[Path, list[directives.Directive]]:
@@ -139,12 +145,14 @@ def findings() -> Findings:
                     f"{where}: `{ACK}` names {', '.join(unknown)}, which is "
                     f"no pattern declared `report: true`")
             elif (path, d.line) not in used:
+                out.idle.append((d, None))
                 out.stale.append(
                     f"{where}: `{ACK}: {', '.join(d.args)}` answers for no "
                     f"match — the pattern no longer matches here")
             elif idle := sorted(_parts(d)[1] - spent.get((path, d.line),
                                                          set())):
                 names = ", ".join(sorted(_parts(d)[0]))
+                out.idle.append((d, frozenset(idle)))
                 out.stale.append(
                     f"{where}: `{ACK}: {names}` names {', '.join(idle)}, "
                     f"which is in no match here — drop it from the "

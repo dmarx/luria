@@ -118,6 +118,8 @@ HTML_COMMENT_RE = re.compile(r"<!--(?:.|\n)*?-->")
 # Crude on purpose — a directive inside a string literal that also contains a
 # comment marker is not a case worth a parser.
 COMMENT_MARKER_RE = re.compile(r"//|/\*|^\s*\*|#|--")
+# Files whose only comments are HTML ones (`_comment_fragments`).
+MARKDOWN_SUFFIXES = frozenset({".md", ".markdown"})
 
 # Directive-shaped text ANYWHERE, live or illustrative. Used to tell a scanner
 # "this is syntax, not content": a code the directive names is being *governed*,
@@ -302,7 +304,7 @@ def _blocks(text: str, path: Path | None) -> list[tuple[int, int]]:
 def _comment_fragments(path: Path, text: str) -> list[tuple[int, int, str]]:
     """(line, char offset, comment body) for every real comment in `path`."""
     suffix = path.suffix.lower()
-    if suffix in {".md", ".markdown"}:
+    if suffix in MARKDOWN_SUFFIXES:
         from . import doc_refs
         code = doc_refs.code_spans(text)
         out = []
@@ -516,14 +518,52 @@ def _directive_only(text: str, span: tuple[int, int], path: Path) -> bool:
     return not "".join(stripped).strip()
 
 
-def shaped_spans(text: str, names: set[str]) -> list[tuple[int, int]]:
-    """Char spans of every directive-shaped run naming one of `names`."""
+def comment_extent(text: str, start: int,
+                   path: Path | None = None) -> tuple[int, int] | None:
+    """Where the comment holding offset `start` begins and ends, or None when
+    `start` is in no comment.
+
+    An HTML comment runs to its `-->`, across lines. Anything else is a line
+    comment, opened by the last comment marker before `start` on its line,
+    and runs to its `*/` or the end of the line: one fragment, as
+    `comment_fragments` reads it. A markdown file has only HTML comments —
+    `#` there opens a heading, and `--` is punctuation."""
+    opened, closed = text.rfind("<!--", 0, start), text.rfind("-->", 0, start)
+    if opened > closed:
+        end = text.find("-->", start)
+        return (opened, len(text) if end == -1 else end + 3)
+    if path is not None and path.suffix.lower() in MARKDOWN_SUFFIXES:
+        return None
+    line_start = text.rfind("\n", 0, start) + 1
+    markers = list(COMMENT_MARKER_RE.finditer(text[line_start:start]))
+    if not markers:
+        return None
+    end = text.find("\n", start)
+    end = len(text) if end == -1 else end
+    close = text.find("*/", start, end)
+    return line_start + markers[-1].start(), (close + 2 if close != -1 else end)
+
+
+def shaped_spans(text: str, names: set[str],
+                 path: Path | None = None) -> list[tuple[int, int]]:
+    """Char spans of every directive-shaped run naming one of `names`.
+
+    Inside a comment the span runs through the reason to the comment's end:
+    a reason is commentary on the directive, and a code in it is not
+    something the file cites (ADR-167). Outside a comment, where a directive
+    is being shown rather than used, it ends at the head, so the sentence
+    around the example keeps its citations."""
     out = []
     for m in SHAPED_RE.finditer(text):
         # The name ends at the first `:` that is not half of a `::`.
         head = re.split(r"(?<!:):(?!:)", m.group(0), maxsplit=1)[0].lower()
-        if head.removesuffix("-block").removesuffix("-file") in names:
-            out.append((m.start(), m.end()))
+        if head.removesuffix("-block").removesuffix("-file") not in names:
+            continue
+        end = m.end()
+        if text.startswith("—", end) and (
+                extent := comment_extent(text, m.start(), path)):
+            end = max(end, extent[1])
+        out.append((m.start(), end))
     return out
 
 

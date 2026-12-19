@@ -1,4 +1,3 @@
-<!-- pattern-ok-file: retired-citations ADR-138 — the decision this flag implements, Proposed with it -->
 # Comment directives
 
 The lint's warning classes are judgement calls: a citation of a superseded
@@ -20,7 +19,16 @@ comments in code — and reads:
 That is: a **name**, optional **scope suffix**, a colon, **arguments**
 (codes, paths, or keywords, separated by spaces or commas), and after an
 em-dash, the **reason**. Here the arguments are the pattern the finding
-belongs to and the code it is about. The reason is prose for the next reader; write
+belongs to and the code it is about.
+
+None of a directive is a citation: not its codes, and not a code its
+reason names. `— superseded by ADR-035` says why the acknowledgement was
+written, and if it counted as citing [ADR-035](../record/decisions.d/ADR-035.md) it could satisfy a check's
+successor exception and make the acknowledgement look idle, or be reported
+as a citation of its own ([ADR-167](../record/decisions.d/ADR-167.md)). The reason runs to the end of the
+comment. A directive shown in prose, outside a comment, hides only its
+head, so the sentence around it still cites. To cite a document beside an
+acknowledgement, cite it in the text. The reason is prose for the next reader; write
 one.
 
 ## Giving one a deadline
@@ -130,7 +138,8 @@ for no site, from `unresolved-ok` and `mention-ok` alike (and from an
 `inactive-ok` not yet upgraded), and
 every directive left naming nothing. A `mention-ok` counts as answering
 while its code is cited in scope at all, even if another directive excuses
-that site today. The repair re-scans afterwards and restores every file if
+that site today. A `pattern-ok` that answers for no match goes too, and a
+code no match holds is dropped from one that still answers. The repair re-scans afterwards and restores every file if
 any finding changed. To make it the record's standing choice, so that the CI
 repair prunes on every pull request, set `repair.prune_stale: true` in
 `luria.yaml`.

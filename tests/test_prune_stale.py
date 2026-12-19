@@ -13,7 +13,7 @@ The case that asked for it: Nucleation's lint listed 282 such directives in
 267 files, and 69 more after luria 1.7.0's settled-code trim. A further 275
 in-use directives also named codes that answered for no site.
 """
-# unresolved-ok-file: ADR-777 ADR-778 — fixture codes that name no document on purpose
+# unresolved-ok-file: ADR-778 — fixture codes that name no document on purpose
 from pathlib import Path
 
 import pytest

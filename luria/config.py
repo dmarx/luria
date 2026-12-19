@@ -228,7 +228,6 @@ DEFAULTS: dict = {
         # reason turns it on and acknowledges those fields' differences.
         "divergent_relations": False,
     },
-    # pattern-ok: retired-citations ADR-138 — the decision this table implements, Proposed with it
     # The standing values of `luria repair`'s flags (ADR-138). A flag
     # only on the command line is one the CI repair never passes, so a record
     # that wants it everywhere would have to edit a workflow. Every flag of

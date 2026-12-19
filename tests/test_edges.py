@@ -19,7 +19,6 @@ from luria.config import current
 
 from _scheme import decision
 
-# pattern-ok-file: retired-citations ADR-007, ADR-010, ADR-015 — the superseded decisions whose
 # successions these tests read; retired is the point.
 
 

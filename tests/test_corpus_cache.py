@@ -115,6 +115,7 @@ def test_a_scan_is_served_to_the_next_process(cached, monkeypatch):
     assert sorted(second.dangling) == ["ADR-009"]
 
 
+# pattern-ok-block: retired-citations ADR-007 — a fixture code: in the test's tree it names no document
 def test_a_changed_file_is_scanned_afresh(cached, monkeypatch):
     _doc(cached, 1)
     path = _doc(cached, 2, body="Cites ADR-001.")
