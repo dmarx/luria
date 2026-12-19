@@ -2550,7 +2550,10 @@ class NamedPattern:
     frontmatter (`{status: 'Active'}`), one comparison of a node's own field
     inside it (`(p:CLAIM WHERE p.status <> 'Active')`, `... IN ['Proposed',
     'Open']`, `NOT ... IN [...]`), and `WHERE NOT` followed by a fixed
-    path. A document without the field matches no comparison, as Cypher's
+    path. In place of a list, `IN` may name a group the node's scheme
+    declares on that field (`p.status IN retired`): the group says what the
+    words mean, so the pattern need not repeat them, and a group the
+    scheme does not declare on that field is refused at load. A document without the field matches no comparison, as Cypher's
     null; on a list field `IN` holds when any value is listed, and `<>` and
     `NOT ... IN` when none is. `MATCH`, `RETURN`, `OPTIONAL MATCH`, undirected and named edges,
     shortest paths and writes are refused at load, by name. Every label,
@@ -3326,6 +3329,7 @@ def _patterns(raw: dict, schemes: dict,
     Parsing refuses what is outside the subset (`patterns.parse`); the
     checks against the schemes — labels, hops, properties — are
     `consistency.check_patterns`, beside the other cross-scheme refusals."""
+    from .pattern_groups import resolve as resolve_groups
     from .patterns import parse
     root = root or Path(".")
     out: dict[str, NamedPattern] = {}
@@ -3355,7 +3359,8 @@ def _patterns(raw: dict, schemes: dict,
                     f"a warning class named {name!r}, which is already a "
                     f"built-in class — rename the pattern")
         source = str(table.get("match") or "")
-        parsed = parse(name, source)
+        parsed = resolve_groups(parse(name, source), schemes,
+                                f"luria.yaml: patterns.{name}: ")
         output = root / str(table["output"]) if table.get("output") else None
         title = str(table.get("title") or "").strip()
         where = f"luria.yaml: patterns.{name}: "
