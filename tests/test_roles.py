@@ -1,6 +1,6 @@
 # tests/test_roles.py
 """`roles:` names the files that play a part by where they live, and the
-`citations` facts say what every scanned file cites (ADR-tmp2q8cm, phase
+`citations` facts say what every scanned file cites (ADR-167, phase
 2 of #448).
 
 A brief, a skill or a view template is not a document: it has no code and

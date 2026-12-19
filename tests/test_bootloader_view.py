@@ -24,7 +24,7 @@ def test_claude_md_is_rendered_from_a_template():
 def test_it_lists_exactly_the_principles_in_the_declared_group():
     """What "in force" means for a principle is the record's to say: the
     `in_force` group on DP's status field, not a word luria knows
-    (ADR-tmp2q8cm)."""
+    (ADR-167)."""
     text = views.render(bootloader())
     section = text.split("## Principles in force", 1)[1]
     scheme = config.current().schemes["DP"]

@@ -5,7 +5,7 @@
 values (`patterns.Node.group`); this fills the values from the `groups:`
 the node's scheme declares on that field, so the lowering in
 `pattern_rules` sees an ordinary membership test. What a group means is the
-record's: luria interprets no group name (ADR-tmp2q8cm). A name that
+record's: luria interprets no group name (ADR-167). A name that
 resolves to nothing is refused, never read as an empty set, because an
 empty set matches nothing and reads as a clean record (DP-015).
 """

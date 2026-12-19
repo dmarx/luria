@@ -1,6 +1,6 @@
 # tests/test_pattern_cites.py
 """`-[:CITES]->` and role labels in a pattern: prose citations as edges a
-record can match and report (ADR-tmp2q8cm, phase 2 of #448).
+record can match and report (ADR-167, phase 2 of #448).
 
 The shape this exists for is nucleation's working-documents gate: a
 retired entry cited from a brief, a skill or a view template. Written as a

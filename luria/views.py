@@ -282,7 +282,7 @@ class _Record:
         names a group the record declares instead.
         `group={field: name}` keeps the documents whose field holds a word
         of that declared group: what the words mean is the record's to say
-        (ADR-tmp2q8cm)."""
+        (ADR-167)."""
         from .pattern_groups import words
         scheme = self.cfg.schemes.get(str(prefix).upper())
         if scheme is None:
