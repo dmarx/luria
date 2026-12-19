@@ -1,0 +1,3 @@
+### Fixed
+
+- A code whose prefix is longer than ten letters, such as `DISTINCTION-005`, is read as a code everywhere: in a directive's arguments, as a canonical spelling and an alias, as a remote's file and as a remote's default tail. The per-scheme pattern already found its citations, so it was cited and could not be acknowledged. Every generic reader now shares `config.PREFIX`, two letters or more, as `schemes:` sets no upper bound. On nucleation, 113 directive arguments that excused nothing now do: `luria upgrade retired-citations` reports 3,840 pairs instead of 4,013, and no argument it carries is left unread.

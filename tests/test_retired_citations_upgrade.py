@@ -231,15 +231,16 @@ def test_a_citable_group_saying_something_else_is_refused(tmp_path,
 
 def test_an_argument_never_read_as_a_code_is_carried_and_said(
         tmp_path, monkeypatch, capsys):
-    """`inactive-ok` read codes with a pattern that misses some: a prefix
-    longer than ten letters was never a code to it, so such an argument
-    excused nothing, and nothing said so. It is kept as written, and named."""
+    """An argument that is not code-shaped — `ADR001`, a typo — was never a
+    code to `inactive-ok`, so it excused nothing, and nothing said so. It is
+    kept as written, and named. (A prefix longer than ten letters was the
+    case that found this, until every reader shared `config.PREFIX`.)"""
     root = project(tmp_path, monkeypatch)
     record(root)
     write(root, "docs/d.md",
-          "<!-- inactive-ok: ADR-001 DISTINCTION-005 — both -->\nSee ADR-001.\n")
+          "<!-- inactive-ok: ADR-001 ADR001 — both -->\nSee ADR-001.\n")
     retired_upgrade.run(root, dry_run=False)
     assert (root / "docs/d.md").read_text().startswith(
-        "<!-- pattern-ok: retired-citations ADR-001 DISTINCTION-005 — both -->")
-    assert "docs/d.md:1: `DISTINCTION-005` was never read as a code" in \
+        "<!-- pattern-ok: retired-citations ADR-001 ADR001 — both -->")
+    assert "docs/d.md:1: `ADR001` was never read as a code" in \
         capsys.readouterr().out

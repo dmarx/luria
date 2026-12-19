@@ -323,6 +323,12 @@ def _merge(base: dict, override: dict) -> dict:
 # first shape, read "the ADR-review process" as a temporary reference.
 TEMP_TAIL = r"tmp[a-z0-9]{5}"
 
+# A scheme prefix as every generic reader of a code spells it: two letters or
+# more. `schemes:` sets no upper bound, so neither does this — a cap of ten
+# made `DISTINCTION-005` a citation the per-scheme pattern found and a code
+# no directive, alias or remote reader could name.
+PREFIX = r"[A-Za-z]{2,}"
+
 # The fixture namespace (ADR-093). `FX` is the remote prefix whose every
 # composed code resolves to the note saying it is an example (ADR-034); the
 # names under it — `FXL` by convention, `FXM` where a second is needed — are
