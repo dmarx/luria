@@ -11,17 +11,17 @@ Which citations of which documents are findings — a retired decision cited as 
 
 A reference the reader cannot follow: the code names no document in this record. A typo, a number carried in from another project, and an illustrative code in an example all look identical from here — telling them apart takes a human, so this is a report, not an error.
 
-**6 codes unaccounted for.** Not listed: 95 mentions marked deliberate with an `unresolved-ok:` comment, which covers its own line and the line below it, `unresolved-ok-block:` its paragraph and `unresolved-ok-file:` the whole page.
+**6 codes unaccounted for.** Not listed: 88 mentions marked deliberate with an `unresolved-ok:` comment, which covers its own line and the line below it, `unresolved-ok-block:` its paragraph and `unresolved-ok-file:` the whole page.
 
 
-### ADR-919 — resolves to nothing (4 unmarked sites · 12 other mentions marked deliberate)
+### ADR-919 — resolves to nothing (4 unmarked sites · 11 other mentions marked deliberate)
 
 - [`luria/doc_refs.py:441`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1117`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1119`](../../luria/doc_refs.py)
 - [`tests/test_documents_cache.py:125`](../../tests/test_documents_cache.py)
 
-### ADR-404 — resolves to nothing (3 unmarked sites · 14 other mentions marked deliberate)
+### ADR-404 — resolves to nothing (3 unmarked sites · 13 other mentions marked deliberate)
 
 - [`tests/test_acknowledgements_logic.py:37`](../../tests/test_acknowledgements_logic.py)
 - [`tests/test_acknowledgements_logic.py:38`](../../tests/test_acknowledgements_logic.py)

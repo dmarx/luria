@@ -9,8 +9,6 @@ the `unresolved-ok` the same flag already removes (ADR-138, ADR-167).
 
 The same bargain holds: removal changes no finding, and the repair checks
 that rather than trusting it.
-
-<!-- unresolved-ok-file: CLAIM-001, CLAIM-002, CLAIM-003 — fixture codes -->
 """
 from __future__ import annotations
 
@@ -134,15 +132,55 @@ def test_a_code_in_the_middle_leaves_the_list_well_formed(tmp_path, monkeypatch)
         "<!-- pattern-ok: gate CLAIM-001, CLAIM-003 until 2099-01-01 — history -->")
 
 
-def test_a_directive_whose_reason_cites_a_code_is_kept(tmp_path, monkeypatch):
-    """Fired on this record: the only citation of a successor was in the
-    stale directive's reason, so deleting the comment would have made the
-    retired citation a finding again. The repair's own re-scan caught it."""
+def test_a_directive_whose_reason_names_a_code_goes_like_any_other(
+        tmp_path, monkeypatch):
+    """A reason is the directive's own commentary, not a citation (ADR-167),
+    so deleting the comment takes no citation with it."""
     root = project(tmp_path, monkeypatch)
     claim(root, 1, "Proposed")
-    body = ("<!-- pattern-ok: gate CLAIM-001 — CLAIM-003 says why -->\n"
-            "See CLAIM-001.\n")
-    path = note(root, body)
     claim(root, 3, "Active")
+    path = note(root, "<!-- pattern-ok: gate CLAIM-001 — CLAIM-003 says why "
+                      "-->\nSee CLAIM-001.\n")
+    assert [p for p, _, _ in prune.prune_stale()] == [path]
+    assert path.read_text() == "See CLAIM-001.\n"
+
+
+SUCCESSOR = """
+schemes:
+  CLAIM:
+    references:
+      superseded_by: {scheme: CLAIM, required: false}
+patterns:
+  gate:
+    match: >-
+      (w:working)-[:CITES]->(r:CLAIM WHERE r.status IN retired)
+      WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)
+"""
+
+
+def test_a_successor_named_in_the_reason_does_not_satisfy_the_exception(
+        tmp_path, monkeypatch):
+    """Fired on this record and on nucleation: a reason saying "superseded by
+    CLAIM-002" cited the successor, the exception held, and the directive
+    was reported as excusing nothing — though deleting it brought the match
+    back. Read as commentary, the reason cites nothing, and the directive
+    is doing its job."""
+    (tmp_path / "luria.yaml").write_text(merged(BASE, SUCCESSOR))
+    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
+    config.reset()
+    claim(tmp_path, 2, "Active")
+    claim(tmp_path, 1, "Superseded")
+    old = tmp_path / "record" / "claims.d" / "CLAIM-001.md"
+    old.write_text(old.read_text().replace(
+        "status: Superseded\n", "status: Superseded\nsuperseded_by: CLAIM-002\n"))
+    note(tmp_path, "<!-- pattern-ok: gate CLAIM-001 — superseded by CLAIM-002; "
+                   "cited as it stood -->\nSee CLAIM-001.\n")
+    found = stale_and_rows()
+    assert found == ([], {}), found
     assert prune.prune_stale() == []
-    assert path.read_text() == body
+
+
+def stale_and_rows():
+    ref_status.forget_scan()
+    f = pattern_report.findings()
+    return f.stale, f.rows

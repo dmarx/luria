@@ -488,9 +488,13 @@ def _file_facts(path: Path, text: str) -> FileFacts:
     # the *shape* rather than the parsed directives. Without it an
     # annotation excuses itself and could never go stale, and documenting
     # the syntax would inflate the report.
+    # The reason is the directive's too, through the end of its comment: a
+    # code a reason names is commentary on the acknowledgement, and read as
+    # a citation it could satisfy the very check the directive answers, or
+    # be reported as a finding the directive cannot excuse (ADR-167).
     text = _blank(text, directives.shaped_spans(
         text, {DIRECTIVE, DANGLING_DIRECTIVE, MENTION_DIRECTIVE,
-               PATTERN_DIRECTIVE, remotes.URL_OK}))
+               PATTERN_DIRECTIVE, remotes.URL_OK}, path))
     # A code inside a URL is part of an address, not a citation. Linking
     # out to another project's ADR-013 is the *correct* way to name a
     # foreign document (ADR-009), and counting it as a local reference

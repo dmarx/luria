@@ -207,9 +207,7 @@ citation may have moved. It does the same for `pattern-ok`: a directive
 that answers for no match is deleted, and a code no match holds is dropped
 from one that still answers. That is what narrowing a declared check leaves
 behind. A `pattern-ok` naming no declared pattern is left, since it may be a
-typo of one, and so is one whose reason cites a code: deleting the comment
-would delete that citation, which may be the successor a pattern's
-exception reads. Removing them changes no finding, and the repair checks
+typo of one. Removing them changes no finding, and the repair checks
 this. It re-scans after writing, and if any citation's standing or any
 pattern's matches changed it restores every file and fails. A malformed or
 expired directive is never touched.

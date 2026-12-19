@@ -31,9 +31,7 @@ What counts as answering for nothing differs by kind:
   idle only when no site in the directive's scope cites it at all.
 - `pattern-ok` is idle as `pattern_report` reports it stale: answering for
   no match, or naming a code no match holds. One naming no declared pattern
-  is left, since the name may be a typo of one that is, and so is a whole
-  directive whose reason cites a code: deleting the comment would delete
-  that citation, which may be the successor a pattern's exception reads.
+  is left, since the name may be a typo of one that is.
 
 It never touches a malformed directive, whose problem is already the finding,
 nor an expired one, which the scan does not see, nor any other kind.
@@ -104,12 +102,6 @@ def _pattern_plan(found: pattern_report.Findings) -> dict[Path, list]:
     whole directive."""
     by_file: dict[Path, list] = {}
     for d, codes in found.idle:
-        if codes is None and ref_status._codes(d.reason)[0]:
-            # The reason cites a code of its own. Deleting the comment
-            # deletes that citation, which may be the one a pattern's
-            # exception reads (a successor named in the reason): a
-            # person's call, so the lint keeps reporting it.
-            continue
         ann = SimpleNamespace(kind=pattern_report.ACK, directive=d,
                               codes=frozenset())
         by_file.setdefault(d.path, []).append((ann, codes))
