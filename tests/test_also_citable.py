@@ -14,6 +14,10 @@ being read for the ones that need it.
 citation check accepts. `active` is implied and is not listed twice, and the
 `retires_on` word can never be citable, since retired is what the check is
 for.
+
+Core no longer runs the citation check (ADR-167); the key is read by the
+upgrade that declares the check as the record's own pattern, which is what
+these tests pin, until P6 retires the key with the rest.
 """
 from __future__ import annotations
 
@@ -24,7 +28,7 @@ import pytest
 from _config import merged
 from _scheme import decision
 
-from luria import ack, config, ref_status
+from luria import config, ref_status, retired_upgrade
 
 
 def declare(project: Path, **scheme) -> None:
@@ -43,8 +47,10 @@ def cite(project: Path, body: str, name: str = "docs/notes.md") -> Path:
 
 
 def flagged_codes() -> list[str]:
+    """What the built-in check reported, which is what `luria upgrade
+    retired-citations` writes the declared pattern to report."""
     ref_status.forget_scan()
-    return [doc.code for doc, _, _ in ref_status.flagged()]
+    return sorted({code for _, code in retired_upgrade.legacy_rows()})
 
 
 # ── what it lets through ─────────────────────────────────────────────────
@@ -74,27 +80,6 @@ def test_citable_is_not_active(project):
     decision(project, 1, "Deferred")
     doc = ref_status.load_docs()["ADR-001"]
     assert doc.citable and not doc.active
-
-
-def test_ack_refuses_a_directive_over_a_citable_document(project):
-    declare(project, also_citable=["Deferred"])
-    decision(project, 1, "Deferred")
-    cite(project, "See `ADR-001`.\n")
-    _, _, refusal = ack.plan("ADR-001")
-    assert "Deferred" in refusal and "citable" in refusal
-
-
-def test_a_directive_over_a_citable_document_is_stale(project):
-    """An `inactive-ok` over a citable document excuses nothing, as one over
-    an Active document does. The report names the status as itself, not as
-    Active, and not as "now": it may always have been Deferred."""
-    declare(project, also_citable=["Deferred"])
-    decision(project, 1, "Deferred")
-    cite(project, "<!-- inactive-ok: ADR-001 — parked -->\nSee `ADR-001`.\n")
-    ref_status.forget_scan()
-    stale = ref_status.stale_annotations()
-    assert any("ADR-001 is Deferred, which its scheme lists under "
-               "`also_citable`" in s for s in stale), stale
 
 
 # ── what it refuses ──────────────────────────────────────────────────────

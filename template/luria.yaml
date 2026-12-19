@@ -64,6 +64,13 @@ schemes:
     fields:
       status:
         vocabulary: statuses
+        # The statuses a citation may lean on. The name is this record's;
+        # the `retired-citations` pattern below is what reads it.
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: in force — what a citation should normally point at
       tags:
         vocabulary: adr-tags
         many: true
@@ -95,6 +102,13 @@ schemes:
     fields:
       status:
         vocabulary: statuses
+        # The statuses a citation may lean on. The name is this record's;
+        # the `retired-citations` pattern below is what reads it.
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: in force — what a citation should normally point at
       tags:
         many: true
         required: true
@@ -123,6 +137,21 @@ remotes:
   FX:
     name: fixtures
     url: https://github.com/dmarx/luria/blob/main/docs/directives.md#fixture-codes
+# Every file the reference scan reads: the docs, the code globs and the
+# record itself. A role names a set of files a pattern can start from.
+roles:
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads
+# A check this record declares (LU-ADR-167): citing a document that is not
+# `citable` is reported, and `pattern-ok: retired-citations CODE — why`
+# at the citing document acknowledges a deliberate one. Add a scheme's
+# prefix to the label list when you add the scheme.
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:ADR|DP WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`
 lint:
   fail_on:
   - workflow-temp-codes

@@ -23,7 +23,7 @@ that's wrong.
   — the doctrine behind the layout: the four layers, what files where, how
   the record is revised.
 - [Comment directives](https://github.com/dmarx/luria/blob/main/docs/directives.md)
-  — the acknowledgement vocabulary (`inactive-ok:` and friends), wikilinks,
+  — the acknowledgement vocabulary (`pattern-ok:` and friends), wikilinks,
   and fixture codes.
 - [Configuration](https://github.com/dmarx/luria/blob/main/docs/configuration.md)
   — every `luria.yaml` key, generated from Luria's own schema. Read this

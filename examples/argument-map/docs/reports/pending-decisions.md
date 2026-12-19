@@ -11,19 +11,17 @@
 
 1 of the 3.
 
-| Open since | Status | Code | Cited | Unack. | Title |
-|---|---|---|--:|--:|---|
-| 2026-09-04 | Proposed | [CLAIM-006](../../record/claims.d/CLAIM-006.md) | 2 | 2 | The repair can wait until spring |
+| Open since | Status | Code | Cited | Title |
+|---|---|---|--:|---|
+| 2026-09-04 | Proposed | [CLAIM-006](../../record/claims.d/CLAIM-006.md) | 2 | The repair can wait until spring |
 
 ## INFs
 
 2 of the 3.
 
-| Open since | Status | Code | Cited | Unack. | Title |
-|---|---|---|--:|--:|---|
-| 2026-09-04 | Proposed | [INF-003](../../record/inferences.d/INF-003.md) | 2 | 2 | No cracking, so no urgency |
-| 2026-09-05 | Proposed | [INF-004](../../record/inferences.d/INF-004.md) | 2 | 2 | What the repair should cost |
+| Open since | Status | Code | Cited | Title |
+|---|---|---|--:|---|
+| 2026-09-04 | Proposed | [INF-003](../../record/inferences.d/INF-003.md) | 2 | No cracking, so no urgency |
+| 2026-09-05 | Proposed | [INF-004](../../record/inferences.d/INF-004.md) | 2 | What the repair should cost |
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
-
-This count and the reference-status report's will differ, and that is not an off-by-one. That report covers documents something actually **cites** and hasn't acknowledged; this one covers every **undecided** document. One here is missing from there for exactly one of two reasons: nothing cites it, or every citation carries an `inactive-ok` annotation.

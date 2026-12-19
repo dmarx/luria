@@ -12,6 +12,8 @@ remedy available here is rung 2 — keep the copy, guard the property that they
 agree. So the guard needs firing, not just provisioning
 ([DP-6](../docs/design-principles.md#dp-6)).
 """
+# unresolved-ok-file: ADR-777 — a fixture code naming no document: the dial
+# tests need a finding that fails a build, and an unresolved code is one
 
 # unresolved-ok-file: ADR-tmpabcde, ADR-tmpab12c — fixture temporary codes,
 # deliberately naming no document: what is under test is the shape reaching a
@@ -324,13 +326,16 @@ def test_a_view_the_generator_no_longer_writes_is_not_a_stray(project):
 
 def dial_project(project, fail_on: str = "", mute: str = "",
                  baseline: dict | None = None) -> None:
-    """A project with a retired decision cited from a docs page, and the
-    dials set to `fail_on`, `mute` and `baseline` (the first two are TOML
-    list bodies, e.g. '"retired-citations"'; the third is a mapping)."""
+    """A project with a code that names no document, cited from a docs
+    page, and the dials set to `fail_on`, `mute` and `baseline` (the first
+    two are list bodies, e.g. '"unresolved-codes"'; the third is a
+    mapping). Any class would do: these test the dials, and the class that
+    used to stand in for all of them, `retired-citations`, is a pattern a
+    record declares now (ADR-167)."""
     _scheme.decision(project, 12, "Superseded")
     page = project / "docs" / "notes.md"
     page.parent.mkdir(parents=True, exist_ok=True)
-    page.write_text("Still leaning on ADR-012 here.\n")
+    page.write_text("Still leaning on ADR-777 here.\n")
     (project / "luria.yaml").write_text(
         merged("issue_url: https://example.test/issues/{n}\n",
                {"lint": {"fail_on": _listed(fail_on), "mute": _listed(mute),
@@ -351,7 +356,7 @@ def test_the_default_posture_is_warn_only(project, capsys):
     dial_project(project)
     errors, err = dial_errors(capsys)
     assert errors == []
-    assert "retired documents cited unacknowledged" in err
+    assert "resolve to no document" in err
 
 
 def test_a_status_finding_names_its_sites(project, capsys):
@@ -359,28 +364,28 @@ def test_a_status_finding_names_its_sites(project, capsys):
     the reader to `luria reports` is a rerun between the finding and the
     fix."""
     dial_project(project)
-    (project / "docs" / "more.md").write_text("x\n\nAgain ADR-012.\n")
+    (project / "docs" / "more.md").write_text("x\n\nAgain ADR-777.\n")
     _, err = dial_errors(capsys)
     assert "docs/notes.md:1" in err and "docs/more.md:3" in err
 
 
 def test_sites_ride_on_their_row_so_counts_are_unchanged(project, capsys):
-    """`baseline` and `fail_on` count rows — one per cited document — so
+    """`baseline` and `fail_on` count rows — one per unresolved code — so
     the sites are continuation lines of the row, never rows themselves."""
-    dial_project(project, '"retired-citations"')
-    (project / "docs" / "more.md").write_text("Again ADR-012.\n")
+    dial_project(project, '"unresolved-codes"')
+    (project / "docs" / "more.md").write_text("Again ADR-777.\n")
     errors, _ = dial_errors(capsys)
-    rows = [e for e in errors if e.startswith("ADR-012")]
+    rows = [e for e in errors if e.startswith("ADR-777")]
     assert len(rows) == 1
     assert "docs/notes.md:1" in rows[0] and "docs/more.md:1" in rows[0]
 
 
 def test_a_promoted_class_fails_instead_of_printing(project, capsys):
-    dial_project(project, '"retired-citations"')
+    dial_project(project, '"unresolved-codes"')
     errors, err = dial_errors(capsys)
     assert any("failing: `fail_on`" in e for e in errors)
-    assert any("ADR-012" in e for e in errors), "the detail rows come along"
-    assert "retired documents cited unacknowledged" not in err, \
+    assert any("ADR-777" in e for e in errors), "the detail rows come along"
+    assert "resolve to no document" not in err, \
         "promoted, not duplicated"
 
 
@@ -397,12 +402,12 @@ def test_every_emitted_class_is_nameable_in_the_dial(project, capsys):
 
 
 def test_an_acknowledged_row_never_fails(project, capsys):
-    """The dial changes the consequence, not the accounting — `inactive-ok:`
+    """The dial changes the consequence, not the accounting — `unresolved-ok:`
     is the escape hatch under enforcement too."""
-    dial_project(project, '"retired-citations"')
+    dial_project(project, '"unresolved-codes"')
     page = project / "docs" / "notes.md"
-    page.write_text("<!-- inactive-ok: ADR-012 — quoted deliberately -->\n"
-                    "Still leaning on ADR-012 here.\n")
+    page.write_text("<!-- unresolved-ok: ADR-777 — quoted deliberately -->\n"
+                    "Still leaning on ADR-777 here.\n")
     errors, _ = dial_errors(capsys)
     assert errors == []
 
@@ -412,7 +417,7 @@ def test_a_wrong_notch_is_an_error(project, capsys):
     nothing (DP-1)."""
     dial_project(project, '"retired-refs"')
     errors, _ = dial_errors(capsys)
-    assert any("no warning class" in e and "retired-citations" in e
+    assert any("no warning class" in e and "unresolved-codes" in e
                for e in errors)
 
 
@@ -535,11 +540,11 @@ def test_a_muted_class_is_not_reported(project, capsys):
     that has decided a whole check is not useful to it has nowhere to put an
     acknowledgement — the directives carry a reason at a *site*, and this
     kind of finding has none."""
-    dial_project(project, mute='"retired-citations"')
+    dial_project(project, mute='"unresolved-codes"')
     errors, err = dial_errors(capsys)
     assert errors == []
-    assert "retired documents cited unacknowledged" not in err
-    assert "ADR-012" not in err, "the detail rows go with the headline"
+    assert "resolve to no document" not in err
+    assert "ADR-777" not in err, "the detail rows go with the headline"
 
 
 def test_muting_one_class_leaves_the_others(project, capsys):
@@ -547,7 +552,7 @@ def test_muting_one_class_leaves_the_others(project, capsys):
     dial_project(project, mute='"inert-status"')
     errors, err = dial_errors(capsys)
     assert errors == []
-    assert "retired documents cited unacknowledged" in err
+    assert "resolve to no document" in err
 
 
 def test_mute_rejects_a_class_that_does_not_exist(project, capsys):
@@ -561,8 +566,8 @@ def test_mute_rejects_a_class_that_does_not_exist(project, capsys):
 def test_a_class_cannot_be_both_enforced_and_hidden(project, capsys):
     """Not a precedence question. Guessing which the project meant would make
     one of the two settings a lie, so it is a configuration error."""
-    dial_project(project, fail_on='"retired-citations"',
-                 mute='"retired-citations"')
+    dial_project(project, fail_on='"unresolved-codes"',
+                 mute='"unresolved-codes"')
     errors, _ = dial_errors(capsys)
     assert any("both `fail_on` and `mute`" in e for e in errors), errors
 
@@ -570,8 +575,8 @@ def test_a_class_cannot_be_both_enforced_and_hidden(project, capsys):
 def test_enforcement_still_wins_over_a_conflicting_mute(project, capsys):
     """The conflict is reported AND the class still fails — a misconfigured
     mute must not be able to hide a check the same file asked to enforce."""
-    dial_project(project, fail_on='"retired-citations"',
-                 mute='"retired-citations"')
+    dial_project(project, fail_on='"unresolved-codes"',
+                 mute='"unresolved-codes"')
     errors, _ = dial_errors(capsys)
     assert any("failing: `fail_on`" in e for e in errors), errors
 
@@ -591,17 +596,17 @@ def test_acknowledged_uniformity_is_mutable(project, capsys):
 def test_a_class_at_its_baseline_reports_as_usual(project, capsys):
     """The standing residue is what the dial exists to tolerate, so meeting it
     is not an event: the class prints exactly as it would with no baseline."""
-    dial_project(project, baseline={"retired-citations": 1})
+    dial_project(project, baseline={"unresolved-codes": 1})
     errors, err = dial_errors(capsys)
     assert errors == []
-    assert "retired documents cited unacknowledged" in err
-    assert "ADR-012" in err, "the detail rows still print"
+    assert "resolve to no document" in err
+    assert "ADR-777" in err, "the detail rows still print"
 
 
 def test_a_class_over_its_baseline_is_a_violation(project, capsys):
     """The whole point: a count that has grown is the regression the exit code
     could not previously carry."""
-    dial_project(project, baseline={"retired-citations": 0})
+    dial_project(project, baseline={"unresolved-codes": 0})
     errors, _ = dial_errors(capsys)
     assert any("1 found against a `baseline` of 0" in e for e in errors), errors
     assert any("1 over" in e for e in errors), errors
@@ -610,15 +615,15 @@ def test_a_class_over_its_baseline_is_a_violation(project, capsys):
 def test_the_rows_print_with_the_violation(project, capsys):
     """Which rows are new is not knowable from a count, so the reader needs
     the whole list to find out."""
-    dial_project(project, baseline={"retired-citations": 0})
+    dial_project(project, baseline={"unresolved-codes": 0})
     errors, _ = dial_errors(capsys)
-    assert any("ADR-012" in e for e in errors), errors
+    assert any("ADR-777" in e for e in errors), errors
 
 
 def test_a_class_under_its_baseline_says_so(project, capsys):
     """Good news, and the only place it will ever be said — a baseline nobody
     lowers is a ratchet pointing the wrong way."""
-    dial_project(project, baseline={"retired-citations": 5})
+    dial_project(project, baseline={"unresolved-codes": 5})
     errors, err = dial_errors(capsys)
     assert errors == []
     assert "against a `baseline` of 5 — lower it" in err
@@ -643,7 +648,7 @@ def test_baseline_rejects_a_class_that_does_not_exist(project, capsys):
 
 
 def test_baseline_rejects_a_negative_count(project, capsys):
-    dial_project(project, baseline={"retired-citations": -1})
+    dial_project(project, baseline={"unresolved-codes": -1})
     errors, _ = dial_errors(capsys)
     assert any("cannot be negative" in e for e in errors), errors
 
@@ -651,7 +656,7 @@ def test_baseline_rejects_a_negative_count(project, capsys):
 def test_an_invalid_baseline_does_not_also_gate_the_class(project, capsys):
     """One actionable message, not that plus every row of the class it
     mis-describes."""
-    dial_project(project, baseline={"retired-citations": -1})
+    dial_project(project, baseline={"unresolved-codes": -1})
     errors, _ = dial_errors(capsys)
     assert not any("found against a `baseline`" in e for e in errors), errors
 
@@ -659,8 +664,8 @@ def test_an_invalid_baseline_does_not_also_gate_the_class(project, capsys):
 def test_a_class_cannot_be_both_held_to_a_count_and_hidden(project, capsys):
     """A held line nobody is allowed to see cannot be checked by the person the
     report is for, and the number would decay unread."""
-    dial_project(project, mute='"retired-citations"',
-                 baseline={"retired-citations": 1})
+    dial_project(project, mute='"unresolved-codes"',
+                 baseline={"unresolved-codes": 1})
     errors, _ = dial_errors(capsys)
     assert any("both `baseline` and `mute`" in e for e in errors), errors
 
@@ -668,8 +673,8 @@ def test_a_class_cannot_be_both_held_to_a_count_and_hidden(project, capsys):
 def test_baseline_and_fail_on_together_are_a_configuration_error(project, capsys):
     """`fail_on` is a baseline of 0 said another way. Both set is not a
     precedence question: one of the two numbers is a lie."""
-    dial_project(project, fail_on='"retired-citations"',
-                 baseline={"retired-citations": 3})
+    dial_project(project, fail_on='"unresolved-codes"',
+                 baseline={"unresolved-codes": 3})
     errors, _ = dial_errors(capsys)
     assert any("both `baseline` and `fail_on`" in e for e in errors), errors
 
@@ -677,8 +682,8 @@ def test_baseline_and_fail_on_together_are_a_configuration_error(project, capsys
 def test_enforcement_still_wins_over_a_conflicting_baseline(project, capsys):
     """The conflict is reported AND the class still fails — a baseline must not
     be able to soften a check the same file asked to enforce."""
-    dial_project(project, fail_on='"retired-citations"',
-                 baseline={"retired-citations": 3})
+    dial_project(project, fail_on='"unresolved-codes"',
+                 baseline={"unresolved-codes": 3})
     errors, _ = dial_errors(capsys)
     assert any("failing: `fail_on`" in e for e in errors), errors
 
@@ -687,7 +692,7 @@ def test_baselines_are_per_class(project, capsys):
     """Holding one class to a number leaves the others reporting."""
     dial_project(project, baseline={"inert-status": 0})
     errors, err = dial_errors(capsys)
-    assert "retired documents cited unacknowledged" in err
+    assert "resolve to no document" in err
 
 
 # ── foreign-temp-codes rides the same ladder (#309) ──────────────────────

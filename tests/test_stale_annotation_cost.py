@@ -116,17 +116,3 @@ def test_a_healthy_annotation_is_unchanged(project):
 
     line = _stale(project)[0]
     assert "no longer applies" in line and "nothing in scope cites" in line, line
-
-
-def test_a_retired_document_loses_its_excuse_the_same_way(project):
-    """The same failure on the `inactive-ok` side: the annotation is poisoned
-    by naming a document that does not exist, and the retired document beside
-    it stops being excused."""
-    _doc(project, 1, status="Superseded")
-    _doc(project, 2, body=(
-        "<!-- inactive-ok-file: ADR-001, ADR-778 — one real, one not -->\n\n"
-        "Cites ADR-001 here.\n\nAnd ADR-001 again.\n"))
-
-    line = next(l for l in _stale(project) if "unknown document" in l)
-    assert "ADR-001 (2 sites)" in line, \
-        f"the retired document's citations were lost too: {line}"

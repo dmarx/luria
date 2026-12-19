@@ -241,6 +241,10 @@ def citation_facts(cfg=None) -> Iterator[Fact]:
         return own.get(path) or cfg.rel(path)
     for code, sites in ref_status.scan().cited.items():
         for site in sites:
+            # A `mention-ok` says the code is named here, not cited.
+            ann = site.excused_by
+            if ann is not None and ann.kind == ref_status.MENTION_DIRECTIVE:
+                continue
             yield Fact("cites", (node(site.path), code))
     for name, paths in cfg.role_files().items():
         for path in paths:

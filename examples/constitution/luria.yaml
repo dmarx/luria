@@ -61,6 +61,11 @@ schemes:
     fields:
       status:
         vocabulary: value-statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         many: true
         required: true
@@ -107,6 +112,11 @@ schemes:
         - conversation
       status:
         vocabulary: value-statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         vocabulary: practice-tags
         many: true
@@ -142,6 +152,11 @@ schemes:
     fields:
       status:
         vocabulary: value-statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         vocabulary: boundary-tags
         many: true
@@ -181,3 +196,12 @@ views:
     template: luria:scheme-value.md.j2
     each: BOUNDARY.status
     output: docs/boundaries/status/{term}.md
+roles:
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads, as the built-in citation check did
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:VALUE|PRACTICE|BOUNDARY WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was

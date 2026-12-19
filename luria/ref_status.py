@@ -329,7 +329,7 @@ def scanned_files() -> list[Path]:
     # citation, and an edge that was never read looks exactly like one
     # that is not there (DP-015).
     seen = set(docs) | set(code)
-    extra = {p for paths in cfg.role_files().values() for p in paths
+    extra = {p for paths in cfg.globbed_role_files().values() for p in paths
              if p not in seen and not cfg.is_historical(p)}
     return docs + sorted(set(code)) + sorted(extra)
 
@@ -609,22 +609,6 @@ def _spread(sites: list[Citation], limit: int) -> list[Citation]:
     return picked
 
 
-def flagged(result: Scan | None = None, docs: dict[str, Doc] | None = None):
-    """(Doc, unexcused sites, excused count) for retired documents that are
-    still cited without an acknowledgement — most-cited first."""
-    docs = load_docs() if docs is None else docs
-    result = scan(docs=docs) if result is None else result
-    rows = []
-    for code, sites in result.cited.items():
-        doc = docs[code]
-        if doc.citable:
-            continue
-        loud = [c for c in sites if c.excused_by is None]
-        if loud:
-            rows.append((doc, loud, len(sites) - len(loud)))
-    return sorted(rows, key=lambda r: (-len(r[1]), r[0].code))
-
-
 def _temp_shaped(code: str) -> bool:
     """Whether a code is spelled as a temporary one — `SOTA-tmpk3n9q` (#309).
 
@@ -704,17 +688,6 @@ def foreign_temp_lines(result: Scan | None = None,
     return out
 
 
-def acknowledged_count(result: Scan | None = None,
-                       docs: dict[str, Doc] | None = None) -> int:
-    """How many references to retired documents an annotation excused. Printed
-    every run: a suppression nobody counts is a suppression nobody notices."""
-    docs = load_docs() if docs is None else docs
-    result = scan(docs=docs) if result is None else result
-    return sum(1 for code, sites in result.cited.items()
-               if not docs[code].citable
-               for c in sites if c.excused_by is not None)
-
-
 def dangling_acknowledged_count(result: Scan | None = None,
                                 docs: dict[str, Doc] | None = None,
                                 temps: bool = False) -> int:
@@ -729,49 +702,24 @@ def dangling_acknowledged_count(result: Scan | None = None,
                for c in sites if c.excused_by is not None)
 
 
-def settled_codes(ann: Annotation, docs: dict[str, Doc]) -> list[str]:
-    """The codes an `inactive-ok` names whose documents are in force now.
-
-    Each is a claim of retirement that no longer holds, and the
-    acknowledgement logic cannot let it answer for anything: a site of an
-    Active document wants no excuse (`acknowledgements.lp`), which is also
-    why `luria ack` refuses to write one. That makes the code dead weight in
-    the directive whether or not the directive's other codes still answer for
-    something, and removing it has one correct answer — so the lint names it
-    and `luria repair` removes it, both reading this.
-
-    A malformed annotation names none: its problem is the finding, and what
-    it should have said is a judgement."""
-    if ann.kind != DIRECTIVE or ann.problem:
-        return []
-    return sorted(c for c in ann.codes if c in docs and docs[c].citable)
-
-
-def _now(codes: list[str], docs: dict[str, Doc]) -> str:
-    """Why each code excuses nothing: "ADR-001 is Active now", or, for a
-    status its scheme lists under `also_citable`, that status named as
-    itself and why it counts. It is not passed off as Active, and not "now":
-    a reading that was always Unavailable did not just become so."""
-    by: dict[tuple[str, bool], list[str]] = {}
-    for c in codes:
-        by.setdefault((docs[c].status, docs[c].active), []).append(c)
-    return "; ".join(
-        f"{', '.join(cs)} is {status} now" if active else
-        f"{', '.join(cs)} is {status}, which its scheme lists under "
-        f"`also_citable`"
-        for (status, active), cs in by.items())
-
-
 def stale_annotations(result: Scan | None = None,
                       docs: dict[str, Doc] | None = None) -> list[str]:
-    """Annotations that no longer excuse anything — the document went Active,
-    the reference moved, or the annotation is malformed. A suppression that
-    rots silently is the thing acknowledgements are supposed to prevent."""
+    """Annotations that no longer excuse anything — the reference moved, the
+    annotation is malformed, or it is an `inactive-ok`, which no check
+    reads now. A suppression that rots silently is the thing
+    acknowledgements are supposed to prevent."""
     docs = load_docs() if docs is None else docs
     result = scan(docs=docs) if result is None else result
     out = []
     for ann in result.annotations:
-        if ann.problem:
+        if ann.kind == DIRECTIVE:
+            # The citation check is a pattern the record declares
+            # (ADR-167); this directive answered to the class that left.
+            out.append(f"{ann}: `{DIRECTIVE}` no longer does anything — the "
+                       f"citation check is a reported pattern now, and "
+                       f"`luria upgrade retired-citations` rewrites this as "
+                       f"its `pattern-ok`")
+        elif ann.problem:
             line = f"{ann}: annotation {ann.problem}"
             # What the problem cost. A malformed annotation excuses nothing at
             # all, so the codes beside the bad one lose their acknowledgement
@@ -787,73 +735,15 @@ def stale_annotations(result: Scan | None = None,
             out.append(line)
         elif not result.used(ann):
             named = ", ".join(sorted(ann.codes))
-            if ann.kind in (DANGLING_DIRECTIVE, MENTION_DIRECTIVE):
-                why = f"nothing in scope cites {named}"
-            else:
-                settled = settled_codes(ann, docs)
-                why = (_now(settled, docs) if settled
-                       else f"nothing in scope cites {named}")
-            out.append(f"{ann}: annotation no longer applies — {why}")
-        elif settled := settled_codes(ann, docs):
-            # Still answering for its other codes, so not stale as a whole —
-            # but these ones vouch for a retirement that is over.
-            out.append(f"{ann}: annotation no longer applies to "
-                       f"{', '.join(settled)} — {_now(settled, docs)}; "
-                       "`luria repair` removes it from the directive")
+            out.append(f"{ann}: annotation no longer applies — nothing in "
+                       f"scope cites {named}")
     return sorted(out)
-
-
-def summary_lines(result: Scan | None = None,
-                  docs: dict[str, Doc] | None = None,
-                  sites: bool = False) -> list[str]:
-    """One row per flagged document. `luria lint` asks for its `sites` too:
-    a finding that names a count and not a place sends the reader to rerun
-    something else before they can fix anything."""
-    out = []
-    for doc, loud, excused in flagged(result, docs):
-        files = len({c.path for c in loud})
-        tail = f", {excused} acknowledged" if excused else ""
-        out.append(f"{doc.code} is {doc.status}, cited {len(loud)}× in "
-                   f"{files} file(s){tail} — {doc.title}"
-                   + (_sites(loud) if sites else ""))
-    return out
-
-
-def warnings(sites: int = DEFAULT_SITES, result: Scan | None = None,
-             docs: dict[str, Doc] | None = None) -> list[str]:
-    """The summary, plus where to look."""
-    docs = load_docs() if docs is None else docs
-    result = scan(docs=docs) if result is None else result
-    lines: list[str] = []
-    for line, (_, loud, _) in zip(summary_lines(result, docs),
-                                  flagged(result, docs)):
-        lines.append(line)
-        shown = _spread(loud, sites)
-        lines += [f"    {c}"
-                  for c in sorted(shown, key=lambda c: (str(c.path), c.line))]
-        if len(loud) > len(shown):
-            lines.append(f"    … and {len(loud) - len(shown)} more"
-                         " (`luria reports` lists them)")
-    return lines
 
 
 def run(all: bool = False) -> None:
     """The reference-status report on the console; --all lists every site."""
     docs = load_docs()
     result = scan(docs=docs)
-    rows = flagged(result, docs)
-    excused = acknowledged_count(result, docs)
-
-    if rows:
-        note = f", {excused} acknowledged reference(s)" if excused else ""
-        print(f"reference status: {len(rows)} retired document(s) cited "
-              f"unacknowledged from current docs/code{note}", file=sys.stderr)
-        for line in warnings(0 if all else DEFAULT_SITES, result, docs):
-            print(f"  {line}", file=sys.stderr)
-    else:
-        print(f"reference status: no unacknowledged references to retired "
-              f"documents ({excused} acknowledged)")
-
     loose_excused = dangling_acknowledged_count(result, docs)
 
     loose = dangling(result, docs)

@@ -29,6 +29,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `superseded_by` — required when `status` is `Superseded`, one or more `VALUE` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.VALUE.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.VALUE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required (luria.yaml: schemes.VALUE.fields.tags)
+- `citable` — any of `Active` (luria.yaml: schemes.VALUE.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`PRACTICE`**
 
@@ -37,6 +38,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `surface` — one or more of `conversation`, `harness`, `repository`, `record`; absent means `conversation` (luria.yaml: schemes.PRACTICE.fields.surface; vocabulary 'surfaces': values)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.PRACTICE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `scope`, `verification`, `attribution`, `refusal`, `economy`, `authority` (luria.yaml: schemes.PRACTICE.fields.tags; vocabulary 'practice-tags': values)
+- `citable` — any of `Active` (luria.yaml: schemes.PRACTICE.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`BOUNDARY`**
 
@@ -45,6 +47,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `superseded_by` — required when `status` is `Superseded`, one or more `BOUNDARY` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.BOUNDARY.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.BOUNDARY.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `refusal`, `attribution`, `identity` (luria.yaml: schemes.BOUNDARY.fields.tags; vocabulary 'boundary-tags': values)
+- `citable` — any of `Active` (luria.yaml: schemes.BOUNDARY.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 ## Journals
 
@@ -88,6 +91,8 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |
+| `patterns.retired-citations` | *3 keys set* | *unset* |
+| `roles.scanned` | *2 keys set* | *unset* |
 | `views.practice-tags` | *3 keys set* | *unset* |
 | `views.practice-surface` | *3 keys set* | *unset* |
 | `views.practice-status` | *3 keys set* | *unset* |

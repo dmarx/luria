@@ -105,7 +105,7 @@ A finding is what propagation produces. Five matter most:
 
 | | |
 |---|---|
-| `retired-citations` | an entry cites something not in force. The core finding. |
+| `retired-citations` | an entry cites something not in force. The core finding — a pattern the record declares, as `luria init`'s template does ([ADR-167](../record/decisions.d/ADR-167.md)). |
 | `unresolved-codes` | `ADR-047` names no document — a reference nobody can follow. |
 | `broken-targets` | a relative link resolves to nothing from where the prose renders. |
 | `inert-status` | a whole scheme at one status, so the field says nothing. |
@@ -117,11 +117,11 @@ it works through the rest.
 
 **Warnings with an acknowledgement directive can be answered where they are
 raised.** A deliberate citation of a retired entry — history, or a rejection
-worth pointing at — takes an `inactive-ok:` comment at the citing site,
+worth pointing at — takes a `pattern-ok:` comment at the citing site,
 carrying the reason ([ADR-035](../record/decisions.d/ADR-035.md), [DP-1](../record/principles.d/DP-001.md)):
 
 ```markdown
-<!-- inactive-ok: ADR-012 — the decision this one replaced -->
+<!-- pattern-ok: retired-citations ADR-012 — the decision this one replaced -->
 ```
 
 The reason is mandatory, it lives where the finding would have appeared, and it

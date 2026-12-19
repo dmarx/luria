@@ -28,17 +28,20 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 
 - `premise_of` — optional, one or more `INF` codes when present (luria.yaml: schemes.CLAIM.references.premise_of)
 - `status` — optional, one of `Active`, `Proposed`, `Withdrawn` (luria.yaml: schemes.CLAIM.fields.status; vocabulary 'statuses': values)
+- `citable` — any of `Active` (luria.yaml: schemes.CLAIM.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`INF`**
 
 - `premises` — optional, one or more `CLAIM` codes when present (luria.yaml: schemes.INF.references.premises)
 - `concludes` — optional, a `CLAIM` code when present (luria.yaml: schemes.INF.references.concludes)
 - `status` — optional, one of `Active`, `Proposed`, `Withdrawn` (luria.yaml: schemes.INF.fields.status; vocabulary 'statuses': values)
+- `citable` — any of `Active` (luria.yaml: schemes.INF.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`OBJ`**
 
 - `challenges` — required, one or more `CLAIM` or `INF` codes (luria.yaml: schemes.OBJ.references.challenges)
 - `status` — optional, one of `Active`, `Proposed`, `Withdrawn` (luria.yaml: schemes.OBJ.fields.status; vocabulary 'statuses': values)
+- `citable` — any of `Active` (luria.yaml: schemes.OBJ.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 ## Journals
 
@@ -89,6 +92,8 @@ Everything not listed here is at Luria's default.
 | `patterns.unfinished` | *4 keys set* | *unset* |
 | `patterns.steps` | *4 keys set* | *unset* |
 | `patterns.disputed` | *2 keys set* | *unset* |
+| `patterns.retired-citations` | *3 keys set* | *unset* |
+| `roles.scanned` | *2 keys set* | *unset* |
 | `views.claim-status` | *3 keys set* | *unset* |
 | `views.inf-status` | *3 keys set* | *unset* |
 | `views.obj-status` | *3 keys set* | *unset* |

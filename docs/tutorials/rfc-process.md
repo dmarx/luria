@@ -376,12 +376,31 @@ DECISION-001 ──superseded_by──► DECISION-002
 
 `IMPLEMENTATION-001` still points at `DECISION-001`.
 
-The target exists and the edge resolves, but its standing changed. Run `luria index`, then `luria lint`. It passes, and reports:
+The target exists and the edge resolves, but its standing changed. Which standings matter is the record's to say: luria gives no status word a meaning of its own ([ADR-167](../../record/decisions.d/ADR-167.md)). Say it in `luria.yaml` — a group naming the decision statuses that are in force, and a pattern reporting an implementation that cites a decision outside it:
+
+```yaml
+schemes:
+  DECISION:
+    # ...
+    fields:
+      status:
+        vocabulary: decision-status
+        groups:
+          in-force:
+            tags: [Active]
+
+patterns:
+  built-on-replaced:
+    match: (i:IMPLEMENTATION)-[:CITES]->(d:DECISION WHERE NOT d.status IN in-force)
+    report: true
+    blurb: an implementation citing a decision that is no longer in force
+```
+
+Run `luria index`, then `luria lint`. It passes, and reports:
 
 ```text
-luria: 1 warning(s) — retired documents cited unacknowledged from current docs/code (`inactive-ok:` at a site acknowledges it)
-  DECISION-001 is Superseded, cited 1× in 1 file(s) — Adopt durable background jobs
-    record/implementations.d/IMPLEMENTATION-001.md:25
+luria: 1 match(es) of the pattern `built-on-replaced` — an implementation citing a decision that is no longer in force (`pattern-ok: built-on-replaced` in the first document acknowledges one)
+  record/implementations.d/IMPLEMENTATION-001.md: IMPLEMENTATION-001 — with DECISION-001
 ```
 
 That is exactly the condition Luria is meant to expose:

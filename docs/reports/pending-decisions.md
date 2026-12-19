@@ -14,54 +14,52 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 35 of the 36.
 
-| Open since | Status | Code | Cited | Unack. | Title |
-|---|---|---|--:|--:|---|
-| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 14 | 12 | A logic core in clingo, behind a procedural shell |
-| 2026-10-07 | Proposed | [ADR-126](../../record/decisions.d/ADR-126.md) | 6 | 6 | A reference may name several schemes |
-| 2026-10-08 | Proposed | [ADR-128](../../record/decisions.d/ADR-128.md) | 0 | 0 | Configuration is the only source of relation semantics |
-| 2026-10-13 | Proposed | [ADR-129](../../record/decisions.d/ADR-129.md) | 17 | 15 | A chain may walk a named path pattern |
-| 2026-10-13 | Proposed | [ADR-132](../../record/decisions.d/ADR-132.md) | 9 | 9 | A named path pattern may render a page of its matches |
-| 2026-10-28 | Proposed | [ADR-133](../../record/decisions.d/ADR-133.md) | 0 | 0 | A pattern page nests its matches as an outline, and patterns may share one |
-| 2026-10-30 | Proposed | [ADR-137](../../record/decisions.d/ADR-137.md) | 7 | 7 | A directed converse pair stores its primary side; the derived side is computed |
-| 2026-10-30 | Proposed | [ADR-136](../../record/decisions.d/ADR-136.md) | 4 | 3 | luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies |
-| 2026-10-30 | Proposed | [ADR-135](../../record/decisions.d/ADR-135.md) | 3 | 3 | A pattern node may test its own field for inequality or membership |
-| 2026-11-04 | Proposed | [ADR-138](../../record/decisions.d/ADR-138.md) | 3 | 0 | luria repair prunes acknowledgements that excuse nothing only when asked, and checks the findings did not move |
-| 2026-11-04 | Proposed | [ADR-139](../../record/decisions.d/ADR-139.md) | 3 | 3 | The record description is rendered from a template luria ships, with its prose in the template and its facts from the config |
-| 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | 0 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
-| 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
-| 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 26 | 26 | Every generated view is a template luria ships, rendered by one view engine |
-| 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 7 | 7 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
-| 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
-| 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
-| 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 2 | 2 | luria export writes the record as a LadybugDB graph |
-| 2026-11-26 | Proposed | [ADR-144](../../record/decisions.d/ADR-144.md) | 0 | 0 | A scheme sets its H1's form with a heading template |
-| 2026-12-04 | Proposed | [ADR-150](../../record/decisions.d/ADR-150.md) | 0 | 0 | A view renders once per term of a vocabulary |
-| 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | 0 | A template reads relations from either side, as every other reader does |
-| 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | 0 | A plain field can be typed as a whole number, with a default and a range |
-| 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
-| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 10 | 10 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
-| 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 4 | 4 | A site page counts the backlinks a value's page lists, and links to it |
-| 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
-| 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | 1 | A code split across a line at its hyphen is rejoined by the repair |
-| 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | 8 | A value page exists only because a view renders it |
-| 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | 0 | A field view expands into ordinary view pages |
-| 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 15 | 15 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
-| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
-| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 19 | 19 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
-| 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 9 | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
-| 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | 4 | A quick lint runs on every commit; the full lint gates the merge |
+| Open since | Status | Code | Cited | Title |
+|---|---|---|--:|---|
+| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 14 | A logic core in clingo, behind a procedural shell |
+| 2026-10-07 | Proposed | [ADR-126](../../record/decisions.d/ADR-126.md) | 6 | A reference may name several schemes |
+| 2026-10-08 | Proposed | [ADR-128](../../record/decisions.d/ADR-128.md) | 0 | Configuration is the only source of relation semantics |
+| 2026-10-13 | Proposed | [ADR-129](../../record/decisions.d/ADR-129.md) | 17 | A chain may walk a named path pattern |
+| 2026-10-13 | Proposed | [ADR-132](../../record/decisions.d/ADR-132.md) | 9 | A named path pattern may render a page of its matches |
+| 2026-10-28 | Proposed | [ADR-133](../../record/decisions.d/ADR-133.md) | 0 | A pattern page nests its matches as an outline, and patterns may share one |
+| 2026-10-30 | Proposed | [ADR-137](../../record/decisions.d/ADR-137.md) | 7 | A directed converse pair stores its primary side; the derived side is computed |
+| 2026-10-30 | Proposed | [ADR-136](../../record/decisions.d/ADR-136.md) | 4 | luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies |
+| 2026-10-30 | Proposed | [ADR-135](../../record/decisions.d/ADR-135.md) | 3 | A pattern node may test its own field for inequality or membership |
+| 2026-11-04 | Proposed | [ADR-138](../../record/decisions.d/ADR-138.md) | 3 | luria repair prunes acknowledgements that excuse nothing only when asked, and checks the findings did not move |
+| 2026-11-04 | Proposed | [ADR-139](../../record/decisions.d/ADR-139.md) | 3 | The record description is rendered from a template luria ships, with its prose in the template and its facts from the config |
+| 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
+| 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
+| 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
+| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 26 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 7 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
+| 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
+| 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
+| 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 2 | luria export writes the record as a LadybugDB graph |
+| 2026-11-26 | Proposed | [ADR-144](../../record/decisions.d/ADR-144.md) | 0 | A scheme sets its H1's form with a heading template |
+| 2026-12-04 | Proposed | [ADR-150](../../record/decisions.d/ADR-150.md) | 0 | A view renders once per term of a vocabulary |
+| 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | A template reads relations from either side, as every other reader does |
+| 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | A plain field can be typed as a whole number, with a default and a range |
+| 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
+| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 10 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
+| 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 4 | A site page counts the backlinks a value's page lists, and links to it |
+| 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
+| 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | A code split across a line at its hyphen is rejoined by the repair |
+| 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | A value page exists only because a view renders it |
+| 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | A field view expands into ordinary view pages |
+| 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 15 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
+| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
+| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 41 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
+| 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
+| 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 
 ## DPs
 
 1 of the 36.
 
-| Open since | Status | Code | Cited | Unack. | Title |
-|---|---|---|--:|--:|---|
-| 2026-09-29 | Proposed | [DP-018](../../record/principles.d/DP-018.md) | 7 | 0 | Make mutable premises explicit dependencies |
+| Open since | Status | Code | Cited | Title |
+|---|---|---|--:|---|
+| 2026-09-29 | Proposed | [DP-018](../../record/principles.d/DP-018.md) | 7 | Make mutable premises explicit dependencies |
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
-
-This count and the reference-status report's will differ, and that is not an off-by-one. That report covers documents something actually **cites** and hasn't acknowledged; this one covers every **undecided** document. One here is missing from there for exactly one of two reasons: nothing cites it, or every citation carries an `inactive-ok` annotation.
 
 **Cited nowhere at all** (10): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md) — these are the cheapest to close, since nothing depends on the answer.

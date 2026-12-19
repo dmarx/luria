@@ -189,7 +189,7 @@ whether the config can state it instead:
 | what sequence is this entry a step in | `chains.X` with `scheme` and `relation` | a page of sequences; a cycle is `broken-chains` |
 | the reason for a rule is not mechanical | `alert` on the vocabulary or the tag group | printed after that rule's own violation |
 | a principle should not name one subsystem | `titles_generalize` + `narrow_terms` | `narrow-titles` |
-| citing something not in force should be deliberate | (always on) | `retired-citations` |
+| citing something not in force should be deliberate | a `citable` group on the status field and a `report: true` pattern over `-[:CITES]->` (in `luria init`'s template) | `retired-citations`, or the pattern's own name |
 
 ```yaml
 schemes:

@@ -20,7 +20,7 @@ import pytest
 
 from _scheme import decision
 
-from luria import prune, ref_status, repair
+from luria import prune, ref_status, repair, retired_upgrade
 
 
 def page(project, body: str, name: str = "docs/notes.md") -> Path:
@@ -53,7 +53,7 @@ def test_a_directive_nothing_cites_is_deleted(project):
     decision(project, 1, "Superseded")
     path = page(project, "# Notes\n\n<!-- inactive-ok-file: ADR-001 — the old "
                          "way -->\n\nNothing cites it.\n")
-    assert any("nothing in scope cites ADR-001" in s for s in stale())
+    assert any("no longer does anything" in s for s in stale())
     assert path in repair.apply(prune_stale=True)
     assert path.read_text() == "# Notes\n\n\nNothing cites it.\n"
     assert stale() == []
@@ -65,11 +65,11 @@ def test_a_line_directive_whose_citation_moved_is_deleted(project):
     decision(project, 1, "Superseded")
     path = page(project, "<!-- inactive-ok: ADR-001 — the old way -->\n"
                          "nothing here\n\n`ADR-001`\n")
-    before = ref_status.summary_lines()
+    before = sorted(retired_upgrade.legacy_rows())
     repair.apply(prune_stale=True)
     assert path.read_text() == "nothing here\n\n`ADR-001`\n"
     ref_status.forget_scan()
-    assert ref_status.summary_lines() == before
+    assert sorted(retired_upgrade.legacy_rows()) == before
 
 
 def test_an_idle_code_leaves_a_directive_still_in_use(project):

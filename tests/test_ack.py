@@ -32,15 +32,16 @@ def cited(project, body: str, name: str = "docs/notes.md") -> Path:
 # ── What it writes ───────────────────────────────────────────────────────
 
 
-def test_a_retired_citation_gets_inactive_ok(project):
-    """The code and the directive name both come from the scan: the document
-    is retired, so the word is `inactive-ok`, and nobody typed either."""
+def test_a_cited_document_is_a_patterns_to_acknowledge(project):
+    """Whether citing a document is a finding is a reported pattern's to say
+    now (ADR-167), so there is no directive for `ack` to write over one —
+    and it says which to write instead of writing nothing silently."""
     decision(project, 12, "Superseded")
     page = cited(project, "# Notes\n\nStill leaning on ADR-012 here.\n")
-    assert ack.write("ADR-012", "the decision this page replaced") == \
-        ["docs/notes.md:3"]
-    assert ("<!-- inactive-ok: ADR-012 — the decision this page replaced -->"
-            in page.read_text())
+    before = page.read_text()
+    _, _, refusal = ack.plan("ADR-012")
+    assert "`pattern-ok: <pattern> ADR-012 — <reason>`" in refusal
+    assert page.read_text() == before
 
 
 def test_an_unresolved_code_gets_unresolved_ok(project):
@@ -58,39 +59,39 @@ def test_the_directive_lands_above_the_citation(project):
     """Line scope, because an acknowledgement is a claim about *that*
     sentence. Written anywhere else it governs the wrong lines, and the
     scopes have no per-directive defaults to fall back on."""
-    decision(project, 12, "Superseded")
-    page = cited(project, "one\ntwo\nper ADR-012\nfour\n")
-    ack.write("ADR-012", "deliberate")
+    decision(project, 1, "Active")
+    page = cited(project, "one\ntwo\nper ADR-777\nfour\n")
+    ack.write("ADR-777", "deliberate")
     lines = page.read_text().splitlines()
-    assert lines[2].startswith("<!-- inactive-ok:")
-    assert lines[3] == "per ADR-012"
+    assert lines[2].startswith("<!-- unresolved-ok:")
+    assert lines[3] == "per ADR-777"
 
 
 def test_a_python_site_gets_a_hash_comment(project):
     """A directive has to *open* a comment, so the marker is the file's, not
     markdown's. An HTML comment in a `.py` file parses as nothing."""
-    decision(project, 12, "Superseded")
+    decision(project, 1, "Active")
     (project / "luria.yaml").write_text(
         merged((project / "luria.yaml").read_text(),
                {"code": {"globs": ["*.py"]}}))
     from luria import config
     config.reset()
-    page = cited(project, "def f():\n    return 'ADR-012'\n", name="m.py")
-    ack.write("ADR-012", "what shipped")
+    page = cited(project, "def f():\n    return 'ADR-777'\n", name="m.py")
+    ack.write("ADR-777", "what shipped")
     body = page.read_text().splitlines()
-    assert body[1] == "    # inactive-ok: ADR-012 — what shipped", \
+    assert body[1] == "    # unresolved-ok: ADR-777 — what shipped", \
         "the comment marker is the file's, and the indent is the line's"
 
 
 def test_every_unacknowledged_site_is_covered(project):
     """One run, every site — because the failure mode is a directive written
     at the site somebody remembered and not at the other three."""
-    decision(project, 12, "Superseded")
-    page = cited(project, "ADR-012 here\nand ADR-012 again\nand ADR-012\n")
-    assert len(ack.write("ADR-012", "deliberate")) == 3
-    assert page.read_text().count("inactive-ok") == 3
+    decision(project, 1, "Active")
+    page = cited(project, "ADR-777 here\nand ADR-777 again\nand ADR-777\n")
+    assert len(ack.write("ADR-777", "deliberate")) == 3
+    assert page.read_text().count("unresolved-ok") == 3
     docs = ref_status.load_docs()
-    assert ref_status.flagged(ref_status.scan(docs=docs), docs) == [], \
+    assert ref_status.dangling(ref_status.scan(docs=docs), docs) == [], \
         "and the finding is cleared"
 
 
@@ -98,37 +99,25 @@ def test_file_scope_writes_one_directive(project):
     """The blunt tool, for a page whose whole subject is the retired thing.
     Offered rather than guessed: the report knows a code is cited three times,
     and cannot know whether that makes the file the unit."""
-    decision(project, 12, "Superseded")
-    page = cited(project, "ADR-012\nand ADR-012\nand ADR-012\n")
-    assert ack.write("ADR-012", "this page is that history", scope="file") == \
+    decision(project, 1, "Active")
+    page = cited(project, "ADR-777\nand ADR-777\nand ADR-777\n")
+    assert ack.write("ADR-777", "this page is that history", scope="file") == \
         ["docs/notes.md:1"]
-    assert page.read_text().count("inactive-ok-file") == 1
+    assert page.read_text().count("unresolved-ok-file") == 1
 
 
 def test_an_expiry_rides_along(project):
     """`until` is a modifier the directive grammar already reads; writing it
     by hand is another chance to write a date that cannot be parsed, which
     leaves the directive live forever and is its own finding."""
-    decision(project, 12, "Superseded")
-    page = cited(project, "per ADR-012\n")
-    ack.write("ADR-012", "revisit when the API settles", until="2026-12-01")
-    assert ("inactive-ok: ADR-012 until 2026-12-01 — revisit when the API "
+    decision(project, 1, "Active")
+    page = cited(project, "per ADR-777\n")
+    ack.write("ADR-777", "revisit when the API settles", until="2026-12-01")
+    assert ("unresolved-ok: ADR-777 until 2026-12-01 — revisit when the API "
             "settles") in page.read_text()
 
 
 # ── What it refuses ──────────────────────────────────────────────────────
-
-
-def test_it_refuses_over_a_document_in_force(project):
-    """Failure 3 of the four: a directive stale on arrival. The command knows
-    the current status, so it declines instead of writing one and letting the
-    next lint report it."""
-    decision(project, 12, "Active")
-    page = cited(project, "per ADR-012\n")
-    before = page.read_text()
-    _, _, refusal = ack.plan("ADR-012")
-    assert "is Active" in refusal and "stale-directives" in refusal
-    assert page.read_text() == before, "and writes nothing"
 
 
 def test_it_refuses_a_code_nothing_cites(project):
@@ -144,9 +133,9 @@ def test_it_refuses_a_code_nothing_cites(project):
 def test_it_refuses_when_everything_is_already_acknowledged(project):
     """A second directive over an acknowledged citation governs nothing, and
     `stale-directives` would then report the one nobody needed."""
-    decision(project, 12, "Superseded")
-    cited(project, "<!-- inactive-ok: ADR-012 — deliberate -->\nper ADR-012\n")
-    _, _, refusal = ack.plan("ADR-012")
+    decision(project, 1, "Active")
+    cited(project, "<!-- unresolved-ok: ADR-777 — deliberate -->\nper ADR-777\n")
+    _, _, refusal = ack.plan("ADR-777")
     assert "already acknowledged" in refusal
 
 
@@ -185,12 +174,12 @@ def test_an_unknown_scope_says_so(project):
 def test_the_survey_writes_nothing(project, capsys):
     """Called with no code it is a report. The whole premise is that this is
     read before anything is written, so reading it must not write."""
-    decision(project, 12, "Superseded")
-    page = cited(project, "per ADR-012\n")
+    decision(project, 1, "Active")
+    page = cited(project, "per ADR-777\n")
     before = page.read_text()
     ack.run()
     out = capsys.readouterr().out
-    assert "ADR-012 — cited but not in force" in out
+    assert "ADR-777 — resolves to no document" in out
     assert "docs/notes.md:1" in out
     assert page.read_text() == before
 
@@ -208,10 +197,10 @@ def test_file_scope_lands_below_frontmatter(project):
     document's first line — and the frontmatter every generated view reads is
     gone. The scope is the whole file either way, so the directive drops one
     block and loses nothing."""
-    decision(project, 12, "Superseded")
+    decision(project, 1, "Active")
     page = cited(project,
-                 "---\ntitle: 'A page'\n---\n\nper ADR-012 and ADR-012\n")
-    ack.write("ADR-012", "this page is that history", scope="file")
+                 "---\ntitle: 'A page'\n---\n\nper ADR-777 and ADR-777\n")
+    ack.write("ADR-777", "this page is that history", scope="file")
     rows = page.read_text().splitlines()
     assert rows[:3] == ["---", "title: 'A page'", "---"]
-    assert rows[3].startswith("<!-- inactive-ok-file:")
+    assert rows[3].startswith("<!-- unresolved-ok-file:")
