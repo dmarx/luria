@@ -126,10 +126,10 @@ schemes:
             tags: [Proposed, Deferred]
             label: Undecided
             blurb: an open question; the pending-decisions report lists these
-          citable:
-            tags:
-            - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+          retired:
+            tags: [Superseded, Rejected]
+            label: Retired
+            blurb: no longer in force — a citation of one is reported unless it also cites the successor
       tags:
         vocabulary: decision-tags
         many: true
@@ -181,10 +181,10 @@ schemes:
             tags: [Proposed, Deferred]
             label: Undecided
             blurb: an open question; the pending-decisions report lists these
-          citable:
-            tags:
-            - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+          retired:
+            tags: [Superseded, Rejected]
+            label: Retired
+            blurb: no longer in force — a citation of one is reported unless it also cites the successor
       tags:
         many: true
         required: true
@@ -253,6 +253,6 @@ roles:
     blurb: every file the reference scan reads, as the built-in citation check did
 patterns:
   retired-citations:
-    match: (w:scanned)-[:CITES]->(r:ADR|DP WHERE NOT r.status IN citable)
+    match: (w:scanned)-[:CITES]->(r:ADR|DP WHERE r.status IN retired) WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)
     report: true
-    blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was
+    blurb: a citation of a retired decision or principle from a file that does not also cite its successor

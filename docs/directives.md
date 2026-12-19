@@ -1,4 +1,3 @@
-<!-- pattern-ok-file: retired-citations ADR-138 — the decision this flag implements, Proposed with it -->
 # Comment directives
 
 The lint's warning classes are judgement calls: a citation of a superseded
@@ -130,7 +129,9 @@ for no site, from `unresolved-ok` and `mention-ok` alike (and from an
 `inactive-ok` not yet upgraded), and
 every directive left naming nothing. A `mention-ok` counts as answering
 while its code is cited in scope at all, even if another directive excuses
-that site today. The repair re-scans afterwards and restores every file if
+that site today. A `pattern-ok` that answers for no match goes too, unless
+its reason cites a code, and a code no match holds is dropped from one that
+still answers. The repair re-scans afterwards and restores every file if
 any finding changed. To make it the record's standing choice, so that the CI
 repair prunes on every pull request, set `repair.prune_stale: true` in
 `luria.yaml`.
