@@ -18,7 +18,7 @@ pending, the same one a year later is either overdue or was quietly settled in
 code and never written down. The status field can't drift toward the truth on its
 own, because nothing about "still Proposed" ever fails.
 
-Which words are open is the record's to say (ADR-tmp2q8cm): `pending:`
+Which words are open is the record's to say (ADR-167): `pending:`
 names a status group, and each scheme declaring that group is covered in
 its own words — a lead list's `Open` and `Parked` as readily as a decision
 log's `Proposed` and `Deferred`. A record that declares none reads those

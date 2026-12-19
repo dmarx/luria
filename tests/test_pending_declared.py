@@ -1,6 +1,6 @@
 # tests/test_pending_declared.py
 """`pending: <group>` declares which statuses the pending report selects
-(ADR-tmp2q8cm point 7, phase 3 of #448).
+(ADR-167 point 7, phase 3 of #448).
 
 "Undecided" was `("Proposed", "Deferred")` in luria's code, true of the
 default vocabulary and of nothing else. Declared, the report covers each

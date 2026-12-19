@@ -58,7 +58,7 @@ it to inherit from.
 |---|---|---|
 | `issue_url` | *unset* | A template for issue links, with `{n}` for the number. Writing it also tells Luria which GitHub repository this is, which is where every `site` default comes from. Unset, issue numbers stay bare rather than linking somewhere wrong. |
 | `stale_days` | `90` | How long a document may sit undecided before the pending-decisions report calls it out. |
-| `pending` | *unset* | The status group that marks a document undecided for the pending-decisions report: each scheme declaring a group by this name on its `status` field is covered, in its own words, and the report names the schemes that are not. A name no scheme declares is refused. Unset, the report reads the built-in `Proposed` and `Deferred` until the upgrade step declares the group (ADR-tmp2q8cm). |
+| `pending` | *unset* | The status group that marks a document undecided for the pending-decisions report: each scheme declaring a group by this name on its `status` field is covered, in its own words, and the report names the schemes that are not. A name no scheme declares is refused. Unset, the report reads the built-in `Proposed` and `Deferred` until the upgrade step declares the group (ADR-167). |
 | `reliance` | *unset* | The reference fields that carry dependence — `[rests_on, grounds, uses]` — each one a reference some scheme declares. A document depends on another when one of these fields names it, read from either side as a pattern's hop is. Set, the pending-documents report counts each undecided document's transitive dependents and ranks by that count (age breaks ties), and `unbounded-acknowledgements` names an `inactive-ok` directive excusing a retired document held in one of these fields that carries no `until`. Unset, the report is age-first and neither class fires. |
 | `load_bearing` | *unset* | The number of transitive dependents at which an undecided document is reported as `load-bearing`. Requires `reliance`; unset, the class never fires. |
 | `user_agent` | `"luria/0.1.dev1"` | What Luria announces when it opens a socket — the identifier check and remote discovery both send it. The default is `luria/<version>`: honest about the software, the way `curl/8.0` is, and carrying no contact, because a URL or mailbox in a shipped default would route every user's traffic to whoever maintains Luria. Add your own contact here if you want the treatment some hosts reserve for callers who identify themselves — CrossRef's polite pool wants a real address — since that address belongs to your record rather than to Luria. |
@@ -673,7 +673,7 @@ transitive walk, which is a chain's.
 
 One entry per set of files that play a part by where they live — briefs, skills, view templates — so a pattern can stand on them and follow what they cite, as `(w:working)-[:CITES]->(c:CLAIM)`. A file is not a document: it has no code and no frontmatter, so a role node takes no property and leaves only by `CITES`.
 
-Files that play a part by where they live, named once (ADR-tmp2q8cm).
+Files that play a part by where they live, named once (ADR-167).
 
 ```yaml
 roles:

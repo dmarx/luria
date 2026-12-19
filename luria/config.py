@@ -146,7 +146,7 @@ DEFAULTS: dict = {
     # Named path patterns a chain may walk in place of a field (#371). Empty
     # for a project whose lines all follow one reference field.
     "patterns": {},
-    # Files that play a part by where they live — a pattern label (ADR-tmp2q8cm).
+    # Files that play a part by where they live — a pattern label (ADR-167).
     # Empty for a record whose patterns stand on documents alone.
     "roles": {},
     # Jinja templates rendered over the record into any file (ADR-130).
@@ -2544,7 +2544,7 @@ _ROLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 @dataclass(frozen=True)
 class Role:
-    """Files that play a part by where they live, named once (ADR-tmp2q8cm).
+    """Files that play a part by where they live, named once (ADR-167).
 
         roles:
           working: [".claude/briefs/**/*.md", "record/views.d/*.j2"]

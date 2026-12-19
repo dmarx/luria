@@ -377,7 +377,7 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                    "are not. A name no scheme declares is refused. Unset, "
                    "the report reads the built-in `Proposed` and "
                    "`Deferred` until the upgrade step declares the group "
-                   "(ADR-tmp2q8cm).",
+                   "(ADR-167).",
         "reliance": "The reference fields that carry dependence — "
                     "`[rests_on, grounds, uses]` — each one a reference "
                     "some scheme declares. A document depends on another "
