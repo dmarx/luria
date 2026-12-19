@@ -209,7 +209,7 @@ convention from the corpus and stops trying.
 
 <a id="dp-6"></a>
 
-<!-- inactive-ok-file: ADR-007 — the evidence trail predates the supersession; ADR-035 carries the doctrine -->
+<!-- pattern-ok-file: retired-citations ADR-007 — the evidence trail predates the supersession; ADR-035 carries the doctrine -->
 # DP-006: Fire before trusting
 
 Every guard, alert, and CI gate gets one deliberate sabotage run to prove it

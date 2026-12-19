@@ -36,19 +36,20 @@ Checks (each one fails the build):
    anchor.
 
 It also prints WARNINGS, which by default never affect the exit code
-(ADR-035): references to retired documents, codes that resolve to no document
-at all, remote links whose URL is hand-written rather than constructed,
+(ADR-035): codes that resolve to no document at all, remote links whose URL is hand-written rather than constructed,
 pinned remote documents whose upstream content changed since it was endorsed,
 relative link targets that resolve to nothing from where the prose renders,
 directives that no longer apply, a count of undecided decisions, and — where
 `luria.yaml` asks — each match of a pattern declared `report: true` (a class
 named after the pattern), undecided documents many others rest on
 (`load-bearing`) and acknowledgements of a retired premise with no expiry
-(`unbounded-acknowledgements`). Citing a
-`Rejected` decision — or leaving one `Proposed`, or naming another project's
-LU-ADR-013 — is often right, so none is an error unless the project says so:
+(`unbounded-acknowledgements`). Which citations of which documents are
+wrong is the record's to say, as a reported pattern over `-[:CITES]->`
+(ADR-167); `luria upgrade retired-citations` writes the check luria used to
+build in. Naming another project's LU-ADR-013 is often right, so no warning is
+an error unless the project says so:
 a class named in `lint.fail_on` is promoted to a failure. Either way
-`luria reports` writes the full detail as markdown, and an `inactive-ok:` /
+`luria reports` writes the full detail as markdown, and a `pattern-ok:` /
 `unresolved-ok:` / `url-ok:` / `target-ok:` comment acknowledges a deliberate
 one so only the unconsidered ones stay listed — acknowledged rows never fail.
 
@@ -658,7 +659,7 @@ def check_bare_refs(errors: list[str]) -> None:
 # UNACKNOWLEDGED rows ever reach a class, so the directives stay the escape
 # hatch under enforcement — the dial changes the consequence, not the
 # accounting.
-FAILABLE = ("retired-citations", "unresolved-codes", "foreign-temp-codes",
+FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unresolved-citations",
             "hand-written-urls",
             "broken-targets", "remote-drift", "inert-status",
@@ -791,8 +792,7 @@ def spent_upgrades() -> list[str]:
 # The classes a quick lint keeps. Each finding sits at one citing site and
 # depends on that file and the documents it names, nothing further: one hop
 # (ADR-165).
-LOOKUP_CLASSES = ("retired-citations", "unresolved-codes",
-                  "foreign-temp-codes")
+LOOKUP_CLASSES = ("unresolved-codes", "foreign-temp-codes")
 
 
 # The classes that read the rendered views. They are reported by
@@ -812,14 +812,6 @@ def status_sections(quick: bool = False
     # from the cache the report render has already filled.
     result = ref_status.scan()
     sections: list[tuple[str, str, list[str]]] = []
-
-    lines = ref_status.summary_lines(result, docs, sites=True)
-    if lines:
-        sections.append((
-            "retired-citations",
-            f"{len(lines)} warning(s) — retired documents cited "
-            "unacknowledged from current docs/code (`inactive-ok:` at a "
-            "site acknowledges it)", lines))
 
     # A code that resolves to nothing is a reference the reader can't follow
     # and the fixer can't link — until this existed it was silently dropped.
@@ -936,9 +928,9 @@ def status_sections(quick: bool = False
         sections.extend(report.sections)
 
     # A status field where every record agrees is indistinguishable from no
-    # status field — and `active` is what `retired-citations` reads, so the
-    # build is green because nothing is being judged rather than because
-    # nothing is wrong (#104).
+    # status field — and a status is what a record's citation checks read,
+    # so the build is green because nothing is being judged rather than
+    # because nothing is wrong (#104).
     uniform = statuses.uniform_rows()
     if uniform:
         sections.append((
@@ -950,7 +942,7 @@ def status_sections(quick: bool = False
     # Schemes whose uniformity a human has vouched for with `uniform_ok`. The
     # fact is unchanged — nothing there is being judged — so it is still
     # reported, as a note carrying its reason rather than as a finding. Same
-    # bargain `inactive-ok:` strikes at a citation site, and the class is
+    # bargain `pattern-ok:` strikes at a match, and the class is
     # deliberately absent from FAILABLE: a project cannot promote its own
     # acknowledgement to a failure.
     if acknowledged := statuses.acknowledged_rows():
@@ -1344,8 +1336,8 @@ def _apply(errors: list[str], sections, asked: set[str], fail: set[str],
 # What `--quick` leaves out, named in its verdict so a quick pass cannot be
 # read as a full one (DP-015): every status class that reads more than one
 # hop from the citing file.
-QUICK_SKIPS = ("every status warning but retired-citations, "
-               "unresolved-codes and foreign-temp-codes, extensions' "
+QUICK_SKIPS = ("every status warning but unresolved-codes and "
+               "foreign-temp-codes, reported patterns and extensions' "
                "included",)
 
 

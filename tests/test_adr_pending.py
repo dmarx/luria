@@ -17,9 +17,8 @@ TODAY = dt.date(2026, 8, 3)
 
 
 def row(number=1, status="Proposed", title="t", date=dt.date(2026, 1, 1),
-        cites=0, unacknowledged=None):
+        cites=0):
     return pending.Pending(f"ADR-{number:03d}", number, status, title, date, cites,
-                           cites if unacknowledged is None else unacknowledged,
                            Path(f"ADR-{number:03d}.md"))
 
 
@@ -83,33 +82,7 @@ def test_citation_counts_come_from_the_reference_scan(project):
     from luria import config
     config.reset()
     r, = pending.pending()
-    assert r.cites == 1 and r.unacknowledged == 1
-
-
-def test_headline_reconciles_with_the_reference_report(project):
-    """Side by side the two counts read as an off-by-one. They are not: the
-    reference report lists only decisions with an *unacknowledged* citation."""
-    from luria import ref_status
-    decision(project, 2, "Deferred")
-    decision(project, 3, "Deferred")
-    (project / "notes.md").write_text(
-        "ADR-002 <!-- inactive-ok: ADR-002 — deliberate -->\nand ADR-003\n")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: ''
-        code:
-          globs:
-          - notes.md
-        """)
-    from luria import config
-    config.reset()
-
-    rows = pending.pending()
-    docs = ref_status.load_docs()
-    flagged = ref_status.flagged(ref_status.scan(docs=docs), docs)
-    loud = sum(1 for r in rows if r.unacknowledged)
-    assert len(rows) == 2 and loud == len(flagged) == 1
-    assert "1 with unacknowledged references" in pending.headline(rows, TODAY, 90)
+    assert r.cites == 1
 
 
 def test_report_never_fails_the_build():

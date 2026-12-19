@@ -1,8 +1,8 @@
-"""The README's two counts, derived from the record (ADR-018).
+"""The README's count, derived from the record (ADR-018).
 
 A badge is a claim on the front page of the repository, which is the last place
 a wrong number should be able to sit unnoticed. These cover the two things that
-make it trustworthy: the counts come from frontmatter rather than from a human,
+make it trustworthy: the count comes from frontmatter rather than from a human,
 and a stale region is a lint failure rather than a quiet disagreement.
 """
 import sys
@@ -47,7 +47,7 @@ def with_schemes(project) -> None:
 def test_a_settled_record_counts_zero(project):
     with_schemes(project)
     decision(project, 1, "Active")
-    assert badges.counts() == (0, 0)
+    assert badges.counts() == 0
 
 
 def test_proposed_and_deferred_both_need_a_decision(project):
@@ -57,7 +57,7 @@ def test_proposed_and_deferred_both_need_a_decision(project):
     decision(project, 1, "Proposed")
     decision(project, 2, "Deferred")
     decision(project, 3, "Active")
-    assert badges.counts()[0] == 2
+    assert badges.counts() == 2
 
 
 def test_every_scheme_is_counted(project):
@@ -66,36 +66,14 @@ def test_every_scheme_is_counted(project):
     with_schemes(project)
     decision(project, 1, "Proposed")
     principle(project, 2, "Deferred")
-    assert badges.counts()[0] == 2
-
-
-def test_a_retired_document_counts_only_while_cited(project):
-    """The number is *cited* but retired. A superseded decision nothing points
-    at is history, not a problem."""
-    with_schemes(project)
-    decision(project, 1, "Superseded")
-    decision(project, 2, "Active")
-    assert badges.counts()[1] == 0
-
-    (project / "docs" / "notes.md").write_text("per ADR-001 we do this\n")
-    assert badges.counts()[1] == 1
-
-
-def test_an_acknowledged_citation_does_not_count(project):
-    """Citing a retired decision is often right, and the whole point of the
-    acknowledgement is that the considered ones stop being noise (ADR-035)."""
-    with_schemes(project)
-    decision(project, 1, "Superseded")
-    (project / "docs" / "notes.md").write_text(
-        "<!-- inactive-ok: ADR-001 — deliberate -->\nper ADR-001 we do this\n")
-    assert badges.counts()[1] == 0
+    assert badges.counts() == 2
 
 
 # ── Rendering and staleness ──────────────────────────────────────────────
 
 
 def test_zero_is_green_and_nonzero_is_amber(project):
-    """Neither number is a failure, so neither goes red — "look at this", not
+    """The number is not a failure, so it never goes red — "look at this", not
     "you broke it"."""
     assert badges.GOOD in badges.badge("needs decision", 0, "x.md")
     assert badges.ATTENTION in badges.badge("needs decision", 3, "x.md")

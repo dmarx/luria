@@ -263,7 +263,12 @@ def _scheme_entry(prefix: str, render: str) -> tuple[dict, str]:
         # (ADR-098) — and it names it where every other controlled
         # field does, because `status` is not a special one.
         "fields": {
-            "status": {"vocabulary": "statuses"},
+            "status": {"vocabulary": "statuses",
+                       # What the template's `retired-citations` pattern
+                       # reads; `_join_check` adds the prefix to it.
+                       "groups": {"citable": {
+                           "tags": ["Active"],
+                           "blurb": CITABLE_BLURB}}},
             # Open and undeclared: the scaffold does not invent a taxonomy
             # for a family it has only just been told the name of. Declare
             # `vocabulary:` when you have one, and the values get pages.
@@ -283,6 +288,23 @@ def _scheme_entry(prefix: str, render: str) -> tuple[dict, str]:
     }, ("\n%s — %s.\n"
         "The paths follow the prefix; rename them if this family is better\n"
         "called something other than what its codes spell." % (prefix, reading))
+
+
+CITABLE_BLURB = "in force — what a citation should normally point at"
+CHECK = "retired-citations"
+
+
+def _join_check(data, base: tuple, prefix: str) -> None:
+    """Add a new scheme's prefix to the template's declared citation check,
+    so the family it scaffolds is checked like the shipped ones (ADR-167).
+    A config that declares no such pattern is left as it is."""
+    pattern = ((data.get(base[0], {}) if base else data)
+               .get("patterns", {}).get(CHECK))
+    if not isinstance(pattern, dict):
+        return
+    pattern["match"] = re.sub(r"\(r:([A-Z|]+) ",
+                              lambda m: f"(r:{m.group(1)}|{prefix} ",
+                              pattern["match"], count=1)
 
 
 def _journal_entry(name: str, granularity: str) -> tuple[dict, str]:
@@ -329,6 +351,8 @@ def shorthand_tables(text: str, schemes: str, journals: str) -> str:
                     "from --%ss and edit the table it writes" % (name, what))
             body, note = entry(name, kind)
             yaml_edit.set_block(into, name, body, before=note, indent=indent)
+            if what == "scheme":
+                _join_check(data, base, name)
             added += 1
     # Unchanged means unchanged: a no-op must not rewrite the file it was
     # handed just because it parsed it.

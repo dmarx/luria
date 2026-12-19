@@ -94,6 +94,14 @@ SUNSET = {
                "made value pages views'. A record that wants none of them "
                "never runs it.",
     ),
+    "retired-citations": Upgrade(
+        summary="declare the citation check luria used to build in, as a "
+                "reported pattern the record owns, and rewrite each "
+                "`inactive-ok` for it (ADR-167)",
+        sunset="1.0.0, once nucleation and the anthology have run it. A "
+               "record that has not loses the check, and its `inactive-ok` "
+               "directives are reported as excusing nothing.",
+    ),
 }
 
 
@@ -107,6 +115,9 @@ def pending(name: str, root: Path) -> bool:
     if name == "value-views":
         from . import value_views
         return value_views.pending(root)
+    if name == "retired-citations":
+        from . import retired_upgrade
+        return retired_upgrade.pending(root)
     writes_, lines, _ = _plan(root)
     return bool(writes_ or lines)
 
@@ -422,6 +433,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "value-views":
         from . import value_views
         return value_views.run(where, dry_run)
+    if name == "retired-citations":
+        from . import retired_upgrade
+        return retired_upgrade.run(where, dry_run)
     if (where / TOML_NAME).exists() and not (where / CONFIG_NAME).exists():
         raise SystemExit(
             f"luria upgrade {name}: this record still has a {TOML_NAME}, "

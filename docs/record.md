@@ -42,6 +42,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.ADR.fields.status; vocabulary 'statuses': values)
 - `tags` — required, one or more of `record`, `mechanism`, `process`, `docs`, `load-bearing` (luria.yaml: schemes.ADR.fields.tags; vocabulary 'decision-tags': values)
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.ADR.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*
+- `citable` — any of `Active` (luria.yaml: schemes.ADR.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`DP`**
 
@@ -51,6 +52,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `tags` — required (luria.yaml: schemes.DP.fields.tags)
 - `in_force` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.in_force) — *a principle the record stands on, listed in the bootloader*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.DP.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*
+- `citable` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 ## Journals
 
@@ -98,6 +100,8 @@ Everything not listed here is at Luria's default.
 |---|---|---|
 | `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |
 | `code.globs` | `luria/*.py`, `tests/*.py`, `.github/workflows/*.yml`, `actions/**/*.yml`, `template/**/*.yml`, `template/**/*.md`, `template/**/*.stub`, `examples/**/*.yaml`, `extensions/**/*.py`, `extensions/**/*.md` | *empty* |
+| `patterns.retired-citations` | *3 keys set* | *unset* |
+| `roles.scanned` | *2 keys set* | *unset* |
 | `views.bootloader` | *2 keys set* | *unset* |
 | `views.adr-tags` | *3 keys set* | *unset* |
 | `views.adr-status` | *3 keys set* | *unset* |

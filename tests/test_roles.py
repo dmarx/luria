@@ -145,3 +145,57 @@ def test_each_file_a_role_names_has_the_role(tmp_path, monkeypatch):
     write(root, ".claude/other.md", "Not a brief.\n")
     assert roles(root) == {(".claude/briefs/one.md", "working"),
                            (".claude/briefs/deep/two.md", "working")}
+
+
+# --- a role over what the scan reads ------------------------------------------
+
+def test_a_scanned_role_names_every_file_the_reference_scan_reads(
+        tmp_path, monkeypatch):
+    """`scanned: true` is the scan's own file set, not a copy of its globs:
+    a copy would drift from `docs`, `code` and `historical` (DP-003)."""
+    root = project(tmp_path, monkeypatch, ROLES,
+                   {"roles": {"current": {"scanned": True}}})
+    claim(root, 1, "Active")
+    write(root, "src/a.py", "# cites CLAIM-001\n")
+    write(root, ".claude/briefs/b.md", "CLAIM-001\n")
+    write(root, "CHANGELOG.md", "CLAIM-001\n")
+    got = config.current().role_files()["current"]
+    assert got == ref_status.scanned_files()
+    rels = {p.relative_to(root).as_posix() for p in got}
+    assert {"src/a.py", ".claude/briefs/b.md",
+            "record/claims.d/CLAIM-001.md"} <= rels
+    assert "CHANGELOG.md" not in rels
+
+
+def test_a_document_in_a_scanned_role_is_its_code(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch,
+                   {"roles": {"current": {"scanned": True}}})
+    claim(root, 1, "Active")
+    roles = {f.args for f in facts.facts(families=("citations",))
+             if f.predicate == "role"}
+    assert ("CLAIM-001", "current") in roles
+
+
+@pytest.mark.parametrize("spec, says", [
+    ({"scanned": True, "paths": ["a/*.md"]}, "either"),
+    ({"scanned": "yes"}, "true or false"),
+    ({"scanned": False}, "names no paths"),
+])
+def test_a_scanned_role_is_refused_when_it_cannot_mean_one_thing(
+        tmp_path, monkeypatch, spec, says):
+    project(tmp_path, monkeypatch, {"roles": {"current": spec}})
+    with pytest.raises(ValueError, match=says):
+        config.current()
+
+
+def test_a_mention_is_not_a_cites_edge(tmp_path, monkeypatch):
+    """`mention-ok` says the code is named, not cited, so a pattern over
+    `-[:CITES]->` does not see it — as the citation check never did."""
+    root = project(tmp_path, monkeypatch, ROLES)
+    claim(root, 1, "Superseded")
+    claim(root, 2, "Active")
+    write(root, ".claude/briefs/b.md",
+          "<!-- mention-ok: CLAIM-001 — the term's history -->\n"
+          "CLAIM-001 is named here; CLAIM-002 is cited.\n")
+    got = {c for w, c in cites(root) if w == ".claude/briefs/b.md"}
+    assert got == {"CLAIM-002"}

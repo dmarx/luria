@@ -155,7 +155,7 @@ def test_the_badge_count_is_unchanged_by_the_grouping(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)
     doc(root, "RFC", 1)
     doc(root, "SPEC", 1)
-    assert badges.counts()[0] == len(adr_pending.pending()) == 2
+    assert badges.counts() == len(adr_pending.pending()) == 2
 
 
 def test_every_code_is_still_a_link(tmp_path, monkeypatch):
