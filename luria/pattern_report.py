@@ -24,7 +24,8 @@ would shadow a built-in class is refused at load (`config._patterns`).
 
 **A row is the first node's.** Each match is reported at the document its
 first node lands on — the end the pattern is written from, which is where
-the person who would fix it is looking. That document acknowledges its rows:
+the person who would fix it is looking — or at the file, when the first
+node is a role's (`roles:`). That document or file acknowledges its rows:
 
     <!-- pattern-ok: inverted_premise — resting on the draft is deliberate -->
 
@@ -67,11 +68,16 @@ def _acks(paths: set[Path]) -> dict[Path, list[directives.Directive]]:
     return out
 
 
-def _row(path: Path, nodes: tuple[str, ...]) -> str:
+def _row(path: Path, nodes: tuple[str, ...], file: bool = False) -> str:
+    """`where: FIRST — with the rest`, or for a match standing on a file,
+    which has no code to name, `where: the rest`."""
     first, rest = nodes[0], list(dict.fromkeys(n for n in nodes[1:]
                                                if n != nodes[0]))
+    where = current().rel(path)
+    if file:
+        return f"{where}: {', '.join(rest) or first}"
     tail = f" — with {', '.join(rest)}" if rest else ""
-    return f"{current().rel(path)}: {first}{tail}"
+    return f"{where}: {first}{tail}"
 
 
 def findings() -> Findings:
@@ -82,6 +88,9 @@ def findings() -> Findings:
     out = Findings()
     docs = ref_status.load_docs()
     every = {d.path for d in docs.values()}
+    # A match may stand on a file a role names (`roles:`), and that file is
+    # where it is reported and acknowledged.
+    every |= {p for paths in cfg.role_files().values() for p in paths}
     acks = _acks(every)
     if not reported and not acks:
         return out
@@ -89,15 +98,17 @@ def findings() -> Findings:
     for name, matches in pattern_rules.reported(cfg).items():
         for nodes in matches:
             first = docs.get(nodes[0])
-            if first is None:                       # pragma: no cover
+            path = first.path if first else cfg.root / nodes[0]
+            if first is None and not path.is_file():   # pragma: no cover
                 continue
-            answering = [d for d in acks.get(first.path, ())
+            answering = [d for d in acks.get(path, ())
                          if name in d.args]
             if answering:
                 out.acknowledged += 1
                 used.update((d.path, d.line) for d in answering)
                 continue
-            out.rows.setdefault(name, []).append(_row(first.path, nodes))
+            out.rows.setdefault(name, []).append(
+                _row(path, nodes, file=first is None))
     for path, found in acks.items():
         for d in found:
             where = f"{cfg.rel(path)}:{d.line}"

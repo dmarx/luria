@@ -44,6 +44,13 @@ position, an integer), so a code like `LIT-001` needs no mangling:
                                   they share a value (`members`)
     edge(C, R, T).                the typed graph `luria/edges.py` derives
 
+    cites(N, C).                  node N's text cites document C: N is a
+                                  document's code, or the path of a file
+                                  that is not one — the reference scan's
+                                  sites, one edge per pair, whatever the
+                                  acknowledgements say about them
+    role(N, R).                   node N is one of the files role R names
+
     head_value(S, F, C, X).       what document C of scheme S declared in a
                                   converse-paired field F at HEAD, as the
                                   text said it — the baseline the converse
@@ -53,8 +60,9 @@ position, an integer), so a code like `LIT-001` needs no mangling:
 The facts come in families, and a logic program names the ones it reads in
 a `% facts:` line at its head, so a run builds only those: `schema` (what
 `luria.yaml` declares), `documents` (`doc`, `status`, `ref_value`,
-`holds`), `values` (`value`), `graph` (`edge`) and `head` (`head_value`,
-which costs a read of HEAD). `luria facts` prints all of them.
+`holds`), `values` (`value`), `graph` (`edge`), `head` (`head_value`,
+which costs a read of HEAD) and `citations` (`cites`, `role`, which cost
+the reference scan). `luria facts` prints all of them.
 
 Every fact comes through the record's own readers — `load_scheme`, the
 compiled contract, `edges.graph` — never a second parse, for the reason
@@ -79,7 +87,7 @@ from .contract import codes_of, for_scheme
 from . import writes
 
 
-FAMILIES = ("schema", "documents", "values", "graph", "head")
+FAMILIES = ("schema", "documents", "values", "graph", "head", "citations")
 
 
 @dataclass(frozen=True, order=True)
@@ -219,6 +227,24 @@ def document_facts(cfg=None, families: Iterable[str] = FAMILIES
         from . import edges
         for edge in edges.graph().edges:
             yield Fact("edge", (edge.source, edge.relation, edge.target))
+
+
+def citation_facts(cfg=None) -> Iterator[Fact]:
+    """`cites` and `role`: what each scanned file's text cites, by the
+    reference scan (`ref_status.scan`), and which files each role names.
+    A node is a document's code when the file is one, else its path."""
+    from . import ref_status
+    cfg = cfg or current()
+    own = {d.path: d.code for d in ref_status.load_docs().values()}
+
+    def node(path: Path) -> str:
+        return own.get(path) or cfg.rel(path)
+    for code, sites in ref_status.scan().cited.items():
+        for site in sites:
+            yield Fact("cites", (node(site.path), code))
+    for name, paths in cfg.role_files().items():
+        for path in paths:
+            yield Fact("role", (node(path), name))
 
 
 def listed(value) -> list[str]:
@@ -454,7 +480,13 @@ def facts(cfg=None, families: Iterable[str] = FAMILIES) -> list[Fact]:
                     found |= set(head_facts(cfg))
                 _memo["facts"][wanted] = sorted(found)
                 t["note"] = f"{len(found)} facts"
-        return _memo["facts"][wanted]
+        held = _memo["facts"][wanted]
+    if "citations" not in wanted:
+        return held
+    # Not kept with the rest: they read every scanned file, which the
+    # fingerprint above does not stat, and the scan keeps its own cache
+    # keyed on exactly those files (`ref_status.scan`).
+    return sorted(set(held) | set(citation_facts(cfg)))
 
 
 def program(found: Iterable[Fact]) -> str:

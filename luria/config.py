@@ -146,6 +146,9 @@ DEFAULTS: dict = {
     # Named path patterns a chain may walk in place of a field (#371). Empty
     # for a project whose lines all follow one reference field.
     "patterns": {},
+    # Files that play a part by where they live — a pattern label (ADR-tmp2q8cm).
+    # Empty for a record whose patterns stand on documents alone.
+    "roles": {},
     # Jinja templates rendered over the record into any file (ADR-130).
     # Empty for a project whose every view is one luria already generates.
     "views": {},
@@ -1887,6 +1890,11 @@ def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
                 f"`scheme` — it names which scheme's codes the field holds, "
                 f"or a list of the schemes it may draw from")
         where = f"luria.yaml: schemes.{prefix}.references.{field}"
+        if str(field) == CITES:
+            raise ValueError(
+                f"{where}: `{CITES}` is the prose-citation hop a pattern "
+                f"writes as `-[:{CITES}]->`, so a field by that name would "
+                f"make one hop mean two things — rename the field")
         targets = _targets(where, spec["scheme"])
         # A relation is stated in prose as `<!-- ref::<field>: X -->` (#333),
         # and a directive's scope is a suffix on its name: a field ending in
@@ -2522,6 +2530,66 @@ def _views(raw: dict, root: Path,
     return out
 
 
+# The hop a pattern writes for a prose citation (`-[:CITES]->`). Spelled
+# in capitals, as Cypher spells a relationship type, so that it cannot be
+# read as one of the reference fields a record declares, which are not.
+CITES = "CITES"
+
+_ROLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+@dataclass(frozen=True)
+class Role:
+    """Files that play a part by where they live, named once (ADR-tmp2q8cm).
+
+        roles:
+          working: [".claude/briefs/**/*.md", "record/views.d/*.j2"]
+
+    A brief, a skill or a view template is not a document — no code, no
+    frontmatter — and what it cites still matters: it is what a reader acts
+    on. A role makes those files nodes a pattern can stand on, as
+    `(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan
+    if the code globs miss them. A document a role's globs match is that
+    document's node, with the role besides. Which files play which part is
+    the record's to say; luria interprets no role name.
+
+    The value is the list of globs, or a table with `paths:` and a
+    `blurb:`. A role's name is a pattern label, so it is letters, digits
+    and underscores, and is not also a scheme's prefix."""
+
+    name: str
+    paths: tuple[str, ...]
+    blurb: str = ""
+
+
+def _roles(raw: dict, schemes: dict) -> dict[str, Role]:
+    out: dict[str, Role] = {}
+    for name, spec in raw.items():
+        name = str(name)
+        where = f"luria.yaml: roles.{name}"
+        if not _ROLE_NAME.match(name):
+            raise ValueError(
+                f"{where}: a role's name is a pattern label, so it is "
+                f"letters, digits and underscores — `{name}` is not")
+        if name in schemes:
+            raise ValueError(
+                f"{where}: `{name}` is also a scheme, so `({name})` in a "
+                f"pattern would mean two things — rename the role")
+        table = spec if isinstance(spec, dict) else {"paths": spec}
+        if unknown := set(table) - {"paths", "blurb"}:
+            raise ValueError(
+                f"{where}: {', '.join(sorted(unknown))} is not a key — a "
+                f"role is its `paths:` and an optional `blurb:`")
+        paths = table.get("paths") or ()
+        paths = (paths,) if isinstance(paths, str) else tuple(
+            str(g) for g in paths)
+        if not paths:
+            raise ValueError(f"{where}: names no paths, so it names no files")
+        out[name] = Role(name=name, paths=paths,
+                         blurb=str(table.get("blurb", "")).strip())
+    return out
+
+
 @dataclass(frozen=True)
 class NamedPattern:
     """A named path pattern: a relation between documents that no single
@@ -2553,7 +2621,12 @@ class NamedPattern:
     path. In place of a list, `IN` may name a group the node's scheme
     declares on that field (`p.status IN retired`): the group says what the
     words mean, so the pattern need not repeat them, and a group the
-    scheme does not declare on that field is refused at load. A document without the field matches no comparison, as Cypher's
+    scheme does not declare on that field is refused at load. A label may
+    also be a role (`roles:`), which stands on the files it names, and
+    `-[:CITES]->` is the hop from a document or a file to each document its
+    text cites — the citations the reference scan reads. A file has no
+    frontmatter and holds no field, so a role node takes no property or
+    test, leaves only by `CITES`, and is never cited. A document without the field matches no comparison, as Cypher's
     null; on a list field `IN` holds when any value is listed, and `<>` and
     `NOT ... IN` when none is. `MATCH`, `RETURN`, `OPTIONAL MATCH`, undirected and named edges,
     shortest paths and writes are refused at load, by name. Every label,
@@ -2838,6 +2911,7 @@ class Config:
     chains: dict[str, Chain]
     views: dict[str, "View"]
     patterns: dict[str, NamedPattern]
+    roles: dict[str, Role]
     stale_days: int
     user_agent: str                     # what every request announces
     fail_on: tuple[str, ...]            # warning classes promoted to failures
@@ -3179,11 +3253,21 @@ class Config:
         except ValueError:
             return str(path)
 
+    def role_files(self) -> dict[str, list[Path]]:
+        """Each role's files, as its globs find them now, sorted. Read from
+        the tree at each call: a role names paths, not a fixed list."""
+        out: dict[str, list[Path]] = {}
+        for name, role in self.roles.items():
+            found = {p for g in role.paths for p in self.root.glob(g)
+                     if p.is_file()}
+            out[name] = sorted(found)
+        return out
+
 
 # The tables whose entries a project names, as opposed to the settings tables
 # whose keys Luria names. The distinction decides the merge rule (ADR-047).
 FAMILIES = ("schemes", "fragments", "journals", "remotes", "chains",
-            "patterns", "views")
+            "patterns", "roles", "views")
 
 
 def load(root: Path | None = None, text: str | None = None,
@@ -3281,8 +3365,9 @@ def load(root: Path | None = None, text: str | None = None,
             )
             for name, spec in raw.get("journals", {}).items()
         },
+        roles=(roles := _roles(raw.get("roles") or {}, schemes)),
         patterns=(patterns := _patterns(raw.get("patterns") or {},
-                                        schemes, root)),
+                                        schemes, root, roles)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
         views=_views(raw.get("views") or {}, root, patterns,
                      vocabularies, schemes),
@@ -3322,8 +3407,8 @@ def nameable(scheme) -> set[str]:
             | set(scheme.requires) | {"status"})
 
 
-def _patterns(raw: dict, schemes: dict,
-              root: Path | None = None) -> dict[str, NamedPattern]:
+def _patterns(raw: dict, schemes: dict, root: Path | None = None,
+              roles: dict | None = None) -> dict[str, NamedPattern]:
     """Every declared pattern, parsed and checked against the schemes.
 
     Parsing refuses what is outside the subset (`patterns.parse`); the
@@ -3395,7 +3480,7 @@ def _patterns(raw: dict, schemes: dict,
                                  _set=frozenset(table), _parsed=parsed)
     if out:
         from . import consistency
-        consistency.check_patterns(out, schemes)
+        consistency.check_patterns(out, schemes, roles or {})
         _shared_pages(out, root)
     return out
 

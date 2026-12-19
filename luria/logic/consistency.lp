@@ -15,7 +15,8 @@
 % WHERE NOT), pat_hop/6 (pattern, path, hop, near position, far position,
 % field), pat_closure/3, pat_prop/4, pat_ends/3 (first and last label),
 % pat_hops/2, and for an outline page pat_facet/2 (each `facet_by`) and
-% pat_shown/2 (the label of each named node).
+% pat_shown/2 (the label of each named node); role_label/1 for each role a
+% pattern may stand on (`roles:`).
 
 % ── references ──────────────────────────────────────────────────────────
 % A reference may only name a scheme or a remote that is declared.
@@ -85,10 +86,21 @@ chain_invariant_unheld(N, I) :- chain_invariant(N, I), chain_scheme(N, S),
 % leaves, able to land on the node it reaches; a closure within one scheme;
 % every property a field the node's scheme can hold; and no pattern named
 % like a reference, so a name a chain walks means one thing.
-pattern_label_unknown(P, W, I) :- pat_node(P, W, I, L), not scheme(L).
+pattern_label_unknown(P, W, I) :- pat_node(P, W, I, L), not scheme(L),
+                                  not role_label(L).
 pattern_hop_undeclared(P, W, H) :- pat_hop(P, W, H, Near, _, F),
                                    pat_node(P, W, Near, S), scheme(S),
-                                   not ref(S, F).
+                                   not ref(S, F), F != "CITES".
+% A role stands on files: no frontmatter, no fields, no code to be cited by.
+% So it leaves by CITES alone, is never where CITES lands, and takes no
+% property or test.
+pattern_role_hop(P, W, H) :- pat_hop(P, W, H, Near, _, F),
+                             pat_node(P, W, Near, R), role_label(R),
+                             F != "CITES".
+pattern_role_cited(P, W, H) :- pat_hop(P, W, H, _, Far, "CITES"),
+                               pat_node(P, W, Far, R), role_label(R).
+pattern_role_prop(P, W, I, F) :- pat_prop(P, W, I, F), pat_node(P, W, I, R),
+                                 role_label(R).
 pattern_hop_misses(P, W, H) :- pat_hop(P, W, H, Near, Far, F),
                                pat_node(P, W, Near, S), ref(S, F),
                                pat_node(P, W, Far, T), scheme(T),
@@ -106,6 +118,10 @@ pattern_shadows(P, S) :- pattern(P), ref(S, P).
 pattern_facet_held(P, X) :- pat_facet(P, X), pat_shown(P, S), nameable(S, X).
 pattern_facet_unheld(P, X) :- pat_facet(P, X), not pattern_facet_held(P, X).
 
+#defined role_label/1.
+#show pattern_role_hop/3.
+#show pattern_role_cited/3.
+#show pattern_role_prop/4.
 #show unknown_target/3.
 #show converse_missing/3.
 #show converse_elsewhere/3.

@@ -320,7 +320,14 @@ def scanned_files() -> list[Path]:
     code: list[Path] = []
     for pattern in cfg.code_globs:
         code += [p for p in cfg.root.glob(pattern) if p.is_file()]
-    return docs + sorted(set(code))
+    # A role's files are read for what they cite whether or not the code
+    # globs name them: a pattern standing on them would otherwise see no
+    # citation, and an edge that was never read looks exactly like one
+    # that is not there (DP-015).
+    seen = set(docs) | set(code)
+    extra = {p for paths in cfg.role_files().values() for p in paths
+             if p not in seen and not cfg.is_historical(p)}
+    return docs + sorted(set(code)) + sorted(extra)
 
 
 # The scan of the whole corpus, with the fingerprint it was taken at:

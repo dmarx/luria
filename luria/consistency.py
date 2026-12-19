@@ -130,14 +130,15 @@ _last: dict = {"schemes": None, "derived": None}
 
 
 def _derived(schemes: dict, chains: dict[str, dict],
-             remotes=(), patterns: dict | None = None
+             remotes=(), patterns: dict | None = None, roles=()
              ) -> dict[str, set[tuple]]:
     from . import logic
     if chains or patterns:
         return logic.derive("consistency",
                             found=_scheme_facts(schemes, remotes)
                             + _chain_facts(chains)
-                            + _pattern_facts(patterns or {}))
+                            + _pattern_facts(patterns or {})
+                            + [Fact("role_label", (r,)) for r in roles])
     if _last["schemes"] is not schemes:
         _last.update(schemes=schemes, derived=logic.derive(
             "consistency", found=_scheme_facts(schemes, remotes)))
@@ -403,12 +404,13 @@ def _hop_text(hop) -> str:
     return f"-{inner}->" if hop.right else f"<-{inner}-"
 
 
-def check_patterns(patterns: dict, schemes: dict) -> None:
+def check_patterns(patterns: dict, schemes: dict, roles=()) -> None:
     """Refuse the first pattern that cannot match what it says: per pattern
     in order, a name a reference already uses, then each path (the match,
     then each `WHERE NOT`) node by node and hop by hop."""
-    from .config import nameable, spelled
-    derived = _derived(schemes, {}, patterns=patterns)
+    from .config import CITES, nameable, spelled
+    roles = sorted(roles)
+    derived = _derived(schemes, {}, patterns=patterns, roles=roles)
     order = list(patterns)
     found: list[tuple[tuple, str]] = []
 
@@ -426,9 +428,27 @@ def check_patterns(patterns: dict, schemes: dict) -> None:
     for name, w, i in derived.get("pattern_label_unknown", ()):
         node = path(name, w).nodes[i]
         found.append(((order.index(name), w, i, 0, 0), where(name) + (
-            f"`{_node_text(node)}`: {node.label} is not a declared scheme — "
-            f"a node's label is the scheme its documents belong to "
-            f"(have: {', '.join(sorted(schemes))})")))
+            f"`{_node_text(node)}`: {node.label} is not a declared scheme "
+            f"or role — a node's label is the scheme its documents belong "
+            f"to, or a role naming files "
+            f"(have: {', '.join(sorted(schemes) + roles)})")))
+    for name, w, h in derived.get("pattern_role_hop", ()):
+        p = path(name, w)
+        found.append(((order.index(name), w, h, 1, 0), where(name) + (
+            f"`{_hop_text(p.hops[h])}` leaves `{_node_text(p.near(h))}`, "
+            f"and a file holds no reference fields — a role node leaves "
+            f"by `-[:{CITES}]->` alone")))
+    for name, w, h in derived.get("pattern_role_cited", ()):
+        p = path(name, w)
+        found.append(((order.index(name), w, h, 2, 0), where(name) + (
+            f"`{_hop_text(p.hops[h])}` lands on `{_node_text(p.far(h))}`, "
+            f"and a file is not cited by code — `{CITES}` lands on a "
+            f"scheme's documents")))
+    for name, w, i, key in derived.get("pattern_role_prop", ()):
+        node = path(name, w).nodes[i]
+        found.append(((order.index(name), w, i, 4, 0), where(name) + (
+            f"`{_node_text(node)}` reads `{key}`, and a file has no "
+            f"frontmatter, so the property never holds")))
 
     def hop_field(name, w, h, field):
         hop = path(name, w).hops[h]
@@ -444,7 +464,7 @@ def check_patterns(patterns: dict, schemes: dict) -> None:
         for field in hop.fields:
             ref = next((r for r in schemes[near.label].references
                         if r.field == field), None)
-            if kind == "undeclared" and ref is None:
+            if kind == "undeclared" and ref is None and field != CITES:
                 yield field, near, far, ref
             if (kind == "misses" and ref is not None
                     and far.label not in ref.scheme and "*" not in ref.scheme):

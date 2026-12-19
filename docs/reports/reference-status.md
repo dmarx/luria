@@ -26,15 +26,15 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`docs/project-memory.md:416`](../project-memory.md)
 - [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
 - [`luria/adr_index.py:585`](../../luria/adr_index.py)
-- [`luria/config.py:2262`](../../luria/config.py)
-- [`luria/config.py:2921`](../../luria/config.py)
-- [`luria/config.py:3807`](../../luria/config.py)
+- [`luria/config.py:2270`](../../luria/config.py)
+- [`luria/config.py:2995`](../../luria/config.py)
+- [`luria/config.py:3892`](../../luria/config.py)
 - [`luria/journal.py:180`](../../luria/journal.py)
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
 - [`luria/value_views.py:3`](../../luria/value_views.py)
-- [`luria/views.py:521`](../../luria/views.py)
-- [`luria/views.py:635`](../../luria/views.py)
+- [`luria/views.py:520`](../../luria/views.py)
+- [`luria/views.py:634`](../../luria/views.py)
 - [`luria/vocabularies.py:201`](../../luria/vocabularies.py)
 - [`luria/vocabularies.py:243`](../../luria/vocabularies.py)
 - [`record/decisions.d/ADR-157.md:12`](../../record/decisions.d/ADR-157.md)
@@ -79,13 +79,13 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 15 citations in 12 files await a look.
 
 - [`luria/annotations.py:190`](../../luria/annotations.py)
-- [`luria/config.py:2891`](../../luria/config.py)
-- [`luria/config_doc.py:157`](../../luria/config_doc.py)
+- [`luria/config.py:2965`](../../luria/config.py)
+- [`luria/config_doc.py:158`](../../luria/config_doc.py)
 - [`luria/directives.py:416`](../../luria/directives.py)
 - [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1276`](../../luria/doc_refs.py)
 - [`luria/fact_cache.py:2`](../../luria/fact_cache.py)
-- [`luria/ref_status.py:454`](../../luria/ref_status.py)
+- [`luria/ref_status.py:461`](../../luria/ref_status.py)
 - [`record/decisions.d/ADR-163.md:88`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-165.md:64`](../../record/decisions.d/ADR-165.md)
 - [`record/decisions.d/ADR-165.md:72`](../../record/decisions.d/ADR-165.md)
@@ -120,7 +120,7 @@ A vocabulary may read its terms from a scheme's documents, keeping its values as
 10 citations in 7 files await a look.
 
 - [`examples/topic-hierarchy/luria.yaml:10`](../../examples/topic-hierarchy/luria.yaml)
-- [`luria/config.py:790`](../../luria/config.py)
+- [`luria/config.py:793`](../../luria/config.py)
 - [`luria/edges.py:11`](../../luria/edges.py)
 - [`luria/site_page.py:208`](../../luria/site_page.py)
 - [`luria/vocabularies.py:285`](../../luria/vocabularies.py)
@@ -192,6 +192,21 @@ A value page exists only because a view renders it
 - [`record/decisions.d/ADR-163.md:118`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-163.md:141`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-163.md:156`](../../record/decisions.d/ADR-163.md)
+
+### [ADR-tmp2q8cm](../../record/decisions.d/ADR-tmp2q8cm.md) — Proposed
+
+No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
+
+8 citations in 7 files await a look.
+
+- [`luria/config.py:149`](../../luria/config.py)
+- [`luria/config.py:2543`](../../luria/config.py)
+- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
+- [`luria/views.py:284`](../../luria/views.py)
+- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
+- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
+- [`tests/test_roles.py:3`](../../tests/test_roles.py)
+- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
 
 ### [ADR-137](../../record/decisions.d/ADR-137.md) — Proposed
 
@@ -289,17 +304,6 @@ A quick lint runs on every commit; the full lint gates the merge
 - [`record/decisions.d/ADR-166.md:65`](../../record/decisions.d/ADR-166.md)
 - [`record/decisions.d/ADR-166.md:74`](../../record/decisions.d/ADR-166.md)
 - [`record/decisions.d/ADR-tmp2q8cm.md:69`](../../record/decisions.d/ADR-tmp2q8cm.md)
-
-### [ADR-tmp2q8cm](../../record/decisions.d/ADR-tmp2q8cm.md) — Proposed
-
-No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
-
-4 citations in 4 files await a look.
-
-- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
-- [`luria/views.py:284`](../../luria/views.py)
-- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
-- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
 
 ### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
 

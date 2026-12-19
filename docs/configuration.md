@@ -45,6 +45,7 @@ it to inherit from.
 | `journals.X` | dated entries that persist, rendered into books | yes, keyed by name |
 | `chains.X` | a relation walked transitively, rendered as sequences | yes, keyed by name |
 | `patterns.X` | a path between documents no single field holds | yes, keyed by name |
+| `roles.X` | files that play a part by where they live, for patterns | yes, keyed by name |
 | `views.X` | a Jinja template rendered over the record into a file | yes, keyed by name |
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
 | `code` | which source files are scanned for stale references | — |
@@ -582,7 +583,12 @@ inside it (`(p:CLAIM WHERE p.status <> 'Active')`, `... IN ['Proposed',
 path. In place of a list, `IN` may name a group the node's scheme
 declares on that field (`p.status IN retired`): the group says what the
 words mean, so the pattern need not repeat them, and a group the
-scheme does not declare on that field is refused at load. A document without the field matches no comparison, as Cypher's
+scheme does not declare on that field is refused at load. A label may
+also be a role (`roles:`), which stands on the files it names, and
+`-[:CITES]->` is the hop from a document or a file to each document its
+text cites — the citations the reference scan reads. A file has no
+frontmatter and holds no field, so a role node takes no property or
+test, leaves only by `CITES`, and is never cited. A document without the field matches no comparison, as Cypher's
 null; on a list field `IN` holds when any value is listed, and `<>` and
 `NOT ... IN` when none is. `MATCH`, `RETURN`, `OPTIONAL MATCH`, undirected and named edges,
 shortest paths and writes are refused at load, by name. Every label,
@@ -661,6 +667,35 @@ transitive walk, which is a chain's.
 | `title` | `str` | *unset* |
 | `layout` | `str` | `"outline"` |
 | `facet_by` | `tuple[str, ...]` | `('status',)` |
+
+## Roles — `roles.X`
+
+One entry per set of files that play a part by where they live — briefs, skills, view templates — so a pattern can stand on them and follow what they cite, as `(w:working)-[:CITES]->(c:CLAIM)`. A file is not a document: it has no code and no frontmatter, so a role node takes no property and leaves only by `CITES`.
+
+Files that play a part by where they live, named once (ADR-tmp2q8cm).
+
+```yaml
+roles:
+  working: [".claude/briefs/**/*.md", "record/views.d/*.j2"]
+```
+
+A brief, a skill or a view template is not a document — no code, no
+frontmatter — and what it cites still matters: it is what a reader acts
+on. A role makes those files nodes a pattern can stand on, as
+`(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan
+if the code globs miss them. A document a role's globs match is that
+document's node, with the role besides. Which files play which part is
+the record's to say; luria interprets no role name.
+
+The value is the list of globs, or a table with `paths:` and a
+`blurb:`. A role's name is a pattern label, so it is letters, digits
+and underscores, and is not also a scheme's prefix.
+
+| key | type | default |
+|---|---|---|
+| `name` | `str` | *the table's own name* |
+| `paths` | `tuple[str, ...]` | *required* |
+| `blurb` | `str` | *unset* |
 
 ## Views — `views.X`
 

@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [19 Dec 09:21 — Prose citations as pattern edges, and roles for files that are not documents (phase 2 of #448)](2026-12.md#prose-citations-as-pattern-edges-and-roles-for-files-that-are-not-documents-phase-2-of-448)
 - [19 Dec 09:05 — Patterns and views name a declared group (phase 1 of #448)](2026-12.md#patterns-and-views-name-a-declared-group-phase-1-of-448)
 - [19 Dec 07:58 — Sharing the scan and the solves between lint and verify](2026-12.md#sharing-the-scan-and-the-solves-between-lint-and-verify)
 - [19 Dec 06:58 — Rendering and linting, separated](2026-12.md#rendering-and-linting-separated)
@@ -27,11 +28,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-182 entries across 5 books, newest first.
+183 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 18 | 2026-12-05 | 2026-12-19 |
+| [2026-12](2026-12.md) | 19 | 2026-12-05 | 2026-12-19 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |
