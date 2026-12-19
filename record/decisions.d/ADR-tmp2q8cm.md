@@ -120,9 +120,22 @@ No status word has built-in meaning. The per-scheme `active`,
    reporting pending citations, the `inactive-ok` directives that excused
    them are stale; `stale-directives` reports them and a fixer removes them.
 
+7. **A feature that needs a meaning is declared, not built in.** A core
+   feature that today reads `active`, `retires_on` or the hard-coded
+   undecided words does not learn a group name instead: it leaves core.
+   It becomes what the record declares — a view template selecting by
+   group, a pattern page, a `report: true` pattern — or it reads a
+   declaration the record already makes for its own reasons (the status
+   field's `default:` for a new document's status, the successor field's
+   `required_when` for the status that retires a document). A pending
+   report, a list of principles in force and a check on retired premises
+   are each a few lines of the record's configuration, and each says in
+   the record's words what it selects.
+
 Work proceeds in phases tracked in one issue: group references in patterns
-and views; citations as facts; each core consumer moved to declared groups;
-the upgrade step; the declared retired-citation check and the directive
+and views; citations as facts; each core consumer declared instead; the
+upgrade step, which writes the declarations each record needs to keep its
+findings and pages; the declared retired-citation check and the directive
 cleanup; removal of the old keys.
 
 ## Consequences
@@ -142,6 +155,9 @@ cleanup; removal of the old keys.
   that move, and each key is one more assumption about every scheme.
 - **Built-in group names luria interprets** (`in-force`, `retired`): the
   same assumption, renamed.
+- **A per-scheme binding of luria's meanings to the record's groups**
+  (`in_force: settled, undecided: open`): one table instead of three keys,
+  but luria would still own the list of meanings a status can have.
 - **Keeping the built-in check with a successor exception added**: the
   check would still need to know which words retire a document, which is
   the assumption this removes.

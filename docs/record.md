@@ -48,6 +48,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `influenced_by` — optional, one or more `ADR` codes when present (luria.yaml: schemes.DP.references.influenced_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DP.fields.status; vocabulary 'statuses': values)
 - `tags` — required (luria.yaml: schemes.DP.fields.tags)
+- `in_force` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.in_force) — *a principle the record stands on, listed in the bootloader*
 
 ## Journals
 

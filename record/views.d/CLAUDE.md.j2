@@ -76,6 +76,6 @@ The standing values decisions cite by number, derived from the record so
 this list cannot name a retired one or miss a new one. The argument behind
 each is in the [design principles](docs/design-principles.md).
 
-{% for p in docs("DP", in_force=true) %}
+{% for p in docs("DP", group={'status': 'in_force'}) %}
 - {{ p.code }}: {{ p.title }}
 {% endfor %}
