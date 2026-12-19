@@ -27,8 +27,8 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
 - [`luria/adr_index.py:585`](../../luria/adr_index.py)
 - [`luria/config.py:2274`](../../luria/config.py)
-- [`luria/config.py:3035`](../../luria/config.py)
-- [`luria/config.py:3933`](../../luria/config.py)
+- [`luria/config.py:3038`](../../luria/config.py)
+- [`luria/config.py:3936`](../../luria/config.py)
 - [`luria/journal.py:180`](../../luria/journal.py)
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
@@ -54,7 +54,7 @@ Every generated view is a template luria ships, rendered by one view engine
 
 No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
 
-17 citations in 16 files await a look.
+19 citations in 18 files await a look.
 
 - [`luria/adr_pending.py:21`](../../luria/adr_pending.py)
 - [`luria/config.py:149`](../../luria/config.py)
@@ -63,12 +63,14 @@ No status word has built-in meaning: a record declares what its statuses mean in
 - [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
 - [`luria/statuses.py:125`](../../luria/statuses.py)
 - [`luria/views.py:285`](../../luria/views.py)
+- [`record/decisions.d/ADR-131.md:6`](../../record/decisions.d/ADR-131.md)
 - [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
 - [`tests/test_migrations.py:655`](../../tests/test_migrations.py)
 - [`tests/test_pattern_alternation.py:3`](../../tests/test_pattern_alternation.py)
 - [`tests/test_pattern_any_node.py:11`](../../tests/test_pattern_any_node.py)
 - [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
 - [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
+- [`tests/test_pattern_report.py:184`](../../tests/test_pattern_report.py)
 - [`tests/test_pending_declared.py:3`](../../tests/test_pending_declared.py)
 - [`tests/test_roles.py:3`](../../tests/test_roles.py)
 - [`tests/test_successor_rule.py:3`](../../tests/test_successor_rule.py)
@@ -103,13 +105,13 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 15 citations in 12 files await a look.
 
 - [`luria/annotations.py:190`](../../luria/annotations.py)
-- [`luria/config.py:3005`](../../luria/config.py)
+- [`luria/config.py:3008`](../../luria/config.py)
 - [`luria/config_doc.py:158`](../../luria/config_doc.py)
 - [`luria/directives.py:416`](../../luria/directives.py)
 - [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1276`](../../luria/doc_refs.py)
 - [`luria/fact_cache.py:2`](../../luria/fact_cache.py)
-- [`luria/ref_status.py:461`](../../luria/ref_status.py)
+- [`luria/ref_status.py:465`](../../luria/ref_status.py)
 - [`record/decisions.d/ADR-163.md:88`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-165.md:64`](../../record/decisions.d/ADR-165.md)
 - [`record/decisions.d/ADR-165.md:72`](../../record/decisions.d/ADR-165.md)

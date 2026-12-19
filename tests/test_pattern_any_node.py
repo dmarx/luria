@@ -143,3 +143,17 @@ def test_the_successor_exception_is_one_pattern_across_schemes(
     assert pattern_rules.reported() == {"gate": [
         (".claude/briefs/a.md", "LEAD-001"),
         (".claude/briefs/a.md", "LEAD-003")]}
+
+
+def test_a_code_in_a_pattern_ok_is_not_a_citation(tmp_path, monkeypatch):
+    """Otherwise the acknowledgement would keep alive the very match it
+    answers for, and could never go stale (the objection in ADR-131)."""
+    from luria import pattern_report
+    root = project(tmp_path, monkeypatch, {"patterns": {
+        "gate": {"match": GATE, "report": True}}})
+    doc(root, "LEAD", 3, "Dropped")
+    write(root, ".claude/briefs/a.md",
+          "<!-- pattern-ok: gate LEAD-003 — kept for the history -->\n")
+    assert pattern_rules.reported() == {}
+    found = pattern_report.findings()
+    assert any("answers for no match" in s for s in found.stale), found.stale

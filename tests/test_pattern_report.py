@@ -178,6 +178,38 @@ def test_the_first_document_acknowledges_its_rows(tmp_path, monkeypatch):
     assert errors == []
 
 
+def test_an_acknowledgement_naming_codes_answers_only_for_their_matches(
+        tmp_path, monkeypatch):
+    """`pattern-ok: NAME CODE` is as precise as `inactive-ok: CODE`: the
+    next match at the same document is still a finding (ADR-167)."""
+    root = project(tmp_path, monkeypatch)
+    shaped(root)
+    doc(root, "CLAIM", 4, "Proposed")
+    doc(root, "CLAIM", 2, "Active",
+        "<!-- pattern-ok: inverted_premise CLAIM-001 — the draft on "
+        "purpose -->\n\nBody.",
+        rests_on=["CLAIM-001", "CLAIM-004"], answers=["QUESTION-001"])
+    found = pattern_report.findings()
+    assert [r.split(": ", 1)[1] for r in found.rows["inverted_premise"]] == [
+        "CLAIM-002 — with CLAIM-004"]
+    assert found.acknowledged == 1 and found.stale == []
+
+
+def test_a_code_an_acknowledgement_names_and_no_match_holds_is_stale(
+        tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    shaped(root)
+    doc(root, "CLAIM", 2, "Active",
+        "<!-- pattern-ok: inverted_premise CLAIM-001, CLAIM-009 — "
+        "both drafts -->\n\nBody.",
+        rests_on=["CLAIM-001"], answers=["QUESTION-001"])
+    found = pattern_report.findings()
+    assert "inverted_premise" not in found.rows
+    assert len(found.stale) == 1
+    assert ("`pattern-ok: inverted_premise` names CLAIM-009, which is in "
+            "no match here") in found.stale[0]
+
+
 def test_an_acknowledgement_that_answers_for_nothing_is_stale(
         tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)

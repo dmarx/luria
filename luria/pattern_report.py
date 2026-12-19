@@ -31,7 +31,12 @@ node is a role's (`roles:`). That document or file acknowledges its rows:
 
 Any scope; it answers for every match of that pattern whose first node is
 the document, because a pattern names no single site the way a citation
-does. Like every acknowledgement it is counted, and one that answers for no
+does. Naming codes narrows it to the matches that hold one of them,
+
+    <!-- pattern-ok: retired_in_brief ADR-012 — the history this brief tells -->
+
+so the next retired document the brief cites is still a finding, as with
+`inactive-ok: ADR-012`; a code that is in no match is reported stale. Like every acknowledgement it is counted, and one that answers for no
 row — the pattern stopped matching, or names no reported pattern — is
 reported under `stale-directives`, so it cannot rot.
 """
@@ -43,7 +48,7 @@ from pathlib import Path
 from . import directives, pattern_rules, ref_status
 from .config import current
 
-ACK = "pattern-ok"
+ACK = ref_status.PATTERN_DIRECTIVE
 
 
 @dataclass
@@ -66,6 +71,14 @@ def _acks(paths: set[Path]) -> dict[Path, list[directives.Directive]]:
         if ACK in text and (found := directives.find(path, text, {ACK})):
             out[path] = found
     return out
+
+
+def _parts(d: directives.Directive) -> tuple[set[str], set[str]]:
+    """The pattern names a `pattern-ok` answers for, and the codes it
+    narrows them to — read as `inactive-ok` reads its codes, so the two
+    directives agree on what a code is (DP-004)."""
+    codes, rest = ref_status._codes(" ".join(d.args))
+    return set(ref_status.CODE_RE.sub(" ", rest).replace(",", " ").split()), codes
 
 
 def _row(path: Path, nodes: tuple[str, ...], file: bool = False) -> str:
@@ -95,14 +108,21 @@ def findings() -> Findings:
     if not reported and not acks:
         return out
     used: set[tuple[Path, int]] = set()
+    # Per code-naming directive, the codes it has answered with.
+    spent: dict[tuple[Path, int], set[str]] = {}
     for name, matches in pattern_rules.reported(cfg).items():
         for nodes in matches:
             first = docs.get(nodes[0])
             path = first.path if first else cfg.root / nodes[0]
             if first is None and not path.is_file():   # pragma: no cover
                 continue
-            answering = [d for d in acks.get(path, ())
-                         if name in d.args]
+            answering = []
+            for d in acks.get(path, ()):
+                names, codes = _parts(d)
+                held = codes & set(nodes[1:])
+                if name in names and (not codes or held):
+                    answering.append(d)
+                    spent.setdefault((d.path, d.line), set()).update(held)
             if answering:
                 out.acknowledged += 1
                 used.update((d.path, d.line) for d in answering)
@@ -114,7 +134,7 @@ def findings() -> Findings:
             where = f"{cfg.rel(path)}:{d.line}"
             if problem := directives.problems(d):
                 out.stale.append(f"{where}: {problem}")
-            elif unknown := sorted(set(d.args) - reported):
+            elif unknown := sorted(_parts(d)[0] - reported):
                 out.stale.append(
                     f"{where}: `{ACK}` names {', '.join(unknown)}, which is "
                     f"no pattern declared `report: true`")
@@ -122,6 +142,13 @@ def findings() -> Findings:
                 out.stale.append(
                     f"{where}: `{ACK}: {', '.join(d.args)}` answers for no "
                     f"match — the pattern no longer matches here")
+            elif idle := sorted(_parts(d)[1] - spent.get((path, d.line),
+                                                         set())):
+                names = ", ".join(sorted(_parts(d)[0]))
+                out.stale.append(
+                    f"{where}: `{ACK}: {names}` names {', '.join(idle)}, "
+                    f"which is in no match here — drop it from the "
+                    f"directive")
     for rows in out.rows.values():
         rows.sort()
     return out
