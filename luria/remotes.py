@@ -173,7 +173,7 @@ def write_lock(found: dict[str, dict[str, str]] | None = None,
     `sections` are the ones a component keeps here (`luria-sources` keeps
     `titles`), keyed by section name. Core does not read them; it keeps every
     one it was not handed, sorted, so an extension's answers survive a
-    `--refresh` and a core write survives an extension's (ADR-tmplgpbp)."""
+    `--refresh` and a core write survives an extension's (ADR-164)."""
     on_disk = _read_lockfile()
     found = on_disk.get("remotes", {}) if found is None else found
     pinned = on_disk.get("pins", {}) if pinned is None else pinned
@@ -524,7 +524,7 @@ def run(refresh: bool = False, check: bool = False,
     never a failure); --pin endorses remote content by hash, so `luria lint`
     can report when a cited document changes upstream (#135). --resolve
     moved to `luria-sources resolve` with the rest of the identifier check
-    (ADR-tmplgpbp); the flag stays only to say so."""
+    (ADR-164); the flag stays only to say so."""
     from . import pins                 # local: pins imports this module
     cfg = current()
     if resolve:
@@ -534,7 +534,7 @@ def run(refresh: bool = False, check: bool = False,
               "component now. Install `luria-sources` (`extensions/"
               "luria-sources` in luria's repository), name it under "
               "`extensions.sources` in luria.yaml, and run "
-              "`luria-sources resolve` (ADR-tmplgpbp)", file=sys.stderr)
+              "`luria-sources resolve` (ADR-164)", file=sys.stderr)
         return
     if pin:
         # Fire hands over True (bare --pin), one code/URL, or a comma list.

@@ -187,7 +187,7 @@ def citations(text: str, path: Path | None = None) -> list[Citation]:
     `listed`.
 
     Where each one is, is a fact of the file, kept between runs when `path`
-    is given (ADR-tmp5xf5t). Which code it names is not: a derived alias
+    is given (ADR-162). Which code it names is not: a derived alias
     resolves through other documents' frontmatter, so it is read every run."""
     if path is None:
         found = _citation_matches(text)

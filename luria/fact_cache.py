@@ -1,5 +1,5 @@
 # luria/fact_cache.py
-"""Per-file facts, kept between runs and keyed by content (ADR-tmp5xf5t).
+"""Per-file facts, kept between runs and keyed by content (ADR-162).
 
     refs = fact_cache.memo("refs", path, text, lambda t: find_refs(t, path))
 

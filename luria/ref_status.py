@@ -422,7 +422,7 @@ def _scan(files: list[Path] | None = None, docs: dict[str, Doc] | None = None) -
 @dataclass(frozen=True)
 class FileFacts:
     """What one file says about citations, before anything is resolved: the
-    citation scan's fact (ADR-tmp5xf5t)."""
+    citation scan's fact (ADR-162)."""
     # The file-scoped `unlinted-file:` directives it holds. Whether one
     # exempts the file depends on the day, since it may have expired.
     unlinted: list

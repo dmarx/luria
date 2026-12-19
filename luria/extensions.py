@@ -1,5 +1,5 @@
 # luria/extensions.py
-"""Components a record opts into, loaded by name (ADR-tmplgpbp).
+"""Components a record opts into, loaded by name (ADR-164).
 
 Core luria answers from the record and the committed lockfile, and never
 asks a third party what something is. A check that does have to ask, like

@@ -32,7 +32,7 @@ inputs:
     description: >-
       "true" restores luria's per-file fact cache (`.luria`, relative to
       the working directory) before running and saves it afterwards, so a run
-      rescans only the files that changed since the last one (LU-ADR-tmp5xf5t).
+      rescans only the files that changed since the last one (LU-ADR-162).
       A stale entry is never served: every fact is keyed by the file's content,
       the config and luria's own source. "false" scans everything.
     default: "true"
@@ -42,7 +42,7 @@ runs:
     - if: ${{ inputs.pip-spec != '' }}
       shell: bash
       run: pip install ${{ inputs.pip-spec }}
-    # The fact cache (LU-ADR-tmp5xf5t): any earlier run's is safe to start
+    # The fact cache (LU-ADR-162): any earlier run's is safe to start
     # from, since a fact is only served for the content it was computed on.
     - if: ${{ inputs.cache == 'true' }}
       uses: actions/cache/restore@v4

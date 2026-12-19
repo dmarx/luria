@@ -2300,14 +2300,14 @@ def _extensions(raw: dict) -> dict[str, dict]:
     Also where the identifier check's old spellings are refused. They are
     not ignored, because a dial that silently does nothing would read as a
     check that ran clean (DP-001). The check moved out of core into
-    `luria-sources` (ADR-tmplgpbp), and each message says where its
+    `luria-sources` (ADR-164), and each message says where its
     setting went."""
     if "network" in (raw.get("lint") or {}):
         raise ValueError(
             "luria.yaml: `lint.network` moved to `extensions.sources.network` "
             "— the identifier check is the `luria-sources` extension now "
             "(`extensions/luria-sources` in luria's repository), and core "
-            "lint never reaches the network (ADR-tmplgpbp)")
+            "lint never reaches the network (ADR-164)")
     for prefix, spec in (raw.get("remotes") or {}).items():
         if isinstance(spec, dict) and "title_re" in spec:
             raise ValueError(
@@ -2316,7 +2316,7 @@ def _extensions(raw: dict) -> dict[str, dict]:
                 f"beside the URL it reads (`url`, formerly `uris.title`) — the "
                 "identifier check is the `luria-sources` extension now "
                 "(`extensions/luria-sources` in luria's repository, "
-                "ADR-tmplgpbp)")
+                "ADR-164)")
     declared = raw.get("extensions") or {}
     if not isinstance(declared, dict):
         raise ValueError("luria.yaml: `extensions` maps an extension's name "
@@ -2885,7 +2885,7 @@ class Config:
     site: Site = None  # type: ignore[assignment]
     # A digest of the config text this was loaded from: what the per-file
     # fact cache keys on, so a fact read under one config is never served
-    # under another (ADR-tmp5xf5t). The text, not the file, because a
+    # under another (ADR-162). The text, not the file, because a
     # migration loads a stand-in that is not on disk.
     source_digest: str = ""
     _raw: dict = dcfield(default_factory=dict, repr=False)

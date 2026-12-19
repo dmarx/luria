@@ -1,5 +1,5 @@
 # tests/test_fact_cache.py
-"""The per-file fact cache (ADR-tmp5xf5t).
+"""The per-file fact cache (ADR-162).
 
 A fact is the result of a pure function of one file's path and text under one
 configuration. The cache keeps it on disk, keyed by the file's content, so a

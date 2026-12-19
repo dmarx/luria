@@ -455,7 +455,7 @@ def masked(text: str, path: Path = ANY_MD) -> list[bool]:
 def find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
     """All unlinked references in `text`, in source order.
 
-    A fact of the file, kept between runs (ADR-tmp5xf5t) — unless an
+    A fact of the file, kept between runs (ADR-162) — unless an
     `unexempt:` in it carries a date, since then the mask depends on the day
     as well as the text."""
     if path is ANY_MD or any(
@@ -1273,7 +1273,7 @@ def _split_matches(text: str, path: Path | None = None
     whose rejoined spelling names a document or a former spelling of one.
 
     The candidates are a fact of the file, kept between runs when `path` is
-    given (ADR-tmp5xf5t); whether one names a document is asked every run."""
+    given (ADR-162); whether one names a document is asked every run."""
     if path is None:
         candidates = _split_candidates(text)
     else:

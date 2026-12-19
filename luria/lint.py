@@ -980,7 +980,7 @@ def status_sections(rendered: dict[Path, str] | None = None
             "where the prose renders (`luria link --fix` spells code targets; "
             "`target-ok:` acknowledges a deliberate one)", dead))
 
-    # What the components this record opts into found (ADR-tmplgpbp). Core
+    # What the components this record opts into found (ADR-164). Core
     # does not know their classes; it gives them the same seat its own have.
     found_by_extensions = extensions.reports()
     for report in found_by_extensions:

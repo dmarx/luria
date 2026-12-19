@@ -413,7 +413,7 @@ def find(path: Path, text: str, names: set[str] | None = None,
 def _parse(path: Path, text: str, names: set[str] | None = None) -> list[Directive]:
     """Every directive in `path`, expired or not — one parser, two views.
 
-    Parsed once per revision of the file and kept between runs (ADR-tmp5xf5t);
+    Parsed once per revision of the file and kept between runs (ADR-162);
     which names are wanted, and whether a directive has expired, are asked of
     the parse rather than baked into it, since neither is a fact of the file."""
     from . import fact_cache
