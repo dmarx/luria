@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [19 Dec 22:01 — The reliance check is a dated pattern](2026-12.md#the-reliance-check-is-a-dated-pattern)
 - [19 Dec 20:11 — This record's retired-citation check, narrowed](2026-12.md#this-records-retired-citation-check-narrowed)
 - [19 Dec 19:23 — P5b: the retired-citation check is the record's own](2026-12.md#p5b-the-retired-citation-check-is-the-records-own)
 - [19 Dec 18:39 — P5 starts: pattern-ok names codes, and the retired-citations class leaves core next](2026-12.md#p5-starts-pattern-ok-names-codes-and-the-retired-citations-class-leaves-core-next)
@@ -35,11 +36,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-190 entries across 5 books, newest first.
+191 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 26 | 2026-12-05 | 2026-12-19 |
+| [2026-12](2026-12.md) | 27 | 2026-12-05 | 2026-12-19 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

@@ -722,6 +722,19 @@ temporary — each is deleted once every record has run it:
   prints how many (file, code) pairs the old check reported, so the
   pattern's count can be checked against it. It reads the record through
   the config loader, which accepts the old keys until they are removed.
+- `retired-premises`: declares the reliance check core no longer runs
+  ([ADR-167](../record/decisions.d/ADR-167.md)), for a record with `reliance:`. Each scheme a reliance field
+  holds gets a `retired` group on its status field, with the words the
+  old check read as retired: neither `active` nor `Proposed` nor
+  `Deferred`. The run also writes a reported pattern named
+  `retired-premises`, declared `acknowledgement: dated`, from the schemes
+  holding those fields. A `pattern-ok` naming a premise its document
+  depends on gets the pattern's name too. Entries naming
+  `unbounded-acknowledgements` in `fail_on`, `mute` and `baseline` move to
+  the pattern. A `fail_on` becomes a baseline at the pattern's count when
+  there are rows, because the pattern reports every unanswered dependence
+  and the class reported only undated acknowledgements. The run prints
+  that count.
 
 `--dry-run` prints what would be written. `--root` points the run at a tree
 that is not the working directory, for upgrading a record from outside it.

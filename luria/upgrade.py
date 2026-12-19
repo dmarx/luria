@@ -102,6 +102,15 @@ SUNSET = {
                "record that has not loses the check, and its `inactive-ok` "
                "directives are reported as excusing nothing.",
     ),
+    "retired-premises": Upgrade(
+        summary="declare the reliance check luria used to build in, as a "
+                "reported pattern the record owns that takes only dated "
+                "acknowledgements, and carry `unbounded-acknowledgements` "
+                "dials to it (ADR-167)",
+        sunset="1.0.0, once nucleation has run it. A record with "
+               "`reliance:` that has not loses the check, and a dial naming "
+               "the old class is a lint error.",
+    ),
 }
 
 
@@ -118,6 +127,9 @@ def pending(name: str, root: Path) -> bool:
     if name == "retired-citations":
         from . import retired_upgrade
         return retired_upgrade.pending(root)
+    if name == "retired-premises":
+        from . import premises_upgrade
+        return premises_upgrade.pending(root)
     writes_, lines, _ = _plan(root)
     return bool(writes_ or lines)
 
@@ -436,6 +448,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "retired-citations":
         from . import retired_upgrade
         return retired_upgrade.run(where, dry_run)
+    if name == "retired-premises":
+        from . import premises_upgrade
+        return premises_upgrade.run(where, dry_run)
     if (where / TOML_NAME).exists() and not (where / CONFIG_NAME).exists():
         raise SystemExit(
             f"luria upgrade {name}: this record still has a {TOML_NAME}, "

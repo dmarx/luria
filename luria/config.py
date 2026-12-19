@@ -2713,6 +2713,12 @@ class NamedPattern:
     match is reported stale too. A pattern
     named like a built-in class is refused at load: one name, one class.
 
+    `acknowledgement: dated` makes a shape tolerable for a while and never
+    for good: only a `pattern-ok` carrying `until <date>` answers for its
+    matches, and an undated one is reported stale saying so. The default,
+    `any`, takes either. Whether a finding may be waved through for good is
+    a property of the check, so it is declared beside it (ADR-167).
+
     **A pattern as a page.** `output: docs/unopposed.md` (and an optional
     `title:`) renders every match there, acknowledged or not. It is a view
     luria supplies (ADR-130), a list and never a finding; a pattern may have
@@ -2750,6 +2756,9 @@ class NamedPattern:
     match: str
     blurb: str = ""
     report: bool = False
+    # `acknowledgement: dated`: only a `pattern-ok` with `until <date>`
+    # answers for a match.
+    dated: bool = False
     output: Path | None = None
     title: str = ""
     # How the page arranges its matches: `outline` nests them by shared
@@ -3480,6 +3489,11 @@ def nameable(scheme) -> set[str]:
             | set(scheme.requires) | {"status"})
 
 
+# What may answer for a reported pattern's match: any `pattern-ok`, or only
+# one that expires.
+ACKNOWLEDGEMENTS = ("any", "dated")
+
+
 def _patterns(raw: dict, schemes: dict, root: Path | None = None,
               roles: dict | None = None) -> dict[str, NamedPattern]:
     """Every declared pattern, parsed and checked against the schemes.
@@ -3495,12 +3509,13 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
         name = str(name)
         table = spec if isinstance(spec, dict) else {"match": spec}
         if unknown := set(table) - {"match", "blurb", "report", "output",
-                                    "title", "layout", "facet_by"}:
+                                    "title", "layout", "facet_by",
+                                    "acknowledgement"}:
             raise ValueError(
                 f"luria.yaml: patterns.{name}: {', '.join(sorted(unknown))} "
                 f"is not a key — a pattern is its `match:`, an optional "
-                f"`blurb:`, `report:`, `output:`, `title:`, `layout:` and "
-                f"`facet_by:`")
+                f"`blurb:`, `report:`, `acknowledgement:`, `output:`, "
+                f"`title:`, `layout:` and `facet_by:`")
         report = table.get("report", False)
         if not isinstance(report, bool):
             raise ValueError(
@@ -3516,6 +3531,17 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
                     f"luria.yaml: patterns.{name}: `report: true` would make "
                     f"a warning class named {name!r}, which is already a "
                     f"built-in class — rename the pattern")
+        ack = table.get("acknowledgement", "any")
+        if ack not in ACKNOWLEDGEMENTS:
+            raise ValueError(
+                f"luria.yaml: patterns.{name}: `acknowledgement` is {ack!r} — "
+                f"it is `any` (the default) or `dated`, an acknowledgement "
+                f"that must carry `until <date>`")
+        if "acknowledgement" in table and not report:
+            raise ValueError(
+                f"luria.yaml: patterns.{name}: `acknowledgement` says what "
+                f"answers for a finding, and the pattern has no "
+                f"`report: true` to make its matches findings")
         source = str(table.get("match") or "")
         parsed = resolve_groups(parse(name, source), schemes,
                                 f"luria.yaml: patterns.{name}: ")
@@ -3548,7 +3574,8 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
                              "drop it, or the `layout`")
         out[name] = NamedPattern(name=name, match=source.strip(),
                                  blurb=str(table.get("blurb", "")).strip(),
-                                 report=report, output=output, title=title,
+                                 report=report, dated=ack == "dated",
+                                 output=output, title=title,
                                  layout=layout, facet_by=facet_by,
                                  _set=frozenset(table), _parsed=parsed)
     if out:

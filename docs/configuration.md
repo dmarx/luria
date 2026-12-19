@@ -59,7 +59,7 @@ it to inherit from.
 | `issue_url` | *unset* | A template for issue links, with `{n}` for the number. Writing it also tells Luria which GitHub repository this is, which is where every `site` default comes from. Unset, issue numbers stay bare rather than linking somewhere wrong. |
 | `stale_days` | `90` | How long a document may sit undecided before the pending-decisions report calls it out. |
 | `pending` | *unset* | The status group that marks a document undecided for the pending-decisions report: each scheme declaring a group by this name on its `status` field is covered, in its own words, and the report names the schemes that are not. A name no scheme declares is refused. Unset, the report reads the built-in `Proposed` and `Deferred` until the upgrade step declares the group (ADR-167). |
-| `reliance` | *unset* | The reference fields that carry dependence — `[rests_on, grounds, uses]` — each one a reference some scheme declares. A document depends on another when one of these fields names it, read from either side as a pattern's hop is. Set, the pending-documents report counts each undecided document's transitive dependents and ranks by that count (age breaks ties), and `unbounded-acknowledgements` names an `inactive-ok` directive excusing a retired document held in one of these fields that carries no `until`. Unset, the report is age-first and neither class fires. |
+| `reliance` | *unset* | The reference fields that carry dependence — `[rests_on, grounds, uses]` — each one a reference some scheme declares. A document depends on another when one of these fields names it, read from either side as a pattern's hop is. Set, the pending-documents report counts each undecided document's transitive dependents and ranks by that count (age breaks ties). A check on retired premises is a reported pattern over these fields (`luria upgrade retired-premises` writes it). Unset, the report is age-first. |
 | `load_bearing` | *unset* | The number of transitive dependents at which an undecided document is reported as `load-bearing`. Requires `reliance`; unset, the class never fires. |
 | `user_agent` | `"luria/0.1.dev1"` | What Luria announces when it opens a socket — the identifier check and remote discovery both send it. The default is `luria/<version>`: honest about the software, the way `curl/8.0` is, and carrying no contact, because a URL or mailbox in a shipped default would route every user's traffic to whoever maintains Luria. Add your own contact here if you want the treatment some hosts reserve for callers who identify themselves — CrossRef's polite pool wants a real address — since that address belongs to your record rather than to Luria. |
 | `include_records` | *unset* | Globs naming further records inside this repository — `examples/*` — each read with its own `luria.yaml` and linted in the same run. What makes a worked example a thing CI exercises rather than a directory of prose nobody runs. |
@@ -639,6 +639,12 @@ the name narrow it to the matches holding one of them,
 match is reported stale too. A pattern
 named like a built-in class is refused at load: one name, one class.
 
+`acknowledgement: dated` makes a shape tolerable for a while and never
+for good: only a `pattern-ok` carrying `until <date>` answers for its
+matches, and an undated one is reported stale saying so. The default,
+`any`, takes either. Whether a finding may be waved through for good is
+a property of the check, so it is declared beside it (ADR-167).
+
 **A pattern as a page.** `output: docs/unopposed.md` (and an optional
 `title:`) renders every match there, acknowledged or not. It is a view
 luria supplies (ADR-130), a list and never a finding; a pattern may have
@@ -681,6 +687,7 @@ transitive walk, which is a chain's.
 | `match` | `str` | *required* |
 | `blurb` | `str` | *unset* |
 | `report` | `bool` | `False` |
+| `dated` | `bool` | `False` |
 | `output` | `Path \| None` | *unset* |
 | `title` | `str` | *unset* |
 | `layout` | `str` | `"outline"` |
