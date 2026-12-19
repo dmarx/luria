@@ -41,6 +41,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `influenced_by` — optional, one or more `ADR` or `DP` codes when present (luria.yaml: schemes.ADR.references.influenced_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.ADR.fields.status; vocabulary 'statuses': values)
 - `tags` — required, one or more of `record`, `mechanism`, `process`, `docs`, `load-bearing` (luria.yaml: schemes.ADR.fields.tags; vocabulary 'decision-tags': values)
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.ADR.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*
 
 **`DP`**
 
@@ -49,6 +50,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DP.fields.status; vocabulary 'statuses': values)
 - `tags` — required (luria.yaml: schemes.DP.fields.tags)
 - `in_force` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.in_force) — *a principle the record stands on, listed in the bootloader*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.DP.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*
 
 ## Journals
 
@@ -99,6 +101,7 @@ Everything not listed here is at Luria's default.
 | `views.bootloader` | *2 keys set* | *unset* |
 | `views.adr-tags` | *3 keys set* | *unset* |
 | `views.adr-status` | *3 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `lint.fail_on` | `workflow-temp-codes` | *empty* |
 | `include_records` | `examples/*` | *empty* |
 | `site.exclude` | `template/**` | *empty* |

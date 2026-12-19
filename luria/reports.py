@@ -223,6 +223,33 @@ def _pending_by_scheme(rows) -> list[tuple[str, list]]:
     return [(prefix, group) for prefix, group in groups.items() if group]
 
 
+def _pending_scope() -> list[str]:
+    """What the report selects. Declared (`pending:`), in the record's own
+    words per scheme, with the schemes it does not cover named — an
+    uncovered scheme looks exactly like one with nothing pending (DP-015).
+    Undeclared, the built-in words and the reason for them."""
+    name = current().pending
+    if not name:
+        return ["`Proposed` and `Deferred` both describe an open question. "
+                "Neither says *since when*, and that is the signal: a "
+                "decision proposed last week is pending; the same one a year "
+                "later was either overdue or settled in code and never "
+                "written back.", ""]
+    covered, uncovered = adr_pending.covered()
+    out = [f"A document is awaiting a decision when its status is in its "
+           f"scheme's `{name}` group (`pending: {name}`). None of these "
+           f"says *since when*, and that is the signal: a question opened "
+           f"last week is pending; the same one a year later was either "
+           f"overdue or settled and never written back.", ""]
+    out += [f"- {prefix}: " + ", ".join(f"`{w}`" for w in words)
+            for prefix, words in covered.items()]
+    out.append("")
+    if uncovered:
+        out += [f"Not covered: {', '.join(uncovered)} — no `{name}` group "
+                f"on their status.", ""]
+    return out
+
+
 def pending_decisions(base: Path | None = None) -> str:
     base = current().reports if base is None else base
     rows = adr_pending.pending()
@@ -230,11 +257,8 @@ def pending_decisions(base: Path | None = None) -> str:
     undated = sum(1 for r in rows if r.date is None)
 
     out = ["# Documents awaiting a decision", "", STAMP, ""]
+    out += _pending_scope()
     out += [
-        "`Proposed` and `Deferred` both describe an open question. Neither says "
-        "*since when*, and that is the signal: a decision proposed last week is "
-        "pending; the same one a year later was either overdue or settled in "
-        "code and never written back.", "",
         f"**{len(rows)} document(s) awaiting a decision"
         + (f", {undated} undated" if undated else "") + ".**",
         "",

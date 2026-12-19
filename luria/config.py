@@ -168,6 +168,10 @@ DEFAULTS: dict = {
         },
     },
     "stale_days": 90,
+    # The status group, on each scheme's status field, that marks a document
+    # undecided for the pending report. Empty keeps the built-in words until
+    # the upgrade step declares them.
+    "pending": "",
     # The reference fields that carry dependence: a document holding one of
     # these names a document it rests on. Empty is today's behaviour — the
     # pending report ranks by age and citation count, and nothing counts
@@ -2562,6 +2566,25 @@ class Role:
     blurb: str = ""
 
 
+def _pending(raw, schemes: dict) -> str:
+    """The `pending:` group's name, refused when no scheme declares it on
+    `status`: a report selecting nothing reads as a record with every
+    question decided (DP-015)."""
+    name = str(raw or "").strip()
+    if not name:
+        return ""
+    if not any(g.name == name and g.field == "status"
+               for s in schemes.values() for g in s.tag_groups):
+        have = sorted({g.name for s in schemes.values()
+                       for g in s.tag_groups if g.field == "status"})
+        raise ValueError(
+            f"luria.yaml: pending: no scheme declares a group `{name}` on "
+            f"`status`, so the pending report would select nothing — "
+            f"declare it under `schemes.X.fields.status.groups` "
+            f"(status groups declared: {', '.join(have) or 'none'})")
+    return name
+
+
 def _roles(raw: dict, schemes: dict) -> dict[str, Role]:
     out: dict[str, Role] = {}
     for name, spec in raw.items():
@@ -2913,6 +2936,9 @@ class Config:
     patterns: dict[str, NamedPattern]
     roles: dict[str, Role]
     stale_days: int
+    # The status group the pending report selects (`pending:`); "" for the
+    # built-in `Proposed` and `Deferred`, until the upgrade step declares it.
+    pending: str
     user_agent: str                     # what every request announces
     fail_on: tuple[str, ...]            # warning classes promoted to failures
     # Per-class standing counts (#307). A class at or below its number reports
@@ -3372,6 +3398,7 @@ def load(root: Path | None = None, text: str | None = None,
         views=_views(raw.get("views") or {}, root, patterns,
                      vocabularies, schemes),
         stale_days=int(raw.get("stale_days", 90)),
+        pending=_pending(raw.get("pending"), schemes),
         user_agent=str(raw.get("user_agent")
                        or DEFAULTS["user_agent"]),
         fail_on=tuple(raw["lint"]["fail_on"]),

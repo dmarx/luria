@@ -18,6 +18,12 @@ pending, the same one a year later is either overdue or was quietly settled in
 code and never written down. The status field can't drift toward the truth on its
 own, because nothing about "still Proposed" ever fails.
 
+Which words are open is the record's to say (ADR-167): `pending:`
+names a status group, and each scheme declaring that group is covered in
+its own words — a lead list's `Open` and `Parked` as readily as a decision
+log's `Proposed` and `Deferred`. A record that declares none reads those
+two built-in words until the upgrade step declares them for it.
+
 So the report supplies the missing axis — age — and one more that turns a list
 into a priority: how often the ADR is cited. An old proposal nothing references
 is a stalled idea; an old proposal 32 files cite is a decision the codebase has
@@ -52,6 +58,8 @@ from . import adr_index as builder
 from . import ref_status
 from .config import current
 
+# The built-in words, read only by a record that declares no `pending:`
+# group; they go when the upgrade step has declared one for every record.
 UNDECIDED = ("Proposed", "Deferred")
 DEFAULT_STALE_DAYS = 90
 
@@ -88,6 +96,27 @@ def _date(meta: dict) -> dt.date | None:
         return None
 
 
+def undecided(scheme) -> frozenset[str]:
+    """The statuses that mark `scheme`'s documents undecided: the words of
+    the `pending:` group the scheme declares on `status` — none, when it
+    declares no such group — or the built-in two when the record declares
+    no `pending:` at all."""
+    name = current().pending
+    if not name:
+        return frozenset(UNDECIDED)
+    return next((g.tags for g in scheme.tag_groups
+                 if g.field == "status" and g.name == name), frozenset())
+
+
+def covered() -> tuple[dict[str, tuple[str, ...]], list[str]]:
+    """(scheme → its undecided words, sorted) for the schemes the report
+    covers, and the prefixes of those it does not."""
+    words = {p: tuple(sorted(undecided(s)))
+             for p, s in current().schemes.items()}
+    return ({p: w for p, w in words.items() if w},
+            [p for p, w in words.items() if not w])
+
+
 def pending() -> list[Pending]:
     """Every undecided document in every scheme, oldest first; undated ones
     last — a document with no `date:` can't be aged, which is itself worth
@@ -103,9 +132,12 @@ def pending() -> list[Pending]:
         relied = reliance.dependents()
     rows = []
     for scheme in current().schemes.values():
+        words = undecided(scheme)
+        if not words:
+            continue
         for doc in builder.load_scheme(scheme):
             status = doc.status_value
-            if status not in UNDECIDED:
+            if status not in words:
                 continue
             sites = cited.get(doc.code, [])
             rows.append(Pending(doc.code, doc.number, status, doc.title,

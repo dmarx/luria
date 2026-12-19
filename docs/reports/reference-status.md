@@ -26,9 +26,9 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`docs/project-memory.md:416`](../project-memory.md)
 - [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
 - [`luria/adr_index.py:585`](../../luria/adr_index.py)
-- [`luria/config.py:2270`](../../luria/config.py)
-- [`luria/config.py:2995`](../../luria/config.py)
-- [`luria/config.py:3892`](../../luria/config.py)
+- [`luria/config.py:2274`](../../luria/config.py)
+- [`luria/config.py:3021`](../../luria/config.py)
+- [`luria/config.py:3919`](../../luria/config.py)
 - [`luria/journal.py:180`](../../luria/journal.py)
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
@@ -79,7 +79,7 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 15 citations in 12 files await a look.
 
 - [`luria/annotations.py:190`](../../luria/annotations.py)
-- [`luria/config.py:2965`](../../luria/config.py)
+- [`luria/config.py:2991`](../../luria/config.py)
 - [`luria/config_doc.py:158`](../../luria/config_doc.py)
 - [`luria/directives.py:416`](../../luria/directives.py)
 - [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
@@ -113,6 +113,25 @@ A logic core in clingo, behind a procedural shell
 - [`record/decisions.d/ADR-162.md:27`](../../record/decisions.d/ADR-162.md)
 - [`record/decisions.d/ADR-162.md:54`](../../record/decisions.d/ADR-162.md)
 
+### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
+
+No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
+
+12 citations in 11 files await a look.
+
+- [`luria/adr_pending.py:21`](../../luria/adr_pending.py)
+- [`luria/config.py:149`](../../luria/config.py)
+- [`luria/config.py:2547`](../../luria/config.py)
+- [`luria/config_doc.py:380`](../../luria/config_doc.py)
+- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
+- [`luria/views.py:285`](../../luria/views.py)
+- [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
+- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
+- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
+- [`tests/test_pending_declared.py:3`](../../tests/test_pending_declared.py)
+- [`tests/test_roles.py:3`](../../tests/test_roles.py)
+- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
+
 ### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
 
 A vocabulary may read its terms from a scheme's documents, keeping its values as slugs
@@ -120,7 +139,7 @@ A vocabulary may read its terms from a scheme's documents, keeping its values as
 10 citations in 7 files await a look.
 
 - [`examples/topic-hierarchy/luria.yaml:10`](../../examples/topic-hierarchy/luria.yaml)
-- [`luria/config.py:793`](../../luria/config.py)
+- [`luria/config.py:797`](../../luria/config.py)
 - [`luria/edges.py:11`](../../luria/edges.py)
 - [`luria/site_page.py:208`](../../luria/site_page.py)
 - [`luria/vocabularies.py:285`](../../luria/vocabularies.py)
@@ -177,22 +196,6 @@ Rendering and linting are independent: the lint reads sources, and luria index -
 - [`tests/test_corpus_cache.py:4`](../../tests/test_corpus_cache.py)
 - [`tests/test_one_render.py:12`](../../tests/test_one_render.py)
 - [`tests/test_view_checks.py:4`](../../tests/test_view_checks.py)
-
-### [ADR-167](../../record/decisions.d/ADR-167.md) — Proposed
-
-No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
-
-9 citations in 8 files await a look.
-
-- [`luria/config.py:149`](../../luria/config.py)
-- [`luria/config.py:2543`](../../luria/config.py)
-- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
-- [`luria/views.py:285`](../../luria/views.py)
-- [`tests/test_bootloader_view.py:27`](../../tests/test_bootloader_view.py)
-- [`tests/test_pattern_cites.py:3`](../../tests/test_pattern_cites.py)
-- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
-- [`tests/test_roles.py:3`](../../tests/test_roles.py)
-- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
 
 ### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
 
