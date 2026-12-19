@@ -104,6 +104,10 @@ def _pattern_facts(patterns: dict) -> list[Fact]:
                                      pattern.last.label)))
         for w, path in enumerate((pattern.path, *pattern.negations)):
             for i, node in enumerate(path.nodes):
+                if not node.label:
+                    # Any document: no label to check, and the parser
+                    # has refused a field or a hop leaving it.
+                    continue
                 out.append(Fact("pat_node", (name, w, i, node.label)))
                 out += [Fact("pat_prop", (name, w, i, key))
                         for key in dict.fromkeys(
@@ -390,7 +394,7 @@ def check_chains(chains: dict[str, dict], schemes: dict,
 # ── the patterns ──────────────────────────────────────────────────────────
 
 def _node_text(node) -> str:
-    if node.bound:
+    if node.bound or not node.label:
         return f"({node.var})"
     return f"({node.var}:{node.label})"
 

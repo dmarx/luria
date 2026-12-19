@@ -2656,7 +2656,13 @@ class NamedPattern:
     that cannot take it, and a group named in a test resolves in each
     label's own scheme — `(r:CLAIM|LEAD WHERE r.status IN retired)` means
     whatever each declares `retired` to be. A label named twice, or more
-    than 256 combinations, is refused. A document without the field
+    than 256 combinations, is refused. Inside a `WHERE NOT` a node may
+    go unlabelled, `(s)` or `()`, and stands on any document: alternations
+    multiply independently, so a successor exception written across
+    schemes — `WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)` — leaves
+    the successor's scheme to the field. Hops land on such a node but none
+    leaves it, and it reads no field, since no scheme says what it holds.
+    A document without the field
     matches no comparison, as Cypher's
     null; on a list field `IN` holds when any value is listed, and `<>` and
     `NOT ... IN` when none is. `MATCH`, `RETURN`, `OPTIONAL MATCH`, undirected and named edges,

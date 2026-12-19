@@ -288,6 +288,14 @@ def _bind(where: str, name: str, source: str, main, negated) -> Pattern:
         out = []
         for var, label, props, full in raw_nodes:
             test, group = (full[:3], full[3]) if full else (None, "")
+            if not label and not shared and var not in local:
+                # Inside a `WHERE NOT`, an unlabelled node is any document:
+                # where a successor lives is the field's to say, not the
+                # pattern's.
+                if var:
+                    local[var] = ""
+                out.append(Node(var, "", props, test=test, group=group))
+                continue
             if not label:
                 if not var:
                     raise PatternError(where + "`()` needs a label — a node's "
@@ -321,8 +329,27 @@ def _bind(where: str, name: str, source: str, main, negated) -> Pattern:
                 "variable-length one — negation over a closure is the "
                 "recursion through negation the logic core cannot evaluate "
                 "deterministically")
-        negations.append(Path(resolve(nodes, shared=False), tuple(hops)))
+        negation = Path(resolve(nodes, shared=False), tuple(hops))
+        _any_lands_only(where, negation)
+        negations.append(negation)
     return Pattern(name, source, path, tuple(negations))
+
+
+def _any_lands_only(where: str, path: Path) -> None:
+    """Refuse what an unlabelled node cannot take: with no scheme there is
+    no field to read and none to leave by, so hops only land on it."""
+    for node in path.nodes:
+        if not node.label and (node.props or node.test):
+            raise PatternError(
+                where + f"`({node.var})` has no label, so it reads no field — "
+                f"it stands on any document, and only a scheme says what "
+                f"fields a document holds")
+    for h, hop in enumerate(path.hops):
+        if not path.near(h).label:
+            raise PatternError(
+                where + f"`({path.near(h).var})` has no label, so no hop "
+                f"leaves it — a hop follows a field its scheme declares; "
+                f"an unlabelled node is only where hops land")
 
 
 # ── refusals by name ───────────────────────────────────────────────────────

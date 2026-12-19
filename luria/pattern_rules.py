@@ -151,7 +151,9 @@ class _Lowering:
     # ── bodies ─────────────────────────────────────────────────────────────
 
     def _node(self, node, var: str, first: bool) -> list[str]:
-        out = [f"stands({var}, {_term(node.label)})"] if first else []
+        # An unlabelled node (only in a negation) stands on any document.
+        label = _term(node.label) if node.label else "_"
+        out = [f"stands({var}, {label})"] if first else []
         for key, value in node.props:
             out.append(_holds(var, key, _term(value)))
         if node.test:
