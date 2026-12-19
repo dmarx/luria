@@ -5,11 +5,11 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**33 document(s) awaiting a decision.**
+**34 document(s) awaiting a decision.**
 
 ## ADRs
 
-32 of the 33.
+33 of the 34.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -43,12 +43,13 @@
 | 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | 1 | A code split across a line at its hyphen is rejoined by the repair |
 | 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | 8 | A value page exists only because a view renders it |
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | 0 | A field view expands into ordinary view pages |
-| 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 10 | 10 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
-| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 1 | 1 | A view renders only what a reader can use, and a pass over the views does shared work once |
+| 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 12 | 12 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
+| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 3 | 3 | A view renders only what a reader can use, and a pass over the views does shared work once |
+| 2026-12-19 | Proposed | [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) | 0 | 0 | A quick lint runs on every commit; the full lint gates the merge |
 
 ## DPs
 
-1 of the 33.
+1 of the 34.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
@@ -58,4 +59,4 @@ The citation count is the second axis, and it flips the priority: an old proposa
 
 This count and the reference-status report's will differ, and that is not an off-by-one. That report covers documents something actually **cites** and hasn't acknowledged; this one covers every **undecided** document. One here is missing from there for exactly one of two reasons: nothing cites it, or every citation carries an `inactive-ok` annotation.
 
-**Cited nowhere at all** (10): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (11): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-tmphxsth](../../record/decisions.d/ADR-tmphxsth.md) — these are the cheapest to close, since nothing depends on the answer.

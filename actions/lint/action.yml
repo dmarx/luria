@@ -36,6 +36,13 @@ inputs:
       A stale entry is never served: every fact is keyed by the file's content,
       the config and luria's own source. "false" scans everything.
     default: "true"
+  quick:
+    description: >-
+      "true" runs `luria lint --quick`: the checks that read one document at
+      a time, without rendering the views or computing the status warnings.
+      For a check on every push. A run that gates a merge leaves it "false",
+      the default, because a quick pass enforces no `fail_on` class.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -51,7 +58,7 @@ runs:
         key: luria-facts-${{ runner.os }}-${{ github.sha }}
         restore-keys: luria-facts-${{ runner.os }}-
     - shell: bash
-      run: luria lint
+      run: luria lint ${{ inputs.quick == 'true' && '--quick' || '' }}
     # The reports are committed views written by `luria index` (#35), but the
     # artifact regenerates them fresh: on a branch there is no committed copy
     # for this tree, and on the default branch the fresh one is the one to

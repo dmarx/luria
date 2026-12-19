@@ -1385,24 +1385,42 @@ def report_warnings(errors: list[str],
                 print(f"  {line}", file=sys.stderr)
 
 
-def run() -> None:
+# What `--quick` leaves out, named in its verdict so a quick pass cannot be
+# read as a full one (DP-015): the two stages that read the whole corpus.
+QUICK_SKIPS = ("view rendering (template errors, stray files in view "
+               "directories, fragment links into views)",
+               "status sections (retired citations, unresolved codes, and "
+               "every other class `fail_on` can name)")
+
+
+def run(quick: bool = False) -> None:
     """Check the record; exits 1 with one line per violation.
+
+    `--quick` runs the checks that read one document at a time, and skips
+    the two that read the whole corpus (`QUICK_SKIPS`): the cheap check for
+    every commit, where the full lint gates the merge. When each runs is
+    the workflow's to say (DP-019).
 
     One pass (`read_pass`): the lint writes no source, and its checks,
     reports and status sections each loaded the schemes they read — 178
     loads of nucleation's, where one per scheme answers them all."""
     from .read_pass import one_pass
     with one_pass():
-        errors = _findings()
+        errors = _findings(quick)
     if errors:
         print(f"luria: {len(errors)} violation(s)", file=sys.stderr)
         for e in errors:
             print(f"  {e}", file=sys.stderr)
         raise SystemExit(1)
+    if quick:
+        print("luria: quick lint clean — not checked: "
+              + "; ".join(QUICK_SKIPS)
+              + ". Run `luria lint` before merging.")
+        return
     print("luria: docs lint clean")
 
 
-def _findings() -> list[str]:
+def _findings(quick: bool = False) -> list[str]:
     errors: list[str] = []
     check_docs_index(errors)
     check_frontmatter(errors)
@@ -1416,9 +1434,10 @@ def _findings() -> list[str]:
     # rendered every view of every nested record (ADR-078) twice, re-scanning
     # every corpus for the reports in each pass. Both have taken a `rendered`
     # argument since they were written; nothing had ever passed one.
-    rendered = builder.outputs(skip_broken_views=True)
-    check_views(errors, rendered)
-    check_view_dirs(errors, rendered)
+    rendered = None if quick else builder.outputs(skip_broken_views=True)
+    if not quick:
+        check_views(errors, rendered)
+        check_view_dirs(errors, rendered)
     check_numbers(errors)
     check_alias_collisions(errors)
     check_unique_fields(errors)
@@ -1426,8 +1445,9 @@ def _findings() -> list[str]:
     check_version_history(errors)
     check_bare_refs(errors)
     check_wikilinks(errors)
-    check_anchors(errors, rendered)
-    report_warnings(errors, rendered)
+    if not quick:
+        check_anchors(errors, rendered)
+        report_warnings(errors, rendered)
     return errors
 
 

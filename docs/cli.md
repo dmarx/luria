@@ -345,7 +345,7 @@ because the explanation is prose. See
 ## luria lint
 
 ```
-luria lint
+luria lint [--quick]
 ```
 
 The contract, in two halves.
@@ -405,6 +405,17 @@ plus the classes of any [extension](#extensions) the record names.
 Any of those class names listed in `lint.fail_on` fails the build
 instead. Only unacknowledged findings ever reach a class, so
 acknowledgements keep working under enforcement.
+
+**`--quick`** runs the checks that read one document at a time and skips
+the two stages that read the whole corpus: rendering the views and reports
+(so no template errors, stray files in view directories or fragment links
+into views), and every warning above, extensions' included. A class named
+in `fail_on` is not enforced either. It is the check for every commit, and
+the full lint is the one that gates a merge. Its verdict says what it did
+not check, so a quick pass never reads as a full one. On nucleation's
+14,000 documents a warm quick lint takes 25 s, and a full one 116 s.
+Which runs when is the workflow's choice; the lint action takes
+`quick: "true"`.
 
 `lint.mute` is the other direction: a class named there is not reported at
 all. Where `fail_on` changes what a finding *costs*, `mute` decides whether
