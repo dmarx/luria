@@ -67,6 +67,16 @@ Two things it does not do quietly:
   build for a reason the failure message would not explain. The report is the
   correction.
 
+Some checks need the date. A reported pattern declared
+`acknowledgement: dated` takes only a `pattern-ok` that carries
+`until <date>`. An undated one answers for none of its matches, and is
+reported stale, saying to give it a date. `luria repair --prune_stale`
+leaves it alone, because choosing the date is a person's job. The check on
+retired premises is the case: a document resting on a retired premise is
+fine for a while, and the date is when to ask again whether it still holds.
+`luria upgrade retired-premises` declares that check for a record with
+`reliance:`.
+
 Scope is how much text the directive governs:
 
 | spelling | governs |

@@ -1,13 +1,12 @@
 # tests/test_reliance.py
-"""What rests on an undecided document, and acknowledgements that never
-come due.
+"""What rests on an undecided document.
 
 The case that motivated it (the nucleation record's decision 57): a record of a thousand
 undecided documents whose pending report ranked by age and citation count, so
-the claims forty others rested on sorted beside stalled ideas — and four
-claims leaning on Superseded terms whose `inactive-ok-file` directives
-silenced, forever, the question of whether they still held. Each class is
-fired once on a fixture with that shape (DP-6).
+the claims forty others rested on sorted beside stalled ideas. The class is
+fired once on a fixture with that shape (DP-6). The same record's claims
+leaning on Superseded terms were the case for a check on retired premises,
+which is now a reported pattern (`test_retired_premises_upgrade.py`).
 """
 from __future__ import annotations
 
@@ -195,80 +194,9 @@ def test_load_bearing_is_a_positive_count(tmp_path, monkeypatch, value):
         config.current()
 
 
-# ── unbounded acknowledgements ─────────────────────────────────────────────
+# ── the class that left ────────────────────────────────────────────────────
 
-ACK_FILE = "<!-- inactive-ok-file: TERM-001 — the definition current then -->"
-
-
-def retired_term(root: Path, ack: str) -> Path:
-    doc(root, "TERM", 1, "Superseded", superseded_by=["TERM-002"])
-    doc(root, "TERM", 2, "Active")
-    return doc(root, "CLAIM", 1, "Active", ack + "\n\nBody.",
-               uses=["TERM-001"])
-
-
-def unbounded() -> list[str]:
-    return next((rows for name, _, rows in lint.status_sections()
-                 if name == "unbounded-acknowledgements"), [])
-
-
-def test_an_acknowledged_retired_premise_without_until_is_named(
-        tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, RELIANCE)
-    retired_term(root, ACK_FILE)
-    rows = unbounded()
-    assert len(rows) == 1, rows
-    assert rows[0].startswith("record/claims.d/CLAIM-001.md:")
-    assert ("`inactive-ok-file: TERM-001` excuses a Superseded document "
-            "CLAIM-001 depends on (`uses`)" in rows[0])
-
-
-def test_an_until_bounds_it(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, RELIANCE)
-    retired_term(root, "<!-- inactive-ok-file: TERM-001 until 2999-01-01 — "
-                       "revisit against TERM-002 -->")
-    assert unbounded() == []
-
-
-def test_a_field_outside_reliance_is_not_a_dependence(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, {"reliance": ["rests_on"]})
-    retired_term(root, ACK_FILE)
-    assert unbounded() == []
-
-
-def test_without_reliance_the_class_never_fires(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    retired_term(root, ACK_FILE)
-    assert unbounded() == []
-
-
-def test_an_undecided_premise_is_the_pending_reports_business(
-        tmp_path, monkeypatch):
-    """`Proposed` is out of force but not retired; acknowledging it is not
-    leaning on something gone."""
-    root = project(tmp_path, monkeypatch, RELIANCE)
-    doc(root, "CLAIM", 2, "Proposed")
-    doc(root, "CLAIM", 1, "Active",
-        "<!-- inactive-ok-file: CLAIM-002 — a draft we lean on -->\n",
-        rests_on=["CLAIM-002"])
-    assert unbounded() == []
-
-
-def test_a_pattern_acknowledgement_of_a_retired_premise_needs_a_date_too(
-        tmp_path, monkeypatch):
-    """After `luria upgrade retired-citations`, the acknowledgement is a
-    `pattern-ok` naming the premise, and the debt is the same."""
-    root = project(tmp_path, monkeypatch, RELIANCE)
-    retired_term(root, "<!-- pattern-ok-file: retired-citations TERM-001 — "
-                       "the definition current then -->")
-    rows = unbounded()
-    assert len(rows) == 1, rows
-    assert ("`pattern-ok-file: retired-citations TERM-001` excuses a "
-            "Superseded document CLAIM-001 depends on (`uses`)" in rows[0])
-
-
-def test_a_dated_pattern_acknowledgement_is_bounded(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, RELIANCE)
-    retired_term(root, "<!-- pattern-ok-file: retired-citations TERM-001 "
-                       "until 2999-01-01 — revisit against TERM-002 -->")
-    assert unbounded() == []
+def test_unbounded_acknowledgements_is_no_longer_built_in():
+    """Its check is a reported pattern the record declares now (ADR-167):
+    `luria upgrade retired-premises` writes it."""
+    assert "unbounded-acknowledgements" not in lint.BUILTIN_CLASSES

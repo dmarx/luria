@@ -39,6 +39,11 @@ so the next retired document the brief cites is still a finding, as with
 `inactive-ok: ADR-012`; a code that is in no match is reported stale. Like every acknowledgement it is counted, and one that answers for no
 row — the pattern stopped matching, or names no reported pattern — is
 reported under `stale-directives`, so it cannot rot.
+
+**Dated acknowledgements.** A pattern declared `acknowledgement: dated`
+takes only a `pattern-ok` with `until <date>`: an undated one answers for
+none of its matches, and is reported stale saying to give it a date — not
+pruned, since the date is a person's to choose.
 """
 from __future__ import annotations
 
@@ -104,6 +109,7 @@ def findings() -> Findings:
     and the `pattern-ok` directives that answer for nothing."""
     cfg = current()
     reported = {n for n, p in cfg.patterns.items() if p.report}
+    dated = {n for n in reported if cfg.patterns[n].dated}
     out = Findings()
     docs = ref_status.load_docs()
     every = {d.path for d in docs.values()}
@@ -126,6 +132,8 @@ def findings() -> Findings:
             for d in acks.get(path, ()):
                 names, codes = _parts(d)
                 held = codes & set(nodes[1:])
+                if name in dated and d.expires is None:
+                    continue
                 if name in names and (not codes or held):
                     answering.append(d)
                     spent.setdefault((d.path, d.line), set()).update(held)
@@ -144,6 +152,11 @@ def findings() -> Findings:
                 out.stale.append(
                     f"{where}: `{ACK}` names {', '.join(unknown)}, which is "
                     f"no pattern declared `report: true`")
+            elif d.expires is None and (wants := sorted(_parts(d)[0] & dated)):
+                out.stale.append(
+                    f"{where}: `{ACK}` names {', '.join(wants)}, which "
+                    f"takes only an acknowledgement that expires "
+                    f"(`acknowledgement: dated`) — give it `until <date>`")
             elif (path, d.line) not in used:
                 out.idle.append((d, None))
                 out.stale.append(

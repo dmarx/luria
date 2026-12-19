@@ -384,11 +384,10 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                     "when one of these fields names it, read from either "
                     "side as a pattern's hop is. Set, the pending-documents "
                     "report counts each undecided document's transitive "
-                    "dependents and ranks by that count (age breaks ties), "
-                    "and `unbounded-acknowledgements` names an `inactive-ok` "
-                    "directive excusing a retired document held in one of "
-                    "these fields that carries no `until`. Unset, the report "
-                    "is age-first and neither class fires.",
+                    "dependents and ranks by that count (age breaks ties). "
+                    "A check on retired premises is a reported pattern over "
+                    "these fields (`luria upgrade retired-premises` writes "
+                    "it). Unset, the report is age-first.",
         "load_bearing": "The number of transitive dependents at which an "
                         "undecided document is reported as `load-bearing`. "
                         "Requires `reliance`; unset, the class never fires.",

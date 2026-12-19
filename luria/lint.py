@@ -41,12 +41,11 @@ pinned remote documents whose upstream content changed since it was endorsed,
 relative link targets that resolve to nothing from where the prose renders,
 directives that no longer apply, a count of undecided decisions, and — where
 `luria.yaml` asks — each match of a pattern declared `report: true` (a class
-named after the pattern), undecided documents many others rest on
-(`load-bearing`) and acknowledgements of a retired premise with no expiry
-(`unbounded-acknowledgements`). Which citations of which documents are
-wrong is the record's to say, as a reported pattern over `-[:CITES]->`
-(ADR-167); `luria upgrade retired-citations` writes the check luria used to
-build in. Naming another project's LU-ADR-013 is often right, so no warning is
+named after the pattern), and undecided documents many others rest on
+(`load-bearing`). Which citations of which documents are wrong, and which
+retired premises are, is the record's to say, as reported patterns
+(ADR-167); `luria upgrade retired-citations` and `luria upgrade
+retired-premises` write the checks luria used to build in. Naming another project's LU-ADR-013 is often right, so no warning is
 an error unless the project says so:
 a class named in `lint.fail_on` is promoted to a failure. Either way
 `luria reports` writes the full detail as markdown, and a `pattern-ok:` /
@@ -673,8 +672,7 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
             "pending-documents", "unlinted-files", "workflow-temp-codes",
-            "unlinked-site", "undescribed-schemes", "load-bearing",
-            "unbounded-acknowledgements")
+            "unlinked-site", "undescribed-schemes", "load-bearing")
 
 # Classes `lint.mute` may suppress: every failable class, plus
 # `acknowledged-uniformity` — which is not failable (a project cannot promote
@@ -1110,8 +1108,7 @@ def status_sections(quick: bool = False
             sections.append((name, pattern_report.headline(name, len(found)),
                              found))
 
-    # What rests on an undecided document, and acknowledgements of a retired
-    # premise that never come due — both only where `reliance:` names the
+    # What rests on an undecided document, only where `reliance:` names the
     # fields that carry dependence (`reliance.py`).
     from . import reliance
     pending_rows = adr_pending.pending()
@@ -1121,12 +1118,6 @@ def status_sections(quick: bool = False
             f"{len(heavy)} undecided document(s) with at least "
             f"{current().load_bearing} transitive dependents (`luria reports` "
             "ranks the rest)", heavy))
-    if unbounded := reliance.unbounded_rows():
-        sections.append((
-            "unbounded-acknowledgements",
-            f"{len(unbounded)} acknowledgement(s) of a retired premise carry "
-            "no `until` — a dependence on a retired document is a question "
-            "with a date", unbounded))
 
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
