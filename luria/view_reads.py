@@ -41,13 +41,14 @@ def renderings(rendered: dict | None = None
     already built, whose renderings are reused."""
     out = {}
     taken = views.claimed()
-    for view in current().views.values():
-        try:
-            for page in views.expand(view, taken):
-                out[page.name] = (page, views.rendering(
-                    page, (rendered or {}).get(page.output)))
-        except views.ViewError:
-            continue        # `views.errors` reports it; nothing was read
+    with views.one_pass():
+        for view in current().views.values():
+            try:
+                for page in views.expand(view, taken):
+                    out[page.name] = (page, views.rendering(
+                        page, (rendered or {}).get(page.output)))
+            except views.ViewError:
+                continue    # `views.errors` reports it; nothing was read
     return out
 
 

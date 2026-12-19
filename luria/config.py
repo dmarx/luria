@@ -3116,7 +3116,22 @@ class Config:
         lives somewhere else, so a link relative to the fragment's own directory
         breaks the moment it is collected (ADR-005). Two kinds of fragment
         qualify — a changelog/devlog fragment, and a document-rendered scheme's
-        source, which is the same relationship wearing a different name."""
+        source, which is the same relationship wearing a different name.
+
+        Remembered per path: it is a function of the config and the path
+        alone, and linking one view's output asks it once per code on the
+        page, 116,000 times on nucleation's views, where walking
+        `path.parents` for each journal was a fifth of rendering them."""
+        memo = self._link_base_memo
+        if (hit := memo.get(path)) is None:
+            hit = memo[path] = self._link_base(path)
+        return hit
+
+    @cached_property
+    def _link_base_memo(self) -> dict[Path, Path]:
+        return {}
+
+    def _link_base(self, path: Path) -> Path:
         fragments, sources, stubs = self._link_bases
         if (base := fragments.get(path.parent)) is not None:
             return base

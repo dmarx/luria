@@ -62,6 +62,8 @@ compiled contract, `edges.graph` — never a second parse, for the reason
 """
 from __future__ import annotations
 
+import contextlib
+
 import json
 import threading
 from collections.abc import Iterable, Iterator
@@ -363,12 +365,48 @@ def _head(cfg) -> tuple:
     return (head, _read(common / ref) if ref else "", packed_stamp)
 
 
+# Set while a caller holds the tree still (`steady`): the fingerprint taken
+# first in the block answers for the rest of it, by config.
+_STEADY: dict | None = None
+
+
+@contextlib.contextmanager
+def steady():
+    """Promise that no source changes outside this process inside the block.
+
+    A pass over the views asks for the facts once per page, and each ask
+    stats every document to learn that nothing moved: 14,000 `stat`s, 130
+    times, on nucleation. Inside the block the first fingerprint stands.
+    An edit this process makes is still seen, through
+    `writes.generation()`. Nests: only the outermost block counts."""
+    global _STEADY
+    outer = _STEADY is not None
+    if not outer:
+        _STEADY = {}
+    try:
+        yield
+    finally:
+        if not outer:
+            _STEADY = None
+
+
 def fingerprint(cfg=None) -> tuple:
     """What the facts depend on, cheaply: the commit HEAD names, and every
     document's path, mtime and size. Listing the scheme directories is a few
     hundred `stat`s; reading the documents is what costs, and this is what
     says whether to."""
     cfg = cfg or current()
+    held = _STEADY
+    if held is not None:
+        if (hit := held.get(id(cfg))) is not None and hit[0] is cfg:
+            return hit[1]
+        printed = _fingerprint(cfg)
+        held[id(cfg)] = (cfg, printed)
+        return printed
+    return _fingerprint(cfg)
+
+
+def _fingerprint(cfg) -> tuple:
     out = [("HEAD", repr(_head(cfg)), 0)]
     for scheme in cfg.schemes.values():
         for path in [*scheme.documents().values(),

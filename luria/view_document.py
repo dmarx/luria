@@ -54,13 +54,22 @@ class Document:
     `part` or `fields` is reached."""
 
     def __init__(self, adr, record: "_Record"):
-        from .adr_index import read_document
         self._adr = adr
         self._record = record
         self._contract = record.contract(adr.scheme)
         self.code = adr.code
-        _, body = read_document(adr.path)
-        self._lines = _without_title(body).splitlines()
+        self._body_lines: list[str] | None = None
+
+    @property
+    def _lines(self) -> list[str]:
+        """The body's lines, read when a template first asks for the body or
+        a part: most wrappers are made for a title or a status, and never
+        need it."""
+        if self._body_lines is None:
+            from .adr_index import read_body
+            self._body_lines = _without_title(
+                read_body(self._adr.path)).splitlines()
+        return self._body_lines
 
     def _rebased(self, text: str) -> str:
         from .adr_index import rebase_links

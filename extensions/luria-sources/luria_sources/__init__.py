@@ -1,7 +1,7 @@
 # extensions/luria-sources/luria_sources/__init__.py
 """luria-sources: does a document's identifier name the document? (#166)
 
-A luria extension (ADR-tmplgpbp). A record turns it on by naming it:
+A luria extension (ADR-164). A record turns it on by naming it:
 
     extensions:
       sources:

@@ -44,7 +44,7 @@
 | 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | 8 | A value page exists only because a view renders it |
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | 0 | A field view expands into ordinary view pages |
 | 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 10 | 10 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
-| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 2 | 2 | A view renders only what a reader can use, and only when its inputs changed |
+| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 1 | 1 | A view renders only what a reader can use, and a pass over the views does shared work once |
 
 ## DPs
 

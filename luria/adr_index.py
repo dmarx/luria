@@ -206,6 +206,21 @@ def read_document(path: Path) -> tuple[dict, str]:
     the dict it is handed, and a shared mapping would let one reading's
     derivation leak into the next — the failure the per-`Adr` resolver in
     `Adr.__init__` exists to avoid (#233), reintroduced one layer down."""
+    meta, body = _parsed(path)
+    return copy.deepcopy(meta), body
+
+
+def read_body(path: Path) -> str:
+    """This document's body alone, from the same cache. No copy is made,
+    because a string cannot be changed: a view wraps each document it
+    reads, 186,000 times over nucleation's views, and copying frontmatter
+    it never read for each was a sixth of rendering them."""
+    return _parsed(path)[1]
+
+
+def _parsed(path: Path) -> tuple[dict, str]:
+    """The cached parse, shared: callers that may change the mapping copy
+    it (`read_document`)."""
     try:
         st = path.stat()
     except OSError:
@@ -216,7 +231,7 @@ def read_document(path: Path) -> tuple[dict, str]:
         meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
         hit = (key, meta, body)
         _DOCUMENT_CACHE[path] = hit
-    return copy.deepcopy(hit[1]), hit[2]
+    return hit[1], hit[2]
 
 
 def forget_documents() -> None:

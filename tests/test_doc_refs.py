@@ -11,7 +11,7 @@ import os
 import sys
 from pathlib import Path
 
-# unresolved-ok-file: ADR-919, ADR-163 — fixture codes, deliberately not real
+# unresolved-ok-file: ADR-919, ADR-918 — fixture codes, deliberately not real
 REPO = Path(__file__).resolve().parents[1]
 
 from luria import doc_refs  # noqa: E402
@@ -97,7 +97,7 @@ def test_low_numbers_need_a_cue_to_be_issues():
     assert [r.num for r in resolved("Saved layer query presets (issue #10)")] == [10]
     assert [r.num for r in resolved("resolves #120, #6 and #7")] == [120, 6, 7]
     assert resolved("cover story #1 fully") == []
-    assert resolved("ADR-163 open question #3") == []
+    assert resolved("ADR-918 open question #3") == []
     # Above the highest principle number there is nothing to confuse it with.
     assert [r.num for r in resolved("the #445 rewrite")] == [445]
 
