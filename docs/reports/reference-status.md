@@ -9,7 +9,7 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**23 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**24 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
@@ -76,7 +76,7 @@ A chain may walk a named path pattern
 
 What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed
 
-13 citations in 10 files await a look.
+14 citations in 11 files await a look.
 
 - [`luria/annotations.py:190`](../../luria/annotations.py)
 - [`luria/config.py:2888`](../../luria/config.py)
@@ -85,11 +85,12 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 - [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1276`](../../luria/doc_refs.py)
 - [`luria/fact_cache.py:2`](../../luria/fact_cache.py)
-- [`luria/ref_status.py:425`](../../luria/ref_status.py)
+- [`luria/ref_status.py:454`](../../luria/ref_status.py)
 - [`record/decisions.d/ADR-163.md:88`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-tmphxsth.md:61`](../../record/decisions.d/ADR-tmphxsth.md)
 - [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
 - [`record/decisions.d/ADR-tmphxsth.md:94`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`record/decisions.d/ADR-tmpuc5lo.md:98`](../../record/decisions.d/ADR-tmpuc5lo.md)
 - [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
 
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
@@ -110,6 +111,24 @@ A logic core in clingo, behind a procedural shell
 - [`record/decisions.d/ADR-135.md:117`](../../record/decisions.d/ADR-135.md)
 - [`record/decisions.d/ADR-162.md:27`](../../record/decisions.d/ADR-162.md)
 - [`record/decisions.d/ADR-162.md:54`](../../record/decisions.d/ADR-162.md)
+
+### [ADR-tmpuc5lo](../../record/decisions.d/ADR-tmpuc5lo.md) — Proposed
+
+Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering
+
+11 citations in 8 files await a look.
+
+- [`actions/generate/action.yml:95`](../../actions/generate/action.yml)
+- [`actions/generate/action.yml:230`](../../actions/generate/action.yml)
+- [`luria/view_checks.py:4`](../../luria/view_checks.py)
+- [`record/decisions.d/ADR-162.md:115`](../../record/decisions.d/ADR-162.md)
+- [`record/decisions.d/ADR-163.md:17`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:99`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-tmphxsth.md:80`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`record/decisions.d/ADR-tmphxsth.md:90`](../../record/decisions.d/ADR-tmphxsth.md)
+- [`tests/test_corpus_cache.py:4`](../../tests/test_corpus_cache.py)
+- [`tests/test_one_render.py:12`](../../tests/test_one_render.py)
+- [`tests/test_view_checks.py:4`](../../tests/test_view_checks.py)
 
 ### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
 
@@ -150,7 +169,7 @@ A view renders only what a reader can use, and a pass over the views does shared
 
 9 citations in 3 files await a look.
 
-- [`record/decisions.d/ADR-162.md:171`](../../record/decisions.d/ADR-162.md)
+- [`record/decisions.d/ADR-162.md:189`](../../record/decisions.d/ADR-162.md)
 - [`record/decisions.d/ADR-tmphxsth.md:62`](../../record/decisions.d/ADR-tmphxsth.md)
 - [`record/decisions.d/ADR-tmphxsth.md:69`](../../record/decisions.d/ADR-tmphxsth.md)
 - [`record/decisions.d/ADR-tmpuc5lo.md:61`](../../record/decisions.d/ADR-tmpuc5lo.md)
@@ -159,22 +178,6 @@ A view renders only what a reader can use, and a pass over the views does shared
 - [`record/decisions.d/ADR-tmpuc5lo.md:82`](../../record/decisions.d/ADR-tmpuc5lo.md)
 - [`record/decisions.d/ADR-tmpuc5lo.md:90`](../../record/decisions.d/ADR-tmpuc5lo.md)
 - [`record/decisions.d/ADR-tmpuc5lo.md:91`](../../record/decisions.d/ADR-tmpuc5lo.md)
-
-### [ADR-tmpuc5lo](../../record/decisions.d/ADR-tmpuc5lo.md) — Proposed
-
-Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering
-
-9 citations in 6 files await a look.
-
-- [`actions/generate/action.yml:95`](../../actions/generate/action.yml)
-- [`actions/generate/action.yml:230`](../../actions/generate/action.yml)
-- [`luria/view_checks.py:4`](../../luria/view_checks.py)
-- [`record/decisions.d/ADR-163.md:17`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:99`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-tmphxsth.md:80`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`record/decisions.d/ADR-tmphxsth.md:90`](../../record/decisions.d/ADR-tmphxsth.md)
-- [`tests/test_one_render.py:12`](../../tests/test_one_render.py)
-- [`tests/test_view_checks.py:4`](../../tests/test_view_checks.py)
 
 ### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
 
@@ -306,6 +309,15 @@ A quick lint runs on every commit; the full lint gates the merge
 - [`luria/lint.py:793`](../../luria/lint.py)
 - [`record/decisions.d/ADR-tmpuc5lo.md:62`](../../record/decisions.d/ADR-tmpuc5lo.md)
 - [`record/decisions.d/ADR-tmpuc5lo.md:71`](../../record/decisions.d/ADR-tmpuc5lo.md)
+
+### [ADR-007](../../record/decisions.d/ADR-007.md) — Superseded
+
+Document status is reported, not enforced
+
+2 citations in 1 file await a look; 36 other citations of it are acknowledged.
+
+- [`tests/test_corpus_cache.py:123`](../../tests/test_corpus_cache.py)
+- [`tests/test_corpus_cache.py:124`](../../tests/test_corpus_cache.py)
 
 ### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
 

@@ -62,12 +62,27 @@ def _python(symbol: clingo.Symbol):
 
 def solve(sources: Iterable[str], found: Iterable[Fact]) -> Derived:
     """Ground program texts against facts and return every shown atom,
-    grouped by predicate, as tuples of Python values."""
+    grouped by predicate, as tuples of Python values.
+
+    Kept in the fact cache (`fact_cache.corpus_memo`) under a digest of the
+    program and the facts: a stratified program has exactly one answer set,
+    so those two are everything the answer depends on, and the next command
+    to ask the same question reads it instead of grounding again."""
+    from .. import fact_cache
+    sources = list(sources)
+    facts_text = facts_program(found)
+    program = fact_cache.digest_of(clingo.__version__, *sources)
+    return fact_cache.corpus_memo(
+        "solve", program, fact_cache.digest_of(facts_text),
+        lambda: _ground_and_solve(sources, facts_text))
+
+
+def _ground_and_solve(sources: list[str], facts_text: str) -> Derived:
     # Two models asked for, so a second one can be seen and refused: clingo
     # stops at the first by default, and a guard that cannot see the case it
     # guards against is no guard.
     control = clingo.Control(["--warn=none", "--models=2"])
-    control.add("base", [], facts_program(found))
+    control.add("base", [], facts_text)
     for text in sources:
         control.add("base", [], text)
     control.ground([("base", [])])

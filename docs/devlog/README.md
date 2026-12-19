@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [19 Dec 07:58 — Sharing the scan and the solves between lint and verify](2026-12.md#sharing-the-scan-and-the-solves-between-lint-and-verify)
 - [19 Dec 06:58 — Rendering and linting, separated](2026-12.md#rendering-and-linting-separated)
 - [19 Dec 05:32 — A quick lint for every commit](2026-12.md#a-quick-lint-for-every-commit)
 - [19 Dec 05:19 — A lint is one read pass; where nucleation's remaining lint time goes](2026-12.md#a-lint-is-one-read-pass-where-nucleations-remaining-lint-time-goes)
@@ -25,11 +26,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-180 entries across 5 books, newest first.
+181 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 16 | 2026-12-05 | 2026-12-19 |
+| [2026-12](2026-12.md) | 17 | 2026-12-05 | 2026-12-19 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

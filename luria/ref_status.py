@@ -376,9 +376,38 @@ def scan(files: list[Path] | None = None, docs: dict[str, Doc] | None = None) ->
     key = _fingerprint()
     hit = _SCAN_CACHE.get(key)
     if hit is None:
-        hit = _scan(files, docs)
+        # Kept between processes too: `luria lint` and `luria index
+        # --verify` each scan the whole record, and the second reads what
+        # the first computed (`fact_cache.corpus_memo`).
+        hit = fact_cache.corpus_memo("scan", "corpus", _inputs(),
+                                     lambda: _scan(None, None))
         _SCAN_CACHE[key] = hit
     return hit
+
+
+def _today() -> dt.date:
+    return dt.date.today()
+
+
+def _inputs() -> str:
+    """A digest of everything the whole-record scan reads, beyond the
+    config and luria that the cache's namespace already holds: each scanned
+    file's path and text, each scheme document's path and text (whether a
+    code resolves, and whether it is citable, is read from them), and the
+    day, which decides whether a directive has expired."""
+    cfg = current()
+    paths = set(scanned_files())
+    for scheme in cfg.schemes.values():
+        paths.update(scheme.documents().values())
+        paths.update(scheme.temp_documents().values())
+    parts = [_today().isoformat()]
+    for path in sorted(paths, key=str):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            text = "\0unreadable"
+        parts += [str(cfg.rel(path)), fact_cache.digest_of(text)]
+    return fact_cache.digest_of(*parts)
 
 
 def _scan(files: list[Path] | None = None, docs: dict[str, Doc] | None = None) -> Scan:
@@ -393,7 +422,7 @@ def _scan(files: list[Path] | None = None, docs: dict[str, Doc] | None = None) -
     own = {doc.path: doc.code for doc in docs.values()}
     result = Scan()
     sites: list[tuple[Path, int, str]] = []
-    today = dt.date.today()
+    today = _today()
     for path in files if files is not None else scanned_files():
         try:
             text = path.read_text(encoding="utf-8")
