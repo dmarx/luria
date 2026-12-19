@@ -187,6 +187,16 @@ def plan(root: Path) -> Plan:
     found = Plan(text=text, config_changed=changed)
     if not changed:
         return found
+    # The acknowledgements this carries are `pattern-ok` directives. Until
+    # the citation upgrade has run they are `inactive-ok`, so running this
+    # first would carry none of them and report their dependences, and the
+    # citation upgrade would then rewrite them for its own pattern only.
+    from . import retired_upgrade
+    if retired_upgrade.plan(root).converted:
+        raise SystemExit(
+            f"luria upgrade {NAME}: this record's `inactive-ok` directives "
+            f"are not yet `pattern-ok`, so their acknowledgements would not "
+            f"carry — run `luria upgrade retired-citations` first")
     with rooted(root, original):
         docs = ref_status.load_docs()
         retired = {c for c, d in docs.items()

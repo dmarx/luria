@@ -78,6 +78,8 @@ Accomplish a concrete task.
 - [Reference remote knowledge](how-to/remotes.md)
 - [Publish and export a record](how-to/publishing.md)
 - [Run Luria in CI](how-to/ci.md)
+- [Move a record onto declared status meanings](how-to/declared-meanings.md) — after
+  the `retired-citations` and `unbounded-acknowledgements` classes left core
 - [Promote a vocabulary to a scheme](how-to/promote-vocabulary.md) — when a
   value needs a parent, a status or relations, it is an entry; promote the
   vocabulary and keep its views.

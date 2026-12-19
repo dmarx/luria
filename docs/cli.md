@@ -734,7 +734,10 @@ temporary — each is deleted once every record has run it:
   the pattern. A `fail_on` becomes a baseline at the pattern's count when
   there are rows, because the pattern reports every unanswered dependence
   and the class reported only undated acknowledgements. The run prints
-  that count.
+  that count. It refuses to run while `inactive-ok` directives remain, since
+  their acknowledgements would not carry: run `retired-citations` first.
+  [Moving a record onto declared status meanings](how-to/declared-meanings.md)
+  walks through both.
 
 `--dry-run` prints what would be written. `--root` points the run at a tree
 that is not the working directory, for upgrading a record from outside it.
