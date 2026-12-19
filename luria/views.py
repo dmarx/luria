@@ -232,8 +232,8 @@ class _Record:
         out = {}
         for code, (adr, sites, digest) in self._reads.items():
             status = adr.status_value
-            word = adr.scheme.retires_on
-            out[code] = Read(code, status, bool(word) and status == word,
+            from .statuses import retiring
+            out[code] = Read(code, status, status in retiring(adr.scheme),
                              tuple(adr.superseded_by), tuple(sites),
                              digest.hexdigest())
         return out

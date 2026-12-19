@@ -118,6 +118,23 @@ def successor_field(scheme=None) -> str:
     return getattr(scheme, "successor", "") or ""
 
 
+def retiring(scheme=None) -> tuple[str, ...]:
+    """The statuses that retire a document: those the successor field's own
+    `required_when` names on `status`, in the order it lists them — what the
+    record already declares, on the field that holds the successor
+    (ADR-167). The scheme's `retires_on` only where that field states no
+    status rule — or where there is no successor field at all — until the
+    upgrade step writes one; () when neither says anything."""
+    field = successor_field(scheme)
+    ref = next((r for r in getattr(scheme, "references", ())
+                if r.field == field), None) if field else None
+    rule = getattr(ref, "required_when", None)
+    if rule is not None and rule.on == "status" and rule.values:
+        return tuple(rule.values)
+    word = getattr(scheme, "retires_on", "") or ""
+    return (word,) if word else ()
+
+
 def of(meta: dict, scheme=None) -> Status:
     """A document's status from its frontmatter, whichever form it wrote.
 
@@ -240,9 +257,8 @@ def repair(text: str, scheme=None) -> str | None:
     changed = combined(meta)
     successors = status.superseded_by
     note = status.note
-    retires_on = getattr(scheme, "retires_on", "")
-    if (retires_on and successor_field(scheme)
-            and status.value == retires_on and not successors):
+    if (successor_field(scheme) and status.value in retiring(scheme)
+            and not successors):
         if code := successor_in(note):
             successors = (code,)
             changed = True

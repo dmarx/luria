@@ -647,3 +647,36 @@ def test_a_formerly_stamp_is_not_a_dangling_citation(tmp_path, monkeypatch):
     assert "formerly:" in moved.read_text(), moved.read_text()
     assert "FXL-004" not in ref_status.scan().dangling, \
         "the stamp is a declaration, not a citation"
+
+
+def test_a_tombstone_takes_the_successor_fields_retiring_status(
+        tmp_path, monkeypatch):
+    """Where `retires_on` and the successor field's `required_when`
+    disagree, the field's rule is the declaration read (ADR-167): the
+    tombstone is written in the first status it lists."""
+    root = _premigration_project(tmp_path, monkeypatch)
+    declared = successor("FXL", retires_on="Rejected", targets=["FXL", "VAL"])
+    declared["references"]["superseded_by"]["required_when"] = {
+        "status": ["Superseded"]}
+    declared["references"]["superseded_by"].pop("forbidden_when", None)
+    (root / "luria.yaml").write_text(merged(
+        (root / "luria.yaml").read_text(),
+        """
+          schemes:
+            VAL:
+              dir: record/values.d
+          """, {"schemes": {"FXL": declared}}))
+    (root / "record" / "values.d").mkdir(parents=True)
+    config.reset()
+    aliases.reset()
+    (root / "record" / "migrations.d" / "0002-supersede.yaml").write_text("""
+                   title: FXL-4 superseded by a value
+                   operations:
+                   - op: move_doc
+                     doc: FXL-4
+                     to: VAL
+                     strategy: supersede
+                   """)
+    migrate.run("0002")
+    old = (root / "record" / "principles.d" / "FXL-004.md").read_text()
+    assert "status: Superseded\nsuperseded_by:\n- VAL-tmp" in old, old
