@@ -63,6 +63,7 @@ from __future__ import annotations
 
 from . import __version__
 
+import hashlib
 import os
 import re
 from contextlib import contextmanager
@@ -2854,6 +2855,11 @@ class Config:
     # fields whose differing declarations the project means, each with why.
     divergent_relations: dict[str, DivergenceAck] | None = None
     site: Site = None  # type: ignore[assignment]
+    # A digest of the config text this was loaded from: what the per-file
+    # fact cache keys on, so a fact read under one config is never served
+    # under another (ADR-tmp5xf5t). The text, not the file, because a
+    # migration loads a stand-in that is not on disk.
+    source_digest: str = ""
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
     def nested_records(self) -> list[Path]:
@@ -3249,6 +3255,8 @@ def load(root: Path | None = None, text: str | None = None,
         reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
         load_bearing=_load_bearing(raw.get("load_bearing"), reliance),
         site=_site(raw, root),
+        source_digest=hashlib.blake2b((text or "").encode("utf-8"),
+                                      digest_size=16).hexdigest(),
         _raw=raw,
     )
     _check_rendered(cfg)

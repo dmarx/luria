@@ -63,6 +63,7 @@ itself is excluded for the same reason (every ADR's own title names it).
 from __future__ import annotations
 
 from bisect import bisect_right
+import datetime as dt
 from itertools import accumulate
 import re
 import sys
@@ -71,7 +72,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import adr_index as builder
-from . import directives, doc_refs, remotes
+from . import directives, doc_refs, remotes, fact_cache
 from .config import TEMP_TAIL, current, is_temp_tail
 
 DEFAULT_SITES = 5
@@ -222,12 +223,26 @@ def annotations(path: Path, text: str, known: set[str],
     must name a document that exists (else it excuses nothing), while
     `unresolved-ok` must name one that doesn't (else there is nothing to
     excuse). Same check, opposite sign."""
+    return _judge(_specs(directives.find(path, text, {directive})), known,
+                  directive)
+
+
+def _specs(found: list[directives.Directive]
+           ) -> list[tuple[directives.Directive, frozenset[str], str]]:
+    """Each directive with the codes it names and what is left of its
+    arguments: what the file says, before anything is resolved."""
+    out = []
+    for d in found:
+        codes, spec = _codes(" ".join(d.args))
+        out.append((d, frozenset(codes), spec))
+    return out
+
+
+def _judge(specs, known: set[str], directive: str) -> list[Annotation]:
     resolvable = directive != DANGLING_DIRECTIVE
     mention = directive == MENTION_DIRECTIVE
     found = []
-    for d in directives.find(path, text, {directive}):
-        spec = " ".join(d.args)
-        codes, spec = _codes(spec)
+    for d, codes, spec in specs:
         problem = None
         if not codes:
             problem = "names no document code"
@@ -245,7 +260,7 @@ def annotations(path: Path, text: str, known: set[str],
         elif not resolvable and (real := sorted(
                 c for c in codes if _exists(c, known))):
             problem = f"names {', '.join(real)}, which does resolve here"
-        found.append(Annotation(d, frozenset(codes), problem, directive))
+        found.append(Annotation(d, codes, problem, directive))
     return found
 
 
@@ -378,85 +393,117 @@ def _scan(files: list[Path] | None = None, docs: dict[str, Doc] | None = None) -
     own = {doc.path: doc.code for doc in docs.values()}
     result = Scan()
     sites: list[tuple[Path, int, str]] = []
+    today = dt.date.today()
     for path in files if files is not None else scanned_files():
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        if doc_refs.unlinted(path, text):
+        facts = fact_cache.memo("citations", path, text,
+                                lambda t, path=path: _file_facts(path, t))
+        if any(not d.expired(today) for d in facts.unlinted):
             result.unlinted.append(path)
             continue
-        anns = annotations(path, text, known)
-        dangling_anns = annotations(path, text, known, DANGLING_DIRECTIVE)
-        mention_anns = annotations(path, text, known, MENTION_DIRECTIVE)
-        result.annotations += anns + dangling_anns + mention_anns
-        # Naming a code in a directive is not citing it — true of a live
-        # annotation and of an example of one alike, which is why this matches
-        # the *shape* rather than the parsed directives. Without it an
-        # annotation excuses itself and could never go stale, and documenting
-        # the syntax would inflate the report.
-        from . import remotes as _remotes
-        text = _blank(text, directives.shaped_spans(
-            text, {DIRECTIVE, DANGLING_DIRECTIVE, MENTION_DIRECTIVE,
-                   _remotes.URL_OK}))
-        # A code inside a URL is part of an address, not a citation. Linking
-        # out to another project's ADR-013 is the *correct* way to name a
-        # foreign document (ADR-009), and counting it as a local reference
-        # would report every such link as dangling.
-        text = _blank(text, [m.span() for m in URL_RE.finditer(text)])
-        # A `formerly:` entry names an address this document used to answer
-        # to — a code that resolves to nothing precisely BECAUSE the alias
-        # exists. Counting it made `luria migrate` hand back two fresh
-        # "resolves to no document" warnings for a two-document move, every
-        # time, pointing at the two files the migration had just written.
-        text = _blank(text, [m.span() for m in
-                             doc_refs.FORMERLY_RE.finditer(text)])
-        # A chain's relation fields name this document's place in a line.
-        # The step it extends is superseded by construction, so reading the
-        # field as a citation would report one finding per retired step in
-        # every chain, at the field whose job is to name it (#171).
-        from . import relations as _relations
-        text = _blank(text, _relations.relation_spans(path, text))
-        # `LU-ADR-013` names the remote's decision 13, not this project's.
-        # Blanking the composed span is what stops the local scheme pattern
-        # reading a foreign code out of the middle of it (ADR-016) — but a
-        # foreign code that resolves to nothing is still a dangling reference,
-        # so it is recorded on the way past rather than dropped.
-        if current().remotes:
-            spans = []
-            for ref in remotes.references(text):
-                spans.append((ref.start, ref.end))
-                if not remotes.link(ref.remote, ref.tail):
-                    sites.append((path, text.count("\n", 0, ref.start) + 1,
-                                  ref.composed))
-            text = _blank(text, spans)
-        # One site per line: citing the same document twice in a sentence
-        # is one place to look, not two. Matched over the whole text and
-        # filed by line, rather than line by line: no code spans a line
-        # break, and a file holds far more lines than codes. Line ends are
-        # `splitlines`', so a numbered line is the one an editor shows.
-        ends = list(accumulate(map(len, text.splitlines(keepends=True))))
-        by_line: dict[int, set[str]] = {}
-        for scheme in schemes().values():
-            # Both patterns open with the prefix, so a text without it has
-            # nothing for this scheme.
-            if (scheme.prefix not in text
-                    and re.escape(scheme.prefix) == scheme.prefix):
-                continue
-            for m in scheme.pattern.finditer(text):
-                by_line.setdefault(bisect_right(ends, m.start()) + 1,
-                                   set()).add(scheme.code(m.group("num")))
-            for m in scheme.temp_pattern.finditer(text):
-                by_line.setdefault(bisect_right(ends, m.start()) + 1,
-                                   set()).add(f"{scheme.prefix}-{m.group('tail')}")
-        for line_no in sorted(by_line):
-            sites += [(path, line_no, code) for code in sorted(by_line[line_no])
-                      if own.get(path) != code]
+        for kind in (DIRECTIVE, DANGLING_DIRECTIVE, MENTION_DIRECTIVE):
+            live = [spec for spec in facts.directives[kind]
+                    if not spec[0].expired(today)]
+            result.annotations += _judge(live, known, kind)
+        sites += [(path, line, composed) for line, composed, remote, tail
+                  in facts.remote if not remotes.link(remote, tail)]
+        sites += [(path, line, code) for line, code in facts.local
+                  if own.get(path) != code]
     _acknowledge(result, sites, docs)
     for pool in (result.cited, result.dangling):
         for sites in pool.values():
             sites.sort(key=lambda c: (str(c.path), c.line))
     return result
+
+
+@dataclass(frozen=True)
+class FileFacts:
+    """What one file says about citations, before anything is resolved: the
+    citation scan's fact (ADR-tmp5xf5t)."""
+    # The file-scoped `unlinted-file:` directives it holds. Whether one
+    # exempts the file depends on the day, since it may have expired.
+    unlinted: list
+    # directive kind → (directive, codes it names, rest of its arguments),
+    # expired ones included: expiry depends on the day, not the file.
+    directives: dict[str, list]
+    # (line, composed code, remote, tail) for each foreign code.
+    remote: list[tuple[int, str, str, str]]
+    # (line, code) for each local code, one per line, in line order.
+    local: list[tuple[int, str]]
+
+
+def _file_facts(path: Path, text: str) -> FileFacts:
+    """Every citation and annotation `path` holds. Reads nothing but the text
+    and the config."""
+    every = directives._parse(path, text)
+    unlinted = [d for d in every
+                if d.name == doc_refs.UNLINTED and d.scope == directives.FILE]
+    found = {kind: _specs([d for d in every if d.name == kind])
+             for kind in (DIRECTIVE, DANGLING_DIRECTIVE, MENTION_DIRECTIVE)}
+    # Naming a code in a directive is not citing it — true of a live
+    # annotation and of an example of one alike, which is why this matches
+    # the *shape* rather than the parsed directives. Without it an
+    # annotation excuses itself and could never go stale, and documenting
+    # the syntax would inflate the report.
+    text = _blank(text, directives.shaped_spans(
+        text, {DIRECTIVE, DANGLING_DIRECTIVE, MENTION_DIRECTIVE,
+               remotes.URL_OK}))
+    # A code inside a URL is part of an address, not a citation. Linking
+    # out to another project's ADR-013 is the *correct* way to name a
+    # foreign document (ADR-009), and counting it as a local reference
+    # would report every such link as dangling.
+    text = _blank(text, [m.span() for m in URL_RE.finditer(text)])
+    # A `formerly:` entry names an address this document used to answer
+    # to — a code that resolves to nothing precisely BECAUSE the alias
+    # exists. Counting it made `luria migrate` hand back two fresh
+    # "resolves to no document" warnings for a two-document move, every
+    # time, pointing at the two files the migration had just written.
+    text = _blank(text, [m.span() for m in
+                         doc_refs.FORMERLY_RE.finditer(text)])
+    # A chain's relation fields name this document's place in a line.
+    # The step it extends is superseded by construction, so reading the
+    # field as a citation would report one finding per retired step in
+    # every chain, at the field whose job is to name it (#171).
+    from . import relations as _relations
+    text = _blank(text, _relations.relation_spans(path, text))
+    # `LU-ADR-013` names the remote's decision 13, not this project's.
+    # Blanking the composed span is what stops the local scheme pattern
+    # reading a foreign code out of the middle of it (ADR-016) — but a
+    # foreign code that resolves to nothing is still a dangling reference,
+    # so it is recorded on the way past rather than dropped.
+    remote: list[tuple[int, str, str, str]] = []
+    if current().remotes:
+        spans = []
+        for ref in remotes.references(text):
+            spans.append((ref.start, ref.end))
+            remote.append((text.count("\n", 0, ref.start) + 1, ref.composed,
+                           ref.remote, ref.tail))
+        text = _blank(text, spans)
+    # One site per line: citing the same document twice in a sentence
+    # is one place to look, not two. Matched over the whole text and
+    # filed by line, rather than line by line: no code spans a line
+    # break, and a file holds far more lines than codes. Line ends are
+    # `splitlines`', so a numbered line is the one an editor shows.
+    ends = list(accumulate(map(len, text.splitlines(keepends=True))))
+    by_line: dict[int, set[str]] = {}
+    for scheme in schemes().values():
+        # Both patterns open with the prefix, so a text without it has
+        # nothing for this scheme.
+        if (scheme.prefix not in text
+                and re.escape(scheme.prefix) == scheme.prefix):
+            continue
+        for m in scheme.pattern.finditer(text):
+            by_line.setdefault(bisect_right(ends, m.start()) + 1,
+                               set()).add(scheme.code(m.group("num")))
+        for m in scheme.temp_pattern.finditer(text):
+            by_line.setdefault(bisect_right(ends, m.start()) + 1,
+                               set()).add(f"{scheme.prefix}-{m.group('tail')}")
+    local = [(line_no, code) for line_no in sorted(by_line)
+             for code in sorted(by_line[line_no])]
+    return FileFacts(unlinted, found, remote, local)
 
 
 def _acknowledge(result: Scan, sites: list[tuple[Path, int, str]],

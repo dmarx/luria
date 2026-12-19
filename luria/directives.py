@@ -411,7 +411,18 @@ def find(path: Path, text: str, names: set[str] | None = None,
 
 
 def _parse(path: Path, text: str, names: set[str] | None = None) -> list[Directive]:
-    """Every directive in `path`, expired or not — one parser, two views."""
+    """Every directive in `path`, expired or not — one parser, two views.
+
+    Parsed once per revision of the file and kept between runs (ADR-tmp5xf5t);
+    which names are wanted, and whether a directive has expired, are asked of
+    the parse rather than baked into it, since neither is a fact of the file."""
+    from . import fact_cache
+    every = fact_cache.memo("directives", path, text,
+                            lambda t: _parse_all(path, t))
+    return [d for d in every if names is None or d.name in names]
+
+
+def _parse_all(path: Path, text: str) -> list[Directive]:
     spans = blocks(text, path)
     found: list[Directive] = []
     for line_no, offset, body in comment_fragments(path, text):
@@ -419,8 +430,6 @@ def _parse(path: Path, text: str, names: set[str] | None = None) -> list[Directi
         if not m:
             continue
         name = m.group("name").lower()
-        if names is not None and name not in names:
-            continue
         suffix = (m.group("scope") or "").lower()
         scope = FILE if suffix == "-file" else BLOCK if suffix == "-block" else LINE
         args = tuple(t for t in re.split(r"[,\s]+", m.group("args").strip()) if t)

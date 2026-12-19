@@ -28,12 +28,28 @@ inputs:
   reports-path:
     description: Where `luria reports` writes — your luria.toml's `reports` path.
     default: docs/reports
+  cache:
+    description: >-
+      "true" restores luria's per-file fact cache (`.luria`, relative to
+      the working directory) before running and saves it afterwards, so a run
+      rescans only the files that changed since the last one (LU-ADR-tmp5xf5t).
+      A stale entry is never served: every fact is keyed by the file's content,
+      the config and luria's own source. "false" scans everything.
+    default: "true"
 runs:
   using: composite
   steps:
     - if: ${{ inputs.pip-spec != '' }}
       shell: bash
       run: pip install ${{ inputs.pip-spec }}
+    # The fact cache (LU-ADR-tmp5xf5t): any earlier run's is safe to start
+    # from, since a fact is only served for the content it was computed on.
+    - if: ${{ inputs.cache == 'true' }}
+      uses: actions/cache/restore@v4
+      with:
+        path: .luria
+        key: luria-facts-${{ runner.os }}-${{ github.sha }}
+        restore-keys: luria-facts-${{ runner.os }}-
     - shell: bash
       run: luria lint
     # The reports are committed views written by `luria index` (#35), but the
@@ -50,3 +66,10 @@ runs:
         name: ${{ inputs.reports-artifact }}
         path: ${{ inputs.reports-path }}/
         if-no-files-found: warn
+    # Saved under a key no other step or run uses: two saves under one key
+    # collide, and the generate and lint actions often share a job.
+    - if: ${{ always() && inputs.cache == 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: .luria
+        key: luria-facts-${{ runner.os }}-${{ github.sha }}-lint-${{ github.job }}-${{ github.run_attempt }}

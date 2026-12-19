@@ -1,31 +1,30 @@
 ---
 status: 'Proposed'
-title: 'Each file is scanned once into facts cached by its content, and a run rescans only the files that changed'
+title: "What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed"
 version: 1
 tags:
 - mechanism
 date: '2026-12-18'
 summary: >-
-  Proposed. One scanner reads each file once and records what it says: its
-  frontmatter, every code-shaped span with its line and context, its
-  directives, links and headings. Every check reads those facts, and none
-  reads the file again. The facts are what the file says, never whether it
-  resolves, so they depend on the file alone. They are cached on disk, keyed
-  by the file's content hash, the scanner's version and a digest of the
-  config, and a run rescans only the files whose key changed. Resolution and
-  every cross-document check run over the facts on every run. On nucleation
-  a lint takes 6 minutes, about 110 thread-seconds of it rescanning prose that
-  had not changed. Rejected: the in-process caches keyed on mtime (they
-  persist nothing, and a fresh checkout resets every mtime), a database of
-  relations (the relational checks are milliseconds already), caching
-  findings (they depend on other documents) and committing the cache.
+  Proposed, and applied to the five most expensive per-file passes. What a
+  pass reads from one markdown file is a fact: what the file says, never
+  whether it resolves, so it depends on the file's text, its path and the
+  config alone. Facts are kept in .luria/cache/, keyed by the text's digest
+  in a namespace of luria's source, the config text and the root, and a run
+  recomputes only the facts of files that changed. Resolution, derived
+  aliases and directive expiry are worked out on every run. On nucleation a
+  warm lint took 200 s against 297 s with the cache off, with identical
+  output. Rejected: the in-process caches keyed on mtime (they persist
+  nothing, and a checkout resets every mtime), a database of relations (the
+  relational checks are milliseconds already), caching findings (they depend
+  on other documents) and committing the cache.
 influenced_by:
 - ADR-103
 - ADR-092
 - ADR-127
 ---
 
-# ADR-tmp5xf5t: Each file is scanned once into facts cached by its content, and a run rescans only the files that changed
+# ADR-tmp5xf5t: What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed
 
 ## Context
 
@@ -66,48 +65,64 @@ request did not touch.
 
 ## Decision
 
-**One scanner, one pass per file.** A single function reads a file and
-returns its facts:
-
-- the frontmatter, parsed;
-- every code-shaped span, with its line and what surrounds it: inside a
-  URL, a code span, a fence, a directive, a link already written, or the
-  `formerly:` block;
-- every directive and annotation, with its line and scope;
-- every link target and wikilink, and every heading and anchor;
-- the shapes the repair rewrites, such as a code split across a line.
-
-Every check reads these facts. None reads the file again. A check that needs
-something the facts do not hold gets it added to the scanner, so there is
-still one place that decides what a span is ([DP-004](../principles.d/DP-004.md)).
-
-**The facts are what the file says, never whether it resolves.** Whether
+**A fact is what one file says, never whether it resolves.** Whether
 `LIT-2658` names a document, whether a directive excuses anything, whether a
-relation has its converse, all depend on other files. These are computed on
-every run from every file's facts, and they are cheap: the measurements
-above are milliseconds to a second. So a file's facts depend on its bytes
-and the configuration alone, and can be reused when neither changed.
+derived alias such as `LIT-Paluck-2017-1420` names `LIT-1420`, and whether a
+directive has expired all depend on other files or on the day. They are
+worked out on every run from the facts, and that work is cheap: the
+measurements above are milliseconds to a second. A fact depends on the
+file's bytes, its path and the configuration alone, so it can be reused for
+as long as none of them changes.
 
-**The cache is keyed by content.** A file's key is the hash of its bytes, the
-scanner's version and a digest of the configuration the scanner reads
-(prefixes, aliases, remotes, the directive vocabulary). A change to the
-configuration invalidates every entry. That is coarse, and correct.
-`git ls-files -s` gives the blob hash of every unmodified tracked file
-without reading it, but hashing the bytes is also acceptable: about 100 MB
-is a fraction of a second.
+**Each per-file pass splits at that line, and its fact is kept.** A pass that
+scanned text and resolved what it found in one function becomes a scan,
+whose result is the fact, and a resolution run over it.
+`fact_cache.memo(kind, path, text, compute)` returns the fact from the cache
+or computes and stores it. The passes split so far are the ones that cost
+the most on nucleation:
+
+- `directives`: every directive in a file, parsed. Which names a caller wants
+  and whether one has expired are asked of the parse.
+- `refs`: the references the bare-reference lint and the link fixer find
+  (`doc_refs.find_refs`). A file whose `unexempt:` directive carries a date is
+  not cached, because its mask depends on the day.
+- `citations`: the citation scan's sites, its annotations' codes, and its
+  `unlinted-file:` directives (`ref_status`).
+- `annotation-citations`: the citations in a body that the relation survey
+  reads, before their codes are canonicalised.
+- `split-codes`: the candidates for a code split across a line, before asking
+  whether the joined code names anything.
+
+These still scan separately and differently, so there is not yet one place
+that decides what a span is ([DP-004](../principles.d/DP-004.md)). Folding them into one scanner is
+about consistency rather than speed, and is left for later. Any other pass
+can join by splitting the same way.
+
+**The key is the content.** A fact is stored under `(kind, path)` with the
+digest of the text, in a namespace made of luria's own source, a digest of
+the config text the record was loaded from, and the root. A change to any of
+them is a miss. A config change invalidates every fact, which is coarse and
+correct. The root is in the namespace because a fact can carry an absolute
+path (a `Directive` does). Within a run, a writer's new text is a new key,
+so `repair` and `link --fix` need do nothing to keep the cache right.
+
+**Only markdown is cached.** A code file's directives can depend on whether a
+tree-sitter grammar is installed, and on whether it could be fetched
+(`luria.syntax`), which is not a fact of the file. Markdown never consults
+one, and on a record it is nearly every file.
 
 **The cache is a view of the sources and never one itself** ([DP-002](../principles.d/DP-002.md)). It
-lives under `.luria/cache/`, is ignored by git, and is safe to delete. A run
-that finds no cache scans everything and writes it. CI restores it between
-runs with the platform's cache, keyed by luria's version and the config
-digest. A writer in the same process (`repair`, `link --fix`) updates the
-entries for the files it wrote through `writes.generation()`, as the
-in-process caches do now.
+is `.luria/cache/scan.sqlite`, one row per `(kind, path)` so it holds one
+generation and does not grow with history. `.luria/` writes a `.gitignore`
+of its own, so git ignores it in every record without a step in `luria
+init`, which matters because the generate action runs `git add -A`. It is
+safe to delete. The `generate` and `lint` actions restore it before running
+and save it afterwards (`cache: "false"` turns that off).
 
-**A cached run must say exactly what a cold run says.** `--no-cache` scans
-everything and touches no cache. The test suite runs lint warm and cold on
-every example and compares the output byte for byte. Before adoption, the
-same comparison is fired on nucleation ([DP-006](../principles.d/DP-006.md)).
+**A cached run must say exactly what an uncached one says.**
+`LURIA_NO_CACHE=1` computes every fact and touches no file. Before adoption
+the comparison was fired on this record and on nucleation, with the cache
+off, cold and warm.
 
 ## Alternatives considered
 
@@ -135,17 +150,25 @@ same comparison is fired on nucleation ([DP-006](../principles.d/DP-006.md)).
 
 ## Consequences
 
-- A cold run costs one scan of each file instead of several. A warm run on a
-  pull request that touches k files scans k files. The speed-up has not been
-  measured yet, and the first implementation reports both runs with
-  `LURIA_TIMINGS`. If a warm lint on nucleation is not materially faster than
-  today's cold one, the decision has not paid for itself and is reopened.
-- The cross-document work and the logic core still run in full each time.
-  On nucleation that leaves roughly the 25 s of CPU in facts and solves, and
-  the view rendering the view decision ([ADR-tmpar2ql](ADR-tmpar2ql.md)) addresses. Making the solve
-  incremental is a separate question, and is not decided here.
-- The scanner's output is a contract. A check that reads a file directly
-  instead of the facts brings the duplicate scan back. A test fails on any
-  read of a source file's text outside the scanner and the writers.
-- `.luria/` becomes a directory luria owns in every record. `luria init` adds
-  it to `.gitignore`.
+- **Measured on nucleation** (383bdc68, `lint.network: never` so the runs
+  are comparable, 4 cores): 297 s with `LURIA_NO_CACHE=1`, 306 s cold
+  (computing and writing every fact), and **200 s warm**. Output was
+  byte-identical across the three apart from one line whose day count moved
+  past midnight. The cache is 67 MB. With the network left on, two runs an
+  hour apart disagreed on what arXiv answered, so the network checks were
+  switched off to compare the cache alone. On this record the three runs
+  also agree, at 6.6, 6.8 and 5.2 s.
+- **The first version saved half as much.** A warm lint took 245 s, because
+  every lookup resolved its path with `Path.resolve` (35 s of system calls)
+  and re-digested text it had already seen (8 s). Each path is now resolved
+  once per process, and a digest is reused while Python's cached hash and
+  the length of the text are unchanged.
+- **What a warm lint still spends** is mostly not scanning: rendering every
+  view (about 175 thread-seconds), the logic core's facts and solves (about
+  54), and reading documents (42). The view decision ([ADR-tmpar2ql](ADR-tmpar2ql.md)) is the next step;
+  making the solve incremental is a separate question, not decided here.
+- A pass that reads a file directly brings its scan back on every run. The
+  passes not yet split (the link-target check, legacy spellings, wikilinks,
+  the relation survey's statements) are the next candidates, by the same
+  rule.
+- `.luria/` is a directory luria owns in every record.
