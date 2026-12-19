@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from test_views import record, render, write  # noqa: F401  (fixture)
 
-from luria import adr_index, facts, views, writes
+from luria import adr_index, facts, read_pass, views, writes
 
 TWO_PAGES = """
 views:
@@ -42,8 +42,8 @@ def _two_views(root):
 def test_a_pass_loads_each_scheme_once(record, monkeypatch):
     _two_views(record)
     calls = []
-    real = adr_index.load_scheme
-    monkeypatch.setattr(adr_index, "load_scheme",
+    real = adr_index._read_scheme
+    monkeypatch.setattr(adr_index, "_read_scheme",
                         lambda s: calls.append(s.prefix) or real(s))
     out = views.outputs()
     assert "Constraints bind conduct" in out[record / "ONE.md"]
@@ -57,7 +57,7 @@ def test_the_pass_ends_with_the_block(record):
     after an edit: `luria repair` and the fixers write between renders."""
     _two_views(record)
     first = views.outputs()[record / "ONE.md"]
-    assert views._PASS is None
+    assert not read_pass.active()
     path = record / "record/claims.d/CLAIM-002.md"
     path.write_text(path.read_text().replace(
         "title: 'Authority is separate'", "title: 'Authority is distinct'"))

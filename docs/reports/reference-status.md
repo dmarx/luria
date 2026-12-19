@@ -25,7 +25,7 @@ Every generated view is a template luria ships, rendered by one view engine
 
 - [`docs/project-memory.md:416`](../project-memory.md)
 - [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
-- [`luria/adr_index.py:551`](../../luria/adr_index.py)
+- [`luria/adr_index.py:585`](../../luria/adr_index.py)
 - [`luria/config.py:2262`](../../luria/config.py)
 - [`luria/config.py:2918`](../../luria/config.py)
 - [`luria/config.py:3802`](../../luria/config.py)
@@ -33,8 +33,8 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
 - [`luria/value_views.py:3`](../../luria/value_views.py)
-- [`luria/views.py:541`](../../luria/views.py)
-- [`luria/views.py:655`](../../luria/views.py)
+- [`luria/views.py:502`](../../luria/views.py)
+- [`luria/views.py:616`](../../luria/views.py)
 - [`luria/vocabularies.py:201`](../../luria/vocabularies.py)
 - [`luria/vocabularies.py:243`](../../luria/vocabularies.py)
 - [`record/decisions.d/ADR-157.md:12`](../../record/decisions.d/ADR-157.md)
@@ -152,9 +152,9 @@ A value page exists only because a view renders it
 - [`record/decisions.d/ADR-160.md:59`](../../record/decisions.d/ADR-160.md)
 - [`record/decisions.d/ADR-163.md:30`](../../record/decisions.d/ADR-163.md)
 - [`record/decisions.d/ADR-163.md:59`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:111`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:138`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:157`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:119`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:146`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:165`](../../record/decisions.d/ADR-163.md)
 
 ### [ADR-137](../../record/decisions.d/ADR-137.md) — Proposed
 
@@ -181,8 +181,8 @@ Views render in the visitor's browser from the graph, and are not committed as m
 - [`record/decisions.d/ADR-147.md:49`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-148.md:118`](../../record/decisions.d/ADR-148.md)
 - [`record/decisions.d/ADR-163.md:29`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:102`](../../record/decisions.d/ADR-163.md)
-- [`record/decisions.d/ADR-163.md:141`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:110`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:149`](../../record/decisions.d/ADR-163.md)
 
 ### [ADR-126](../../record/decisions.d/ADR-126.md) — Proposed
 
@@ -227,7 +227,7 @@ A journal may be consumed into its books on the project's schedule, and consumpt
 4 citations in 3 files await a look.
 
 - [`record/decisions.d/ADR-147.md:81`](../../record/decisions.d/ADR-147.md)
-- [`record/decisions.d/ADR-163.md:115`](../../record/decisions.d/ADR-163.md)
+- [`record/decisions.d/ADR-163.md:123`](../../record/decisions.d/ADR-163.md)
 - [`record/principles.d/DP-019.md:12`](../../record/principles.d/DP-019.md)
 - [`record/principles.d/DP-019.md:48`](../../record/principles.d/DP-019.md)
 
