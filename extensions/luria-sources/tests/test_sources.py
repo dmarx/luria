@@ -14,26 +14,29 @@ import json
 
 import pytest
 
-from luria import config, lint, sources
+from luria import config, lint
+from luria_sources import ask as asking, check, titles
 import urllib.error
 
 SOURCE_BASE = (
     r"""
 issue_url: https://example.test/issues/{n}
-lint:
-  network: never
 remotes:
   ARXIV:
     uid: (\d{4})[.:](\d{4,5})
     url: https://arxiv.org/abs/{1}.{2}
-    uris:
-      title: https://export.example/api?id={1}.{2}
-    title_re: <title>(.*?)</title>
 schemes:
   LIT:
     dir: record/literature.d
     render: index
     output: docs/literature
+extensions:
+  sources:
+    network: never
+    titles:
+      ARXIV:
+        url: https://export.example/api?id={1}.{2}
+        pattern: <title>(.*?)</title>
 """
 )
 
@@ -41,8 +44,8 @@ schemes:
 def _project(project, extra: str = "", network: str = "never") -> None:
     (project / "record" / "literature.d").mkdir(parents=True, exist_ok=True)
     (project / "docs" / "literature").mkdir(parents=True, exist_ok=True)
-    (project / "luria.yaml").write_text(
-        merged(SOURCE_BASE, {"lint": {"network": network}}, extra))
+    (project / "luria.yaml").write_text(merged(
+        SOURCE_BASE, {"extensions": {"sources": {"network": network}}}, extra))
     config.reset()
 
 
@@ -69,7 +72,7 @@ def test_an_identifier_naming_a_different_paper_is_reported(project):
     _note(project, 99, "PaLM 2 Technical Report", "2305.10755")
     _resolved(project, {
         "ARXIV/2305.10755": "Measurement-Device-Independent Quantum Secret Sharing"})
-    flagged, _, _ = sources.mismatch_lines()
+    flagged, _, _ = check.mismatch_lines()
     assert len(flagged) == 1
     assert "Quantum Secret Sharing" in flagged[0]
     assert "PaLM 2 Technical Report" in flagged[0]
@@ -80,7 +83,7 @@ def test_an_agreeing_identifier_is_silent(project):
     _note(project, 1, "Adam: A Method for Stochastic Optimization", "1412.6980")
     _resolved(project, {
         "ARXIV/1412.6980": "Adam: A Method for Stochastic Optimization"})
-    assert sources.mismatch_lines() == ([], [], [])
+    assert check.mismatch_lines() == ([], [], [])
 
 
 def test_wrapping_case_and_punctuation_do_not_count_as_disagreement(project):
@@ -93,7 +96,7 @@ def test_wrapping_case_and_punctuation_do_not_count_as_disagreement(project):
     _resolved(project, {
         "ARXIV/2305.13245":
             "GQA: Training Generalized Multi-Query Transformer Models"})
-    assert sources.mismatch_lines() == ([], [], [])
+    assert check.mismatch_lines() == ([], [], [])
 
 
 def test_a_truncated_title_is_a_disagreement(project):
@@ -107,7 +110,7 @@ def test_a_truncated_title_is_a_disagreement(project):
     _resolved(project, {
         "ARXIV/1803.03635":
             "The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks"})
-    flagged, _, _ = sources.mismatch_lines()
+    flagged, _, _ = check.mismatch_lines()
     assert len(flagged) == 1
 
 
@@ -121,7 +124,7 @@ def test_an_escaped_title_is_not_a_mismatch(project):
           "2404.19737")
     _resolved(project, {"ARXIV/2404.19737":
                         "Better & Faster Large Language Models via Multi-token Prediction"})
-    assert sources.mismatch_lines() == ([], [], [])
+    assert check.mismatch_lines() == ([], [], [])
 
 
 def test_html_entities_are_unescaped_at_the_fetch(project, monkeypatch):
@@ -130,9 +133,9 @@ def test_html_entities_are_unescaped_at_the_fetch(project, monkeypatch):
     rather than markup."""
     _project(project)
     body = "<entry><title>Better &amp; Faster Models</title></entry>"
-    monkeypatch.setattr(sources.urllib.request, "urlopen",
+    monkeypatch.setattr(asking.urllib.request, "urlopen",
                         lambda *a, **k: _FakeResponse(body))
-    got = sources._once("https://example.test/x", "<entry>.*?<title>(.*?)</title>")
+    got = asking._once("https://example.test/x", "<entry>.*?<title>(.*?)</title>")
     assert got.title == "Better & Faster Models"
 
 
@@ -152,7 +155,7 @@ def test_a_source_ok_directive_acknowledges_it(project):
           "1711.05101",
           directive="source-ok: 1711.05101 — the optimizer's name, kept on purpose")
     _resolved(project, {"ARXIV/1711.05101": "Decoupled Weight Decay Regularization"})
-    flagged, _, stale = sources.mismatch_lines()
+    flagged, _, stale = check.mismatch_lines()
     assert flagged == [] and stale == []
 
 
@@ -165,7 +168,7 @@ def test_a_source_ok_that_excuses_nothing_is_reported(project):
           directive="source-ok: 1412.6980 — this one agrees, so it excuses nothing")
     _resolved(project, {
         "ARXIV/1412.6980": "Adam: A Method for Stochastic Optimization"})
-    flagged, _, stale = sources.mismatch_lines()
+    flagged, _, stale = check.mismatch_lines()
     assert flagged == []
     assert len(stale) == 1 and "matches no identifier" in stale[0]
 
@@ -176,7 +179,7 @@ def test_a_hermetic_build_answers_only_from_the_lockfile(project):
     _project(project)
     _note(project, 1, "Adam: A Method for Stochastic Optimization", "1412.6980")
     _resolved(project, {})
-    assert sources.mismatch_lines() == ([], [], [])
+    assert check.mismatch_lines() == ([], [], [])
 
 
 def test_an_unchecked_identifier_is_reported_when_asking_failed(project,
@@ -188,10 +191,10 @@ def test_an_unchecked_identifier_is_reported_when_asking_failed(project,
     _project(project, network="auto")
     _note(project, 1, "Attention Is All You Need", "2401.02385")
     _resolved(project, {})
-    monkeypatch.setattr(sources, "ask",
-                        lambda ident: sources.Fetched("throttled",
+    monkeypatch.setattr(check, "ask",
+                        lambda ident: asking.Fetched("throttled",
                                                       detail="HTTP 429"))
-    flagged, unchecked, _ = sources.mismatch_lines()
+    flagged, unchecked, _ = check.mismatch_lines()
     assert flagged == []
     assert len(unchecked) == 1 and "429" in unchecked[0]
 
@@ -204,10 +207,10 @@ def test_the_lint_asks_about_what_the_lockfile_cannot_answer(project,
     _project(project, network="auto")
     _note(project, 8, "Attention Is All You Need", "2401.02385")
     _resolved(project, {})
-    monkeypatch.setattr(sources, "ask",
-                        lambda ident: sources.Fetched(
+    monkeypatch.setattr(check, "ask",
+                        lambda ident: asking.Fetched(
                             "ok", title="TinyLlama: An Open-Source Small Language Model"))
-    flagged, unchecked, _ = sources.mismatch_lines()
+    flagged, unchecked, _ = check.mismatch_lines()
     assert unchecked == []
     assert len(flagged) == 1 and "TinyLlama" in flagged[0]
 
@@ -221,11 +224,11 @@ def test_the_lint_does_not_write_the_lockfile(project, monkeypatch):
     _note(project, 8, "Attention Is All You Need", "2401.02385")
     _resolved(project, {})
     before = (project / "remotes.lock.json").read_text()
-    monkeypatch.setattr(sources, "ask",
-                        lambda ident: sources.Fetched("ok", title="TinyLlama"))
-    sources.mismatch_lines()
+    monkeypatch.setattr(check, "ask",
+                        lambda ident: asking.Fetched("ok", title="TinyLlama"))
+    check.mismatch_lines()
     assert (project / "remotes.lock.json").read_text() == before
-    assert sources.state() == {}
+    assert check.state() == {}
 
 
 def test_the_lint_still_reports_what_it_learned_without_keeping_it(
@@ -236,12 +239,12 @@ def test_the_lint_still_reports_what_it_learned_without_keeping_it(
     _project(project, network="auto")
     _note(project, 9, "Attention Is All You Need", "2401.02385")
     _resolved(project, {})
-    monkeypatch.setattr(sources, "ask",
-                        lambda ident: sources.Fetched("ok", title="TinyLlama"))
-    flagged, unchecked, _ = sources.mismatch_lines()
+    monkeypatch.setattr(check, "ask",
+                        lambda ident: asking.Fetched("ok", title="TinyLlama"))
+    flagged, unchecked, _ = check.mismatch_lines()
     assert len(flagged) == 1 and "TinyLlama" in flagged[0]
     assert unchecked == []
-    assert sources.state() == {}
+    assert check.state() == {}
 
 
 def test_an_identifier_upstream_does_not_have_is_its_own_finding(project):
@@ -252,7 +255,7 @@ def test_an_identifier_upstream_does_not_have_is_its_own_finding(project):
     _resolved(project, {})
     (project / "remotes.lock.json").write_text(json.dumps({"titles": {
         "ARXIV/2401.99999": {"status": "absent", "detail": "HTTP 404"}}}))
-    flagged, _, _ = sources.mismatch_lines()
+    flagged, _, _ = check.mismatch_lines()
     assert len(flagged) == 1 and "names nothing upstream" in flagged[0]
 
 
@@ -260,10 +263,10 @@ def test_a_404_is_an_answer_and_a_429_is_not(project):
     """The distinction the first version lacked: it retried everything and
     reported every failure alike, so a throttled batch wrote nothing and read
     afterwards as agreement."""
-    assert sources.Fetched("absent").known
-    assert sources.Fetched("ok", title="x").known
-    assert not sources.Fetched("throttled").known
-    assert not sources.Fetched("unreachable").known
+    assert asking.Fetched("absent").known
+    assert asking.Fetched("ok", title="x").known
+    assert not asking.Fetched("throttled").known
+    assert not asking.Fetched("unreachable").known
 
 
 def test_the_lint_carries_the_class(project):
@@ -274,17 +277,17 @@ def test_the_lint_carries_the_class(project):
 
 
 def test_the_title_url_indexes_the_uid_capture_groups(project):
-    """`uris.title` renders over the same vocabulary as `url`, so a remote
-    whose metadata API wants the identifier restructured needs one line, not a
-    second subsystem."""
+    """A recipe's `url` places the remote's uid groups by position, so a
+    metadata API that wants the identifier restructured needs one line, not
+    a second subsystem."""
     _project(project)
     remote = config.current().remotes["ARXIV"]
-    assert sources._title_url(remote, "2502.11089") == (
-        "https://export.example/api?id=2502.11089")
+    assert asking._title_url(remote, "https://x.example/api?id={1}.{2}",
+                             "2502.11089") == "https://x.example/api?id=2502.11089"
 
 
-def test_a_remote_with_no_title_uri_is_skipped(project):
-    """Most remotes are records, not metadata APIs. Declaring nothing means
+def test_a_remote_with_no_recipe_is_not_asked(project):
+    """Most remotes are records, not metadata APIs. Declaring no recipe means
     the check has no opinion, rather than an opinion it cannot support."""
     _project(project, extra=r"""
                             remotes:
@@ -292,12 +295,41 @@ def test_a_remote_with_no_title_uri_is_skipped(project):
                                 uid: '[A-Z]+-\d+'
                                 url: https://tickets.example/{uid}
                             """)
-    remote = config.current().remotes["TICKET"]
-    assert sources._title_url(remote, "OPS-1") == ""
+    ident = check.Identifier(path=project / "n.md", code="LIT-001",
+                             remote="TICKET", uid="OPS-1", recorded="", line=1)
+    assert asking.ask(ident) is None
+
+
+def test_a_recipe_for_an_undeclared_remote_is_refused(project):
+    _project(project, extra={"extensions": {"sources": {"titles": {
+        "NOPE": {"url": "https://x/{uid}", "pattern": "(.*)"}}}}})
+    with pytest.raises(ValueError, match="no remote `NOPE`"):
+        check.identifiers()
+
+
+def test_an_unknown_network_policy_is_refused(project):
+    _project(project, network="sometimes")
+    with pytest.raises(ValueError, match="sometimes"):
+        check.identifiers()
+
+
+def test_require_fails_the_unchecked_class_and_says_why(project, monkeypatch):
+    """`network: require` is a statement about what a green build means. It
+    promotes `source-unchecked` without `fail_on` naming it, and the failure
+    names the setting rather than a `fail_on` the project never wrote."""
+    _project(project, network="require")
+    _note(project, 1, "Attention Is All You Need", "2401.02385")
+    _resolved(project, {})
+    monkeypatch.setattr(check, "ask", lambda ident: asking.Fetched(
+        "throttled", detail="HTTP 429"))
+    errors: list[str] = []
+    lint.report_warnings(errors)
+    assert any('`extensions.sources.network: "require"`' in e for e in errors)
+    assert any("2401.02385" in e for e in errors)
 
 
 def _ident(project, uid):
-    return sources.Identifier(path=project / "note.md", code="LIT-001",
+    return check.Identifier(path=project / "note.md", code="LIT-001",
                               remote="ARXIV", uid=uid, recorded="", line=1)
 
 
@@ -320,8 +352,8 @@ def test_a_406_is_a_throttle_because_that_is_what_arxiv_means_by_it(
     luria only ever sends requests it built itself from a remote's own url
     template, so there is nothing for a server to negotiate away."""
     _project(project)
-    monkeypatch.setattr(sources.urllib.request, "urlopen", _raises(406))
-    assert sources._once("https://example.test/x", "(.*)").status == "throttled"
+    monkeypatch.setattr(asking.urllib.request, "urlopen", _raises(406))
+    assert asking._once("https://example.test/x", "(.*)").status == "throttled"
 
 
 def test_a_throttling_remote_is_asked_once_and_then_believed(
@@ -339,10 +371,10 @@ def test_a_throttling_remote_is_asked_once_and_then_believed(
         raise urllib.error.HTTPError("https://example.test/x", 406,
                                      "refused", {}, None)
 
-    monkeypatch.setattr(sources.urllib.request, "urlopen", counted)
-    sources.forget_refusals()
-    first = sources.ask(_ident(project, "2401.00001"))
-    second = sources.ask(_ident(project, "2401.00002"))
+    monkeypatch.setattr(asking.urllib.request, "urlopen", counted)
+    asking.forget_refusals()
+    first = asking.ask(_ident(project, "2401.00001"))
+    second = asking.ask(_ident(project, "2401.00002"))
     assert first.status == second.status == "throttled"
     assert len(calls) == 1, "the second identifier should reuse the refusal"
     assert "not asked again" in second.detail
@@ -352,8 +384,8 @@ def test_a_real_outage_is_still_unreachable(project, monkeypatch):
     """The reclassification is narrow. A 500 says the host is broken, not
     that it is rationing, and it keeps the status that says so."""
     _project(project)
-    monkeypatch.setattr(sources.urllib.request, "urlopen", _raises(500))
-    assert sources._once("https://example.test/x", "(.*)").status == "unreachable"
+    monkeypatch.setattr(asking.urllib.request, "urlopen", _raises(500))
+    assert asking._once("https://example.test/x", "(.*)").status == "unreachable"
 
 
 # --- Spelling is not disagreement (#340) -----------------------------------
@@ -380,7 +412,7 @@ def test_a_real_outage_is_still_unreachable(project, monkeypatch):
      "Schr\\\"{o}dinger Bridges for Generative Modeling"),
 ])
 def test_one_title_spelled_two_ways_is_one_title(recorded, upstream):
-    assert sources.normalize(recorded) == sources.normalize(upstream)
+    assert titles.normalize(recorded) == titles.normalize(upstream)
 
 
 def test_a_tex_spelling_upstream_is_silent_end_to_end(project):
@@ -389,7 +421,7 @@ def test_a_tex_spelling_upstream_is_silent_end_to_end(project):
     _note(project, 655, "Self-attention Does Not Need O(n²) Memory", "2112.05682")
     _resolved(project, {
         "ARXIV/2112.05682": "Self-attention Does Not Need $O(n^2)$ Memory"})
-    assert sources.mismatch_lines() == ([], [], [])
+    assert check.mismatch_lines() == ([], [], [])
 
 
 @pytest.mark.parametrize("a, b", [
@@ -402,4 +434,28 @@ def test_a_tex_spelling_upstream_is_silent_end_to_end(project):
      "Decoupled Weight Decay Regularization"),
 ])
 def test_folding_spelling_does_not_fold_meaning(a, b):
-    assert sources.normalize(a) != sources.normalize(b)
+    assert titles.normalize(a) != titles.normalize(b)
+
+
+def test_resolve_refuses_a_record_that_never_named_the_extension(
+        project, capsys):
+    from luria_sources import cli
+    with pytest.raises(SystemExit) as stopped:
+        cli.resolve()
+    assert stopped.value.code == 1
+    assert "extensions.sources" in capsys.readouterr().err
+
+
+def test_the_identifier_check_sends_luria_user_agent(project, monkeypatch):
+    """All of luria's traffic carries the configured agent, this package's
+    included: it builds its requests with `luria.fetch.request`."""
+    _project(project)
+    seen = {}
+
+    def fake(req, *a, **k):
+        seen["agent"] = req.get_header("User-agent")
+        raise urllib.error.HTTPError(req.full_url, 404, "gone", {}, None)
+
+    monkeypatch.setattr(asking.urllib.request, "urlopen", fake)
+    asking._once("https://example.test/x", "<title>(.*?)</title>")
+    assert seen["agent"] == config.current().user_agent

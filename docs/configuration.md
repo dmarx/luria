@@ -59,7 +59,7 @@ it to inherit from.
 | `stale_days` | `90` | How long a document may sit undecided before the pending-decisions report calls it out. |
 | `reliance` | *unset* | The reference fields that carry dependence — `[rests_on, grounds, uses]` — each one a reference some scheme declares. A document depends on another when one of these fields names it, read from either side as a pattern's hop is. Set, the pending-documents report counts each undecided document's transitive dependents and ranks by that count (age breaks ties), and `unbounded-acknowledgements` names an `inactive-ok` directive excusing a retired document held in one of these fields that carries no `until`. Unset, the report is age-first and neither class fires. |
 | `load_bearing` | *unset* | The number of transitive dependents at which an undecided document is reported as `load-bearing`. Requires `reliance`; unset, the class never fires. |
-| `user_agent` | `"luria/0.1.dev1"` | What Luria announces when it opens a socket — the identifier check and remote discovery both send it. The default is `luria/<version>`: honest about the software, the way `curl/8.0` is, and carrying no contact, because a URL or mailbox in a shipped default would route every user's traffic to whoever maintains Luria. Add your own contact here if you want the treatment some hosts reserve for callers who identify themselves — CrossRef's polite pool wants a real address — since that address belongs to your record rather than to Luria. |
+| `user_agent` | `"luria/0.1.dev60"` | What Luria announces when it opens a socket — the identifier check and remote discovery both send it. The default is `luria/<version>`: honest about the software, the way `curl/8.0` is, and carrying no contact, because a URL or mailbox in a shipped default would route every user's traffic to whoever maintains Luria. Add your own contact here if you want the treatment some hosts reserve for callers who identify themselves — CrossRef's polite pool wants a real address — since that address belongs to your record rather than to Luria. |
 | `include_records` | *unset* | Globs naming further records inside this repository — `examples/*` — each read with its own `luria.yaml` and linted in the same run. What makes a worked example a thing CI exercises rather than a directory of prose nobody runs. |
 
 ## Paths — `paths`
@@ -92,8 +92,11 @@ The dial between reported and enforced. Status findings are warnings by default;
 | `mute` | *unset* | Warning classes not reported at all. Where `fail_on` changes a finding's consequence, this removes it from the run — the blunter instrument, for a check a project has decided is not useful to it, where an acknowledgement directive is the right shape when the finding is about one document. Naming a class in both is refused rather than resolved. `luria reports` renders the full accounting either way. |
 | `baseline` | *unset* | A standing count per warning class, for a record whose residue is real and not shrinking. A class at or below its number reports as usual; above it, the excess is a violation naming both figures, and the rows still print because which ones are new is not knowable from a count. Below it, and when the class has cleared entirely, the run says so — a baseline nobody lowers is a ratchet pointing the wrong way. This is what `fail_on` cannot say (it fails at the first row) and what `mute` cannot say (it hides the new rows with the old). A count of `0` is `fail_on` in this dial's dialect; naming a class in both, or in this and `mute`, is refused rather than resolved. An unknown class or a negative count is reported and then ignored for gating. |
 | `narrow_terms` | *unset* | This project's own concrete nouns. A title in a scheme marked `titles_generalize` that names one is reported as `narrow-titles`. Luria ships none — the words are yours, and empty means the class never fires. |
-| `network` | `"auto"` | How far `luria lint` may reach to check what a cited identifier actually is. `auto` asks only about identifiers the lockfile has no answer for and falls back to reporting them unchecked; `never` answers from the lockfile alone, for the hermetic build; `require` makes an unreachable remote a failure, so a green run means the references were verified rather than remembered. |
 | `divergent_relations` | `False` | Report a reference field declared on several schemes that names a different converse, direction, explanation or invariant on some of them, as `divergent-relations`. Off by default; `true` turns it on. A mapping of field name to acknowledgement turns it on and excuses what each names: `{converses: [...], why: ...}` accepts those converses (`null` for none) as long as the declarations sharing each read alike, and a reason alone excuses the whole field. An acknowledgement that excuses nothing is itself reported. |
+
+## Extensions — `extensions`
+
+Components a record opts into. Each key names an installed extension, by its entry point in the `luria.extensions` group. The mapping under it is that extension's own settings, which core checks only for shape. An extension's classes are reported, failed, baselined and muted like core's. A record that names an extension no installed package provides fails the lint. The one so far is `luria-sources` (`extensions/luria-sources`), which checks that an `arxiv:` or `doi:` names the paper its document claims.
 
 ## Source repairs — `repair`
 
@@ -766,7 +769,6 @@ different pair of lines, not a different subsystem.
 | `delim` | `str` | `"-"` |
 | `uid` | `str` | *unset* |
 | `pin_url` | `str` | *unset* |
-| `title_re` | `str` | *unset* |
 | `pin` | `bool` | `False` |
 | `uris` | `dict[str, str]` | *unset* |
 | `schemes` | `dict[str, RemoteScheme]` | *unset* |
@@ -973,6 +975,7 @@ behaves, never what the record *is*, which is why they are not in the file.
 |---|---|
 | `LURIA_ROOT` | the project root, overriding the search for `luria.yaml` / `.git`. What lets the test suite run against fixture trees, and what a CI job uses when it checks out a project somewhere other than the working directory. |
 | `LURIA_JOBS` | caps the thread pool that renders views, scans files and probes remote URLs. `LURIA_JOBS=1` is the serial escape hatch — the one to reach for when a failure needs a deterministic ordering to reproduce. |
+| `LURIA_NO_CACHE` | set to `1`, computes every per-file fact and neither reads nor writes `.luria/cache/` (ADR-tmp5xf5t). What a cached run says must be exactly what this says, so it is the check to run when a cached result looks wrong. `.luria/` ignores itself in git and is safe to delete. |
 | `LURIA_TIMINGS` | set to `1`, prints how long each phase of a run took to stderr — the facts read, each logic program solved, and the command as a whole — as wall-clock time and the CPU time of the thread that ran it. A wide gap between the two is waiting, not work. What to reach for before saying a command is slow, or that a change made it slower. |
 
 ## Running one module without the package

@@ -4,7 +4,7 @@
 
 **contract**.
 
-6 of 161 decisions. Back to the [full index](../README.md).
+6 of 164 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|

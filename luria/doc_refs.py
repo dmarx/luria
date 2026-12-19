@@ -453,7 +453,20 @@ def masked(text: str, path: Path = ANY_MD) -> list[bool]:
 
 
 def find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
-    """All unlinked references in `text`, in source order."""
+    """All unlinked references in `text`, in source order.
+
+    A fact of the file, kept between runs (ADR-tmp5xf5t) — unless an
+    `unexempt:` in it carries a date, since then the mask depends on the day
+    as well as the text."""
+    if path is ANY_MD or any(
+            d.expires for d in directives._parse(path, text, {"unexempt"})):
+        return _find_refs(text, path)
+    from . import fact_cache
+    return list(fact_cache.memo("refs", path, text,
+                                lambda t: _find_refs(t, path)))
+
+
+def _find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
     mask = masked(text, path)
     line_of = _line_index(text)
     claimed = [False] * len(text)
@@ -1254,15 +1267,41 @@ def _split_re(scheme) -> re.Pattern:
                       rf"(?P<tail>\d+|{scheme.TEMP_TAIL})(?![\w-])")
 
 
-def _split_matches(text: str) -> list[tuple[int, int, str]]:
+def _split_matches(text: str, path: Path | None = None
+                   ) -> list[tuple[int, int, str]]:
     """`(start, end, code)` for each code split across a line at its hyphen
-    whose rejoined spelling names a document or a former spelling of one."""
+    whose rejoined spelling names a document or a former spelling of one.
+
+    The candidates are a fact of the file, kept between runs when `path` is
+    given (ADR-tmp5xf5t); whether one names a document is asked every run."""
+    if path is None:
+        candidates = _split_candidates(text)
+    else:
+        from . import fact_cache
+        candidates = fact_cache.memo("split-codes", path, text,
+                                     _split_candidates)
+    cfg = current()
+    found: list[tuple[int, int, str]] = []
+    for start, end, prefix, tail in candidates:
+        scheme = cfg.schemes[prefix]
+        if tail.isdigit():
+            named = int(tail) in scheme.documents()
+        else:
+            named = tail in scheme.temp_documents()
+        if named or alias_number(scheme, tail) is not None:
+            found.append((start, end, f"{prefix}-{tail}"))
+    return found
+
+
+def _split_candidates(text: str) -> list[tuple[int, int, str, str]]:
+    """Every code-shaped split, `(start, end, prefix, tail)`, before asking
+    whether the joined code names anything."""
     cfg = current()
     keep = (_fence_spans(text) + _code_span_spans(text)
             + [m.span() for m in
                re.finditer(r"^formerly:(?:\n- .*)*", text, re.MULTILINE)])
     front = _frontmatter_span(text) or (0, 0)
-    found: list[tuple[int, int, str]] = []
+    found: list[tuple[int, int, str, str]] = []
     for scheme in cfg.schemes.values():
         if f"{scheme.prefix}-" not in text:
             continue
@@ -1272,13 +1311,7 @@ def _split_matches(text: str) -> list[tuple[int, int, str]]:
             if "\n" not in m.group("gap") and not (
                     front[0] <= m.start() < front[1]):
                 continue
-            tail = m.group("tail")
-            if tail.isdigit():
-                named = int(tail) in scheme.documents()
-            else:
-                named = tail in scheme.temp_documents()
-            if named or alias_number(scheme, tail) is not None:
-                found.append((m.start(), m.end(), f"{scheme.prefix}-{tail}"))
+            found.append((m.start(), m.end(), scheme.prefix, m.group("tail")))
     return found
 
 
@@ -1311,7 +1344,7 @@ def split_codes() -> list[str]:
     rows: list[str] = []
     for path in _reference_files():
         text = path.read_text(encoding="utf-8")
-        for start, end, code in _split_matches(text):
+        for start, end, code in _split_matches(text, path):
             line = text.count("\n", 0, start) + 1
             prefix, tail = code.rsplit("-", 1)
             gap = "⏎" if "\n" in text[start:end] else " "
@@ -1326,7 +1359,7 @@ def rejoin_split_codes() -> list[Path]:
     changed: list[Path] = []
     for path in _reference_files():
         text = path.read_text(encoding="utf-8")
-        edits = _split_matches(text)
+        edits = _split_matches(text, path)
         if not edits:
             continue
         for start, end, code in sorted(edits, reverse=True):

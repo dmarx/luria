@@ -157,18 +157,20 @@ def holds(path: Path, relation: str) -> bool:
     return relation in fields_of(path)
 
 
-def _code_of(m: re.Match) -> str | None:
-    if m.group("wiki") is not None:
-        inner = m.group("wiki")
+def _code_of(m: re.Match | dict) -> str | None:
+    """The code a citation match names: a `CITE_RE` match, or its groups."""
+    group = m.get if isinstance(m, dict) else m.group
+    if group("wiki") is not None:
+        inner = group("wiki")
         if typed := doc_refs.RELATION_PREFIX_RE.match(inner):
             inner = inner[typed.end():]
         return canonical(inner)
-    if m.group("bare") is not None:
-        return canonical(m.group("bare"))
+    if group("bare") is not None:
+        return canonical(group("bare"))
     # The label first: a remote link's target is a URL that may well end in
     # a filename shaped like a local code.
-    target = m.group("target")
-    return (canonical(m.group("label"))
+    target = group("target")
+    return (canonical(group("label"))
             or (canonical(target) if "://" not in target else None))
 
 
@@ -179,23 +181,42 @@ def _body_start(text: str) -> int:
     return 0 if end == -1 else end + 5
 
 
-def citations(text: str) -> list[Citation]:
+def citations(text: str, path: Path | None = None) -> list[Citation]:
     """Every citation in the body. Quoted regions and comments are
     specimens, never statements; one inside a reference entry is marked
-    `listed`."""
+    `listed`.
+
+    Where each one is, is a fact of the file, kept between runs when `path`
+    is given (ADR-tmp5xf5t). Which code it names is not: a derived alias
+    resolves through other documents' frontmatter, so it is read every run."""
+    if path is None:
+        found = _citation_matches(text)
+    else:
+        from . import fact_cache
+        found = fact_cache.memo("annotation-citations", path, text,
+                                _citation_matches)
+    out: list[Citation] = []
+    for groups, end, line, listed in found:
+        if (code := _code_of(groups)) is not None:
+            out.append(Citation(code, end, line, listed))
+    return out
+
+
+def _citation_matches(text: str) -> list[tuple[dict, int, int, bool]]:
+    """Each citation-shaped match in the body, as its groups, where it ends,
+    its line, and whether it is in a reference entry."""
     skip = doc_refs.code_spans(text) + [
         m.span() for m in doc_refs.COMMENT_RE.finditer(text)]
     start = _body_start(text)
     entries = [(a + start, b + start)
                for a, b in bibliography.regions(text[start:])]
-    out: list[Citation] = []
+    out: list[tuple[dict, int, int, bool]] = []
     for m in CITE_RE.finditer(text, start):
         if any(a <= m.start() < b for a, b in skip):
             continue
-        if (code := _code_of(m)) is not None:
-            out.append(Citation(code, m.end(),
-                                text.count("\n", 0, m.end() - 1) + 1,
-                                bibliography.within(m.start(), entries)))
+        groups = {k: m.group(k) for k in ("wiki", "bare", "label", "target")}
+        out.append((groups, m.end(), text.count("\n", 0, m.end() - 1) + 1,
+                    bibliography.within(m.start(), entries)))
     return out
 
 
@@ -348,7 +369,7 @@ def survey() -> Survey:
             s.bad.append(f"{current().rel(doc.path)}:{entry}")
         for st in stated:
             _push_up(doc, code, st, fields[st.relation], docs, s)
-        _push_down(doc, citations(text), stated, s)
+        _push_down(doc, citations(text, doc.path), stated, s)
     return s
 
 

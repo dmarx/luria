@@ -54,7 +54,7 @@ inputs:
     default: "false"
   resolve:
     description: >-
-      "true" runs `luria remotes --resolve` before the views are written, so
+      "true" runs `luria-sources resolve` before the views are written, so
       what upstream says each identifier is gets recorded in
       `remotes.lock.json` and committed with them. Pass true ONLY where merges
       serialize — the push-to-default-branch run — for the same reason
@@ -63,9 +63,20 @@ inputs:
       branch conflicts with. The lint still ASKS about identifiers the
       lockfile cannot answer, on every run, so a wrong citation is still
       caught on the pull request that adds it — what moved is the write, not
-      the check. A project whose remotes declare no way to ask can pass true
-      harmlessly; the command has nothing to do.
+      the check. Needs the `luria-sources` extension named under
+      `extensions.sources` in luria.yaml: the identifier check is not part of
+      core luria (ADR-tmplgpbp), and a record that does not name it fails
+      the step rather than passing it with nothing checked.
     default: "false"
+  sources-pip-spec:
+    description: >-
+      pip requirement spec for the `luria-sources` extension, installed when
+      `resolve` is "true". The default, "bundled", installs the copy in this
+      action's own checkout, so the extension is the same revision as the
+      action. Any other value is passed to pip as written ("-e
+      extensions/luria-sources" inside luria's own repository). Empty string
+      skips the install for callers that installed it already.
+    default: "bundled"
   views:
     description: >-
       "true" regenerates the views and commits and pushes them together with
@@ -88,6 +99,14 @@ inputs:
       it is the check on the head that will merge, and `luria repair` is
       idempotent, so it repairs nothing and pushes nothing.
     default: "docs: repair sources"
+  cache:
+    description: >-
+      "true" restores luria's per-file fact cache (`.luria`, relative to
+      the working directory) before running and saves it afterwards, so a run
+      rescans only the files that changed since the last one (LU-ADR-tmp5xf5t).
+      A stale entry is never served: every fact is keyed by the file's content,
+      the config and luria's own source. "false" scans everything.
+    default: "true"
 outputs:
   sha:
     description: The commit the checking job must check out.
@@ -98,6 +117,14 @@ runs:
     - if: ${{ inputs.pip-spec != '' }}
       shell: bash
       run: pip install ${{ inputs.pip-spec }}
+    # The fact cache (LU-ADR-tmp5xf5t): any earlier run's is safe to start
+    # from, since a fact is only served for the content it was computed on.
+    - if: ${{ inputs.cache == 'true' }}
+      uses: actions/cache/restore@v4
+      with:
+        path: .luria
+        key: luria-facts-${{ runner.os }}-${{ github.sha }}
+        restore-keys: luria-facts-${{ runner.os }}-
     - if: ${{ inputs.concretize == 'true' }}
       shell: bash
       run: luria concretize
@@ -135,9 +162,19 @@ runs:
         fi
     # Before the views, so the lockfile it writes is staged into the same
     # commit rather than left dirty for the next run to find.
+    - if: ${{ inputs.resolve == 'true' && inputs.sources-pip-spec != '' }}
+      shell: bash
+      env:
+        SPEC: ${{ inputs.sources-pip-spec }}
+      run: |
+        if [ "$SPEC" = "bundled" ]; then
+          pip install "$GITHUB_ACTION_PATH/../../extensions/luria-sources"
+        else
+          pip install $SPEC
+        fi
     - if: ${{ inputs.resolve == 'true' }}
       shell: bash
-      run: luria remotes --resolve
+      run: luria-sources resolve
     - if: ${{ inputs.views == 'true' }}
       shell: bash
       run: luria index
@@ -185,3 +222,10 @@ runs:
     - if: ${{ inputs.concretize == 'true' }}
       shell: bash
       run: luria concretize --check
+    # Saved under a key no other step or run uses: two saves under one key
+    # collide, and the generate and lint actions often share a job.
+    - if: ${{ always() && inputs.cache == 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: .luria
+        key: luria-facts-${{ runner.os }}-${{ github.sha }}-generate-${{ github.job }}-${{ github.run_attempt }}

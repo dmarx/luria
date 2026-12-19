@@ -63,6 +63,7 @@ from __future__ import annotations
 
 from . import __version__
 
+import hashlib
 import os
 import re
 from contextlib import contextmanager
@@ -212,15 +213,6 @@ DEFAULTS: dict = {
         # fires, which is the right behaviour for a project that has not
         # thought about it (ADR-035's warn-first posture, one step further).
         "narrow_terms": [],
-        # May `luria lint` reach the network to check what an identifier
-        # actually is? "auto" fetches only what the lockfile has no answer
-        # for — usually the one citation a contribution just added — and
-        # falls back to reporting it unchecked when the network is not
-        # there. "never" is the hermetic build, answering only from the
-        # lockfile. "require" makes an unreachable remote a finding, which
-        # is what CI wants: a green build then means the references were
-        # verified rather than merely remembered.
-        "network": "auto",
         # One reference field declared on several schemes that names a
         # different converse, direction, explanation or invariant on some of
         # them (`divergent-relations`, #423). Off: a project may mean the
@@ -235,6 +227,9 @@ DEFAULTS: dict = {
     # that wants it everywhere would have to edit a workflow. Every flag of
     # `repair.run` has a key here, and the command line overrides it for one
     # run. All off: a repair a person did not ask for is not mechanical.
+    # Components this record opts into, by entry-point name, each with its
+    # own settings (`luria/extensions.py`). Empty: core ships none turned on.
+    "extensions": {},
     "repair": {
         # Also remove acknowledgement codes that answer for no site
         # (`luria.prune`, #385).
@@ -1476,13 +1471,6 @@ class Remote:
     # vouch that a URL is content-stable; unset, only a GitHub file
     # construction can be pinned.
     pin_url: str = ""
-    # How to read a title out of what `uris.title` serves: a regex whose first
-    # group is the title. Declared rather than derived, for the same reason
-    # `pin_url` is — only the project can vouch that a URL serves metadata in
-    # a shape worth trusting, and guessing per host would be magic that fails
-    # silently when a provider changes its response. The two recipes that
-    # matter are in the documentation; both are one line.
-    title_re: str = ""
     # Content-pin every cited reference to this remote (#135). Set here it
     # covers the whole namespace; set on one of the remote's schemes, just
     # that code family. Registration in config rather than per code, because
@@ -2305,6 +2293,45 @@ class DivergenceAck:
     converses: frozenset[str | None] | None = None
 
 
+def _extensions(raw: dict) -> dict[str, dict]:
+    """`extensions:`, checked for shape only: each value is the extension's
+    own settings, and only the extension knows what they mean.
+
+    Also where the identifier check's old spellings are refused. They are
+    not ignored, because a dial that silently does nothing would read as a
+    check that ran clean (DP-001). The check moved out of core into
+    `luria-sources` (ADR-tmplgpbp), and each message says where its
+    setting went."""
+    if "network" in (raw.get("lint") or {}):
+        raise ValueError(
+            "luria.yaml: `lint.network` moved to `extensions.sources.network` "
+            "— the identifier check is the `luria-sources` extension now "
+            "(`extensions/luria-sources` in luria's repository), and core "
+            "lint never reaches the network (ADR-tmplgpbp)")
+    for prefix, spec in (raw.get("remotes") or {}).items():
+        if isinstance(spec, dict) and "title_re" in spec:
+            raise ValueError(
+                f"luria.yaml: `remotes.{prefix}.title_re` moved to "
+                f"`extensions.sources.titles.{str(prefix).upper()}.pattern`, "
+                f"beside the URL it reads (`url`, formerly `uris.title`) — the "
+                "identifier check is the `luria-sources` extension now "
+                "(`extensions/luria-sources` in luria's repository, "
+                "ADR-tmplgpbp)")
+    declared = raw.get("extensions") or {}
+    if not isinstance(declared, dict):
+        raise ValueError("luria.yaml: `extensions` maps an extension's name "
+                         f"to its settings, not {declared!r}")
+    out: dict[str, dict] = {}
+    for name, settings in declared.items():
+        settings = {} if settings is None else settings
+        if not isinstance(settings, dict):
+            raise ValueError(
+                f"luria.yaml: `extensions.{name}` takes a mapping of that "
+                f"extension's settings (`{{}}` for none), not {settings!r}")
+        out[str(name)] = settings
+    return out
+
+
 def _divergent(raw) -> dict[str, DivergenceAck] | None:
     """`lint.divergent_relations` read: off, on, or on with acknowledgements.
 
@@ -2830,7 +2857,9 @@ class Config:
     # which costs the whole report its credibility (DP-1).
     mute: tuple[str, ...]               # warning classes suppressed entirely
     narrow_terms: tuple[str, ...]       # this project's nouns (narrow-titles)
-    network: str                        # "auto" | "never" | "require"
+    # Components this record opts into, name → their own settings, which
+    # core passes through unread (`luria/extensions.py`).
+    extensions: dict[str, dict]
     # `divergent-relations` (#423): None is off; a mapping is on, naming the
     # fields whose differing declarations the project means, each with why.
     # `luria repair`'s flags as this record sets them (`repair:`): flag name →
@@ -2854,6 +2883,11 @@ class Config:
     # fields whose differing declarations the project means, each with why.
     divergent_relations: dict[str, DivergenceAck] | None = None
     site: Site = None  # type: ignore[assignment]
+    # A digest of the config text this was loaded from: what the per-file
+    # fact cache keys on, so a fact read under one config is never served
+    # under another (ADR-tmp5xf5t). The text, not the file, because a
+    # migration loads a stand-in that is not on disk.
+    source_digest: str = ""
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
     def nested_records(self) -> list[Path]:
@@ -3198,7 +3232,6 @@ def load(root: Path | None = None, text: str | None = None,
                 delim=spec.get("delim", "-"),
                 uid=spec.get("uid", ""),
                 pin_url=spec.get("pin_url", ""),
-                title_re=spec.get("title_re", ""),
                 pin=bool(spec.get("pin", False)),
                 uris=_fold_uris(spec, f"remotes.{prefix.upper()}"),
                 schemes={
@@ -3242,13 +3275,15 @@ def load(root: Path | None = None, text: str | None = None,
         baseline={str(k): int(v) for k, v in raw["lint"]["baseline"].items()},
         mute=tuple(raw["lint"]["mute"]),
         narrow_terms=tuple(raw["lint"].get("narrow_terms", [])),
-        network=str(raw["lint"].get("network", "auto")),
+        extensions=_extensions(raw),
         divergent_relations=_divergent(raw["lint"].get("divergent_relations")),
         repair=_repair(raw.get("repair") or {}),
         include_records=tuple(raw.get("include_records", ())),
         reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
         load_bearing=_load_bearing(raw.get("load_bearing"), reliance),
         site=_site(raw, root),
+        source_digest=hashlib.blake2b((text or "").encode("utf-8"),
+                                      digest_size=16).hexdigest(),
         _raw=raw,
     )
     _check_rendered(cfg)

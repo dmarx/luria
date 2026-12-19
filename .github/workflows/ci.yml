@@ -135,6 +135,11 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - run: python -m pytest tests -q
+      # The identifier check ships as its own package (the decision that took
+      # it out of core is in record/decisions.d), tested
+      # against this checkout's luria.
+      - run: pip install -e extensions/luria-sources
+      - run: python -m pytest extensions/luria-sources/tests -q
 
   # The tests run from an editable install, which reads `luria/logic/*.lp`
   # out of the checkout; this proves the wheel carries them. Built, installed

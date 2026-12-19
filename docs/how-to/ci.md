@@ -54,17 +54,18 @@ The first assigns permanent numbers to temporary codes; the second fails if any 
 
 `luria collect --commit` assembles fragments into their targets, deletes the fragments, and commits the result. Collection is deliberately not per-merge: a bot commit on every merge races in-flight rebases, so the scaffold runs it weekly and on manual dispatch ([ADR-002](../../record/decisions.d/ADR-002.md)). See [journals and fragments](journals-fragments.md).
 
-## Remote verification
+## Identifier verification
 
-Choose the configured network policy deliberately, with `lint.network` in `luria.yaml`:
+Core luria's lint never reaches the network. A record that checks its
+`arxiv:` and `doi:` identifiers against their metadata hosts does so with the
+`luria-sources` extension, and the policy it sets there is a choice about
+what a green build means. `extensions.sources.network` takes:
 
-- `auto` (the default) asks about identifiers the lockfile has no answer for, and reports them as unchecked when the network is not there,
-- `never` answers only from the lockfile — the hermetic build,
-- `require` makes an unverifiable identifier a failure.
+- `auto` (the default), which asks about identifiers the lockfile has no answer for, and reports them as unchecked when the network is not there,
+- `never`, which answers only from the lockfile: the hermetic build,
+- `require`, which makes an unverifiable identifier a failure.
 
-A hermetic CI run and a network-required CI run make different guarantees.
-
-The lint never writes `remotes.lock.json`; it only reads it. The lockfile's resolved titles are written by `luria remotes --resolve` where merges serialize — the generate action's `resolve: "true"` input, on the default-branch job only — so no branch conflicts with another over it ([ADR-112](../../record/decisions.d/ADR-112.md)). See [remotes](remotes.md).
+The lint never writes `remotes.lock.json`; it only reads it. The resolved titles are written by `luria-sources resolve` where merges serialize. That is the generate action's `resolve: "true"` input, on the default-branch job only, which installs the extension from its `sources-pip-spec` input. So no branch conflicts with another over the lockfile ([ADR-112](../../record/decisions.d/ADR-112.md)). See [the extension's README](../../extensions/luria-sources/README.md).
 
 ## Enforcement policy
 

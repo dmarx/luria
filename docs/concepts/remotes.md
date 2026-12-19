@@ -37,7 +37,7 @@ The record can then treat those references structurally rather than as handwritt
 
 Remote checking has a different failure surface from local checking: the network may be down, and upstream may change underneath a record that did not.
 
-A remote can declare how to ask what one of its identifiers *is* — the title upstream gives a paper, say — so a citation whose identifier names a different document than the one filed can be reported ([ADR-080](../../record/decisions.d/ADR-080.md)). What upstream answered is recorded in a committed lockfile, so a check can be answered from the record instead of the network. A project chooses how far the lint may reach: from "never, answer from the record alone" to "always, and fail if you cannot".
+Core luria's checks answer from the record and its committed lockfile, never from the network. Asking a third party what an identifier *is* (the title arXiv gives a paper, say) is a component a record opts into. The `luria-sources` extension reports a citation whose identifier names a different document than the one filed ([ADR-tmplgpbp](../../record/decisions.d/ADR-tmplgpbp.md)). What upstream answered is recorded in the same lockfile, so the check can be answered from the record instead of the network, and the record chooses how far that check may reach: from "never, answer from the record alone" to "always, and fail if you cannot".
 
 The lint asks; it does not record. The answers are written in one place, where merges serialize, so concurrent branches do not collide on one shared file and a branch's result does not depend on one contributor's network ([ADR-112](../../record/decisions.d/ADR-112.md)).
 

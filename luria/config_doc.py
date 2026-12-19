@@ -154,6 +154,7 @@ behaves, never what the record *is*, which is why they are not in the file.
 |---|---|
 | `LURIA_ROOT` | the project root, overriding the search for `luria.yaml` / `.git`. What lets the test suite run against fixture trees, and what a CI job uses when it checks out a project somewhere other than the working directory. |
 | `LURIA_JOBS` | caps the thread pool that renders views, scans files and probes remote URLs. `LURIA_JOBS=1` is the serial escape hatch — the one to reach for when a failure needs a deterministic ordering to reproduce. |
+| `LURIA_NO_CACHE` | set to `1`, computes every per-file fact and neither reads nor writes `.luria/cache/` (ADR-tmp5xf5t). What a cached run says must be exactly what this says, so it is the check to run when a cached result looks wrong. `.luria/` ignores itself in git and is safe to delete. |
 | `LURIA_TIMINGS` | set to `1`, prints how long each phase of a run took to stderr — the facts read, each logic program solved, and the command as a whole — as wall-clock time and the CPU time of the thread that ran it. A wide gap between the two is waiting, not work. What to reach for before saying a command is slow, or that a change made it slower. |
 
 ## Running one module without the package
@@ -343,7 +344,8 @@ SECTION_SUBTREES: frozenset[str] = frozenset(
     {"paths", "lint", "repair", "site", "code", "schemes", "chains",
      "patterns",
      "views", "remotes",
-     "journals", "fragments", "vocabularies", "relations", "fields"})
+     "journals", "fragments", "vocabularies", "relations", "fields",
+     "extensions"})
 
 # Prose for the tables that have no dataclass behind them: scalars at the top
 # level, and the three flat sub-tables. Each is (title, DEFAULTS subtree, blurb,
@@ -455,14 +457,15 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                                "each read alike, and a reason alone excuses "
                                "the whole field. An acknowledgement that "
                                "excuses nothing is itself reported.",
-        "network": "How far `luria lint` may reach to check what a cited "
-                   "identifier actually is. `auto` asks only about "
-                   "identifiers the lockfile has no answer for and falls back "
-                   "to reporting them unchecked; `never` answers from the "
-                   "lockfile alone, for the hermetic build; `require` makes "
-                   "an unreachable remote a failure, so a green run means the "
-                   "references were verified rather than remembered.",
     }),
+    ("Extensions — `extensions`", "extensions", "Components a record opts "
+     "into. Each key names an installed extension, by its entry point in the "
+     "`luria.extensions` group. The mapping under it is that extension's own "
+     "settings, which core checks only for shape. An extension's classes are "
+     "reported, failed, baselined and muted like core's. A record that names "
+     "an extension no installed package provides fails the lint. The one so "
+     "far is `luria-sources` (`extensions/luria-sources`), which checks that "
+     "an `arxiv:` or `doi:` names the paper its document claims.", {}),
     ("Source repairs — `repair`", "repair", "The standing values of `luria "
      "repair`'s flags, so the repair CI runs uses them without the workflow "
      "passing them. Every flag has a key here, all off by default, and a "
@@ -602,7 +605,10 @@ def render() -> str:
         parts.append(f"\n## {title}\n")
         if blurb:
             parts.append(f"\n{blurb}\n")
-        parts.append("\n" + plain_table(plain_keys(subtree), defaults, prose))
+        # A table whose keys the record chooses (`extensions`) has no schema
+        # rows to render; its blurb is the whole entry.
+        if keys := plain_keys(subtree):
+            parts.append("\n" + plain_table(keys, defaults, prose))
 
     # `sections()`, not the `SECTIONS` snapshot: the page is rendered from
     # the schema as it is at render time, and a module-level constant is one
