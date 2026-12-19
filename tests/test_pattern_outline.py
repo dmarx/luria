@@ -266,6 +266,17 @@ def test_layout_table_is_the_flat_table(tmp_path, monkeypatch):
             "Undercutter two |") in text
 
 
+def test_an_alternated_column_keeps_the_table_whole(tmp_path, monkeypatch):
+    """`CLAIM|ARG` in a header is one cell, not two."""
+    root = project(tmp_path, monkeypatch, {"patterns": {"any": {
+        "match": "(d:CLAIM|ARG {status: 'Proposed'})", "output": OUT,
+        "layout": "table"}}})
+    record(root)
+    text = page(root)
+    assert "· 1 match\n\n| d (CLAIM\\|ARG) |\n|---|\n" in text
+    assert f"| [CLAIM-004]({C}CLAIM-004.md) — Undercutter two |" in text
+
+
 def test_tables_sharing_an_output_are_one_page_of_tables(
         tmp_path, monkeypatch):
     """Rows do not nest, so each pattern keeps its own table and columns."""

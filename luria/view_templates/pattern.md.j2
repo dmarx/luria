@@ -16,7 +16,7 @@
 {% if not rows %}
 No matches.
 {% else %}
-|{% for var, label in p.columns %} {{ var }} ({{ label }}) |{% endfor %}
+|{% for var, label in p.columns %} {{ var }} ({{ label | cell }}) |{% endfor %}
 
 |{% for _ in p.columns %}---|{% endfor %}
 

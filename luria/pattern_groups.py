@@ -23,6 +23,9 @@ def resolve(pattern: Pattern, schemes: dict, where: str) -> Pattern:
     def path(p: Path) -> Path:
         return replace(p, nodes=tuple(_node(n, schemes, where)
                                       for n in p.nodes))
+    if pattern.variants:
+        return replace(pattern, variants=tuple(
+            resolve(v, schemes, where) for v in pattern.variants))
     if not any(n.group for p in (pattern.path, *pattern.negations)
                for n in p.nodes):
         return pattern
