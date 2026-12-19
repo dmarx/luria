@@ -579,7 +579,10 @@ one hop (`-[:extends*]->`, `*2..`, `*..3`), literal equality on a node's
 frontmatter (`{status: 'Active'}`), one comparison of a node's own field
 inside it (`(p:CLAIM WHERE p.status <> 'Active')`, `... IN ['Proposed',
 'Open']`, `NOT ... IN [...]`), and `WHERE NOT` followed by a fixed
-path. A document without the field matches no comparison, as Cypher's
+path. In place of a list, `IN` may name a group the node's scheme
+declares on that field (`p.status IN retired`): the group says what the
+words mean, so the pattern need not repeat them, and a group the
+scheme does not declare on that field is refused at load. A document without the field matches no comparison, as Cypher's
 null; on a list field `IN` holds when any value is listed, and `<>` and
 `NOT ... IN` when none is. `MATCH`, `RETURN`, `OPTIONAL MATCH`, undirected and named edges,
 shortest paths and writes are refused at load, by name. Every label,

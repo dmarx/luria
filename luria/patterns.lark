@@ -15,10 +15,11 @@ prop: NAME ":" literal
 
 // One comparison on one field of the node itself, in Cypher's inline
 // node predicate: `(p:CLAIM WHERE p.status <> 'Active')`. Equality stays
-// the property map; this admits only what the map cannot say.
+// the property map; this admits only what the map cannot say. A bare
+// name after IN is a group declared on that field, resolved at load.
 test: _WHERE NAME "." NAME "<>" literal        -> unequal
-    | _WHERE NAME "." NAME _IN list            -> within
-    | _WHERE _NOT NAME "." NAME _IN list       -> without
+    | _WHERE NAME "." NAME _IN (list | GROUP)  -> within
+    | _WHERE _NOT NAME "." NAME _IN (list | GROUP) -> without
 list: "[" literal ("," literal)* "]"
 literal: STRING | INT
 
@@ -33,6 +34,7 @@ _NOT.2: /not\b/i
 _IN.2: /in\b/i
 RANGE: ".."
 NAME: /[A-Za-z_][A-Za-z0-9_]*/
+GROUP.-1: /[A-Za-z_][A-Za-z0-9_-]*/
 STRING: /'[^']*'/ | /"[^"]*"/
 %import common.INT
 %import common.WS

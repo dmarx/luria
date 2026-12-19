@@ -48,12 +48,15 @@ class Node:
     """One position in a path. `var` is "" for an anonymous node; `bound`
     marks a bare `(c)` referring back to a node named earlier, whose label it
     carries. `test` is the node's one inline comparison, `(field, op,
-    values)` with `op` one of `<>`, `in` and `not in`, or None."""
+    values)` with `op` one of `<>`, `in` and `not in`, or None. `group`
+    names the field's declared group a membership test reads: its values
+    are empty until `pattern_groups.resolve` fills them at load."""
     var: str
     label: str
     props: tuple[tuple[str, str], ...]
     bound: bool = False
     test: tuple[str, str, tuple[str, ...]] | None = None
+    group: str = ""
 
 
 @dataclass(frozen=True)
@@ -162,7 +165,7 @@ _OPS = {"unequal": "<>", "within": "in", "without": "not in"}
 
 
 def _test(where: str, var, label, tree):
-    """A node's inline comparison as `(field, op, values)`. It must name the
+    """A node's inline comparison as `(field, op, values, group)`. It must name the
     node it sits in: a test of another node would be a join, which the
     subset leaves to hops."""
     if tree is None:
@@ -179,11 +182,13 @@ def _test(where: str, var, label, tree):
             where + f"`{shown}` names `{owner}` — a node's `WHERE` tests "
             f"its own fields, so write `{var}.{field}`; a condition across "
             f"two nodes is a hop between them")
+    if isinstance(rest, lark.Token):
+        return (str(field), _OPS[tree.data], (), str(rest))
     if tree.data == "unequal":
         values = (_literal(rest),)
     else:
         values = tuple(_literal(v) for v in rest.children)
-    return (str(field), _OPS[tree.data], values)
+    return (str(field), _OPS[tree.data], values, "")
 
 
 def _hop(where: str, tree: lark.Tree) -> Hop:
@@ -224,7 +229,8 @@ def _bind(where: str, name: str, source: str, main, negated) -> Pattern:
     def resolve(raw_nodes, shared: bool) -> tuple[Node, ...]:
         local = dict(labels)
         out = []
-        for var, label, props, test in raw_nodes:
+        for var, label, props, full in raw_nodes:
+            test, group = (full[:3], full[3]) if full else (None, "")
             if not label:
                 if not var:
                     raise PatternError(where + "`()` needs a label — a node's "
@@ -235,7 +241,7 @@ def _bind(where: str, name: str, source: str, main, negated) -> Pattern:
                         f"bound earlier in the pattern — a node needs a label "
                         f"(its scheme) the first time it appears")
                 out.append(Node(var, local[var], props, bound=True,
-                                test=test))
+                                test=test, group=group))
                 continue
             if var and var in local:
                 raise PatternError(
@@ -243,7 +249,7 @@ def _bind(where: str, name: str, source: str, main, negated) -> Pattern:
                     f"refer back to it as `({var})`")
             if var:
                 local[var] = label
-            out.append(Node(var, label, props, test=test))
+            out.append(Node(var, label, props, test=test, group=group))
         if shared:
             labels.update(local)
         return tuple(out)

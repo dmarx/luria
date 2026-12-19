@@ -9,7 +9,7 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**24 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**25 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
@@ -27,14 +27,14 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
 - [`luria/adr_index.py:585`](../../luria/adr_index.py)
 - [`luria/config.py:2262`](../../luria/config.py)
-- [`luria/config.py:2918`](../../luria/config.py)
-- [`luria/config.py:3802`](../../luria/config.py)
+- [`luria/config.py:2921`](../../luria/config.py)
+- [`luria/config.py:3807`](../../luria/config.py)
 - [`luria/journal.py:180`](../../luria/journal.py)
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
 - [`luria/value_views.py:3`](../../luria/value_views.py)
-- [`luria/views.py:502`](../../luria/views.py)
-- [`luria/views.py:616`](../../luria/views.py)
+- [`luria/views.py:521`](../../luria/views.py)
+- [`luria/views.py:635`](../../luria/views.py)
 - [`luria/vocabularies.py:201`](../../luria/vocabularies.py)
 - [`luria/vocabularies.py:243`](../../luria/vocabularies.py)
 - [`record/decisions.d/ADR-157.md:12`](../../record/decisions.d/ADR-157.md)
@@ -76,10 +76,10 @@ A chain may walk a named path pattern
 
 What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed
 
-14 citations in 11 files await a look.
+15 citations in 12 files await a look.
 
 - [`luria/annotations.py:190`](../../luria/annotations.py)
-- [`luria/config.py:2888`](../../luria/config.py)
+- [`luria/config.py:2891`](../../luria/config.py)
 - [`luria/config_doc.py:157`](../../luria/config_doc.py)
 - [`luria/directives.py:416`](../../luria/directives.py)
 - [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
@@ -91,6 +91,7 @@ What a pass reads from a file is cached by the file's content, and a run rescans
 - [`record/decisions.d/ADR-165.md:72`](../../record/decisions.d/ADR-165.md)
 - [`record/decisions.d/ADR-165.md:97`](../../record/decisions.d/ADR-165.md)
 - [`record/decisions.d/ADR-166.md:101`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-tmp2q8cm.md:68`](../../record/decisions.d/ADR-tmp2q8cm.md)
 - [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
 
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
@@ -278,6 +279,38 @@ A site page counts the backlinks a value's page lists, and links to it
 - [`record/decisions.d/ADR-008.md:94`](../../record/decisions.d/ADR-008.md)
 - [`record/decisions.d/ADR-161.md:45`](../../record/decisions.d/ADR-161.md)
 
+### [ADR-165](../../record/decisions.d/ADR-165.md) — Proposed
+
+A quick lint runs on every commit; the full lint gates the merge
+
+4 citations in 3 files await a look.
+
+- [`luria/lint.py:793`](../../luria/lint.py)
+- [`record/decisions.d/ADR-166.md:65`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-166.md:74`](../../record/decisions.d/ADR-166.md)
+- [`record/decisions.d/ADR-tmp2q8cm.md:69`](../../record/decisions.d/ADR-tmp2q8cm.md)
+
+### [ADR-tmp2q8cm](../../record/decisions.d/ADR-tmp2q8cm.md) — Proposed
+
+No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns
+
+4 citations in 4 files await a look.
+
+- [`luria/pattern_groups.py:8`](../../luria/pattern_groups.py)
+- [`luria/views.py:284`](../../luria/views.py)
+- [`tests/test_pattern_groups.py:3`](../../tests/test_pattern_groups.py)
+- [`tests/test_view_groups.py:3`](../../tests/test_view_groups.py)
+
+### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
+
+A pattern node may test its own field for inequality or membership
+
+3 citations in 2 files await a look.
+
+- [`record/decisions.d/ADR-129.md:12`](../../record/decisions.d/ADR-129.md)
+- [`record/decisions.d/ADR-129.md:126`](../../record/decisions.d/ADR-129.md)
+- [`record/decisions.d/ADR-tmp2q8cm.md:66`](../../record/decisions.d/ADR-tmp2q8cm.md)
+
 ### [ADR-136](../../record/decisions.d/ADR-136.md) — Proposed
 
 luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies
@@ -298,16 +331,6 @@ The record description is rendered from a template luria ships, with its prose i
 - [`record/decisions.d/ADR-147.md:20`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-147.md:35`](../../record/decisions.d/ADR-147.md)
 
-### [ADR-165](../../record/decisions.d/ADR-165.md) — Proposed
-
-A quick lint runs on every commit; the full lint gates the merge
-
-3 citations in 2 files await a look.
-
-- [`luria/lint.py:793`](../../luria/lint.py)
-- [`record/decisions.d/ADR-166.md:65`](../../record/decisions.d/ADR-166.md)
-- [`record/decisions.d/ADR-166.md:74`](../../record/decisions.d/ADR-166.md)
-
 ### [ADR-007](../../record/decisions.d/ADR-007.md) — Superseded
 
 Document status is reported, not enforced
@@ -316,15 +339,6 @@ Document status is reported, not enforced
 
 - [`tests/test_corpus_cache.py:123`](../../tests/test_corpus_cache.py)
 - [`tests/test_corpus_cache.py:124`](../../tests/test_corpus_cache.py)
-
-### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
-
-A pattern node may test its own field for inequality or membership
-
-2 citations in 1 file await a look.
-
-- [`record/decisions.d/ADR-129.md:12`](../../record/decisions.d/ADR-129.md)
-- [`record/decisions.d/ADR-129.md:126`](../../record/decisions.d/ADR-129.md)
 
 ### [ADR-146](../../record/decisions.d/ADR-146.md) — Proposed
 

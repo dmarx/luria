@@ -274,21 +274,37 @@ class _Record:
         return found
 
     def docs(self, prefix: str, in_force: bool | None = None,
-             **where) -> list[Document]:
+             group: dict | None = None, **where) -> list[Document]:
         """A scheme's documents in code order, filtered on fields read as
         the contract reads them. `in_force=True` keeps the documents whose
         status is the scheme's own `active` word, `False` the rest, so a
-        template need not spell a word each scheme chooses for itself."""
+        template need not spell a word each scheme chooses for itself.
+        `group={field: name}` keeps the documents whose field holds a word
+        of that declared group: what the words mean is the record's to say
+        (ADR-tmp2q8cm)."""
+        from .pattern_groups import words
         scheme = self.cfg.schemes.get(str(prefix).upper())
         if scheme is None:
             raise _Refused(f"{prefix} is no scheme in this record "
                            f"(schemes: {', '.join(sorted(self.cfg.schemes))})")
+        if group is not None and not isinstance(group, dict):
+            raise _Refused(f"docs('{prefix}', group=...) takes a field and "
+                           f"a group, as `group={{'status': 'pending'}}`")
+        wanted = {}
+        for field, name in (group or {}).items():
+            try:
+                wanted[str(field)] = words(scheme, str(field), str(name),
+                                           f"docs('{prefix}'): ")
+            except ValueError as exc:
+                raise _Refused(str(exc)) from None
         contract = self.contract(scheme)
         return [Document(a, self) for a in _scheme_documents(scheme)
                 if (in_force is None
                     or (a.status_value == scheme.active) == bool(in_force))
                 and all(_holds(contract, a.meta, k, v)
-                        for k, v in where.items())]
+                        for k, v in where.items())
+                and all(any(_holds(contract, a.meta, k, w) for w in ws)
+                        for k, ws in wanted.items())]
 
     def match(self, pattern: str) -> list[dict[str, Document]]:
         """Every match of a path pattern, as a row mapping each named node
@@ -447,13 +463,16 @@ def _pattern(cfg, source: str):
     the schemes exactly as a declared one is (`config._patterns`)."""
     from . import consistency
     from .config import NamedPattern
+    from .pattern_groups import resolve as resolve_groups
     from .patterns import parse
     if source in cfg.patterns:
         return cfg.patterns[source].parsed
     name = "match"
     try:
         named = NamedPattern(name=name, match=source.strip(),
-                             _parsed=parse(name, source))
+                             _parsed=resolve_groups(
+                                 parse(name, source), cfg.schemes,
+                                 f"luria.yaml: patterns.{name}: "))
         consistency.check_patterns({name: named}, cfg.schemes)
     except ValueError as exc:
         raise _Refused(str(exc).replace(
