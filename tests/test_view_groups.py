@@ -1,6 +1,6 @@
 # tests/test_view_groups.py
 """`docs(prefix, group={field: name})` in a view: a scheme's documents whose
-field holds a word of a group the scheme declares (ADR-tmp2q8cm, phase 1
+field holds a word of a group the scheme declares (ADR-167, phase 1
 of #448).
 
 `in_force=` asks for the scheme's one special word; a group asks for what
