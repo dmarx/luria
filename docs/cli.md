@@ -391,7 +391,7 @@ add the narrative and say how many sites are already acknowledged:
 `retired-citations` · `unresolved-codes` · `foreign-temp-codes` ·
 `unresolved-citations` ·
 `hand-written-urls` · `broken-targets` · `remote-drift` ·
-`source-mismatch` · `source-unchecked` · `inert-status` ·
+`inert-status` ·
 `legacy-spellings` · `split-codes` · `narrow-titles` · `stale-directives` ·
 `template-drift` · `broken-chains` · `one-sided-relations` ·
 `unbound-relations` · `unbound-lines` ·
@@ -399,6 +399,8 @@ add the narrative and say how many sites are already acknowledged:
 `unexplained-relations` · `bad-annotations` ·
 `spent-upgrades` · `pending-documents` · `unlinted-files` ·
 `workflow-temp-codes` · `unlinked-site` · `undescribed-schemes`
+
+plus the classes of any [extension](#extensions) the record names.
 
 Any of those class names listed in `lint.fail_on` fails the build
 instead. Only unacknowledged findings ever reach a class, so
@@ -417,9 +419,9 @@ would make one of the two settings a lie. `luria reports` renders the full
 accounting either way, so muting changes what a run prints and not what the
 record says.
 
-`lint.network` promotes one class on its own: under `network = "require"`,
-`source-unchecked` fails without being named in `fail_on`, because the
-setting already said that a green run means the references were verified.
+An extension may promote one of its own classes on a setting of its own,
+without `fail_on` naming it, and the failure names that setting:
+`luria-sources` fails `source-unchecked` under `network: require`.
 
 ## luria ack
 
@@ -531,7 +533,7 @@ Two uses:
 ## luria remotes
 
 ```
-luria remotes [--refresh] [--check] [--pin [CODE]] [--resolve [CODE]]
+luria remotes [--refresh] [--check] [--pin [CODE]]
 ```
 
 Prints every foreign code the record cites, per remote, with the URL each
@@ -563,59 +565,10 @@ exists, dropping what nothing cites or flags — and it never re-endorses
 drifted content: that always takes the explicit command, so a scheduled
 sweep cannot quietly launder a drift finding.
 
-`--resolve` asks what each identifier actually *is*. Where `--pin` watches
-for a document changing, this watches for a citation that was never right:
-it fetches the title behind every `arxiv:`/`doi:` field — any frontmatter
-key named after a configured remote — and records it in the lockfile, which
-`luria lint` compares against the title the document claims. A disagreement
-is the `source-mismatch` warning class; `source-ok:` acknowledges a
-deliberate one, which the legitimate cases need — a nickname the project
-prefers (`AdamW: Decoupled Weight Decay Regularization`), a subtitle
-trimmed, a v1 title that changed between versions.
-
-Spelling is not a disagreement. The comparison ignores case, punctuation
-and word breaks, and folds the ways one title gets typed: TeX math and
-control words (`$O(n^2)$`, `$\mu$P`), accents written as TeX or Unicode
-(`Schr\"odinger`, `Schrödinger`), superscripts (`n²`) and Greek letters
-(`µ`, `\mu`). None of these needs a `source-ok:`.
-
-The lockfile is a cache with an endorsement in it, not the boundary of what
-may be known, and `lint.network` says how far the lint may go:
-
-| | |
-|---|---|
-| `auto` (default) | ask about identifiers the lockfile has no answer for — normally the one citation a contribution just added — and report what comes back. The lint never writes the lockfile; `luria remotes --resolve` does, where merges serialize ([ADR-112](../record/decisions.d/ADR-112.md)). Falls back to `source-unchecked` when the network is not there. |
-| `never` | answer only from the lockfile. The hermetic build. |
-| `require` | not being able to ask is a finding, promoted to a failure without needing `fail_on`. A green CI run then means the references were verified rather than remembered. |
-
-An identifier nothing has verified is `source-unchecked` rather than silent,
-because a citation is likeliest wrong in the minutes after it is typed —
-exactly when nothing has resolved it yet.
-
-Failure kinds are told apart by status: 404/410 is upstream saying the
-identifier names nothing (an answer, recorded and not retried), while
-429/503 is retried with backoff, honouring `Retry-After`, and reported as
-unchecked if it persists rather than written down as an absence.
-
-A remote declares how to ask, for the same reason `pin_url` is declared
-rather than derived — only the project can vouch that a URL serves metadata
-worth trusting:
-
-```yaml
-remotes:
-  ARXIV:
-    uris:
-      title: https://export.arxiv.org/api/query?id_list={1}.{2}
-    title_re: <entry>.*?<title>(.*?)</title>
-  DOI:
-    uris:
-      title: https://api.crossref.org/works/{uid}
-    title_re: '"title":\s*\[\s*"(.*?)"'
-```
-
-`title_re`'s first capture group is the title, matched with `re.DOTALL`. A
-remote that declares neither is skipped entirely: most remotes are records,
-not metadata APIs, and with no way to ask the check has no opinion.
+`--resolve` is gone from core. Checking that an `arxiv:` or `doi:` names
+the paper the document claims is the `luria-sources` extension's job now,
+and its command is `luria-sources resolve`. The flag remains only to print
+where its work went. See [extensions](#extensions).
 
 What gets hashed is the construction's *stable bytes*, not the page a
 reader lands on. A GitHub file construction qualifies on its own; any
@@ -740,6 +693,38 @@ and no other record can take it. Nothing here goes
 through the config loader: the config an upgrade repairs is the config the
 new version refuses to load, so a command that needed it would be unrunnable
 in exactly the situation it exists for.
+
+## Extensions
+
+Core luria answers from the record and the committed lockfile. A check that
+has to ask a third party lives in its own package, and a record opts into it
+by naming it under `extensions:` in `luria.yaml`. The mapping under the name
+is that package's own settings:
+
+```yaml
+extensions:
+  sources:
+    network: auto
+    titles:
+      ARXIV:
+        url: https://export.arxiv.org/api/query?id_list={1}.{2}
+        pattern: <entry>.*?<title>(.*?)</title>
+```
+
+The name is an entry point in the `luria.extensions` group. An extension's
+classes are reported like core's: `fail_on`, `baseline` and `mute` accept
+them, and its stale directives join `stale-directives`. Installing a package
+turns nothing on. A record that names an extension no installed package
+provides fails the lint, because the check it asked for did not run.
+
+The one extension so far is `luria-sources`, in
+[`extensions/luria-sources`](../extensions/luria-sources/README.md). It
+compares a document's arXiv or DOI title with what the metadata host
+serves, and reports `source-mismatch` and `source-unchecked`. Its README has
+the settings, `luria-sources resolve`, and the mapping from the luria 2.0
+keys. luria refuses to load `lint.network` and a remote's `title_re`, and
+names where each went. A leftover `uris.title` is left alone, since `uris` is
+a table of any named URIs.
 
 ## Environment
 

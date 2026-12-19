@@ -1,0 +1,33 @@
+# extensions/luria-sources/pyproject.toml
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "luria-sources"
+version = "0.1.0"
+description = "A luria extension: does a document's arXiv or DOI identifier name the document it claims to?"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Needs a luria with the extension hook (the first release after 2.0.0). Not
+# written as a version bound: a checkout without tags builds luria as
+# `0.1.devN`, which no bound would accept, and CI installs exactly that.
+dependencies = ["luria", "fire>=0.7"]
+authors = [{ name = "dmarx" }]
+
+[project.urls]
+Repository = "https://github.com/dmarx/luria"
+
+# How a record that names `extensions.sources` in luria.yaml finds this package.
+[project.entry-points."luria.extensions"]
+sources = "luria_sources"
+
+[project.scripts]
+luria-sources = "luria_sources.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["luria_sources"]

@@ -27,7 +27,7 @@ issue_url = "https://example.test/issues/{n}"
 [luria.remotes.ARXIV]
 uid = "(\\\\d{4})[.:](\\\\d{4,5})"
 url = "https://arxiv.org/abs/{1}.{2}"
-title_re = "<title>(.*?)</title>"
+name = "arXiv"
 
 [luria.schemes.ADR]
 dir = "record/decisions.d"

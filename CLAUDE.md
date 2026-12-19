@@ -56,7 +56,10 @@ Orient first:
 
 ## Developing the package
 
-`python -m pytest tests -q` plus `luria lint` is what CI runs. A new check
+`python -m pytest tests -q` plus `luria lint` is what CI runs, and
+`extensions/luria-sources` runs its own tests after an editable install of
+it beside luria. A check that asks a third party belongs in an extension
+like that one, not in core. A new check
 joins the lint only if the violation is always wrong and mechanically
 fixable; anything needing judgement is a report with an acknowledgement
 directive. Fire any new guard once on a real case before trusting it, and

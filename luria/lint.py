@@ -64,9 +64,10 @@ from pathlib import Path
 
 from . import adr_index as builder
 from . import (adr_pending, annotations, badges, chains, ci, contract,
-               directives, doc_refs, frontmatter_shape, invariants, journal,
+               directives, doc_refs, extensions, frontmatter_shape,
+               invariants, journal,
                referents, link_targets, narrow_titles, pins, ref_status, remotes,
-               relations, sources, statuses, templates)
+               relations, statuses, templates)
 from . import aliases as aliases_mod
 from . import anchors as anchors_mod
 from . import config as config_mod
@@ -727,7 +728,6 @@ FAILABLE = ("retired-citations", "unresolved-codes", "foreign-temp-codes",
             "unresolved-citations",
             "hand-written-urls",
             "broken-targets", "remote-drift", "inert-status",
-            "source-mismatch", "source-unchecked",
             "legacy-spellings", "split-codes", "narrow-titles", "stale-directives",
             "template-drift", "broken-chains", "retired-transclusions",
             "view-drift",
@@ -769,12 +769,12 @@ def reported_patterns() -> tuple[str, ...]:
 def failable() -> tuple[str, ...]:
     """The classes `fail_on` and `baseline` may name in this record: the
     built-in ones and its pattern-backed ones."""
-    return FAILABLE + reported_patterns()
+    return FAILABLE + reported_patterns() + extensions.classes()
 
 
 def mutable() -> tuple[str, ...]:
     """The classes `mute` may name in this record."""
-    return MUTABLE + reported_patterns()
+    return MUTABLE + reported_patterns() + extensions.classes()
 
 
 def unlinked_site() -> list[str]:
@@ -980,27 +980,11 @@ def status_sections(rendered: dict[Path, str] | None = None
             "where the prose renders (`luria link --fix` spells code targets; "
             "`target-ok:` acknowledges a deliberate one)", dead))
 
-    # An identifier that resolves to a different paper than the one the
-    # document names (#166). Read from the committed lockfile, never fetched
-    # here — `luria remotes --resolve` is what opens the socket.
-    wrong, unchecked, stale_sources = sources.mismatch_lines()
-    if wrong:
-        sections.append((
-            "source-mismatch",
-            f"{len(wrong)} identifier(s) name a different document than the "
-            "one recorded (`source-ok:` acknowledges a deliberate one, "
-            "`luria remotes --resolve` refreshes what upstream serves)", wrong))
-
-    # Not the same finding, and the difference is the whole point: this one
-    # says nobody has ever asked. Under `network = "require"` it is a failure,
-    # so a green CI run means the citations were verified rather than merely
-    # remembered from whenever someone last ran the command.
-    if unchecked:
-        sections.append((
-            "source-unchecked",
-            f"{len(unchecked)} identifier(s) nothing has verified — upstream "
-            "could not be reached and the lockfile has no answer "
-            "(`luria remotes --resolve` when the network is back)", unchecked))
+    # What the components this record opts into found (ADR-tmplgpbp). Core
+    # does not know their classes; it gives them the same seat its own have.
+    found_by_extensions = extensions.reports()
+    for report in found_by_extensions:
+        sections.extend(report.sections)
 
     # A status field where every record agrees is indistinguishable from no
     # status field — and `active` is what `retired-citations` reads, so the
@@ -1228,7 +1212,8 @@ def status_sections(rendered: dict[Path, str] | None = None
 
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
-        + stale_targets + stale_sources + pins.flag_problems() + shaped.stale
+        + stale_targets + pins.flag_problems() + shaped.stale \
+        + [line for r in found_by_extensions for line in r.stale]
     for path in doc_refs.doc_files():
         stale += doc_refs.directive_problems(path, path.read_text(encoding="utf-8"))
     if stale:
@@ -1290,12 +1275,15 @@ def report_warnings(errors: list[str],
     `lint.fail_on`, and its unacknowledged rows become violations;
     the acknowledgement directives keep working either way."""
     fail = set(current().fail_on)
-    # `network = "require"` is a statement about what a green build means:
-    # that the references were checked, not that nobody could check them. It
-    # promotes the one class that says "nobody asked", without the project
-    # having to name it in `fail_on` as well — the setting already said it.
-    if current().network == "require":
-        fail.add("source-unchecked")
+    # A class an extension says fails on its own setting, without `fail_on`
+    # naming it, e.g. `luria-sources` under `network: require`, where a green
+    # build has to mean the references were checked.
+    required = {cls: why for r in extensions.reports()
+                for cls, why in r.required.items()}
+    fail |= set(required)
+    # A component the record asked for and this environment lacks: its
+    # checks did not run, so the build must not read as though they passed.
+    errors.extend(extensions.missing())
     known, quiet = failable(), mutable()
     for name in sorted(fail - set(known)):
         # A dial set to a notch that doesn't exist must not silently enforce
@@ -1362,11 +1350,11 @@ def report_warnings(errors: list[str],
         if name in mute and name not in fail:
             continue
         if name in fail:
-            # Name the dial that actually did it: `network = "require"`
-            # promotes one class on its own, and blaming `fail_on` would send
-            # a reader to a list their project never wrote.
-            why = ("`network = \"require\"`"
-                   if name == "source-unchecked" and name not in set(current().fail_on)
+            # Name the dial that actually did it: an extension's setting can
+            # promote a class on its own, and blaming `fail_on` would send a
+            # reader to a list their project never wrote.
+            why = (required[name]
+                   if name in required and name not in set(current().fail_on)
                    else f"`fail_on` names {name!r}")
             errors.append(f"{headline} — failing: {why} in luria.yaml")
             errors.extend(lines)

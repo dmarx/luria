@@ -26,9 +26,11 @@ the old record against the new release on the migrated one. `luria.yaml`
 then differs by design: its diff is printed for reading, not counted.
 
 Each record is copied with its `.git`, because the converse fixer reads HEAD
-as its baseline. The copy's `luria.yaml` is set to `lint.network: never`, so
-both runs answer from the lockfile alone and the comparison cannot depend on
-whether arXiv answered. Exit 0 means every record matched.
+as its baseline. A copy whose `luria.yaml` names the `luria-sources`
+extension is set to `network: never` there, so both runs answer from the
+lockfile alone and the comparison cannot depend on whether arXiv answered.
+A copy in the 2.0 shape, with a `title_re` on a remote, gets
+`lint.network: never`, which is what a 2.0 baseline reads. Exit 0 means every record matched.
 """
 from __future__ import annotations
 
@@ -49,12 +51,20 @@ from ruamel.yaml import YAML
 
 
 def _hermetic(root: Path) -> None:
-    """Pin `lint.network: never` in the copy, keeping the file's layout."""
+    """Pin the identifier check offline in the copy, keeping the file's
+    layout: under `extensions.sources` where the record names it, else the
+    2.0 spelling, `lint.network`."""
     path = root / "luria.yaml"
     yaml = YAML()
     yaml.preserve_quotes = True
     data = yaml.load(path.read_text(encoding="utf-8"))
-    data.setdefault("lint", {})["network"] = "never"
+    sources = (data.get("extensions") or {}).get("sources")
+    if isinstance(sources, dict):
+        sources["network"] = "never"
+    elif any(isinstance(r, dict) and "title_re" in r
+             for r in (data.get("remotes") or {}).values()):
+        # The 2.0 shape: only a remote with a title recipe ever asked.
+        data.setdefault("lint", {})["network"] = "never"
     with path.open("w", encoding="utf-8") as out:
         yaml.dump(data, out)
 

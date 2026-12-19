@@ -9,7 +9,7 @@ Every reference in the record is a claim — "this is why things are the way the
 
 Only an `Active` document is in force. `Proposed` and `Deferred` mean *not in force yet* — an open question, being cited as if it were settled — while `Superseded` and `Rejected` mean *no longer in force*, which is often a perfectly good thing to cite: history, or a rejection worth pointing at. Either way the citation should be deliberate, and this section lists the ones nobody has vouched for yet.
 
-**19 documents cited without acknowledgement.** Not listed: 93 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
+**21 documents cited without acknowledgement.** Not listed: 96 citations someone has already vouched for with an `inactive-ok:` comment at the citing site.
 
 To vouch for one, put the reason where the citation is — `inactive-ok:` covers its own line and the line below it, `inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole page:
 
@@ -21,14 +21,14 @@ To vouch for one, put the reason where the citation is — `inactive-ok:` covers
 
 Every generated view is a template luria ships, rendered by one view engine
 
-25 citations in 16 files await a look.
+26 citations in 17 files await a look.
 
 - [`docs/project-memory.md:416`](../project-memory.md)
 - [`examples/topic-hierarchy/luria.yaml:51`](../../examples/topic-hierarchy/luria.yaml)
 - [`luria/adr_index.py:536`](../../luria/adr_index.py)
-- [`luria/config.py:2274`](../../luria/config.py)
-- [`luria/config.py:2884`](../../luria/config.py)
-- [`luria/config.py:3752`](../../luria/config.py)
+- [`luria/config.py:2262`](../../luria/config.py)
+- [`luria/config.py:2918`](../../luria/config.py)
+- [`luria/config.py:3787`](../../luria/config.py)
 - [`luria/journal.py:180`](../../luria/journal.py)
 - [`luria/site_page.py:207`](../../luria/site_page.py)
 - [`luria/upgrade.py:92`](../../luria/upgrade.py)
@@ -43,6 +43,7 @@ Every generated view is a template luria ships, rendered by one view engine
 - [`record/decisions.d/ADR-157.md:53`](../../record/decisions.d/ADR-157.md)
 - [`record/decisions.d/ADR-161.md:14`](../../record/decisions.d/ADR-161.md)
 - [`record/decisions.d/ADR-161.md:21`](../../record/decisions.d/ADR-161.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:24`](../../record/decisions.d/ADR-tmpar2ql.md)
 - [`tests/test_generated_targets.py:45`](../../tests/test_generated_targets.py)
 - [`tests/test_journal_book_view.py:2`](../../tests/test_journal_book_view.py)
 - [`tests/test_site_grouped_backlinks.py:4`](../../tests/test_site_grouped_backlinks.py)
@@ -71,11 +72,32 @@ A chain may walk a named path pattern
 - [`record/decisions.d/ADR-145.md:126`](../../record/decisions.d/ADR-145.md)
 - [`record/decisions.d/ADR-146.md:31`](../../record/decisions.d/ADR-146.md)
 
+### [ADR-tmp5xf5t](../../record/decisions.d/ADR-tmp5xf5t.md) — Proposed
+
+What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed
+
+14 citations in 11 files await a look.
+
+- [`actions/generate/action.yml:106`](../../actions/generate/action.yml)
+- [`actions/generate/action.yml:120`](../../actions/generate/action.yml)
+- [`actions/lint/action.yml:35`](../../actions/lint/action.yml)
+- [`actions/lint/action.yml:45`](../../actions/lint/action.yml)
+- [`luria/annotations.py:190`](../../luria/annotations.py)
+- [`luria/config.py:2888`](../../luria/config.py)
+- [`luria/config_doc.py:157`](../../luria/config_doc.py)
+- [`luria/directives.py:416`](../../luria/directives.py)
+- [`luria/doc_refs.py:458`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:1276`](../../luria/doc_refs.py)
+- [`luria/fact_cache.py:2`](../../luria/fact_cache.py)
+- [`luria/ref_status.py:425`](../../luria/ref_status.py)
+- [`record/decisions.d/ADR-tmpar2ql.md:70`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`tests/test_fact_cache.py:2`](../../tests/test_fact_cache.py)
+
 ### [ADR-127](../../record/decisions.d/ADR-127.md) — Proposed
 
 A logic core in clingo, behind a procedural shell
 
-10 citations in 4 files await a look; 2 other citations of it are acknowledged.
+12 citations in 5 files await a look; 2 other citations of it are acknowledged.
 
 - [`luria/pattern_rules.py:5`](../../luria/pattern_rules.py)
 - [`record/decisions.d/ADR-128.md:70`](../../record/decisions.d/ADR-128.md)
@@ -87,6 +109,8 @@ A logic core in clingo, behind a procedural shell
 - [`record/decisions.d/ADR-129.md:184`](../../record/decisions.d/ADR-129.md)
 - [`record/decisions.d/ADR-129.md:225`](../../record/decisions.d/ADR-129.md)
 - [`record/decisions.d/ADR-135.md:117`](../../record/decisions.d/ADR-135.md)
+- [`record/decisions.d/ADR-tmp5xf5t.md:24`](../../record/decisions.d/ADR-tmp5xf5t.md)
+- [`record/decisions.d/ADR-tmp5xf5t.md:51`](../../record/decisions.d/ADR-tmp5xf5t.md)
 
 ### [ADR-156](../../record/decisions.d/ADR-156.md) — Proposed
 
@@ -95,7 +119,7 @@ A vocabulary may read its terms from a scheme's documents, keeping its values as
 10 citations in 7 files await a look.
 
 - [`examples/topic-hierarchy/luria.yaml:10`](../../examples/topic-hierarchy/luria.yaml)
-- [`luria/config.py:795`](../../luria/config.py)
+- [`luria/config.py:790`](../../luria/config.py)
 - [`luria/edges.py:11`](../../luria/edges.py)
 - [`luria/site_page.py:208`](../../luria/site_page.py)
 - [`luria/vocabularies.py:285`](../../luria/vocabularies.py)
@@ -121,6 +145,21 @@ A named path pattern may render a page of its matches
 - [`record/decisions.d/ADR-133.md:64`](../../record/decisions.d/ADR-133.md)
 - [`record/decisions.d/ADR-146.md:31`](../../record/decisions.d/ADR-146.md)
 
+### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
+
+A value page exists only because a view renders it
+
+8 citations in 2 files await a look.
+
+- [`record/decisions.d/ADR-160.md:14`](../../record/decisions.d/ADR-160.md)
+- [`record/decisions.d/ADR-160.md:21`](../../record/decisions.d/ADR-160.md)
+- [`record/decisions.d/ADR-160.md:59`](../../record/decisions.d/ADR-160.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:26`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:55`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:93`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:107`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:126`](../../record/decisions.d/ADR-tmpar2ql.md)
+
 ### [ADR-137](../../record/decisions.d/ADR-137.md) — Proposed
 
 A directed converse pair stores its primary side; the derived side is computed
@@ -134,6 +173,20 @@ A directed converse pair stores its primary side; the derived side is computed
 - [`record/decisions.d/ADR-136.md:27`](../../record/decisions.d/ADR-136.md)
 - [`record/decisions.d/ADR-136.md:103`](../../record/decisions.d/ADR-136.md)
 - [`record/decisions.d/ADR-136.md:141`](../../record/decisions.d/ADR-136.md)
+
+### [ADR-149](../../record/decisions.d/ADR-149.md) — Proposed
+
+Views render in the visitor's browser from the graph, and are not committed as markdown by default
+
+7 citations in 4 files await a look.
+
+- [`record/decisions.d/ADR-146.md:37`](../../record/decisions.d/ADR-146.md)
+- [`record/decisions.d/ADR-147.md:22`](../../record/decisions.d/ADR-147.md)
+- [`record/decisions.d/ADR-147.md:49`](../../record/decisions.d/ADR-147.md)
+- [`record/decisions.d/ADR-148.md:118`](../../record/decisions.d/ADR-148.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:25`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:84`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:110`](../../record/decisions.d/ADR-tmpar2ql.md)
 
 ### [ADR-126](../../record/decisions.d/ADR-126.md) — Proposed
 
@@ -171,16 +224,16 @@ A relation declares its converse; symmetry is the self-converse case
 - [`docs/how-to/relations.md:100`](../how-to/relations.md)
 - [`record/decisions.d/ADR-122.md:144`](../../record/decisions.d/ADR-122.md)
 
-### [ADR-149](../../record/decisions.d/ADR-149.md) — Proposed
+### [ADR-145](../../record/decisions.d/ADR-145.md) — Proposed
 
-Views render in the visitor's browser from the graph, and are not committed as markdown by default
+A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds
 
 4 citations in 3 files await a look.
 
-- [`record/decisions.d/ADR-146.md:37`](../../record/decisions.d/ADR-146.md)
-- [`record/decisions.d/ADR-147.md:22`](../../record/decisions.d/ADR-147.md)
-- [`record/decisions.d/ADR-147.md:49`](../../record/decisions.d/ADR-147.md)
-- [`record/decisions.d/ADR-148.md:118`](../../record/decisions.d/ADR-148.md)
+- [`record/decisions.d/ADR-147.md:81`](../../record/decisions.d/ADR-147.md)
+- [`record/decisions.d/ADR-tmpar2ql.md:97`](../../record/decisions.d/ADR-tmpar2ql.md)
+- [`record/principles.d/DP-019.md:12`](../../record/principles.d/DP-019.md)
+- [`record/principles.d/DP-019.md:48`](../../record/principles.d/DP-019.md)
 
 ### [ADR-157](../../record/decisions.d/ADR-157.md) — Proposed
 
@@ -212,26 +265,6 @@ The record description is rendered from a template luria ships, with its prose i
 - [`record/decisions.d/ADR-147.md:13`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-147.md:20`](../../record/decisions.d/ADR-147.md)
 - [`record/decisions.d/ADR-147.md:35`](../../record/decisions.d/ADR-147.md)
-
-### [ADR-145](../../record/decisions.d/ADR-145.md) — Proposed
-
-A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds
-
-3 citations in 2 files await a look.
-
-- [`record/decisions.d/ADR-147.md:81`](../../record/decisions.d/ADR-147.md)
-- [`record/principles.d/DP-019.md:12`](../../record/principles.d/DP-019.md)
-- [`record/principles.d/DP-019.md:48`](../../record/principles.d/DP-019.md)
-
-### [ADR-161](../../record/decisions.d/ADR-161.md) — Proposed
-
-A value page exists only because a view renders it
-
-3 citations in 1 file await a look.
-
-- [`record/decisions.d/ADR-160.md:14`](../../record/decisions.d/ADR-160.md)
-- [`record/decisions.d/ADR-160.md:21`](../../record/decisions.d/ADR-160.md)
-- [`record/decisions.d/ADR-160.md:59`](../../record/decisions.d/ADR-160.md)
 
 ### [ADR-135](../../record/decisions.d/ADR-135.md) — Proposed
 
@@ -268,6 +301,14 @@ A code split across a line at its hyphen is rejoined by the repair
 
 - [`luria/directives.py:78`](../../luria/directives.py)
 
+### [ADR-tmpar2ql](../../record/decisions.d/ADR-tmpar2ql.md) — Proposed
+
+A view renders only what a reader can use, and only when its inputs changed
+
+1 citation in 1 file awaits a look.
+
+- [`record/decisions.d/ADR-tmp5xf5t.md:168`](../../record/decisions.d/ADR-tmp5xf5t.md)
+
 ## Codes that resolve to no document
 
 A reference the reader cannot follow: the code names no document in this record. A typo, a number carried in from another project, and an illustrative code in an example all look identical from here — telling them apart takes a human, so this is a report, not an error.
@@ -278,8 +319,8 @@ A reference the reader cannot follow: the code names no document in this record.
 ### ADR-919 — resolves to nothing (4 unmarked sites · 12 other mentions marked deliberate)
 
 - [`luria/doc_refs.py:441`](../../luria/doc_refs.py)
-- [`luria/doc_refs.py:1104`](../../luria/doc_refs.py)
-- [`luria/doc_refs.py:1106`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:1117`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:1119`](../../luria/doc_refs.py)
 - [`tests/test_documents_cache.py:125`](../../tests/test_documents_cache.py)
 
 ### ADR-164 — resolves to nothing (3 unmarked sites)
@@ -325,8 +366,8 @@ A temporary code belongs to the contribution that created it, and only that cont
 
 ### ADR-tmpxxxxx — not minted here (2 unmarked sites · 3 other mentions marked deliberate)
 
-- [`luria/doc_refs.py:853`](../../luria/doc_refs.py)
-- [`luria/doc_refs.py:863`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:866`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:876`](../../luria/doc_refs.py)
 
 ### ADR-tmp3kf9x — not minted here (1 unmarked site · 1 other mention marked deliberate)
 

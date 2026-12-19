@@ -5,15 +5,15 @@
 
 `Proposed` and `Deferred` both describe an open question. Neither says *since when*, and that is the signal: a decision proposed last week is pending; the same one a year later was either overdue or settled in code and never written back.
 
-**31 document(s) awaiting a decision.**
+**33 document(s) awaiting a decision.**
 
 ## ADRs
 
-30 of the 31.
+32 of the 33.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|
-| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 12 | 10 | A logic core in clingo, behind a procedural shell |
+| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 14 | 12 | A logic core in clingo, behind a procedural shell |
 | 2026-10-07 | Proposed | [ADR-126](../../record/decisions.d/ADR-126.md) | 6 | 6 | A reference may name several schemes |
 | 2026-10-08 | Proposed | [ADR-128](../../record/decisions.d/ADR-128.md) | 0 | 0 | Configuration is the only source of relation semantics |
 | 2026-10-13 | Proposed | [ADR-129](../../record/decisions.d/ADR-129.md) | 17 | 15 | A chain may walk a named path pattern |
@@ -27,10 +27,10 @@
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | 0 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 25 | 25 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 26 | 26 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 7 | 7 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
 | 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
-| 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 4 | 4 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
-| 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 3 | 3 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
+| 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
 | 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 2 | 2 | luria export writes the record as a LadybugDB graph |
 | 2026-11-26 | Proposed | [ADR-144](../../record/decisions.d/ADR-144.md) | 0 | 0 | A scheme sets its H1's form with a heading template |
 | 2026-12-04 | Proposed | [ADR-150](../../record/decisions.d/ADR-150.md) | 0 | 0 | A view renders once per term of a vocabulary |
@@ -41,12 +41,14 @@
 | 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 4 | 4 | A site page counts the backlinks a value's page lists, and links to it |
 | 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
 | 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | 1 | A code split across a line at its hyphen is rejoined by the repair |
-| 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 3 | 3 | A value page exists only because a view renders it |
+| 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | 8 | A value page exists only because a view renders it |
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | 0 | A field view expands into ordinary view pages |
+| 2026-12-18 | Proposed | [ADR-tmp5xf5t](../../record/decisions.d/ADR-tmp5xf5t.md) | 14 | 14 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
+| 2026-12-18 | Proposed | [ADR-tmpar2ql](../../record/decisions.d/ADR-tmpar2ql.md) | 1 | 1 | A view renders only what a reader can use, and only when its inputs changed |
 
 ## DPs
 
-1 of the 31.
+1 of the 33.
 
 | Open since | Status | Code | Cited | Unack. | Title |
 |---|---|---|--:|--:|---|

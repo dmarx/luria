@@ -12,7 +12,8 @@ from _config import merged
 import json
 import urllib.error
 
-from luria import config, sources
+from luria import config
+from luria_sources import ask as asking, check
 
 from test_sources import SOURCE_BASE  # noqa: F401  (shared fixture shape)
 
@@ -21,9 +22,9 @@ def _project(project, network: str = "never") -> None:
     (project / "record" / "literature.d").mkdir(parents=True, exist_ok=True)
     (project / "docs" / "literature").mkdir(parents=True, exist_ok=True)
     (project / "luria.yaml").write_text(
-        merged(SOURCE_BASE, {"lint": {"network": network}}))
+        merged(SOURCE_BASE, {"extensions": {"sources": {"network": network}}}))
     config.reset()
-    sources.forget_refusals()
+    asking.forget_refusals()
 
 
 def _note(project, number: int, arxiv: str) -> None:
@@ -55,13 +56,13 @@ def test_a_throttle_without_retry_after_is_not_retried(project, monkeypatch):
     cases that motivated them — a rate limit is a property of the window."""
     _project(project)
     calls: list[str] = []
-    monkeypatch.setattr(sources.urllib.request, "urlopen",
+    monkeypatch.setattr(asking.urllib.request, "urlopen",
                         _opener([_throttle(), _throttle(), _throttle()], calls))
-    monkeypatch.setattr(sources.time, "sleep",
+    monkeypatch.setattr(asking.time, "sleep",
                         lambda s: (_ for _ in ()).throw(
                             AssertionError(f"slept {s}s for a bare throttle")))
 
-    got = sources._fetch("http://x", "<title>(.*?)</title>")
+    got = asking._fetch("http://x", "<title>(.*?)</title>")
     assert got.status == "throttled"
     assert len(calls) == 1
 
@@ -72,11 +73,11 @@ def test_a_short_retry_after_is_honoured_once(project, monkeypatch):
     _project(project)
     calls: list[str] = []
     slept: list[float] = []
-    monkeypatch.setattr(sources.urllib.request, "urlopen",
+    monkeypatch.setattr(asking.urllib.request, "urlopen",
                         _opener([_throttle("2"), _throttle("2")], calls))
-    monkeypatch.setattr(sources.time, "sleep", slept.append)
+    monkeypatch.setattr(asking.time, "sleep", slept.append)
 
-    sources._fetch("http://x", "<title>(.*?)</title>")
+    asking._fetch("http://x", "<title>(.*?)</title>")
     assert slept == [2.0]
     assert len(calls) == 2
 
@@ -86,13 +87,13 @@ def test_a_long_retry_after_is_reported_not_slept_through(project, monkeypatch):
     than one that reports what it could not check."""
     _project(project)
     calls: list[str] = []
-    monkeypatch.setattr(sources.urllib.request, "urlopen",
+    monkeypatch.setattr(asking.urllib.request, "urlopen",
                         _opener([_throttle("600")], calls))
-    monkeypatch.setattr(sources.time, "sleep",
+    monkeypatch.setattr(asking.time, "sleep",
                         lambda s: (_ for _ in ()).throw(
                             AssertionError(f"slept {s}s")))
 
-    got = sources._fetch("http://x", "<title>(.*?)</title>")
+    got = asking._fetch("http://x", "<title>(.*?)</title>")
     assert got.status == "throttled"
     assert got.retry_after == 600.0
     assert len(calls) == 1
@@ -101,8 +102,8 @@ def test_a_long_retry_after_is_reported_not_slept_through(project, monkeypatch):
 def test_the_wait_a_host_asked_for_is_carried_as_a_value(project):
     """It was parsed and then spent only on the message string."""
     _project(project)
-    assert sources.Fetched("throttled").retry_after is None
-    assert sources.Fetched("throttled", retry_after=5.0).retry_after == 5.0
+    assert asking.Fetched("throttled").retry_after is None
+    assert asking.Fetched("throttled", retry_after=5.0).retry_after == 5.0
 
 
 # ── and a remote that refuses is not asked again this run ─────────────────
@@ -114,11 +115,11 @@ def test_one_refusal_ends_the_remote_for_the_run(project, monkeypatch):
     _note(project, 2, "1904.10509")
     _note(project, 3, "2205.14135")
     calls: list[str] = []
-    monkeypatch.setattr(sources.urllib.request, "urlopen",
+    monkeypatch.setattr(asking.urllib.request, "urlopen",
                         _opener([_throttle()] * 9, calls))
 
-    idents = sources.identifiers()
-    answers = [sources.ask(i) for i in idents]
+    idents = check.identifiers()
+    answers = [asking.ask(i) for i in idents]
 
     assert len(calls) == 1, "only the first identifier should reach the network"
     assert all(a.status == "throttled" for a in answers)
@@ -129,12 +130,12 @@ def test_the_breaker_does_not_leak_between_runs(project, monkeypatch):
     _project(project, network="auto")
     _note(project, 1, "2305.10755")
     calls: list[str] = []
-    monkeypatch.setattr(sources.urllib.request, "urlopen",
+    monkeypatch.setattr(asking.urllib.request, "urlopen",
                         _opener([_throttle(), _throttle()], calls))
 
-    sources.ask(sources.identifiers()[0])
-    sources.forget_refusals()
-    sources.ask(sources.identifiers()[0])
+    asking.ask(check.identifiers()[0])
+    asking.forget_refusals()
+    asking.ask(check.identifiers()[0])
     assert len(calls) == 2
 
 
@@ -149,7 +150,7 @@ def test_unsettled_identifiers_are_asked_first(project):
     known = {"ARXIV/2305.10755": {"title": "x"},
              "ARXIV/2205.14135": {"title": "y"}}
 
-    order = [i.key for i in sources._queue((), known)]
+    order = [i.key for i in check._queue((), known)]
     assert order[0] == "ARXIV/1904.10509"
     assert sorted(order[1:]) == ["ARXIV/2205.14135", "ARXIV/2305.10755"]
 
@@ -161,7 +162,7 @@ def test_the_queue_is_shuffled_so_one_bad_identifier_cannot_head_block(project):
     for n in range(1, 13):
         _note(project, n, f"19{n:02d}.10509")
 
-    orders = {tuple(i.key for i in sources._queue((), {})) for _ in range(12)}
+    orders = {tuple(i.key for i in check._queue((), {})) for _ in range(12)}
     assert len(orders) > 1
 
 
@@ -185,10 +186,10 @@ def test_what_a_throttled_run_learned_is_kept(project, monkeypatch):
             raise _throttle()
         return _Body("<title>A Paper</title>")
 
-    monkeypatch.setattr(sources.urllib.request, "urlopen", fake)
-    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    monkeypatch.setattr(asking.urllib.request, "urlopen", fake)
+    monkeypatch.setattr(asking.time, "sleep", lambda s: None)
 
-    problems = sources.resolve()
+    problems = check.resolve()
     written = json.loads((project / "remotes.lock.json").read_text())["titles"]
 
     assert len(written) == 12, "every answer it got should survive the throttle"

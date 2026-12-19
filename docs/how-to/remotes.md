@@ -42,24 +42,18 @@ lists every foreign code the record cites, per remote, with the URL it resolves 
 - `luria remotes --refresh` discovers each GitHub remote's actual filenames into `remotes.lock.json` and re-observes pinned content,
 - `luria remotes --check` HEAD-probes every cited URL and reports what a reader would find — it needs the network, and it is a report, never a failure,
 - `luria remotes --pin [CODE]` endorses remote content by hash (below),
-- `luria remotes --resolve [CODE]` records what each identifier's title actually is, for remotes that declare how to ask, so the lint can report a document whose `arxiv:` field names a different paper (`source-mismatch`).
 
-`remotes.lock.json` is committed, so CI and offline checkouts resolve identically. The lint only reads it; in CI the `--resolve` write runs where merges serialize, not on every branch ([ADR-112](../../record/decisions.d/ADR-112.md), and see [CI](ci.md#remote-verification)). [`luria remotes`](../cli.md#luria-remotes) has the full behavior.
+`remotes.lock.json` is committed, so CI and offline checkouts resolve identically. The lint only reads it, and in CI the writes run where merges serialize, not on every branch ([ADR-112](../../record/decisions.d/ADR-112.md)). [`luria remotes`](../cli.md#luria-remotes) has the full behavior.
 
-## Choose a network policy
+## Check that an identifier names the right paper
 
-`lint.network` in `luria.yaml` says how far `luria lint` may go:
-
-```yaml
-lint:
-  network: never
-```
-
-- `auto` (the default) — opportunistic: ask about identifiers the lockfile has no answer for, and report them as unchecked (`source-unchecked`) when the network is not there,
-- `never` — no network; answer only from the lockfile,
-- `require` — required network verification: an identifier nothing could verify fails the lint without naming `source-unchecked` in `fail_on`.
-
-Document the policy in CI so a green build has a clear meaning.
+A remote tells luria where a code points, not whether the paper there is the
+one the document means. That check asks a metadata host such as arXiv or
+Crossref, so it is not in core: it is the `luria-sources` extension, which
+a record turns on under `extensions.sources` in `luria.yaml`. Its README
+covers the settings, the network policy and `luria-sources resolve`; see
+[`extensions/luria-sources`](../../extensions/luria-sources/README.md) and
+[CI](ci.md#identifier-verification).
 
 ## Pin content when identity alone is not enough
 
