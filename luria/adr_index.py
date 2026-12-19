@@ -52,7 +52,7 @@ import yaml
 
 from . import derive, referents, vocabularies
 from .config import current
-from . import writes
+from . import read_pass, writes
 
 # unresolved-ok: ADR-tmp47fje — ADR-049's example of the shape, not a document
 # The tail accepts a temporary code (`ADR-tmp47fje`, ADR-049) as well as a
@@ -382,7 +382,41 @@ def load_adrs() -> list[Adr]:
 def load_scheme(scheme) -> list[Adr]:
     """Every document in the scheme: numbered ascending, then any temporary
     documents (ADR-049) by their `date:` and name — they have no place in the
-    sequence yet, so they read after it."""
+    sequence yet, so they read after it.
+
+    Loaded once per pass (`read_pass`), and the list is the caller's own;
+    the documents in it are shared, which is safe because nothing changes an
+    `Adr` once it is built (frontmatter edits are text surgery)."""
+    if not read_pass.active():
+        return _read_scheme(scheme)
+
+    def build() -> list[Adr]:
+        loaded = _read_scheme(scheme)
+        for doc in loaded:
+            read_pass.offer(_document_key(doc.path, scheme), doc)
+        return loaded
+    return list(read_pass.shared(_scheme_key(scheme), build))
+
+
+def document(path: Path, scheme) -> Adr:
+    """The document at `path`, built once per pass — the one its scheme's
+    load built, when the scheme was loaded first."""
+    return read_pass.shared(_document_key(path, scheme),
+                            lambda: Adr(path, scheme))
+
+
+def _document_key(path: Path, scheme) -> tuple:
+    return ("doc", scheme.prefix, path)
+
+
+def _scheme_key(scheme) -> tuple:
+    # By directory as well as prefix: a nested record (ADR-078) renders in
+    # the same pass under its own config, where the same prefix is another
+    # scheme.
+    return ("scheme", str(scheme.dir), scheme.prefix)
+
+
+def _read_scheme(scheme) -> list[Adr]:
     docs = [Adr(p, scheme) for p in scheme.documents().values()]
     temps = [Adr(p, scheme) for p in scheme.temp_documents().values()]
     temps.sort(key=lambda a: (str(a.meta.get("date", "")), a.path.name))

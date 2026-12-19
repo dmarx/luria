@@ -1,0 +1,99 @@
+# tests/test_read_pass.py
+"""A pass shares loaded schemes with every reader inside it, not only views.
+
+One `luria lint` of nucleation loaded its schemes 178 times — every check,
+report and status section loaded the ones it needed — and built 194,000
+document objects to do it, nearly a minute of its warm run. The lint reads
+and writes nothing, so it is one pass: each scheme is loaded once.
+"""
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+
+from luria import adr_index, lint, read_pass, writes  # noqa: E402
+from luria.config import current  # noqa: E402
+
+
+def _doc(root: Path, number: int, title: str = "") -> Path:
+    path = root / "record" / "decisions.d" / f"ADR-{number:03d}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    title = title or f"Decision {number}"
+    path.write_text(
+        f"---\nstatus: Active\ntitle: '{title}'\ntags:\n- t\n"
+        f"date: '2026-01-01'\n---\n\n# ADR-{number:03d}: {title}\n\nBody.\n",
+        encoding="utf-8")
+    return path
+
+
+def _count_builds(monkeypatch) -> list[str]:
+    built = []
+    real = adr_index._read_scheme
+    monkeypatch.setattr(adr_index, "_read_scheme",
+                        lambda s: built.append(s.prefix) or real(s))
+    return built
+
+
+def test_outside_a_pass_every_load_reads(project, monkeypatch):
+    _doc(project, 1)
+    built = _count_builds(monkeypatch)
+    scheme = current().schemes["ADR"]
+    adr_index.load_scheme(scheme)
+    adr_index.load_scheme(scheme)
+    assert built == ["ADR", "ADR"]
+
+
+def test_inside_a_pass_a_scheme_loads_once(project, monkeypatch):
+    _doc(project, 1)
+    built = _count_builds(monkeypatch)
+    scheme = current().schemes["ADR"]
+    with read_pass.one_pass():
+        first = adr_index.load_scheme(scheme)
+        second = adr_index.load_scheme(scheme)
+    assert built == ["ADR"]
+    assert [d.code for d in first] == ["ADR-001"]
+    assert first[0] is second[0], "the documents are shared"
+    first.append(None)
+    assert len(second) == 1, "the list is the caller's own"
+
+
+def test_a_document_built_by_its_scheme_is_shared(project):
+    path = _doc(project, 1)
+    scheme = current().schemes["ADR"]
+    with read_pass.one_pass():
+        [loaded] = adr_index.load_scheme(scheme)
+        assert adr_index.document(path, scheme) is loaded
+
+
+def test_a_write_inside_the_pass_is_seen(project):
+    """`luria link --fix` and `repair` write and read back in one process;
+    a pass must not answer for a document they changed."""
+    path = _doc(project, 1, "Before")
+    scheme = current().schemes["ADR"]
+    with read_pass.one_pass():
+        assert adr_index.load_scheme(scheme)[0].title == "Before"
+        writes.write_text(path, path.read_text().replace("Before", "After"))
+        assert adr_index.load_scheme(scheme)[0].title == "After"
+        assert adr_index.document(path, scheme).title == "After"
+
+
+def test_the_pass_ends_with_the_block(project, monkeypatch):
+    _doc(project, 1)
+    with read_pass.one_pass():
+        with read_pass.one_pass():
+            pass
+        assert read_pass.active(), "a nested block does not end the pass"
+    assert not read_pass.active()
+
+
+def test_one_lint_loads_each_scheme_once(project, monkeypatch):
+    _doc(project, 1)
+    _doc(project, 2)
+    built = _count_builds(monkeypatch)
+    try:
+        lint.run()
+    except SystemExit:
+        pass                                # findings are not this test's point
+    assert built, "the lint read the scheme"
+    assert len(built) == len(set(built)), f"loaded more than once: {built}"
