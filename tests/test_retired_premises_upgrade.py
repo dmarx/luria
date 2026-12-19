@@ -249,3 +249,19 @@ schemes:
     data = upgraded(root)
     group = data["schemes"]["LIT"]["fields"]["status"]["groups"]["retired"]
     assert group["blurb"] == "mine"
+
+
+def test_it_waits_for_the_citation_upgrade(tmp_path, monkeypatch):
+    """Run first, it would find the dated acknowledgements still written as
+    `inactive-ok`, carry none of them, and report their dependences — and
+    the citation upgrade would then rewrite them for its own pattern only.
+    On nucleation: 50 rows in this order, 36 in the other."""
+    root = project(tmp_path, monkeypatch)
+    record(root)
+    doc(root, "CLAIM-004", "Active",
+        "<!-- inactive-ok: CLAIM-001 until 2099-01-01 — moving off it -->\n"
+        "Rests on CLAIM-001.", rests_on=["CLAIM-001"])
+    with pytest.raises(SystemExit,
+                       match="run `luria upgrade retired-citations` first"):
+        premises_upgrade.run(root, dry_run=False)
+    assert not premises_upgrade.pending(root)
