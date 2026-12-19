@@ -42,32 +42,9 @@ def test_generated_stamp_says_not_to_edit(tmp_path):
         assert "built, not edited" in path.read_text()
 
 
-def test_reference_report_links_every_site(project):
-    """The console summary caps at five sites per document; the report is
-    where the rest lives, so it must not cap — and each site is a link to the
-    citing file (#35)."""
-    decision(project, 12, "Superseded")
-    (project / "notes.md").write_text(
-        "\n".join(f"line {n} cites ADR-012" for n in range(1, 9)) + "\n")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: ''
-        code:
-          globs:
-          - notes.md
-        """)
-    from luria import config
-    config.reset()
-
-    text = reports.reference_status()
-    docs = ref_status.load_docs()
-    for _, loud, _ in ref_status.flagged(ref_status.scan(docs=docs), docs):
-        assert len(loud) == 8
-        for site in loud:
-            assert f"[`{site}`](../../notes.md)" in text
-
-
-def test_reference_report_links_the_flagged_document(project):
+def test_the_reference_report_has_no_built_in_citation_section(project):
+    """Which citations are findings is the record's own pattern to say
+    (ADR-167): the report points there and names no status itself."""
     decision(project, 12, "Superseded")
     (project / "notes.md").write_text("cites ADR-012\n")
     (project / "luria.yaml").write_text(
@@ -77,48 +54,10 @@ def test_reference_report_links_the_flagged_document(project):
           globs:
           - notes.md
         """)
-    from luria import config
-    config.reset()
-
-    text = reports.reference_status()
-    from luria.config import current
-    import os.path
-    rel = os.path.relpath(current().schemes["ADR"].dir / "ADR-012.md",
-                          current().reports)
-    assert f"### [ADR-012]({rel}) — Superseded" in text
-
-
-def test_reference_report_counts_match_the_scan():
-    docs = ref_status.load_docs()
-    result = ref_status.scan(docs=docs)
-    rows = ref_status.flagged(result, docs)
-    excused = ref_status.acknowledged_count(result, docs)
-    text = reports.reference_status()
-    assert (f"**{reports._n(len(rows), 'document')} cited without "
-            "acknowledgement.**") in text
-    assert f"Not listed: {reports._n(excused, 'citation')} someone" in text
-
-
-def test_the_report_never_calls_a_proposed_document_retired(project):
-    """The clarification #63 asked for: a Proposed document was listed under
-    a page titled "Retired documents", and Proposed is the opposite of
-    retired — it hasn't been in force yet. The umbrella is "not in force",
-    and the section says which side of that a status falls on."""
-    decision(project, 12, "Proposed")
-    (project / "notes.md").write_text("cites ADR-012\n")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: ''
-        code:
-          globs:
-          - notes.md
-        """)
-    from luria import config
     config.reset()
     text = reports.reference_status()
-    assert "Retired" not in text
-    assert "## Documents cited while not in force" in text
-    assert "— Proposed" in text
+    assert "not in force" not in text and "Superseded" not in text
+    assert "`report: true`" in text and "`pattern-ok:`" in text
 
 
 def test_pending_report_links_every_row_to_its_decision(project):
@@ -136,14 +75,6 @@ def test_pending_report_states_age_as_a_date(project):
     text = reports.pending_decisions()
     assert "| 2026-01-01 | Proposed |" in text
     assert "days" not in text
-
-
-def test_the_two_reports_explain_why_their_counts_differ():
-    """The bug that prompted the reports: one said 8 and the other 9, with
-    nothing explaining that they measure different things."""
-    text = reports.pending_decisions()
-    assert "is not an off-by-one" in text
-    assert "nothing cites it, or every citation carries an" in text
 
 
 def test_outputs_land_in_the_configured_reports_dir():

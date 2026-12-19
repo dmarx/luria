@@ -252,3 +252,23 @@ def test_an_undecided_premise_is_the_pending_reports_business(
         "<!-- inactive-ok-file: CLAIM-002 — a draft we lean on -->\n",
         rests_on=["CLAIM-002"])
     assert unbounded() == []
+
+
+def test_a_pattern_acknowledgement_of_a_retired_premise_needs_a_date_too(
+        tmp_path, monkeypatch):
+    """After `luria upgrade retired-citations`, the acknowledgement is a
+    `pattern-ok` naming the premise, and the debt is the same."""
+    root = project(tmp_path, monkeypatch, RELIANCE)
+    retired_term(root, "<!-- pattern-ok-file: retired-citations TERM-001 — "
+                       "the definition current then -->")
+    rows = unbounded()
+    assert len(rows) == 1, rows
+    assert ("`pattern-ok-file: retired-citations TERM-001` excuses a "
+            "Superseded document CLAIM-001 depends on (`uses`)" in rows[0])
+
+
+def test_a_dated_pattern_acknowledgement_is_bounded(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch, RELIANCE)
+    retired_term(root, "<!-- pattern-ok-file: retired-citations TERM-001 "
+                       "until 2999-01-01 — revisit against TERM-002 -->")
+    assert unbounded() == []

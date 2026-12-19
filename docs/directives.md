@@ -1,4 +1,4 @@
-<!-- inactive-ok-file: ADR-138 — the decision this flag implements, Proposed with it -->
+<!-- pattern-ok-file: retired-citations ADR-138 — the decision this flag implements, Proposed with it -->
 # Comment directives
 
 The lint's warning classes are judgement calls: a citation of a superseded
@@ -14,12 +14,13 @@ in a record document's YAML frontmatter, `#`, `//`, `/* */` or `--`
 comments in code — and reads:
 
 ```
-<!-- inactive-ok: ADR-012 — the rejection is the point being made -->
+<!-- pattern-ok: retired-citations ADR-012 — the rejection is the point being made -->
 ```
 
 That is: a **name**, optional **scope suffix**, a colon, **arguments**
 (codes, paths, or keywords, separated by spaces or commas), and after an
-em-dash, the **reason**. The reason is prose for the next reader; write
+em-dash, the **reason**. Here the arguments are the pattern the finding
+belongs to and the code it is about. The reason is prose for the next reader; write
 one.
 
 ## Giving one a deadline
@@ -33,7 +34,7 @@ failure directives exist to prevent, one level up.
 So a directive can carry an expiry:
 
 ```
-<!-- inactive-ok: ADR-028 until 2026-10-01 — revisit when the API settles -->
+<!-- pattern-ok: retired-citations ADR-028 until 2026-10-01 — revisit when the API settles -->
 ```
 
 After that date `luria` behaves as if the directive were never written: the
@@ -41,7 +42,7 @@ check it silenced starts reporting again. The date is **inclusive** — good on
 the 1st, gone on the 2nd — because somebody writing `until 2026-10-01` means
 the last day it holds, not the first day it does not.
 
-`until <date>` works on every directive, not just `inactive-ok`; it is part of
+`until <date>` works on every directive, not just `pattern-ok`; it is part of
 the shape, like the scope suffix ([ADR-095](../record/decisions.d/ADR-095.md)). An ISO date and nothing else — a duration
 ("two weeks") would need an anchor the file does not carry, and the date *is*
 that anchor, written down.
@@ -86,7 +87,7 @@ So this reaches a citation in a docstring's third paragraph, which the
 blank-line rule cannot:
 
 ```python
-# inactive-ok-block: ADR-012 — the decision this function replaced
+# pattern-ok-block: retired-citations ADR-012 — the decision this function replaced
 def apply(...):
     """First paragraph.
 
@@ -103,7 +104,7 @@ sentence. The line-scoped form answers it in place, as a YAML comment
 directly above the field:
 
 ```yaml
-# inactive-ok: ADR-012 — the successor was itself later rejected; the chain is deliberate
+# pattern-ok: retired-citations ADR-012 — the successor was itself later rejected; the chain is deliberate
 superseded_by: ADR-012
 ```
 
@@ -115,18 +116,18 @@ again, the hand-written URL was fixed, the argument has a typo — is itself
 reported under `stale-directives`, so acknowledgements cannot quietly
 outlive what they excuse.
 
-One of those has a single correct fix, and `luria repair` writes it: a code
-in an `inactive-ok` whose document is in force now. The repair removes that
-code and keeps the reason and the other codes. It deletes the directive only
-when the directive names nothing else. The lint reports such a code even
-when the directive's other codes still excuse something. Every other stale
-directive needs a person to decide: a retired code that nothing in scope
+An `inactive-ok` is always reported there now. It acknowledged the built-in
+citation check, which became a pattern each record declares
+([ADR-167](../record/decisions.d/ADR-167.md)), so it excuses nothing; `luria upgrade retired-citations`
+declares the pattern and rewrites each one as its `pattern-ok`. Every other
+stale directive needs a person to decide: a code that nothing in scope
 cites any more may mean the citation moved and the directive should move
 with it.
 
 When you would rather delete them all than look at each, `luria repair
 --prune_stale` does it ([ADR-138](../record/decisions.d/ADR-138.md)). It removes every code that answers
-for no site, from `inactive-ok`, `unresolved-ok` and `mention-ok` alike, and
+for no site, from `unresolved-ok` and `mention-ok` alike (and from an
+`inactive-ok` not yet upgraded), and
 every directive left naming nothing. A `mention-ok` counts as answering
 while its code is cited in scope at all, even if another directive excuses
 that site today. The repair re-scans afterwards and restores every file if
@@ -138,14 +139,13 @@ repair prunes on every pull request, set `repair.prune_stale: true` in
 
 | directive | acknowledges | argument |
 |---|---|---|
-| `inactive-ok:` | a citation of a document that is not in force (`retired-citations`) | the code(s) |
 | `unresolved-ok:` | a code that resolves to no document, kept deliberately (`unresolved-codes`) | the code(s) |
 | `mention-ok:` | a code that is *named, not cited* — the text makes no claim about the document's state, so this covers both findings above and does not retire when that state changes ([ADR-105](../record/decisions.d/ADR-105.md)) | the code(s) |
 | `url-ok:` | a remote code linked to a hand-written URL instead of the constructed one (`hand-written-urls`) | the code(s) |
 | `target-ok:` | a relative link target that resolves to nothing from where the prose renders (`broken-targets`) | the exact target |
 | `source-ok:` | an identifier whose upstream title is not the one recorded (`source-mismatch`, from the `luria-sources` extension) — a preferred nickname, a trimmed subtitle, a title that changed between versions | the identifier(s) |
 | `broad-ok:` | a term flagged by `narrow-titles`, used in a legitimately broad sense | the term(s) |
-| `pattern-ok:` | every match of a pattern declared `report: true` whose first node is this document (the class named after the pattern); any scope, and reported stale when it answers for no match. Codes after the name narrow it to the matches that hold one of them, as precise as `inactive-ok:`; a named code in no match is reported stale | the pattern name(s), then optionally code(s) |
+| `pattern-ok:` | every match of a pattern declared `report: true` whose first node is this document (the class named after the pattern); any scope, and reported stale when it answers for no match. Codes after the name narrow it to the matches that hold one of them; a named code in no match is reported stale. `pattern-ok: retired-citations CODE` is how a deliberate citation of a document that is not in force is acknowledged, where the record declares that check |  the pattern name(s), then optionally code(s) |
 | `ref::<field>:` | not an acknowledgement — a *statement*: this document stands in the relation `<field>` (a reference field its scheme holds) to the code(s). Pushed up into frontmatter by `luria link --fix`; its `— reason`, or a citation in its scope, explains a relation declared `explain:` (at `stated` strength, a citation needs one). `[[<field>::CODE]]` is shorthand for a citation plus this directive ([how-to](how-to/relations.md#7-state-the-relation-where-you-explain-it)) | the code(s) |
 | `unlinted-file:` | opts the entire file out of reference checking — the blunt tool for fixture-heavy or vendored pages. File-scoped by design; counted in the report rather than hidden | — |
 | `unexempt:` | the reverse of an exemption: makes the linker treat code regions as prose again, for pages *about* the reference syntax | `codeblock`, `inline-code` |

@@ -65,53 +65,21 @@ def reference_status(base: Path | None = None) -> str:
     # put the call outside the corpus-scan cache — which meant every record
     # scanned itself once for this table and again for the pending one.
     result = ref_status.scan()
-    rows = ref_status.flagged(result, docs)
-    excused = ref_status.acknowledged_count(result, docs)
-
     out = ["# Reference status", "", STAMP, ""]
     out += [
         "Every reference in the record is a claim — \"this is why things are "
         "the way they are\" — and this page is the account of the claims that "
-        "need a human eye: citations of documents that are not in force, "
-        "codes that resolve to nothing, and the acknowledgements and "
-        "exemptions that keep either kind quiet on purpose. Nothing on this "
-        "page fails a build (ADR-035): every row is a judgement call, and "
-        "the acknowledgement comments are how a judgement, once made, stops "
-        "being asked again.", "",
-        "## Documents cited while not in force", "",
-        "Only an `Active` document is in force. `Proposed` and `Deferred` "
-        "mean *not in force yet* — an open question, being cited as if it "
-        "were settled — while `Superseded` and `Rejected` mean *no longer "
-        "in force*, which is often a perfectly good thing to cite: history, "
-        "or a rejection worth pointing at. Either way the citation should "
-        "be deliberate, and this section lists the ones nobody has vouched "
-        "for yet.", "",
-        f"**{_n(len(rows), 'document')} cited without acknowledgement.** "
-        f"Not listed: {_n(excused, 'citation')} someone has already vouched "
-        "for with an `inactive-ok:` comment at the citing site.", "",
-        "To vouch for one, put the reason where the citation is — "
-        "`inactive-ok:` covers its own line and the line below it, "
-        "`inactive-ok-block:` its paragraph, `inactive-ok-file:` the whole "
-        "page:", "",
-        "```",
-        "<!-- inactive-ok: ADR-012 — why this citation is right -->",
-        "```", "",
+        "need a human eye: codes that resolve to nothing, and the "
+        "acknowledgements and exemptions that keep them quiet on purpose. "
+        "Nothing on this page fails a build (ADR-035): every row is a "
+        "judgement call, and the acknowledgement comments are how a "
+        "judgement, once made, stops being asked again.", "",
+        "Which citations of which documents are findings — a retired "
+        "decision cited as current, a draft cited as settled — is the "
+        "record's own to say, as a pattern declared `report: true` over "
+        "`-[:CITES]->` (ADR-167); `luria lint` lists its rows under the "
+        "pattern's name, and `pattern-ok:` acknowledges one.", "",
     ]
-
-    if not rows:
-        out.append("Nothing unacknowledged. ✅")
-    for doc, loud, acked in rows:
-        files = len({c.path for c in loud})
-        tail = (f"; {_n(acked, 'other citation')} of it "
-                f"{'is' if acked == 1 else 'are'} acknowledged" if acked
-                else "")
-        out += [f"### [{doc.code}]({_link(doc.path, base)}) — {doc.status}",
-                "",
-                f"{doc.title}", "",
-                f"{_n(len(loud), 'citation')} in {_n(files, 'file')} "
-                f"await{'s' if len(loud) == 1 else ''} a look{tail}.", ""]
-        out += [_site(c, base) for c in loud]
-        out.append("")
 
     loose = ref_status.dangling(result, docs)
     acked = ref_status.dangling_acknowledged_count(result, docs)
@@ -123,8 +91,9 @@ def reference_status(base: Path | None = None) -> str:
             "so this is a report, not an error.", "",
             f"**{_n(len(loose), 'code')} unaccounted for.** Not listed: "
             f"{_n(acked, 'mention')} marked deliberate with an "
-            "`unresolved-ok:` comment (same syntax and scopes as "
-            "`inactive-ok:` above).", ""]
+            "`unresolved-ok:` comment, which covers its own line and the line "
+            "below it, `unresolved-ok-block:` its paragraph and "
+            "`unresolved-ok-file:` the whole page.", ""]
     if not loose:
         out.append("Every code resolves. ✅")
     for code, sites, acked in loose:
@@ -194,14 +163,14 @@ def _pending_table(rows, base: Path) -> list[str]:
     counted = any(r.dependents is not None for r in rows)
     out = ["| Open since | Status | Code | "
            + ("Relied on | " if counted else "")
-           + "Cited | Unack. | Title |",
-           "|---|---|---|" + ("--:|" if counted else "") + "--:|--:|---|"]
+           + "Cited | Title |",
+           "|---|---|---|" + ("--:|" if counted else "") + "--:|---|"]
     for r in rows:
         since = r.date.isoformat() if r.date is not None else "undated"
         link = f"[{r.code}]({_link(r.path, base)})"
         relied = f"{r.dependents or 0} | " if counted else ""
         out.append(f"| {since} | {r.status} | {link} | {relied}{r.cites} | "
-                   f"{r.unacknowledged} | {r.title} |")
+                   f"{r.title} |")
     out.append("")
     return out
 
@@ -288,12 +257,6 @@ def pending_decisions(base: Path | None = None) -> str:
         "an old proposal many files cite is a decision the codebase has already "
         "made and hasn't written down.", "",
     ]
-    out += ["This count and the reference-status report's will differ, and that "
-            "is not an off-by-one. That report covers documents something "
-            "actually **cites** and hasn't acknowledged; this one covers every "
-            "**undecided** document. One here is missing from there for exactly "
-            "one of two reasons: nothing cites it, or every citation carries an "
-            "`inactive-ok` annotation.", ""]
     if uncited:
         codes = ", ".join(f"[{r.code}]({_link(r.path, base)})" for r in uncited)
         one = len(uncited) == 1

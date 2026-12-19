@@ -139,7 +139,8 @@ def test_a_cited_document_changing_status_is_seen(cached):
     assert not ref_status.load_docs()["ADR-001"].citable
     scan = ref_status.scan()
     assert scan.cited["ADR-001"], "still cited"
-    assert ref_status.summary_lines(scan, ref_status.load_docs()), \
+    from luria import retired_upgrade
+    assert ("ADR-002", "ADR-001") in retired_upgrade.legacy_rows(), \
         "and now a retired citation"
 
 

@@ -162,10 +162,13 @@ Nobody touched `docs/api.md`. It is now wrong, and the record says so:
 
 ```console
 $ luria index && luria lint
-luria: 1 warning(s) — retired documents cited unacknowledged from current docs/code (`inactive-ok:` at a site acknowledges it)
-  ADR-001 is Superseded, cited 1× in 1 file(s) — Errors carry a machine-readable code
-    docs/api.md:3
+luria: 1 match(es) of the pattern `retired-citations` — a citation of a document whose status is not `citable` (`pattern-ok: retired-citations` in the first document acknowledges one)
+  docs/api.md: ADR-001
 ```
+
+The check is one the scaffold declared, `patterns.retired-citations` in
+`luria.yaml`, reading the `citable` group on each scheme's status field. Its
+name, its dial and which statuses a citation may lean on are yours to change.
 
 That is the whole mechanism: **one field moved, and a page nobody opened
 became a finding.** [ADR-001](../record/decisions.d/ADR-001.md) keeps its body and its reasoning — the record
@@ -179,7 +182,7 @@ Two ways to close it, and the choice is the point:
   rejection is what you meant to point at. Say so where it happens:
 
   ```markdown
-  <!-- inactive-ok: ADR-001 — the decision this section explains replacing -->
+  <!-- pattern-ok: retired-citations ADR-001 — the decision this section explains replacing -->
   ```
 
   The reason is mandatory, it lives at the citing site, and it goes stale on

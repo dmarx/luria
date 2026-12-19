@@ -30,9 +30,7 @@ is a stalled idea; an old proposal 32 files cite is a decision the codebase has
 already made without saying so.
 
 The count here is every citation, acknowledged or not, because an acknowledged
-one still means the codebase depends on the answer. The reference-status report lists only
-the unacknowledged ones, so its total is smaller — the headline names both so
-the two reports visibly reconcile.
+one still means the codebase depends on the answer.
 
 A third axis, when the record names one: **reliance**. With `reliance:` set
 to the fields that carry dependence, each row carries the count of documents
@@ -72,7 +70,6 @@ class Pending:
     title: str
     date: dt.date | None
     cites: int
-    unacknowledged: int      # of those, the ones the reference report still lists
     path: Path
     # Transitive dependents along `reliance:` fields; None when the record
     # names no such field, so "not counted" never reads as "nothing".
@@ -141,9 +138,7 @@ def pending() -> list[Pending]:
                 continue
             sites = cited.get(doc.code, [])
             rows.append(Pending(doc.code, doc.number, status, doc.title,
-                                _date(doc.meta), len(sites),
-                                sum(1 for c in sites if c.excused_by is None),
-                                doc.path,
+                                _date(doc.meta), len(sites), doc.path,
                                 relied.get(doc.code, 0) if counted else None))
     if counted:
         return sorted(rows, key=lambda r: (-r.dependents, r.date is None,
@@ -177,7 +172,6 @@ def headline(rows: list[Pending], today: dt.date, stale_days: int) -> str:
     ages = [a for a in (r.age(today) for r in rows) if a is not None]
     stale = sum(1 for r in rows if r.is_stale(today, stale_days))
     undated = sum(1 for r in rows if r.date is None)
-    loud = sum(1 for r in rows if r.unacknowledged)
     parts = [f"{len(rows)} undecided document(s)"]
     if ages:
         parts.append(f"oldest {max(ages)} days")
@@ -185,11 +179,6 @@ def headline(rows: list[Pending], today: dt.date, stale_days: int) -> str:
         parts.append(f"{stale} over {stale_days} days")
     if undated:
         parts.append(f"{undated} undated")
-    # Printed next to the reference report's count, these two look like an
-    # off-by-one and are not: that report only lists documents with an
-    # UNACKNOWLEDGED citation, which is exactly this number.
-    if loud != len(rows):
-        parts.append(f"{loud} with unacknowledged references")
     if any(r.dependents for r in rows):
         top = max(rows, key=lambda r: r.dependents or 0)
         parts.append(f"most relied on {top.code} "

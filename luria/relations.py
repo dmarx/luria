@@ -364,7 +364,7 @@ def complete(fix: bool = False) -> list[Repair]:
 # and `luria repair` moves what is written there. Unlike completion, the
 # answer is a function of the sources alone: no HEAD baseline, because
 # nothing ever writes the derived side back, so a deletion from the primary
-# inactive-ok: ADR-084 — the rule this replaces for directed pairs
+# pattern-ok: retired-citations ADR-084 — the rule this replaces for directed pairs
 # side cannot be undone by a stale copy (the ambiguity ADR-084 resolved
 # against HEAD does not arise).
 

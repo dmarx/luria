@@ -709,11 +709,19 @@ The value is the list of globs, or a table with `paths:` and a
 `blurb:`. A role's name is a pattern label, so it is letters, digits
 and underscores, and is not also a scheme's prefix.
 
+`scanned: true` in place of `paths:` names every file the reference
+scan reads — the documents outside `code.historical` and templates,
+the code globs, and every other role's files — read from the scan
+itself, so it cannot drift from `docs`, `code` and `historical` the
+way a copy of their globs would (DP-003). It is what
+`luria upgrade retired-citations` declares the check over.
+
 | key | type | default |
 |---|---|---|
 | `name` | `str` | *the table's own name* |
 | `paths` | `tuple[str, ...]` | *required* |
 | `blurb` | `str` | *unset* |
+| `scanned` | `bool` | `False` |
 
 ## Views — `views.X`
 

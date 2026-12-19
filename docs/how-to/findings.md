@@ -31,20 +31,26 @@ Run lint again afterward.
 
 ## Human acknowledgement
 
-If a warning is real but intentional, acknowledge it where it occurs. For the citation scan — a deliberate citation of a document that is not in force, or a code that names nothing on purpose — `luria ack` writes the directive for you. With no arguments it lists what could be acknowledged and writes nothing:
+If a warning is real but intentional, acknowledge it where it occurs. A deliberate citation of a document that is not in force is a match of the record's `retired-citations` pattern, acknowledged in the citing file with the pattern's name and the code:
+
+```markdown
+<!-- pattern-ok: retired-citations RFC-001 — the draft this one answers -->
+```
+
+For a code that names nothing on purpose, `luria ack` writes the directive for you. With no arguments it lists what could be acknowledged and writes nothing:
 
 ```console
 $ luria ack
-RFC-001 — cited but not in force, 1 unacknowledged site(s)
+RFC-099 — resolves to no document, 1 unacknowledged site(s)
     record/rfcs.d/RFC-003.md:36
 
 luria ack <CODE> --reason "..." writes the directive at each site above.
-$ luria ack RFC-001 --reason "the draft this one answers"
-acknowledged RFC-001 at record/rfcs.d/RFC-003.md:36
+$ luria ack RFC-099 --reason "an example number, not a real draft"
+acknowledged RFC-099 at record/rfcs.d/RFC-003.md:36
 wrote 1 directive(s)
 ```
 
-It writes `inactive-ok:` or `unresolved-ok:` only, takes the code from the scan rather than from you, and refuses to run without `--reason`. `--scope file` writes one directive per file instead of one per citation; `--until YYYY-MM-DD` gives it an expiry. Every other class that has a directive (`url-ok:`, `target-ok:`, `source-ok:`, …) is written by hand; [comment directives](../directives.md) has the full vocabulary and which class each one answers.
+It writes `unresolved-ok:` only, takes the code from the scan rather than from you, and refuses to run without `--reason`. `--scope file` writes one directive per file instead of one per citation; `--until YYYY-MM-DD` gives it an expiry. Every other class that has a directive (`url-ok:`, `target-ok:`, `source-ok:`, …) is written by hand; [comment directives](../directives.md) has the full vocabulary and which class each one answers.
 
 An acknowledgement should carry a reason.
 

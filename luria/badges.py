@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two numbers about the record, rendered as badges in the README.
+"""A number about the record, rendered as a badge in the README.
 
 This is a library: `luria index` rewrites the region with everything else and
 `luria lint` checks it. The `luria badges` command was retired (ADR-030) —
@@ -10,19 +10,17 @@ meant (ADR-029). The module still runs standalone:
     python -m luria.badges --write    # rewrite the region in README.md
     python -m luria.badges --check    # exit 1 if that region is stale
 
-Both counts are questions a reader of the repository front page should be able
+The count is a question a reader of the repository front page should be able
 to answer without cloning it:
 
   **needs decision**  — documents that are `Proposed` or `Deferred`, across
                         every configured scheme. An open question stated is
                         fine; an open question nobody can see is how a decision
                         gets made in code and never written down.
-  **cited, not in force** — documents that are not in force — not yet
-                        (`Proposed`, `Deferred`) or no longer (`Superseded`,
-                        `Rejected`) — that current docs or code cite *without
-                        an acknowledgement*. Citing one is often right, which
-                        is why this counts only the unconsidered ones
-                        (ADR-035, #63).
+
+A second badge once counted documents not in force that were cited without
+an acknowledgement. Which citations are findings is a record's own reported
+pattern to say now (ADR-167), so core has no such count to show.
 
 Derived, not hand-written (ADR-018). The numbers are computed from frontmatter
 and baked into static shields.io URLs, which `luria index` rewrites and
@@ -42,7 +40,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import adr_pending, ci, readme as readme_mod, ref_status
+from . import adr_pending, ci, readme as readme_mod
 from .config import current
 from . import writes
 
@@ -50,16 +48,16 @@ from . import writes
 # marked region; these names stay because callers and tests address them here.
 OPEN, CLOSE = readme_mod.markers("badges")
 
-# Neither number is a failure, so neither goes red. Green when nothing is
+# The number is not a failure, so it never goes red. Green when nothing is
 # outstanding, amber when something is — "look at this", not "you broke it".
 GOOD, ATTENTION = "brightgreen", "orange"
 
 
-def counts() -> tuple[int, int]:
-    """(needs decision, cited-not-in-force). Both across every local scheme."""
-    docs = ref_status.load_docs()
-    scan = ref_status.scan(docs=docs)
-    return len(adr_pending.pending()), len(ref_status.flagged(scan, docs))
+def counts() -> int:
+    """Documents that need a decision, across every local scheme. (A second
+    badge counted retired documents cited; which citations are findings is
+    a reported pattern's to say now — ADR-167.)"""
+    return len(adr_pending.pending())
 
 
 def badge(label: str, value: int, target: str) -> str:
@@ -80,12 +78,8 @@ def report_link(filename: str) -> str:
 
 def _inner() -> str:
     """The badges themselves, without the markers around them."""
-    undecided, retired = counts()
-    return "\n".join([
-        badge("needs decision", undecided, report_link("pending-decisions.md")),
-        badge("cited, not in force", retired,
-              report_link("reference-status.md")),
-    ])
+    return badge("needs decision", counts(),
+                 report_link("pending-decisions.md"))
 
 
 def region() -> str:
@@ -137,8 +131,7 @@ def run(write: bool = False, check: bool = False) -> None:
         print("luria badges: current")
         return
     writes.write_text(path, fresh)
-    undecided, retired = counts()
-    print(f"badges: needs decision {undecided}, cited not in force {retired}")
+    print(f"badges: needs decision {counts()}")
 
 
 if __name__ == "__main__":

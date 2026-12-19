@@ -5,7 +5,6 @@
 
 <!-- luria:badges -->
 [![needs decision: 36](https://img.shields.io/badge/needs%20decision-36-orange)](docs/reports/pending-decisions.md)
-[![cited, not in force: 25](https://img.shields.io/badge/cited,%20not%20in%20force-25-orange)](docs/reports/reference-status.md)
 <!-- /luria:badges -->
 
 <!-- luria:site -->
@@ -211,7 +210,7 @@ This README says that `luria init` is configuration-driven, so it cites [ADR-048
 
 Those are maintenance edges, not decorative footnotes.
 
-When a governing ADR stops being in force, the documentation that cites it becomes reviewable even though nobody edited the prose: `luria lint` reports the citation under the `retired-citations` warning class.
+When a governing ADR stops being in force, the documentation that cites it becomes reviewable even though nobody edited the prose: `luria lint` reports the citation under `retired-citations`, a check this record declares in its own configuration, as every `luria init` scaffold does.
 
 That is the product demonstrating its own thesis.
 

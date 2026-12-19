@@ -7,9 +7,9 @@
     luria ack ADR-012 --reason "..." --until 2026-12-01
 
 An acknowledgement is the record's answer to a check that is right to see
-something a person is right to leave: `inactive-ok:` for a deliberate citation
-of a retired document, `unresolved-ok:` for a code that names nothing on
-purpose. They are the escape hatch under `lint.fail_on`, so they are also the
+something a person is right to leave: `unresolved-ok:` for a code that names
+nothing on purpose. (A citation of a retired document is a reported
+pattern's row now, which `pattern-ok:` acknowledges — ADR-167.) They are the escape hatch under `lint.fail_on`, so they are also the
 one place where a mistake is silent — a directive naming a code that does not
 exist suppresses nothing and reports nothing.
 
@@ -29,14 +29,10 @@ directives exist to prevent — so there is no `--fix` that writes these in
 bulk, and `luria repair` does not do it. `repair`'s contract is that a second
 run changes nothing, which a judgement can never satisfy.
 
-**The converse is mechanical, and `luria repair` does it** (`trim_settled`).
-When a document an `inactive-ok` names goes Active, the claim of retirement is
-false and the code answers for nothing — the same state `plan` refuses to
-write over. Taking the code out has one correct answer: the reason and the
-other codes stay, and a directive left naming nothing is deleted. A retired
-code nothing cites any more is not that case; the citation may have moved, and
-where the directive belongs is a judgement. `luria repair --prune_stale`
-(`luria.prune`) is a person making that judgement for the whole tree at once.
+A code nothing cites any more is not a mechanical case; the citation may
+have moved, and where the directive belongs is a judgement. `luria repair
+--prune_stale` (`luria.prune`) is a person making that judgement for the
+whole tree at once.
 """
 
 from __future__ import annotations
@@ -93,14 +89,14 @@ def plan(code: str, docs=None, result=None) -> tuple[str, list[ref_status.Citati
     result = ref_status.scan(docs=docs) if result is None else result
 
     if code in result.cited:
-        doc = docs[code]
-        if doc.citable:
-            kind = ("in force" if doc.active
-                    else "its scheme lists as citable (`also_citable`)")
-            return "", [], (f"{code} is {doc.status} — a directive over a "
-                            f"document {kind} acknowledges nothing, and is "
-                            f"itself a `stale-directives` finding")
-        name, sites = ref_status.DIRECTIVE, result.cited[code]
+        # Which citations of which documents are findings is the record's
+        # own reported pattern now (ADR-167), and a pattern's row is
+        # acknowledged in the file it stands on, by name.
+        return "", [], (f"{code} names a document, and whether citing it is "
+                        f"a finding is a reported pattern's to say — "
+                        f"acknowledge that pattern's row with "
+                        f"`pattern-ok: <pattern> {code} — <reason>` in the "
+                        f"citing file")
     elif code in result.dangling:
         name, sites = ref_status.DANGLING_DIRECTIVE, result.dangling[code]
     else:
@@ -220,36 +216,6 @@ def _trim_one(text: str, ann: "ref_status.Annotation",
     return text[:m.start("args")] + lead + body + text[m.end("args"):]
 
 
-def trim_settled(docs=None, result=None) -> list[tuple[Path, list[str]]]:
-    """Remove from every `inactive-ok` the codes whose documents are in force,
-    and delete a directive left naming nothing. Returns (file, codes removed).
-
-    The converse of `write`, and unlike it mechanical: which codes are settled
-    is `ref_status.settled_codes`, the same reading the lint reports from, and
-    the reason, the other codes and any expiry stay as their author wrote
-    them. Every other acknowledgement — and an `inactive-ok` whose code is
-    retired but no longer cited, which may want moving rather than deleting —
-    is a judgement, and is left."""
-    docs = ref_status.load_docs() if docs is None else docs
-    result = ref_status.scan(docs=docs) if result is None else result
-    by_file: dict[Path, list[tuple["ref_status.Annotation", list[str]]]] = {}
-    for ann in result.annotations:
-        if settled := ref_status.settled_codes(ann, docs):
-            by_file.setdefault(ann.directive.path, []).append((ann, settled))
-    done = []
-    for path, anns in sorted(by_file.items()):
-        text = original = path.read_text(encoding="utf-8")
-        removed: list[str] = []
-        # Bottom-up, so an edit never moves an offset still to be used.
-        for ann, settled in sorted(anns, key=lambda a: -a[0].directive.span[0]):
-            text = _trim_one(text, ann, set(settled))
-            removed += settled
-        if text != original:
-            writes.write_text(path, text)
-            done.append((path, sorted(set(removed))))
-    return done
-
-
 def _survey() -> None:
     """Every row an acknowledgement could take, with its sites — the report
     this command exists to be written from, printed where it is about to be
@@ -259,8 +225,6 @@ def _survey() -> None:
     cfg = current()
     rows = 0
     for label, codes in (
-            ("cited but not in force", [d.code for d, _, _ in
-                                        ref_status.flagged(result, docs)]),
             ("resolves to no document", [c for c, _, _ in
                                          ref_status.dangling(result, docs)]),
             ("not minted here", [c for c, _, _ in

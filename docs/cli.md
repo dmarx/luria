@@ -1,4 +1,4 @@
-<!-- inactive-ok-file: ADR-138 — the decision this flag implements, Proposed with it -->
+<!-- pattern-ok-file: retired-citations ADR-138 — the decision this flag implements, Proposed with it -->
 # CLI reference
 
 One binary, `luria`, dispatching to plain functions. Every command takes
@@ -15,7 +15,7 @@ One binary, `luria`, dispatching to plain functions. Every command takes
 | [`luria index`](#luria-index) | render every generated view |
 | [`luria link`](#luria-link) | turn bare codes and wikilinks into links |
 | [`luria lint`](#luria-lint) | enforce the record's invariants |
-| [`luria ack`](#luria-ack) | acknowledge a cited retired or unresolved code, from the scan |
+| [`luria ack`](#luria-ack) | acknowledge an unresolved code, from the scan |
 | [`luria reports`](#luria-reports) | write the status reports |
 | [`luria collect`](#luria-collect) | assemble fragments into their target |
 | [`luria concretize`](#luria-concretize) | give temporary codes real numbers |
@@ -201,8 +201,8 @@ it; a view is a shared file every branch would rewrite, so it is committed
 on the default branch only.
 
 `--prune_stale` adds the one repair that only runs when asked
-([ADR-138](../record/decisions.d/ADR-138.md)). It removes the codes in `inactive-ok`, `unresolved-ok` and
-`mention-ok` directives that answer for no site, and deletes a directive
+([ADR-138](../record/decisions.d/ADR-138.md)). It removes the codes in `unresolved-ok` and `mention-ok`
+directives (and in an `inactive-ok` not yet upgraded) that answer for no site, and deletes a directive
 left naming nothing. That includes the directives the default leaves, whose
 citation may have moved. Removing them changes no finding, and the repair
 checks this. It re-scans after writing, and if any citation's standing
@@ -402,7 +402,7 @@ fixing one needs no second command; `pending-documents` alone is a headline,
 with its table in `luria reports`. The [reports](reports/reference-status.md)
 add the narrative and say how many sites are already acknowledged:
 
-`retired-citations` · `unresolved-codes` · `foreign-temp-codes` ·
+`unresolved-codes` · `foreign-temp-codes` ·
 `unresolved-citations` ·
 `hand-written-urls` · `broken-targets` · `remote-drift` ·
 `inert-status` ·
@@ -414,18 +414,23 @@ add the narrative and say how many sites are already acknowledged:
 `spent-upgrades` · `pending-documents` · `unlinted-files` ·
 `workflow-temp-codes` · `unlinked-site` · `undescribed-schemes`
 
-plus the classes of any [extension](#extensions) the record names.
+plus the classes of any [extension](#extensions) the record names, and
+one per pattern the record declares with `report: true`, named after the
+pattern. A citation of a document that is not in force is one of those:
+`retired-citations` in a record that declares it ([ADR-167](../record/decisions.d/ADR-167.md)), as
+`luria init` and `luria upgrade retired-citations` both do.
 
 Any of those class names listed in `lint.fail_on` fails the build
 instead. Only unacknowledged findings ever reach a class, so
 acknowledgements keep working under enforcement.
 
 **`--quick`** runs the checks that read one document at a time, and the
-three status classes whose finding at a site depends only on the citing
-file and the documents it names: `retired-citations`, `unresolved-codes`
-and `foreign-temp-codes`. It skips what reads further: every other
-status class, and extensions. A
-`fail_on` or `baseline` on one of the three is enforced; on any other
+two status classes whose finding at a site depends only on the citing
+file and the documents it names: `unresolved-codes` and
+`foreign-temp-codes`. It skips what reads further: every other status
+class, reported patterns — a declared `retired-citations` among them —
+and extensions. A
+`fail_on` or `baseline` on one of the two is enforced; on any other
 class it is not. It is the check for every commit, and the full lint is
 the one that gates a merge. Its verdict says what it did not check, so a
 quick pass never reads as a full one. On nucleation's 14,000 documents a
@@ -456,9 +461,10 @@ luria ack [CODE] [--reason TEXT] [--scope line|file] [--until YYYY-MM-DD]
 ```
 
 Writes an acknowledgement directive at every site the citation scan
-reports unacknowledged for CODE: `inactive-ok:` for a deliberate citation
-of a document that is not in force, `unresolved-ok:` for a code that names
-nothing on purpose. The code comes from the scan, never from a person — a
+reports unacknowledged for CODE: `unresolved-ok:` for a code that names
+nothing on purpose. A citation a reported pattern lists is acknowledged by
+hand, with `pattern-ok: <pattern> CODE — <reason>` in the citing file, and
+`luria ack` says so rather than writing it. The code comes from the scan, never from a person — a
 directive transcribed by hand is the one place an acknowledgement can be
 silently wrong. With no code it prints what could be acknowledged and
 writes nothing.
@@ -487,8 +493,8 @@ luria reports [--out DIR]
 
 Writes the two status reports (default: the configured `reports` path,
 `docs/reports/`): **pending-decisions** — every `Proposed`/`Deferred`
-document with age and citation counts — and **reference-status** — retired
-documents cited unacknowledged, codes resolving to nothing, files opted
+document with age and citation counts — and **reference-status** — codes
+resolving to nothing, files opted
 out of checking, and directives that no longer apply. `luria index` writes
 these too; the standalone command exists for CI jobs that want only the
 reports.
@@ -704,6 +710,15 @@ temporary — each is deleted once every record has run it:
   over that boundary: the current version does not read TOML at all.
 - `statuses` — declares `status:` as the controlled vocabulary it always
   was, for a record filed before it became one.
+- `retired-citations` — declares the citation check core no longer runs
+  ([ADR-167](../record/decisions.d/ADR-167.md)): a `scanned` role, a `citable` group on each scheme's status
+  field holding its `active` and `also_citable` words, and a reported
+  pattern named `retired-citations`, so `fail_on`, `mute` and `baseline`
+  entries naming the class keep working. Each `inactive-ok: X` becomes
+  `pattern-ok: retired-citations X` with its scope, expiry and reason. It
+  prints how many (file, code) pairs the old check reported, so the
+  pattern's count can be checked against it. It reads the record through
+  the config loader, which accepts the old keys until they are removed.
 
 `--dry-run` prints what would be written. `--root` points the run at a tree
 that is not the working directory, for upgrading a record from outside it.

@@ -105,14 +105,6 @@ def apply(prune_stale: bool | None = None) -> list[Path]:
         print(f"moved a derived relation to its primary side in "
               f"{cfg.rel(p)}")
         changed.append(p)
-    # An `inactive-ok` naming a document now in force vouches for a
-    # retirement that is over. The lint reports it; the code comes out, the
-    # reason stays, and a directive left naming nothing goes.
-    from . import ack
-    for p, codes in ack.trim_settled():
-        print(f"removed {', '.join(codes)} from `inactive-ok` in "
-              f"{cfg.rel(p)} — in force now")
-        changed.append(p)
     if prune_stale:
         from . import prune
         for p, codes, whole in prune.prune_stale():

@@ -228,7 +228,7 @@ DEFAULTS: dict = {
         # reason turns it on and acknowledges those fields' differences.
         "divergent_relations": False,
     },
-    # inactive-ok: ADR-138 — the decision this table implements, Proposed with it
+    # pattern-ok: retired-citations ADR-138 — the decision this table implements, Proposed with it
     # The standing values of `luria repair`'s flags (ADR-138). A flag
     # only on the command line is one the CI repair never passes, so a record
     # that wants it everywhere would have to edit a workflow. Every flag of
@@ -2559,11 +2559,19 @@ class Role:
 
     The value is the list of globs, or a table with `paths:` and a
     `blurb:`. A role's name is a pattern label, so it is letters, digits
-    and underscores, and is not also a scheme's prefix."""
+    and underscores, and is not also a scheme's prefix.
+
+    `scanned: true` in place of `paths:` names every file the reference
+    scan reads — the documents outside `code.historical` and templates,
+    the code globs, and every other role's files — read from the scan
+    itself, so it cannot drift from `docs`, `code` and `historical` the
+    way a copy of their globs would (DP-003). It is what
+    `luria upgrade retired-citations` declares the check over."""
 
     name: str
     paths: tuple[str, ...]
     blurb: str = ""
+    scanned: bool = False
 
 
 def _pending(raw, schemes: dict) -> str:
@@ -2599,16 +2607,25 @@ def _roles(raw: dict, schemes: dict) -> dict[str, Role]:
                 f"{where}: `{name}` is also a scheme, so `({name})` in a "
                 f"pattern would mean two things — rename the role")
         table = spec if isinstance(spec, dict) else {"paths": spec}
-        if unknown := set(table) - {"paths", "blurb"}:
+        if unknown := set(table) - {"paths", "blurb", "scanned"}:
             raise ValueError(
                 f"{where}: {', '.join(sorted(unknown))} is not a key — a "
-                f"role is its `paths:` and an optional `blurb:`")
+                f"role is its `paths:` or `scanned: true`, and an optional "
+                f"`blurb:`")
+        scanned = table.get("scanned", False)
+        if not isinstance(scanned, bool):
+            raise ValueError(f"{where}: `scanned` is true or false, not "
+                             f"{scanned!r}")
         paths = table.get("paths") or ()
         paths = (paths,) if isinstance(paths, str) else tuple(
             str(g) for g in paths)
-        if not paths:
+        if scanned and paths:
+            raise ValueError(
+                f"{where}: names `paths:` and `scanned: true` — a role is "
+                f"either its globs or the files the reference scan reads")
+        if not paths and not scanned:
             raise ValueError(f"{where}: names no paths, so it names no files")
-        out[name] = Role(name=name, paths=paths,
+        out[name] = Role(name=name, paths=paths, scanned=scanned,
                          blurb=str(table.get("blurb", "")).strip())
     return out
 
@@ -3299,8 +3316,21 @@ class Config:
     def role_files(self) -> dict[str, list[Path]]:
         """Each role's files, as its globs find them now, sorted. Read from
         the tree at each call: a role names paths, not a fixed list."""
+        out = self.globbed_role_files()
+        if any(role.scanned for role in self.roles.values()):
+            from . import ref_status
+            every = ref_status.scanned_files()
+            out.update({name: list(every) for name, role in self.roles.items()
+                        if role.scanned})
+        return {name: out[name] for name in self.roles}
+
+    def globbed_role_files(self) -> dict[str, list[Path]]:
+        """`role_files` for the roles that name globs: what the scan adds
+        to its own set, which a `scanned: true` role is read from."""
         out: dict[str, list[Path]] = {}
         for name, role in self.roles.items():
+            if role.scanned:
+                continue
             found = {p for g in role.paths for p in self.root.glob(g)
                      if p.is_file()}
             out[name] = sorted(found)

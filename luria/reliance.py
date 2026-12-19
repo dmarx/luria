@@ -88,14 +88,40 @@ def _retired(doc: ref_status.Doc) -> bool:
     return not doc.active and doc.status not in adr_pending.UNDECIDED
 
 
+def _acknowledgements(path, premise: str) -> list[directives.Directive]:
+    """The `pattern-ok` directives in `path` that name `premise`: an
+    acknowledgement of a reported pattern's row that holds it. Which
+    pattern does not matter here — whichever check it answers, it is the
+    document vouching for a premise that has retired."""
+    from . import pattern_report
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):            # pragma: no cover
+        return []
+    if pattern_report.ACK not in text:
+        return []
+    return [d for d in directives.find(path, text, {pattern_report.ACK})
+            if premise in pattern_report._parts(d)[1]]
+
+
 def unbounded_rows() -> list[str]:
-    """`inactive-ok` directives that excuse a retired premise the
-    acknowledging document depends on, and carry no `until <date>`."""
+    """Acknowledgements that excuse a retired premise the acknowledging
+    document depends on, and carry no `until <date>`: an `inactive-ok` at
+    a citation of it, or a `pattern-ok` naming it."""
     if not current().reliance:
         return []
     docs = ref_status.load_docs()
     scan = ref_status.scan()
     out: set[str] = set()
+
+    def row(d, premise, target, dependent, field):
+        scope = "" if d.scope == directives.LINE else f"-{d.scope}"
+        named = (f"{d.name}{scope}: {premise}" if d.name == DIRECTIVE
+                 else f"{d.name}{scope}: {' '.join(d.args)}")
+        out.add(f"{current().rel(d.path)}:{d.line}: `{named}` excuses a "
+                f"{target.status} document {dependent} depends on "
+                f"(`{field}`) with no `until <date>` — give it one, so "
+                f"whether {dependent} still holds is asked again")
     for dependent, premise, field in relies():
         source, target = docs.get(dependent), docs.get(premise)
         if source is None or target is None or not _retired(target):
@@ -106,11 +132,8 @@ def unbounded_rows() -> list[str]:
                     or ann.kind != DIRECTIVE
                     or ann.directive.expires is not None):
                 continue
-            d = ann.directive
-            scope = "" if d.scope == directives.LINE else f"-{d.scope}"
-            out.add(f"{current().rel(d.path)}:{d.line}: `{DIRECTIVE}{scope}: "
-                    f"{premise}` excuses a {target.status} document "
-                    f"{dependent} depends on (`{field}`) with no "
-                    f"`until <date>` — give it one, so whether "
-                    f"{dependent} still holds is asked again")
+            row(ann.directive, premise, target, dependent, field)
+        for d in _acknowledgements(source.path, premise):
+            if d.expires is None:
+                row(d, premise, target, dependent, field)
     return sorted(out)

@@ -20,7 +20,7 @@ schemes:
     output: docs/claims
     render: index
     fields:
-      status: {vocabulary: statuses}
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}}}
     references:
       premise_of:
         scheme: INF
@@ -32,7 +32,7 @@ schemes:
     output: docs/inferences
     render: index
     fields:
-      status: {vocabulary: statuses}
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}}}
     references:
       premises:
         scheme: CLAIM
@@ -47,7 +47,7 @@ schemes:
     output: docs/objections
     render: index
     fields:
-      status: {vocabulary: statuses}
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}}}
     references:
       # An objection may challenge a claim or the step drawn from it.
       challenges:
@@ -83,6 +83,10 @@ patterns:
   disputed:
     match: (b:CLAIM)<-[:concludes]-(i:INF)<-[:challenges]-(o:OBJ)
     output: docs/disputes.md
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:CLAIM|INF|OBJ WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was
 chains:
   argument:
     scheme: CLAIM
@@ -111,3 +115,7 @@ views:
     template: luria:scheme-value.md.j2
     each: OBJ.status
     output: docs/objections/status/{term}.md
+roles:
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads, as the built-in citation check did
