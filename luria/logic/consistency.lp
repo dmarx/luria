@@ -88,9 +88,14 @@ chain_invariant_unheld(N, I) :- chain_invariant(N, I), chain_scheme(N, S),
 % like a reference, so a name a chain walks means one thing.
 pattern_label_unknown(P, W, I) :- pat_node(P, W, I, L), not scheme(L),
                                   not role_label(L).
-pattern_hop_undeclared(P, W, H) :- pat_hop(P, W, H, Near, _, F),
+% An alternation's fields are read per variant: a variant follows the ones
+% its scheme declares, and is refused only when it holds none of them.
+pattern_hop_held(P, W, H) :- pat_hop(P, W, H, Near, _, F),
+                             pat_node(P, W, Near, S), ref(S, F).
+pattern_hop_held(P, W, H) :- pat_hop(P, W, H, _, _, "CITES").
+pattern_hop_undeclared(P, W, H) :- pat_hop(P, W, H, Near, _, _),
                                    pat_node(P, W, Near, S), scheme(S),
-                                   not ref(S, F), F != "CITES".
+                                   not pattern_hop_held(P, W, H).
 % A role stands on files: no frontmatter, no fields, no code to be cited by.
 % So it leaves by CITES alone, is never where CITES lands, and takes no
 % property or test.
@@ -101,11 +106,21 @@ pattern_role_cited(P, W, H) :- pat_hop(P, W, H, _, Far, "CITES"),
                                pat_node(P, W, Far, R), role_label(R).
 pattern_role_prop(P, W, I, F) :- pat_prop(P, W, I, F), pat_node(P, W, I, R),
                                  role_label(R).
-pattern_hop_misses(P, W, H) :- pat_hop(P, W, H, Near, Far, F),
-                               pat_node(P, W, Near, S), ref(S, F),
+% A held field lands on the node the arrow reaches when it can hold that
+% scheme's codes. A variant none of whose held fields lands misses; whether a
+% miss is refused depends on the far node's other labels (consistency.py).
+pattern_hop_lands(P, W, H) :- pat_hop(P, W, H, Near, Far, F),
+                              pat_node(P, W, Near, S), ref(S, F),
+                              pat_node(P, W, Far, T), ref_target(S, F, T).
+pattern_hop_lands(P, W, H) :- pat_hop(P, W, H, Near, _, F),
+                              pat_node(P, W, Near, S), ref_target(S, F, "*").
+pattern_hop_lands(P, W, H) :- pat_hop(P, W, H, _, _, "CITES").
+pattern_hop_lands(P, W, H) :- pat_hop(P, W, H, _, Far, _),
+                              pat_node(P, W, Far, T), not scheme(T).
+pattern_hop_misses(P, W, H) :- pattern_hop_held(P, W, H),
+                               pat_hop(P, W, H, _, Far, _),
                                pat_node(P, W, Far, T), scheme(T),
-                               not ref_target(S, F, T),
-                               not ref_target(S, F, "*").
+                               not pattern_hop_lands(P, W, H).
 pattern_closure_leaves(P, W, H) :- pat_closure(P, W, H),
                                    pat_hop(P, W, H, Near, Far, _),
                                    pat_node(P, W, Near, S),

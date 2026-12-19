@@ -408,6 +408,9 @@ def _hop_text(hop) -> str:
     return f"-{inner}->" if hop.right else f"<-{inner}-"
 
 
+_MISS = (2, 1)  # the sort rank of a hop that never lands
+
+
 def check_patterns(patterns: dict, schemes: dict, roles=()) -> None:
     """Refuse the first pattern that cannot match what it says: per pattern
     in order, a name a reference already uses, then each path (the match,
@@ -417,12 +420,31 @@ def check_patterns(patterns: dict, schemes: dict, roles=()) -> None:
     from dataclasses import replace
     order = list(patterns)
     found: list[tuple[tuple, str]] = []
+    missed: set[tuple] = set()
     for e in range(max(len(s.parsed.each) for s in patterns.values())):
         variant = {name: replace(spec, _parsed=spec.parsed.each[e])
                    for name, spec in patterns.items()
                    if len(spec.parsed.each) > e}
-        found += [((order.index(name), e, *key[1:]), text) for key, text, name
-                  in _pattern_findings(variant, schemes, roles)]
+        for key, text, name in _pattern_findings(variant, schemes, roles):
+            if key[3:5] == _MISS:
+                missed.add((name, e, *key[1:3]))
+            found.append(((order.index(name), e, *key[1:]), text, name))
+
+    def near(name, e, w, h):
+        p = patterns[name].parsed.each[e]
+        return (p.path, *p.negations)[w].near(h).label
+
+    # A variant pair no field joins has no matches, which is what an
+    # alternation over the far node means: a hop is refused for missing
+    # only when its near label lands on none of the far node's labels.
+    def lands_elsewhere(name, e, w, h):
+        return any(near(name, v, w, h) == near(name, e, w, h)
+                   and (name, v, w, h) not in missed
+                   for v in range(len(patterns[name].parsed.each)))
+
+    found = [(key, text) for key, text, name in found
+             if not (key[4:6] == _MISS
+                     and lands_elsewhere(name, key[1], key[2], key[3]))]
     if found:
         raise ValueError(min(found)[1])
 
@@ -473,42 +495,39 @@ def _pattern_findings(patterns: dict, schemes: dict, roles=()
             f"`{_node_text(node)}` reads `{key}`, and a file has no "
             f"frontmatter, so the property never holds")))
 
-    def hop_field(name, w, h, field):
-        hop = path(name, w).hops[h]
-        text = _hop_text(hop)
-        return text if len(hop.fields) == 1 else f"{text}`: `{field}"
-
-    def fields_at(name, w, h, kind):
-        # A derived atom names the hop, not the field: recover which of an
-        # alternation's fields is at fault, in the order they were written.
+    def held_at(name, w, h):
+        """The hop's fields the near node's scheme declares, in the order
+        they were written, with their references."""
         p = path(name, w)
-        hop = p.hops[h]
-        near, far = p.near(h), p.far(h)
-        for field in hop.fields:
-            ref = next((r for r in schemes[near.label].references
-                        if r.field == field), None)
-            if kind == "undeclared" and ref is None and field != CITES:
-                yield field, near, far, ref
-            if (kind == "misses" and ref is not None
-                    and far.label not in ref.scheme and "*" not in ref.scheme):
-                yield field, near, far, ref
+        near = p.near(h)
+        refs = {r.field: r for r in schemes[near.label].references}
+        return [(f, refs[f]) for f in p.hops[h].fields if f in refs]
 
     for name, w, h in derived.get("pattern_hop_undeclared", ()):
-        for field, near, far, _ in fields_at(name, w, h, "undeclared"):
-            refs = ", ".join(_refs(schemes, near.label)) or "none"
-            found.append(((order.index(name), w, h, 1, 0), where(name) + (
-                f"`{hop_field(name, w, h, field)}` is not a reference "
-                f"{near.label} declares — a hop follows a field held by the "
-                f"node the arrow leaves, `{_node_text(near)}` "
-                f"(declared: {refs})")))
-            break
+        p = path(name, w)
+        near, hop = p.near(h), p.hops[h]
+        refs = ", ".join(_refs(schemes, near.label)) or "none"
+        which = (f"`{_hop_text(hop)}` is not a reference" if len(hop.fields) == 1
+                 else f"`{_hop_text(hop)}`: none of {', '.join(hop.fields)} "
+                      f"is a reference")
+        found.append(((order.index(name), w, h, 1, 0), where(name) + (
+            f"{which} {near.label} declares — a hop follows a field held by "
+            f"the node the arrow leaves, `{_node_text(near)}` "
+            f"(declared: {refs})")))
     for name, w, h in derived.get("pattern_hop_misses", ()):
-        for field, near, far, ref in fields_at(name, w, h, "misses"):
-            found.append(((order.index(name), w, h, 2, 0), where(name) + (
-                f"`{hop_field(name, w, h, field)}` holds "
-                f"{spelled(ref.scheme)} codes, so it never lands on "
-                f"`{_node_text(far)}`")))
-            break
+        p = path(name, w)
+        hop, far = p.hops[h], _node_text(p.far(h))
+        held = held_at(name, w, h)
+        if len(held) == 1:
+            field, ref = held[0]
+            text = (_hop_text(hop) if len(hop.fields) == 1
+                    else f"{_hop_text(hop)}`: `{field}")
+            why = (f"`{text}` holds {spelled(ref.scheme)} codes, so it never "
+                   f"lands on `{far}`")
+        else:
+            why = (f"`{_hop_text(hop)}`: none of "
+                   f"{', '.join(f for f, _ in held)} lands on `{far}`")
+        found.append(((order.index(name), w, h, *_MISS), where(name) + why))
     for name, w, h in derived.get("pattern_closure_leaves", ()):
         p = path(name, w)
         found.append(((order.index(name), w, h, 3, 0), where(name) + (
