@@ -165,6 +165,10 @@ DANGLING_DIRECTIVE = "unresolved-ok"
 # retire when the state they claim stops holding, which is right for them; this
 # one must survive that, because its claim was never about state.
 MENTION_DIRECTIVE = "mention-ok"
+# A reported pattern's acknowledgement (`pattern_report`). Not this scan's to
+# judge, but a code it names is named, not cited, like every directive
+# above: read as a citation it would keep alive the match it answers for.
+PATTERN_DIRECTIVE = "pattern-ok"
 
 
 def _codes(spec: str) -> tuple[set[str], str]:
@@ -486,7 +490,7 @@ def _file_facts(path: Path, text: str) -> FileFacts:
     # the syntax would inflate the report.
     text = _blank(text, directives.shaped_spans(
         text, {DIRECTIVE, DANGLING_DIRECTIVE, MENTION_DIRECTIVE,
-               remotes.URL_OK}))
+               PATTERN_DIRECTIVE, remotes.URL_OK}))
     # A code inside a URL is part of an address, not a citation. Linking
     # out to another project's ADR-013 is the *correct* way to name a
     # foreign document (ADR-009), and counting it as a local reference

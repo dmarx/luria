@@ -633,7 +633,10 @@ The class `inverted_premise` is then reported by `luria lint` and named
 in `lint.fail_on`, `lint.mute` and `lint.baseline` like any built-in
 one. A row names the match's first node's document, and that document
 acknowledges its rows with `pattern-ok: inverted_premise — reason`
-(any scope; one that answers for no row is reported stale). A pattern
+(any scope; one that answers for no row is reported stale). Codes after
+the name narrow it to the matches holding one of them,
+`pattern-ok: inverted_premise CLAIM-001 — reason`, and a code in no
+match is reported stale too. A pattern
 named like a built-in class is refused at load: one name, one class.
 
 **A pattern as a page.** `output: docs/unopposed.md` (and an optional
