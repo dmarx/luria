@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [19 Dec 03:33 — Most of the view render time was the same work repeated per page](2026-12.md#most-of-the-view-render-time-was-the-same-work-repeated-per-page)
 - [19 Dec 01:30 — The identifier check leaves core as luria-sources](2026-12.md#the-identifier-check-leaves-core-as-luria-sources)
 - [19 Dec 00:05 — The fact cache: what made a fact impure, and what a warm lint on nucleation saves](2026-12.md#the-fact-cache-what-made-a-fact-impure-and-what-a-warm-lint-on-nucleation-saves)
 - [18 Dec 23:09 — Measuring nucleation: storage, lint time, and where a relations database would and would not help](2026-12.md#measuring-nucleation-storage-lint-time-and-where-a-relations-database-would-and-would-not-help)
@@ -21,11 +22,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-176 entries across 5 books, newest first.
+177 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 12 | 2026-12-05 | 2026-12-19 |
+| [2026-12](2026-12.md) | 13 | 2026-12-05 | 2026-12-19 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

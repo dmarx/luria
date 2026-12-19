@@ -125,7 +125,8 @@ def drift_rows() -> list[str]:
                         f"{remedy}, never by hand")
             continue
         try:
-            fresh = views.rendering(view)
+            with views.one_pass():
+                fresh = views.rendering(view)
         except views.ViewError:
             continue        # `views.errors` reports the template
         if _digest(fresh.text) == entry["output"]:

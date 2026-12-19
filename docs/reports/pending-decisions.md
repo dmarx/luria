@@ -43,8 +43,8 @@
 | 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | 1 | A code split across a line at its hyphen is rejoined by the repair |
 | 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | 8 | A value page exists only because a view renders it |
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | 0 | A field view expands into ordinary view pages |
-| 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 10 | 10 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
-| 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 2 | 2 | A view renders only what a reader can use, and only when its inputs changed |
+| 2026-12-18 | Proposed | [ADR-tmp5xf5t](../../record/decisions.d/ADR-tmp5xf5t.md) | 14 | 14 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
+| 2026-12-18 | Proposed | [ADR-tmpar2ql](../../record/decisions.d/ADR-tmpar2ql.md) | 1 | 1 | A view renders only what a reader can use, and a pass over the views does shared work once |
 
 ## DPs
 
