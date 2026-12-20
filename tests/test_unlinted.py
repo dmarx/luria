@@ -9,7 +9,7 @@ from pathlib import Path
 
 from _scheme import decision
 
-from luria import doc_refs, ref_status, reports, retired_upgrade
+from luria import doc_refs, ref_status, reports
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -55,7 +55,6 @@ def test_unlinted_file_is_skipped_by_the_scan_and_counted(project):
     assert result.unlinted == [path]
     assert all(c.path != path
                for sites in result.cited.values() for c in sites)
-    assert retired_upgrade.legacy_rows() == set()
 
 
 def test_report_lists_the_opted_out_files(project):

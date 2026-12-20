@@ -3,9 +3,9 @@
 
 A new document is not yet decided. Where the record declares what that means
 (`pending:`, a status group per scheme), the starting status is the first
-word of the scheme's vocabulary in that group. Otherwise it is the old
-reading: `Proposed` where the vocabulary has it, else the first word that is
-not the scheme's `active` one, until the old keys go (ADR-167).
+word of the scheme's vocabulary in that group. Otherwise it is the
+vocabulary's first word: luria knows no word that means undecided, so
+`Proposed` is not special (ADR-167).
 """
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ schemes:
   Q:
     dir: record/q.d
     output: docs/q
-    active: Open
     fields:
       status: {vocabulary: asks}
 """
@@ -56,11 +55,12 @@ def test_a_declared_pending_group_names_it(tmp_path, monkeypatch):
     assert status_of(tmp_path, monkeypatch, PENDING) == "Waiting"
 
 
-def test_without_a_declaration_the_old_reading_holds(tmp_path, monkeypatch):
-    assert status_of(tmp_path, monkeypatch) == "Proposed"
+def test_without_a_declaration_the_first_word(tmp_path, monkeypatch):
+    assert status_of(tmp_path, monkeypatch) == "Open"
 
 
-def test_a_scheme_with_no_group_keeps_the_old_reading(tmp_path, monkeypatch):
+def test_a_scheme_with_no_group_starts_at_its_first_word(tmp_path,
+                                                         monkeypatch):
     assert status_of(tmp_path, monkeypatch, """
 pending: undecided
 schemes:
@@ -76,4 +76,4 @@ schemes:
       status:
         groups:
           undecided: {tags: [Proposed]}
-""") == "Proposed"
+""") == "Open"

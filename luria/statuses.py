@@ -47,9 +47,8 @@ from . import writes
 
 # ADR-003's five, kept as the DEFAULT rather than the law (ADR-085).
 # A project whose decisions are `Accepted` and `Withdrawn` says so in its own
-# `statuses.yaml`, and every check follows its words. What generic code needs
-# is not a word but a role: which status means *in force*, and that is
-# `active` on the scheme, declared and defaulted long before this.
+# `statuses.yaml`, and every check follows its words. What a word MEANS is
+# the record's to say too, in the status groups it declares (ADR-167).
 # The frontmatter key a scheme may back with a vocabulary (#181). Named
 # once because two places now reason about it *as a declared field* —
 # whether the scheme declared one, and whether a generic loop over the
@@ -122,17 +121,14 @@ def retiring(scheme=None) -> tuple[str, ...]:
     """The statuses that retire a document: those the successor field's own
     `required_when` names on `status`, in the order it lists them — what the
     record already declares, on the field that holds the successor
-    (ADR-167). The scheme's `retires_on` only where that field states no
-    status rule — or where there is no successor field at all — until the
-    upgrade step writes one; () when neither says anything."""
+    (ADR-167); () when it states no status rule, or there is none."""
     field = successor_field(scheme)
     ref = next((r for r in getattr(scheme, "references", ())
                 if r.field == field), None) if field else None
     rule = getattr(ref, "required_when", None)
     if rule is not None and rule.on == "status" and rule.values:
         return tuple(rule.values)
-    word = getattr(scheme, "retires_on", "") or ""
-    return (word,) if word else ()
+    return ()
 
 
 def of(meta: dict, scheme=None) -> Status:
@@ -312,27 +308,6 @@ def vocabulary(scheme) -> tuple[str, ...]:
     return tuple(declared(scheme)) or DEFAULT_STATUSES
 
 
-def problems(scheme) -> list[str]:
-    """The one thing a declared vocabulary cannot leave out.
-
-    The words are the project's now, but `active` is how every check decides
-    what is in force — it is the role the whole citation apparatus rests on.
-    A vocabulary omitting it means nothing is ever in force, which silences
-    the retired-citation check completely while looking like a working
-    configuration. That is the failure this guard exists for; inventing a
-    word is not."""
-    from .config import current
-    words = vocabulary(scheme)
-    if scheme.active in words:
-        return []
-    where = (f"vocabulary {scheme.statuses_vocab!r}" if declared(scheme)
-             else "the default vocabulary")
-    return [f"luria.yaml: schemes.{scheme.prefix}.active is "
-            f"{scheme.active!r}, which {where} does not contain — the "
-            f"vocabulary has to hold the word that means in force, or no "
-            f"document ever is (have: {', '.join(words)})"]
-
-
 def undeclared(scheme, status: str) -> bool:
     """True when nothing is checking this scheme's status word.
 
@@ -406,8 +381,8 @@ def uniform(scheme) -> tuple[str, int, int] | None:
 
     A status field where every record agrees is indistinguishable from no
     status field, and the difference matters because other machinery reads it:
-    `active` decides what counts as retired, and `retired-citations` fires off
-    that. A scheme in this state has an enforcement mechanism that cannot fire,
+    the status groups a record's patterns select on decide what counts as
+    retired, and a check like `retired-citations` fires off that. A scheme in this state has an enforcement mechanism that cannot fire,
     and the build is green *because* nothing is being judged (#104).
 
     "Every record" was the original test, on the argument that a corpus whose
@@ -460,7 +435,7 @@ def acknowledged_rows() -> list[str]:
     uniform — nothing there is being judged, and the citation checks still
     cannot fire — so the fact does not stop being true when someone explains
     it. It stops being a *finding* and becomes a note, which is the same
-    bargain `inactive-ok:` strikes at a citation site: the reason is
+    bargain `pattern-ok:` strikes at a matched site: the reason is
     mandatory, and it renders where the finding would have.
     """
     from .config import current

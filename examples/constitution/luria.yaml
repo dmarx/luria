@@ -65,7 +65,7 @@ schemes:
           citable:
             tags:
             - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+            blurb: in force — what a citation should normally point at
           undecided:
             tags:
             - Proposed
@@ -76,8 +76,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    active: Active
-    retires_on: Superseded
     successor: superseded_by
     references:
       superseded_by:
@@ -121,7 +119,7 @@ schemes:
           citable:
             tags:
             - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+            blurb: in force — what a citation should normally point at
           undecided:
             tags:
             - Proposed
@@ -133,8 +131,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    active: Active
-    retires_on: Superseded
     successor: superseded_by
   BOUNDARY:
     dir: record/boundaries.d
@@ -166,7 +162,7 @@ schemes:
           citable:
             tags:
             - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+            blurb: in force — what a citation should normally point at
           undecided:
             tags:
             - Proposed
@@ -178,8 +174,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    active: Active
-    retires_on: Superseded
     successor: superseded_by
 journals:
   sessions:

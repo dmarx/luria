@@ -14,11 +14,11 @@ meanings, see [Luria's configuration reference](https://github.com/dmarx/luria/b
 
 A code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.
 
-| a code looks like | filed in | rendered to | in force when status is |
-|---|---|---|---|
-| `CLAIM-001` | `record/claims.d/` | `docs/claims/README.md` + tag pages | `Active` |
-| `INF-001` | `record/inferences.d/` | `docs/inferences/README.md` + tag pages | `Active` |
-| `OBJ-001` | `record/objections.d/` | `docs/objections/README.md` + tag pages | `Active` |
+| a code looks like | filed in | rendered to |
+|---|---|---|
+| `CLAIM-001` | `record/claims.d/` | `docs/claims/README.md` + tag pages |
+| `INF-001` | `record/inferences.d/` | `docs/inferences/README.md` + tag pages |
+| `OBJ-001` | `record/objections.d/` | `docs/objections/README.md` + tag pages |
 
 ## What an entry must carry
 
@@ -28,7 +28,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 
 - `premise_of` — optional, one or more `INF` codes when present (luria.yaml: schemes.CLAIM.references.premise_of)
 - `status` — optional, one of `Active`, `Proposed`, `Withdrawn` (luria.yaml: schemes.CLAIM.fields.status; vocabulary 'statuses': values)
-- `citable` — any of `Active` (luria.yaml: schemes.CLAIM.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `citable` — any of `Active` (luria.yaml: schemes.CLAIM.fields.status.groups.citable) — *in force — what a citation should normally point at*
 - `undecided` — any of `Proposed` (luria.yaml: schemes.CLAIM.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`INF`**
@@ -36,14 +36,14 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `premises` — optional, one or more `CLAIM` codes when present (luria.yaml: schemes.INF.references.premises)
 - `concludes` — optional, a `CLAIM` code when present (luria.yaml: schemes.INF.references.concludes)
 - `status` — optional, one of `Active`, `Proposed`, `Withdrawn` (luria.yaml: schemes.INF.fields.status; vocabulary 'statuses': values)
-- `citable` — any of `Active` (luria.yaml: schemes.INF.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `citable` — any of `Active` (luria.yaml: schemes.INF.fields.status.groups.citable) — *in force — what a citation should normally point at*
 - `undecided` — any of `Proposed` (luria.yaml: schemes.INF.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`OBJ`**
 
 - `challenges` — required, one or more `CLAIM` or `INF` codes (luria.yaml: schemes.OBJ.references.challenges)
 - `status` — optional, one of `Active`, `Proposed`, `Withdrawn` (luria.yaml: schemes.OBJ.fields.status; vocabulary 'statuses': values)
-- `citable` — any of `Active` (luria.yaml: schemes.OBJ.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `citable` — any of `Active` (luria.yaml: schemes.OBJ.fields.status.groups.citable) — *in force — what a citation should normally point at*
 - `undecided` — any of `Proposed` (luria.yaml: schemes.OBJ.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals

@@ -486,8 +486,9 @@ def render_document(scheme, docs: list[Adr]) -> str:
             meta.append("shaped by " + ", ".join(
                 f"[{code}]({target})" if (target := _link(code, base)) else code
                 for code in doc.influences))
-        if doc.status != scheme.active:
-            meta.append(f"**{doc.status}**")
+        # Every status, not only the exceptions to an in-force word luria
+        # once knew: what a status means is the record's to say (ADR-167).
+        meta.append(f"**{doc.status}**")
         if origin := str(doc.meta.get("origin", "")).strip():
             meta.append(f"origin: {origin.rstrip('.')}")
         parts.append(f"{body}\n\n{' · '.join(meta)}*")

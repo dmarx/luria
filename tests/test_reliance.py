@@ -6,7 +6,7 @@ undecided documents whose pending report ranked by age and citation count, so
 the claims forty others rested on sorted beside stalled ideas. The class is
 fired once on a fixture with that shape (DP-6). The same record's claims
 leaning on Superseded terms were the case for a check on retired premises,
-which is now a reported pattern (`test_retired_premises_upgrade.py`).
+which is now a reported pattern the record declares (ADR-167).
 """
 from __future__ import annotations
 
@@ -20,10 +20,17 @@ from luria import adr_pending, config, lint, reliance, reports
 
 BASE = """
 issue_url: https://example.test/issues/{n}
+pending: undecided
+vocabularies:
+  statuses: {Active: {}, Proposed: {}, Deferred: {}, Superseded: {}, Rejected: {}}
 schemes:
   CLAIM:
     dir: record/claims.d
     output: docs/claims
+    fields:
+      status:
+        vocabulary: statuses
+        groups: {undecided: {tags: [Proposed, Deferred]}}
     references:
       rests_on: {scheme: CLAIM, many: true, required: false,
                  converse: supports}
@@ -34,7 +41,6 @@ schemes:
   TERM:
     dir: record/terms.d
     output: docs/terms
-    retires_on: Superseded
     successor: superseded_by
     references:
       superseded_by: {scheme: TERM, many: true, required: false}
@@ -197,6 +203,5 @@ def test_load_bearing_is_a_positive_count(tmp_path, monkeypatch, value):
 # ── the class that left ────────────────────────────────────────────────────
 
 def test_unbounded_acknowledgements_is_no_longer_built_in():
-    """Its check is a reported pattern the record declares now (ADR-167):
-    `luria upgrade retired-premises` writes it."""
+    """Its check is a reported pattern the record declares now (ADR-167)."""
     assert "unbounded-acknowledgements" not in lint.BUILTIN_CLASSES

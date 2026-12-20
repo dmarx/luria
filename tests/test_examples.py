@@ -55,7 +55,6 @@ def lint_errors() -> list[str]:
     errors: list[str] = []
     lint.check_docs_index(errors)
     lint.check_frontmatter(errors)
-    lint.check_status_vocabulary(errors)
     lint.check_contracts(errors)
     view_checks.check_view_dirs(errors)
     lint.check_journals(errors)
@@ -591,9 +590,12 @@ def test_every_active_document_accounts_for_something_in_the_source(example):
     cfg = config.current()
     missing = []
     for name, scheme in cfg.schemes.items():
+        # In force is what the record's `citable` group says (ADR-167).
+        in_force, = [g.tags for g in scheme.tag_groups
+                     if g.field == "status" and g.name == "citable"]
         for path in sorted(scheme.dir.glob(f"{name}-*.md")):
             meta = adr_index.parse_frontmatter(path.read_text())[0]
-            if statuses.of(meta).value != scheme.active:
+            if statuses.of(meta).value not in in_force:
                 continue
             if path.stem not in cited:
                 missing.append(path.stem)

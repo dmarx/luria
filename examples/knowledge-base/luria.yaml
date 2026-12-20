@@ -55,8 +55,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    active: Active
-    retires_on: Superseded
     successor: superseded_by
     references:
       superseded_by:
@@ -108,8 +106,6 @@ schemes:
             - stability
             - systems
     axis: tags
-    active: Active
-    retires_on: Superseded
     successor: superseded_by
 remotes:
   ARXIV:

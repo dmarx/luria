@@ -8,4 +8,4 @@
 
 Three fields, no optional ones. Motivated by [RFC-001](../record/rfcs.d/RFC-001.md).
 
-*v1*
+*v1 · **Active***

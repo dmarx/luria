@@ -31,7 +31,6 @@ schemes:
   TOPIC:
     dir: record/topics.d
     output: docs/topics
-    active: Active
     render: index
     alias: TOPIC-{slug}
     fields:
@@ -40,7 +39,6 @@ schemes:
   NOTE:
     dir: record/notes.d
     output: docs/notes
-    active: Active
     render: index
     axis: tags
     fields:

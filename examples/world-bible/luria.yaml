@@ -68,8 +68,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    active: Active
-    retires_on: Superseded
     successor: superseded_by
 site:
   title: World bible

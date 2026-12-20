@@ -115,7 +115,7 @@ def value(root: Path, number: int, title: str, body: str = "Body.",
     return path
 
 
-VP_SCHEME_ARGS = dict(active="Active", render="document")
+VP_SCHEME_ARGS = dict(render="document")
 
 
 def vp_scheme(root: Path, **roles) -> Scheme:
@@ -153,11 +153,12 @@ def test_document_strips_the_frontmatter(project):
 
 def test_metadata_line_carries_version_and_origin(project):
     value(project, 1, "A value", **{"version": 2, "origin": "'An incident.'"})
-    assert "*v2 · origin: An incident*" in render(project)
+    assert "*v2 · **Active** · origin: An incident*" in render(project)
 
 
-def test_a_retired_principle_says_so(project):
-    """`Active` is the silent default; anything else is stated, because a
+def test_every_principle_states_its_status(project):
+    """No status is the silent default: which word means in force is the
+    record's to say (ADR-167), so the page states each one — and a
     principle nobody believes any more is exactly what a reader needs told."""
     path = value(project, 1, "A value")
     path.write_text(path.read_text().replace("status: Active", "status: Rejected"))
@@ -466,7 +467,6 @@ def _rfc_project(tmp_path, monkeypatch):
           RFC:
             dir: record/rfcs.d
             output: docs/rfcs
-            active: Active
             render: index
             axis: tags
             fields:

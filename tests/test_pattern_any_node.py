@@ -44,7 +44,6 @@ schemes:
   LEAD:
     dir: record/leads.d
     output: docs/leads
-    active: Open
     fields:
       status:
         vocabulary: lead-statuses

@@ -11,8 +11,17 @@ Which citations of which documents are findings — a retired decision cited as 
 
 A reference the reader cannot follow: the code names no document in this record. A typo, a number carried in from another project, and an illustrative code in an example all look identical from here — telling them apart takes a human, so this is a report, not an error.
 
-**6 codes unaccounted for.** Not listed: 88 mentions marked deliberate with an `unresolved-ok:` comment, which covers its own line and the line below it, `unresolved-ok-block:` its paragraph and `unresolved-ok-file:` the whole page.
+**6 codes unaccounted for.** Not listed: 108 mentions marked deliberate with an `unresolved-ok:` comment, which covers its own line and the line below it, `unresolved-ok-block:` its paragraph and `unresolved-ok-file:` the whole page.
 
+
+### ADR-404 — resolves to nothing (6 unmarked sites · 13 other mentions marked deliberate)
+
+- [`tests/test_acknowledgements_logic.py:18`](../../tests/test_acknowledgements_logic.py)
+- [`tests/test_acknowledgements_logic.py:19`](../../tests/test_acknowledgements_logic.py)
+- [`tests/test_acknowledgements_logic.py:21`](../../tests/test_acknowledgements_logic.py)
+- [`tests/test_acknowledgements_logic.py:38`](../../tests/test_acknowledgements_logic.py)
+- [`tests/test_acknowledgements_logic.py:39`](../../tests/test_acknowledgements_logic.py)
+- [`tests/test_acknowledgements_logic.py:41`](../../tests/test_acknowledgements_logic.py)
 
 ### ADR-919 — resolves to nothing (4 unmarked sites · 11 other mentions marked deliberate)
 
@@ -21,15 +30,9 @@ A reference the reader cannot follow: the code names no document in this record.
 - [`luria/doc_refs.py:1119`](../../luria/doc_refs.py)
 - [`tests/test_documents_cache.py:125`](../../tests/test_documents_cache.py)
 
-### ADR-404 — resolves to nothing (3 unmarked sites · 13 other mentions marked deliberate)
-
-- [`tests/test_acknowledgements_logic.py:37`](../../tests/test_acknowledgements_logic.py)
-- [`tests/test_acknowledgements_logic.py:38`](../../tests/test_acknowledgements_logic.py)
-- [`tests/test_acknowledgements_logic.py:40`](../../tests/test_acknowledgements_logic.py)
-
 ### ADR-000 — resolves to nothing (2 unmarked sites · 4 other mentions marked deliberate)
 
-- [`tests/test_lint.py:496`](../../tests/test_lint.py)
+- [`tests/test_lint.py:492`](../../tests/test_lint.py)
 - [`tests/test_relate.py:158`](../../tests/test_relate.py)
 
 ### ADR-231 — resolves to nothing (1 unmarked site)
@@ -48,7 +51,7 @@ A reference the reader cannot follow: the code names no document in this record.
 
 A temporary code belongs to the contribution that created it, and only that contribution can cite it safely. One cited here with no document behind it is another branch's — it resolves for as long as both are open, and stops the moment the other merges and its code is numbered. The trunk never sees the spelling this record wrote down.
 
-**3 codes not minted here.** Not listed: 47 mentions marked deliberate with an `unresolved-ok:` comment — an illustrative code in an example is the usual one.
+**3 codes not minted here.** Not listed: 44 mentions marked deliberate with an `unresolved-ok:` comment — an illustrative code in an example is the usual one.
 
 
 ### ADR-tmpab123 — not minted here (2 unmarked sites · 1 other mention marked deliberate)
@@ -63,7 +66,7 @@ A temporary code belongs to the contribution that created it, and only that cont
 
 ### ADR-tmp3kf9x — not minted here (1 unmarked site · 1 other mention marked deliberate)
 
-- [`docs/project-memory.md:526`](../project-memory.md)
+- [`docs/project-memory.md:529`](../project-memory.md)
 
 ## Files that opt out of reference checking
 
@@ -73,7 +76,7 @@ None. Every scanned file is checked. ✅
 
 ## Directives that no longer apply
 
-- docs/project-memory.md:522: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
+- docs/project-memory.md:525: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
 - luria/directives.py:94: annotation names ADR-157, ADR-159, which does resolve here
 - luria/doc_refs.py:38: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-919 (3 sites), ADR-tmpxxxxx (2 sites) unacknowledged
 - record/decisions.d/ADR-008.md:93: annotation names ADR-157, which does resolve here

@@ -178,8 +178,9 @@ everything is one:
   individual findings with the comment directives. A check earns its place by
   being always wrong and mechanically fixable; anything else is a report.
 - **The frontmatter vocabulary.** `status:`, `title:`, `date:`,
-  `version:`, `history:` are fixed field names. Which *statuses* count as in
-  force is per-scheme (`active`), but the field they live in is not. No
+  `version:`, `history:` are fixed field names. What a *status* means — in
+  force, undecided, retired — is the status groups a scheme declares
+  (ADR-167), but the field they live in is fixed. No
   relation is fixed: the successor and `influenced_by` are references a
   scheme declares like any other, which its `successor` and `influence`
   roles name.
@@ -375,9 +376,9 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                    "group by this name on its `status` field is covered, in "
                    "its own words, and the report names the schemes that "
                    "are not. A name no scheme declares is refused. Unset, "
-                   "the report reads the built-in `Proposed` and "
-                   "`Deferred` until `luria upgrade declared-meanings` declares the group "
-                   "(ADR-167).",
+                   "no status marks a document undecided and the report "
+                   "says it selects nothing: luria knows no word that "
+                   "means undecided (ADR-167).",
         "reliance": "The reference fields that carry dependence — "
                     "`[rests_on, grounds, uses]` — each one a reference "
                     "some scheme declares. A document depends on another "
@@ -386,8 +387,8 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                     "report counts each undecided document's transitive "
                     "dependents and ranks by that count (age breaks ties). "
                     "A check on retired premises is a reported pattern over "
-                    "these fields (`luria upgrade retired-premises` writes "
-                    "it). Unset, the report is age-first.",
+                    "these fields (docs/how-to/declared-meanings.md). "
+                    "Unset, the report is age-first.",
         "load_bearing": "The number of transitive dependents at which an "
                         "undecided document is reported as `load-bearing`. "
                         "Requires `reliance`; unset, the class never fires.",

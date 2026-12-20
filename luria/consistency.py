@@ -44,20 +44,13 @@ from .facts import Fact
 
 def _scheme_facts(schemes: dict, remotes=()) -> list[Fact]:
     from .config import nameable
-    from .statuses import vocabulary
     out: list[Fact] = [Fact("remote", (r,)) for r in remotes]
     for prefix, scheme in schemes.items():
         out.append(Fact("scheme", (prefix,)))
         if scheme.successor:
             out.append(Fact("role_successor", (prefix, scheme.successor)))
-        if scheme.retires_on:
-            out.append(Fact("role_retires_on", (prefix, scheme.retires_on)))
         if scheme.influence:
             out.append(Fact("role_influence", (prefix, scheme.influence)))
-        out.append(Fact("role_active", (prefix, scheme.active)))
-        out += [Fact("role_also_citable", (prefix, w))
-                for w in scheme.also_citable]
-        out += [Fact("status_word", (prefix, w)) for w in vocabulary(scheme)]
         out += [Fact("nameable", (prefix, f)) for f in nameable(scheme)]
         for ref in scheme.references:
             out.append(Fact("ref", (prefix, ref.field)))
@@ -257,7 +250,6 @@ def check_references(schemes: dict, remotes=()) -> None:
             f"which {end} does not declare — a relation asserting a shared "
             f"value in a field one end cannot hold reports every edge and "
             f"means nothing (nameable on {end}: {', '.join(known)})")))
-    from .statuses import vocabulary
     for prefix, field in derived.get("successor_undeclared", ()):
         refs = ", ".join(_refs(schemes, prefix)) or "none"
         found.append(((order.index(prefix), 2, 0, 0, 0, 0), (
@@ -274,29 +266,6 @@ def check_references(schemes: dict, remotes=()) -> None:
             f"{prefix} does not declare under `references:` — the role says "
             f"which declared reference the index renders as \"shaped by\"; "
             f"it does not declare one (declared: {refs})")))
-    for prefix, word in derived.get("retires_unknown", ()):
-        found.append(((order.index(prefix), 2, 1, 0, 0, 0), (
-            f"luria.yaml: schemes.{prefix}.retires_on: names {word!r}, which "
-            f"{prefix}'s status vocabulary does not hold — the role says "
-            f"which status means replaced; it does not add one (have: "
-            f"{', '.join(vocabulary(schemes[prefix]))})")))
-    for prefix, word in derived.get("citable_unknown", ()):
-        found.append(((order.index(prefix), 2, 3, 0, 0, 0), (
-            f"luria.yaml: schemes.{prefix}.also_citable: names {word!r}, "
-            f"which {prefix}'s status vocabulary does not hold — the role "
-            f"says which statuses a citation may lean on; it does not add "
-            f"one (have: {', '.join(vocabulary(schemes[prefix]))})")))
-    for prefix, word in derived.get("citable_active", ()):
-        found.append(((order.index(prefix), 2, 4, 0, 0, 0), (
-            f"luria.yaml: schemes.{prefix}.also_citable: names {word!r}, "
-            f"which is {prefix}'s `active` word — a document in force is "
-            f"always citable, so list only the statuses besides it")))
-    for prefix, word in derived.get("citable_retired", ()):
-        found.append(((order.index(prefix), 2, 5, 0, 0, 0), (
-            f"luria.yaml: schemes.{prefix}.also_citable: names {word!r}, "
-            f"which is {prefix}'s `retires_on` word — a replaced document "
-            f"is what the citation check exists to find; excuse a citation "
-            f"of one with `inactive-ok`")))
     if found:
         raise ValueError(min(found)[1])
 

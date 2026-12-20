@@ -39,6 +39,7 @@ def project(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text(
         """
         issue_url: https://example.test/issues/{n}
+        pending: undecided
         vocabularies:
           statuses:
             Active: {blurb: in force}
@@ -50,12 +51,15 @@ def project(tmp_path, monkeypatch):
           ADR:
             dir: record/decisions.d
             output: docs/decisions
-            active: Active
             render: index
             axis: tags
             fields:
               status:
                 vocabulary: statuses
+                # What the pending report selects (ADR-167): no word
+                # means undecided until the record says so.
+                groups:
+                  undecided: {tags: [Proposed, Deferred]}
               # Open, many, and named as the axis — which is all `tags` ever
               # was, said in the config instead of assumed by the code
               # (ADR-098).
@@ -63,7 +67,6 @@ def project(tmp_path, monkeypatch):
                 many: true
             # Retirement and influence are relations like any other, so a
             # complete record declares them (the ADR on explicit relations).
-            retires_on: Superseded
             successor: superseded_by
             influence: influenced_by
             references:

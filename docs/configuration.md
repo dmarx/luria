@@ -58,8 +58,8 @@ it to inherit from.
 |---|---|---|
 | `issue_url` | *unset* | A template for issue links, with `{n}` for the number. Writing it also tells Luria which GitHub repository this is, which is where every `site` default comes from. Unset, issue numbers stay bare rather than linking somewhere wrong. |
 | `stale_days` | `90` | How long a document may sit undecided before the pending-decisions report calls it out. |
-| `pending` | *unset* | The status group that marks a document undecided for the pending-decisions report: each scheme declaring a group by this name on its `status` field is covered, in its own words, and the report names the schemes that are not. A name no scheme declares is refused. Unset, the report reads the built-in `Proposed` and `Deferred` until `luria upgrade declared-meanings` declares the group (ADR-167). |
-| `reliance` | *unset* | The reference fields that carry dependence — `[rests_on, grounds, uses]` — each one a reference some scheme declares. A document depends on another when one of these fields names it, read from either side as a pattern's hop is. Set, the pending-documents report counts each undecided document's transitive dependents and ranks by that count (age breaks ties). A check on retired premises is a reported pattern over these fields (`luria upgrade retired-premises` writes it). Unset, the report is age-first. |
+| `pending` | *unset* | The status group that marks a document undecided for the pending-decisions report: each scheme declaring a group by this name on its `status` field is covered, in its own words, and the report names the schemes that are not. A name no scheme declares is refused. Unset, no status marks a document undecided and the report says it selects nothing: luria knows no word that means undecided (ADR-167). |
+| `reliance` | *unset* | The reference fields that carry dependence — `[rests_on, grounds, uses]` — each one a reference some scheme declares. A document depends on another when one of these fields names it, read from either side as a pattern's hop is. Set, the pending-documents report counts each undecided document's transitive dependents and ranks by that count (age breaks ties). A check on retired premises is a reported pattern over these fields (docs/how-to/declared-meanings.md). Unset, the report is age-first. |
 | `load_bearing` | *unset* | The number of transitive dependents at which an undecided document is reported as `load-bearing`. Requires `reliance`; unset, the class never fires. |
 | `user_agent` | `"luria/0.1.dev1"` | What Luria announces when it opens a socket — the identifier check and remote discovery both send it. The default is `luria/<version>`: honest about the software, the way `curl/8.0` is, and carrying no contact, because a URL or mailbox in a shipped default would route every user's traffic to whoever maintains Luria. Add your own contact here if you want the treatment some hosts reserve for callers who identify themselves — CrossRef's polite pool wants a real address — since that address belongs to your record rather than to Luria. |
 | `include_records` | *unset* | Globs naming further records inside this repository — `examples/*` — each read with its own `luria.yaml` and linted in the same run. What makes a worked example a thing CI exercises rather than a directory of prose nobody runs. |
@@ -133,10 +133,7 @@ Without it, `docs/record.md` could say a scheme's codes look like
 | `dir` | `Path` | *required* |
 | `title` | `str` | *unset* |
 | `blurb` | `str` | *unset* |
-| `active` | `str` | `"Active"` |
 | `successor` | `str` | *unset* |
-| `retires_on` | `str` | *unset* |
-| `also_citable` | `tuple[str, ...]` | *unset* |
 | `influence` | `str` | *unset* |
 | `alias` | `str` | *unset* |
 | `render` | `str` | `"index"` |
@@ -720,8 +717,8 @@ and underscores, and is not also a scheme's prefix.
 scan reads — the documents outside `code.historical` and templates,
 the code globs, and every other role's files — read from the scan
 itself, so it cannot drift from `docs`, `code` and `historical` the
-way a copy of their globs would (DP-003). It is what
-`luria upgrade retired-citations` declares the check over.
+way a copy of their globs would (DP-003). It is what a declared
+`retired-citations` check reads over.
 
 | key | type | default |
 |---|---|---|
@@ -1069,8 +1066,9 @@ everything is one:
   individual findings with the comment directives. A check earns its place by
   being always wrong and mechanically fixable; anything else is a report.
 - **The frontmatter vocabulary.** `status:`, `title:`, `date:`,
-  `version:`, `history:` are fixed field names. Which *statuses* count as in
-  force is per-scheme (`active`), but the field they live in is not. No
+  `version:`, `history:` are fixed field names. What a *status* means — in
+  force, undecided, retired — is the status groups a scheme declares
+  (ADR-167), but the field they live in is fixed. No
   relation is fixed: the successor and `influenced_by` are references a
   scheme declares like any other, which its `successor` and `influence`
   roles name.

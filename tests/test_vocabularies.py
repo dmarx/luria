@@ -451,7 +451,6 @@ luria:
       fields:
         status:
           vocabulary: adr-statuses
-      retires_on: Superseded
       successor: superseded_by
       references:
         superseded_by:

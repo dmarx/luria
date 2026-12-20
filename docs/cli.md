@@ -201,7 +201,7 @@ on the default branch only.
 
 `--prune_stale` adds the one repair that only runs when asked
 ([ADR-138](../record/decisions.d/ADR-138.md)). It removes the codes in `unresolved-ok` and `mention-ok`
-directives (and in an `inactive-ok` not yet upgraded) that answer for no site, and deletes a directive
+directives (and in an `inactive-ok`, which answers for nothing now) that answer for no site, and deletes a directive
 left naming nothing. That includes the directives the default leaves, whose
 citation may have moved. It does the same for `pattern-ok`: a directive
 that answers for no match is deleted, and a code no match holds is dropped
@@ -416,13 +416,13 @@ add the narrative and say how many sites are already acknowledged:
 `unexplained-relations` · `bad-annotations` ·
 `spent-upgrades` · `pending-documents` · `unlinted-files` ·
 `workflow-temp-codes` · `unlinked-site` · `undescribed-schemes` ·
-`load-bearing` · `builtin-meanings`
+`load-bearing`
 
 plus the classes of any [extension](#extensions) the record names, and
 one per pattern the record declares with `report: true`, named after the
 pattern. A citation of a document that is not in force is one of those:
 `retired-citations` in a record that declares it ([ADR-167](../record/decisions.d/ADR-167.md)), as
-`luria init` and `luria upgrade retired-citations` both do.
+`luria init` does.
 
 Any of those class names listed in `lint.fail_on` fails the build
 instead. Only unacknowledged findings ever reach a class, so
@@ -714,44 +714,17 @@ temporary — each is deleted once every record has run it:
   over that boundary: the current version does not read TOML at all.
 - `statuses` — declares `status:` as the controlled vocabulary it always
   was, for a record filed before it became one.
-- `retired-citations` — declares the citation check core no longer runs
-  ([ADR-167](../record/decisions.d/ADR-167.md)): a `scanned` role, a `citable` group on each scheme's status
-  field holding its `active` and `also_citable` words, and a reported
-  pattern named `retired-citations`, so `fail_on`, `mute` and `baseline`
-  entries naming the class keep working. Each `inactive-ok: X` becomes
-  `pattern-ok: retired-citations X` with its scope, expiry and reason. It
-  prints how many (file, code) pairs the old check reported, so the
-  pattern's count can be checked against it. It reads the record through
-  the config loader, which accepts the old keys until they are removed.
-- `retired-premises`: declares the reliance check core no longer runs
-  ([ADR-167](../record/decisions.d/ADR-167.md)), for a record with `reliance:`. Each scheme a reliance field
-  holds gets a `retired` group on its status field, with the words the
-  old check read as retired: neither `active` nor `Proposed` nor
-  `Deferred`. The run also writes a reported pattern named
-  `retired-premises`, declared `acknowledgement: dated`, from the schemes
-  holding those fields. A `pattern-ok` naming a premise its document
-  depends on gets the pattern's name too. Entries naming
-  `unbounded-acknowledgements` in `fail_on`, `mute` and `baseline` move to
-  the pattern. A `fail_on` becomes a baseline at the pattern's count when
-  there are rows, because the pattern reports every unanswered dependence
-  and the class reported only undated acknowledgements. The run prints
-  that count. It refuses to run while `inactive-ok` directives remain, since
-  their acknowledgements would not carry: run `retired-citations` first.
-  [Moving a record onto declared status meanings](how-to/declared-meanings.md)
-  walks through both.
-- `declared-meanings`: declares each status meaning luria still supplies
-  where the record declares none, the ones `builtin-meanings` reports
-  ([ADR-167](../record/decisions.d/ADR-167.md)):
-  - an `undecided` group on each scheme whose vocabulary has `Proposed` or
-    `Deferred`, named in `pending:`;
-  - the scheme's `retires_on` word as the successor field's
-    `required_when`, naming each document the rule would now flag;
-  - an `in_force` group holding the `active` word (`not_in_force` for
-    `in_force=False`) on each scheme a view filters with `in_force=`, with
-    the `docs()` call rewritten to name the group.
+- `explicit-relations` — writes down the successor and `influenced_by`
+  relations older versions supplied without a declaration. An old
+  config's `active` and `retires_on` words become the successor
+  reference's `forbidden_when` and `required_when`, and the keys go
+  ([ADR-167](../record/decisions.d/ADR-167.md)).
 
-  Afterwards the pending report selects the same documents, the same
-  statuses retire a document, and the views render the same text.
+A record still naming `active`, `also_citable` or `retires_on` on a scheme,
+or calling `docs(..., in_force=...)` in a view, fails to load with what to
+write instead; no upgrade writes it.
+[Moving a record onto declared status meanings](how-to/declared-meanings.md)
+walks through each.
 
 `--dry-run` prints what would be written. `--root` points the run at a tree
 that is not the working directory, for upgrading a record from outside it.

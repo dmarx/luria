@@ -101,11 +101,11 @@ Exactly one side of a pair may be `derived`, and a symmetric relation cannot be,
 
 ## 4. Use conditional requirements for state-dependent fields
 
-Every scheme already has a successor relation: its `successor` field defaults
-to `superseded_by`. An entry carrying the scheme's `retires_on` status
-(default `Superseded`) must fill it ([ADR-071](../../record/decisions.d/ADR-071.md)), and an entry carrying its
-`active` status may not, because it cannot be in force and replaced at once
-([ADR-125](../../record/decisions.d/ADR-125.md)). Do **not** redeclare `superseded_by` merely to make those
+A scheme declares its successor relation like any other: its `successor`
+role names the reference, `superseded_by` by default. The reference's
+`required_when` names the statuses that must fill it (`Superseded`, [ADR-071](../../record/decisions.d/ADR-071.md)),
+and its `forbidden_when` those that may not, because a document cannot be in
+force and replaced at once ([ADR-125](../../record/decisions.d/ADR-125.md)). Do **not** redeclare `superseded_by` merely to make those
 rules conditional.
 
 For your own field or relation, `required_when` expresses the same general

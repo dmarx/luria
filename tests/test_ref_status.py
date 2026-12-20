@@ -1,4 +1,4 @@
-"""References to retired documents, and the annotations that excuse them
+"""References, and the annotations that excuse them
 ([ADR-035](../record/decisions.d/ADR-035.md)).
 
 The report is a warning, so nothing fails when it is wrong — which is exactly
@@ -14,7 +14,7 @@ from _scheme import decision
 from luria import ref_status
 from luria.config import current
 
-# unresolved-ok-file: ADR-920 ADR-777 ADR-tmpab12c — fixture codes,
+# unresolved-ok-file: ADR-920 ADR-777 ADR-888 ADR-889 ADR-tmpab12c — fixture codes,
 # deliberately not real
 REPO = Path(__file__).resolve().parents[1]
 
@@ -28,26 +28,18 @@ def scan(project, body, name="notes.md", retired=12, active=1):
     return docs, ref_status.scan([project / name], docs)
 
 
-def flagged(result, docs):
-    """(Doc, unexcused sites, excused count) for each non-citable document
-    cited without an acknowledgement — the reading the built-in class made,
-    which the scan still makes for `luria upgrade retired-citations`
-    (`retired_upgrade.legacy_rows`). The class has left core (ADR-167);
-    these tests keep the directive scoping it was built on."""
+def flagged(result):
+    """(code, unexcused sites, excused count) for each code naming no
+    document, cited without an acknowledgement. The scoping every directive
+    kind shares is pinned on `unresolved-ok` against `ADR-888`, which names
+    nothing: what a local document's status means is the record's own
+    patterns to judge (ADR-167)."""
     rows = []
-    for code, sites in result.cited.items():
-        if docs[code].citable:
-            continue
+    for code, sites in result.dangling.items():
         loud = [c for c in sites if c.excused_by is None]
         if loud:
-            rows.append((docs[code], loud, len(sites) - len(loud)))
-    return sorted(rows, key=lambda r: (-len(r[1]), r[0].code))
-
-
-def codes(docs):
-    retired = next(d for d in docs.values() if not d.active)
-    live = next(d for d in docs.values() if d.active)
-    return retired, live
+            rows.append((code, loud, len(sites) - len(loud)))
+    return sorted(rows, key=lambda r: (-len(r[1]), r[0]))
 
 
 # ── Finding references ───────────────────────────────────────────────────
@@ -78,12 +70,6 @@ def test_a_document_does_not_cite_itself(project):
     path = decision(project, 12, "Superseded")
     docs = ref_status.load_docs()
     assert "ADR-012" not in ref_status.scan([path], docs).cited
-
-
-def test_only_retired_documents_are_flagged(project):
-    docs, result = scan(project, "see ADR-001 and ADR-012\n")
-    assert set(result.cited) == {"ADR-001", "ADR-012"}
-    assert [d.code for d, _, _ in flagged(result, docs)] == ["ADR-012"]
 
 
 def test_historical_records_are_out_of_scope():
@@ -118,65 +104,64 @@ def test_configured_code_globs_are_in_scope():
 
 def test_line_annotation_excuses_its_own_line(project):
     docs, result = scan(
-        project, "per ADR-012 <!-- inactive-ok: ADR-012 — deliberate -->\n")
-    assert result.cited["ADR-012"][0].excused_by is not None
-    assert flagged(result, docs) == []
+        project, "per ADR-888 <!-- unresolved-ok: ADR-888 — deliberate -->\n")
+    assert result.dangling["ADR-888"][0].excused_by is not None
+    assert flagged(result) == []
 
 
 def test_line_annotation_excuses_the_line_below(project):
     """So it can be written above the sentence it excuses."""
     docs, result = scan(
-        project, "<!-- inactive-ok: ADR-012 — history -->\nper ADR-012\n")
-    assert flagged(result, docs) == []
+        project, "<!-- unresolved-ok: ADR-888 — history -->\nper ADR-888\n")
+    assert flagged(result) == []
 
 
 def test_a_bare_annotation_does_not_reach_across_a_blank_line(project):
     """The suffix is the only thing that decides scope
     ([ADR-008](../record/decisions.d/ADR-008.md))."""
     docs, result = scan(
-        project, "<!-- inactive-ok: ADR-012 -->\n\nper ADR-012\n")
-    assert [c.line for _, sites, _ in flagged(result, docs)
+        project, "<!-- unresolved-ok: ADR-888 -->\n\nper ADR-888\n")
+    assert [c.line for _, sites, _ in flagged(result)
             for c in sites] == [3]
 
 
 def test_a_standalone_block_annotation_governs_what_it_introduces(project):
     docs, result = scan(
         project,
-        "<!-- inactive-ok-block: ADR-012 -->\n\nper ADR-012\nagain ADR-012\n"
-        "\nbut not here, ADR-012\n")
-    assert [c.line for _, sites, _ in flagged(result, docs)
+        "<!-- unresolved-ok-block: ADR-888 -->\n\nper ADR-888\nagain ADR-888\n"
+        "\nbut not here, ADR-888\n")
+    assert [c.line for _, sites, _ in flagged(result)
             for c in sites] == [6]
 
 
 def test_block_annotation_covers_its_paragraph(project):
     docs, result = scan(
         project,
-        "first ADR-012 <!-- inactive-ok-block: ADR-012 -->\nsecond ADR-012\n"
-        "\nnext paragraph ADR-012\n")
-    assert [c.line for _, sites, _ in flagged(result, docs)
+        "first ADR-888 <!-- unresolved-ok-block: ADR-888 -->\nsecond ADR-888\n"
+        "\nnext paragraph ADR-888\n")
+    assert [c.line for _, sites, _ in flagged(result)
             for c in sites] == [4]
 
 
 def test_file_annotation_covers_the_whole_document(project):
     docs, result = scan(
         project,
-        "<!-- inactive-ok-file: ADR-012 — supersession history -->\n"
-        "\nfirst ADR-012\n\n\nmuch later ADR-012\n")
-    assert flagged(result, docs) == []
+        "<!-- unresolved-ok-file: ADR-888 — supersession history -->\n"
+        "\nfirst ADR-888\n\n\nmuch later ADR-888\n")
+    assert flagged(result) == []
 
 
 def test_annotation_works_in_a_code_comment(project):
     docs, result = scan(
-        project, "// shaped by ADR-012  // inactive-ok: ADR-012 — shipped\n",
+        project, "// shaped by ADR-888  // unresolved-ok: ADR-888 — shipped\n",
         name="thing.ts")
-    assert flagged(result, docs) == []
+    assert flagged(result) == []
 
 
 def test_annotation_only_excuses_the_codes_it_names(project):
-    decision(project, 920, "Rejected", "Another retired one")
     docs, result = scan(
-        project, "<!-- inactive-ok: ADR-012 -->\nADR-012 and ADR-920\n")
-    assert [d.code for d, _, _ in flagged(result, docs)] == ["ADR-920"]
+        project, "<!-- unresolved-ok: ADR-888 -->\nADR-888 and ADR-889\n")
+    assert [code for code, _, _ in flagged(result)] == ["ADR-889"]
 
 
 def test_bare_numbers_are_rejected(project):
@@ -206,7 +191,7 @@ def test_an_inactive_ok_is_reported_with_the_way_on(project):
     stale = ref_status.stale_annotations(result, docs)
     assert len(stale) == 1
     assert "`inactive-ok` no longer does anything" in stale[0]
-    assert "`luria upgrade retired-citations`" in stale[0]
+    assert "`pattern-ok: retired-citations`" in stale[0]
 
 
 def test_spread_prefers_distinct_files(tmp_path):
@@ -244,11 +229,11 @@ def test_a_second_scheme_needs_no_code_change(project):
         """)
     config.reset()
     docs = ref_status.load_docs()
-    assert "RFC-007" in docs and not docs["RFC-007"].active
+    assert "RFC-007" in docs and docs["RFC-007"].status == "Rejected"
 
     (project / "notes.md").write_text("as RFC-007 decided\n")
     result = ref_status.scan([project / "notes.md"], docs)
-    assert [d.code for d, _, _ in flagged(result, docs)] == ["RFC-007"]
+    assert "RFC-007" in result.cited and flagged(result) == []
 
 
 def test_the_vocabulary_is_scheme_agnostic():
@@ -324,37 +309,36 @@ def test_a_directive_naming_a_code_is_not_citing_it(project):
 
 
 def test_a_frontmatter_field_is_a_site_that_a_yaml_comment_can_excuse(project):
-    """`superseded_by:` naming a document that was itself later retired is
-    reported at its line like a sentence would be. Before the frontmatter's
-    own comments were read, the only spelling that reached it was the
-    file-scoped one — broader than the finding."""
-    decision(project, 12, "Rejected", "The successor, itself retired")
+    """A code in a frontmatter field is reported at its line like a
+    sentence would be, and a YAML comment above the field excuses it —
+    narrower than the file-scoped form, which was once the only spelling
+    that reached it."""
     scheme = current().schemes["ADR"]
     path = scheme.dir / "ADR-013.md"
     path.write_text(
         "---\n"
         "status: Superseded\n"
-        "# inactive-ok: ADR-012 — the successor was itself later rejected; the chain is deliberate\n"
-        "superseded_by: ADR-012\n"
+        "# unresolved-ok: ADR-888 — another project's decision, on purpose\n"
+        "superseded_by: ADR-888\n"
         "title: 'The replaced one'\n"
         "tags:\n- record\n"
         "date: '2026-01-01'\n"
         "---\n\n# ADR-013: The replaced one\n\nBody.\n")
     docs = ref_status.load_docs()
     result = ref_status.scan([path], docs)
-    site, = result.cited["ADR-012"]
+    site, = result.dangling["ADR-888"]
     assert site.line == 4 and site.excused_by is not None
-    assert [d.code for d, _, _ in flagged(result, docs)] == []
+    assert flagged(result) == []
 
 
 def test_a_frontmatter_site_without_a_comment_is_still_reported(project):
-    decision(project, 12, "Rejected", "The successor, itself retired")
-    path = decision(project, 13, "Superseded", "The replaced one", superseded_by="ADR-012")
+    path = decision(project, 13, "Superseded", "The replaced one",
+                    superseded_by="ADR-888")
     docs = ref_status.load_docs()
     result = ref_status.scan([path], docs)
-    site, = result.cited["ADR-012"]
+    site, = result.dangling["ADR-888"]
     assert site.excused_by is None
-    assert [d.code for d, _, _ in flagged(result, docs)] == ["ADR-012"]
+    assert [code for code, _, _ in flagged(result)] == ["ADR-888"]
 
 
 # ── Merge-allocated documents have standing too (#203) ───────────────────
@@ -380,7 +364,6 @@ def test_a_temp_coded_document_is_loaded_with_its_status(project):
     docs = ref_status.load_docs()
     assert "ADR-tmpab12c" in docs
     assert docs["ADR-tmpab12c"].status == "Proposed"
-    assert docs["ADR-tmpab12c"].active is False
 
 
 def test_a_temp_code_is_a_citation_site(project):
@@ -394,39 +377,18 @@ def test_a_temp_code_is_a_citation_site(project):
     assert "ADR-tmpab12c" in result.cited
 
 
-def test_citing_a_proposed_temp_document_is_reported(project):
-    """The finding the anthology only saw after its merge concretized the
-    codes, on `main`, in a file nobody was editing."""
-    temp_decision(project, "tmpab12c", "Proposed")
-    decision(project, 1, "Active")
-    (project / "notes.md").write_text("see ADR-tmpab12c for the argument\n")
-    docs = ref_status.load_docs()
-    result = ref_status.scan([project / "notes.md"], docs)
-    assert [d.code for d, _, _ in flagged(result, docs)] \
-        == ["ADR-tmpab12c"]
-
-
 def test_an_acknowledgement_covers_a_temp_code(project):
     """Whatever the checker can report, a directive has to be able to
     excuse — otherwise the finding is one nobody can clear."""
     temp_decision(project, "tmpab12c", "Proposed")
     decision(project, 1, "Active")
     (project / "notes.md").write_text(
-        "<!-- inactive-ok: ADR-tmpab12c — deliberate -->\n"
+        "<!-- mention-ok: ADR-tmpab12c — deliberate -->\n"
         "see ADR-tmpab12c for the argument\n")
     docs = ref_status.load_docs()
     result = ref_status.scan([project / "notes.md"], docs)
-    assert flagged(result, docs) == []
-
-
-def test_an_active_temp_document_is_not_flagged(project):
-    """Being temporary is not being retired."""
-    temp_decision(project, "tmpab12c", "Active")
-    decision(project, 1, "Active")
-    (project / "notes.md").write_text("see ADR-tmpab12c\n")
-    docs = ref_status.load_docs()
-    result = ref_status.scan([project / "notes.md"], docs)
-    assert flagged(result, docs) == []
+    site, = result.cited["ADR-tmpab12c"]
+    assert site.excused_by is not None
 
 
 # ── A temporary code nobody here mints (#309) ────────────────────────────

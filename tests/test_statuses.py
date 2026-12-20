@@ -37,8 +37,6 @@ def _project(root: Path, monkeypatch, uniform_share: float | None = None,
     (root / "docs").mkdir(parents=True, exist_ok=True)
     vp: dict = {"dir": "record/values.d", "render": "index",
                 "output": "docs/values"}
-    if active is not None:
-        vp["active"] = active
     # Retirement is declared, never supplied (the ADR on explicit
     # relations): a test that retires documents asks for the roles and the
     # reference they point at.
@@ -153,37 +151,8 @@ def test_a_scheme_may_name_its_own_words(tmp_path, monkeypatch):
     _declare(tmp_path, "Accepted:\n  blurb: in force\nWithdrawn:\n  blurb: not\n")
     _value(tmp_path, 1, "Accepted")
     errors: list[str] = []
-    lint.check_status_vocabulary(errors)
+    lint.check_contracts(errors)
     assert errors == []
-
-
-def test_a_vocabulary_without_the_in_force_word_is_a_config_error(
-        tmp_path, monkeypatch):
-    """The invariant that replaces "the vocabulary is closed". `active` is
-    how every check decides what is in force, so a vocabulary that omits it
-    means nothing is ever in force — silently, and catastrophically for the
-    citation checks."""
-    _project(tmp_path, monkeypatch, active="Accepted")
-    _declare(tmp_path, "Proposed:\n  blurb: pending\nWithdrawn:\n  blurb: not\n")
-    _value(tmp_path, 1, "Proposed")
-    errors: list[str] = []
-    lint.check_status_vocabulary(errors)
-    assert len(errors) == 1
-    assert "Accepted" in errors[0] and "active" in errors[0]
-
-
-def test_an_active_word_outside_the_default_is_a_config_error_too(
-        tmp_path, monkeypatch):
-    """The same invariant when the project declares nothing. `active` naming
-    a word the default vocabulary does not contain means no document can
-    ever be in force — reported once, at the configuration, rather than as
-    one finding per document."""
-    _project(tmp_path, monkeypatch, active="Accepted")
-    _value(tmp_path, 1, "Active")
-    errors: list[str] = []
-    lint.check_status_vocabulary(errors)
-    assert len(errors) == 1
-    assert "Accepted" in errors[0] and "active" in errors[0]
 
 
 def test_a_word_outside_the_declared_vocabulary_is_still_reported(
@@ -611,7 +580,6 @@ def test_a_scheme_names_its_own_successor_field(tmp_path, monkeypatch):
     errors: list[str] = []
     lint.check_frontmatter(errors)
     lint.check_contracts(errors)
-    lint.check_status_vocabulary(errors)
     assert errors == [], errors
 
 
@@ -841,19 +809,3 @@ def test_a_scheme_level_statuses_key_says_where_the_vocabulary_goes(
     with pytest.raises(ValueError) as caught:
         config.current()
     assert "fields.status.vocabulary: vp-statuses" in str(caught.value)
-
-
-def test_active_stays_a_scheme_level_word(tmp_path, monkeypatch):
-    """What is privileged about `status` is not its vocabulary but `active:`
-    — WHICH word means in force, the role the whole citation apparatus rests
-    on. That names a word, not a vocabulary, so it stays where it is."""
-    _project(tmp_path, monkeypatch)
-    _declare(tmp_path, "Current:\n  blurb: in force\nOld:\n  blurb: not\n")
-    path = tmp_path / "luria.yaml"
-    path.write_text(merged(path.read_text(),
-                           {"schemes": {"VP": {"active": "Current"}}}))
-    config.reset()
-    scheme = config.current().schemes["VP"]
-    assert scheme.active == "Current"
-    assert set(scheme.statuses) == {"Current", "Old"}
-    assert statuses.problems(scheme) == []

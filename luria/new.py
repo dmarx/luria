@@ -66,17 +66,14 @@ def fallback(scheme, code: str, date: str, title: str) -> str:
     yet decided, and one placeholder value on the axis.
 
     Undecided is what the record's `pending:` group says it is: the first
-    word of the vocabulary in the scheme's group. Without one, the old
-    reading — `Proposed` where the vocabulary has it, else the first word
-    that is not the `active` one — until the old keys go (ADR-167)."""
+    word of the vocabulary in the scheme's group. A scheme without one
+    starts at its vocabulary's first word: luria knows no word that means
+    undecided (ADR-167)."""
     from .adr_pending import undecided
     from .statuses import vocabulary
     words = vocabulary(scheme)
-    declared = undecided(scheme) if current().pending else frozenset()
-    status = (next((w for w in words if w in declared), None)
-              or ("Proposed" if "Proposed" in words else
-                  next((w for w in words if w != scheme.active),
-                       scheme.active)))
+    declared = undecided(scheme)
+    status = next((w for w in words if w in declared), words[0])
     axis = f"{scheme.axis}:\n- record\n" if scheme.axis else ""
     return (FALLBACK_HEAD.format(status=status, title=title, axis=axis,
                                  date=date, code=code) + FALLBACK_BODY)

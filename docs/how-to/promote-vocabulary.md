@@ -62,7 +62,8 @@ operations:
 `dir:` and `output:` are optional and default from the prefix
 (`record/areas.d`, `docs/areas`). The new scheme's `status` uses the
 `statuses` vocabulary when one is declared; name another with
-`status_vocabulary:`, and its in-force word with `active:`.
+`status_vocabulary:`, and the status each promoted document gets with
+`status:` (`Active` by default).
 
 ## 2. Read the plan
 

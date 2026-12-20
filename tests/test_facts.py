@@ -76,7 +76,7 @@ def test_the_schema_is_facts(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch)
     found = facts()
     assert {("CLAIM",), ("LIT",)} <= by(found, "scheme")
-    assert ("CLAIM", "Active") in by(found, "active")
+    assert by(found, "active") == set()     # no word means in force (ADR-167)
     assert by(found, "ref_target") >= {("CLAIM", "rests_on", "CLAIM"),
                                        ("CLAIM", "rests_on", "LIT")}
     assert ("CLAIM", "rests_on", "supports") in by(found, "ref_converse")

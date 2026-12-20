@@ -36,7 +36,6 @@ schemes:
   SCENE:
     dir: record/scenes.d
     output: docs/scenes
-    active: Active
     render: index
 %s
 """

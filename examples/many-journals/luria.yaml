@@ -34,7 +34,6 @@ schemes:
   ADR:
     dir: record/decisions.d
     output: docs/decisions
-    active: Active
     render: index
     fields:
       status:
@@ -50,7 +49,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    retires_on: Superseded
     successor: superseded_by
     references:
       superseded_by:

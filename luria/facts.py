@@ -14,7 +14,6 @@ Two families, both plain ground atoms whose arguments are strings (or, for a
 position, an integer), so a code like `LIT-001` needs no mangling:
 
     scheme(S).                    every declared scheme
-    active(S, W).                 the status word that means in force
     ref(S, F).                    a reference field S declares…
     ref_target(S, F, T).          …each scheme its codes may name ("*": any)
     ref_converse(S, F, C).        …its declared converse
@@ -154,7 +153,6 @@ def schema_facts(cfg=None) -> Iterator[Fact]:
     cfg = cfg or current()
     for prefix, scheme in cfg.schemes.items():
         yield Fact("scheme", (prefix,))
-        yield Fact("active", (prefix, scheme.active))
         for ref in scheme.references:
             yield Fact("ref", (prefix, ref.field))
             for target in ref.scheme:

@@ -2,10 +2,9 @@ vocabularies:
   # The words this record's documents may use, and what each means.
   #
   # A DEFAULT, not a law: rename these, drop the ones you do not want,
-  # add your own. Every check reads this. The one rule is that a
-  # scheme's `active` word has to appear here — it is how everything
-  # decides what is in force, so a vocabulary without it means no
-  # document ever is.
+  # add your own. Every check reads this; what each word MEANS is said
+  # by the status groups a scheme declares below (ADR-tmp8hp25 for the
+  # vocabulary, LU-ADR-167 for the meanings).
   #
   # Named once and referenced by every scheme that uses it, so two
   # schemes sharing a vocabulary cannot drift apart (ADR-tmp8hp25).
@@ -60,10 +59,8 @@ schemes:
       place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
     output: docs/decisions
-    active: Active
     render: index
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
@@ -103,11 +100,9 @@ schemes:
       A standing value that decisions cite by number, stated as a claim
       someone could disagree with. Read as one page.
     dir: record/principles.d
-    active: Active
     render: document
     output: docs/design-principles.md
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses

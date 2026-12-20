@@ -44,8 +44,8 @@ directives that no longer apply, a count of undecided decisions, and — where
 named after the pattern), and undecided documents many others rest on
 (`load-bearing`). Which citations of which documents are wrong, and which
 retired premises are, is the record's to say, as reported patterns
-(ADR-167); `luria upgrade retired-citations` and `luria upgrade
-retired-premises` write the checks luria used to build in. Naming another project's LU-ADR-013 is often right, so no warning is
+(ADR-167; `docs/how-to/declared-meanings.md` declares the checks luria
+used to build in). Naming another project's LU-ADR-013 is often right, so no warning is
 an error unless the project says so:
 a class named in `lint.fail_on` is promoted to a failure. Either way
 `luria reports` writes the full detail as markdown, and a `pattern-ok:` /
@@ -220,17 +220,6 @@ def check_formerly(errors: list[str], rel: str, meta: dict, code: str) -> None:
             f"a past address cannot be the present one; a rewrite of "
             f"temporary codes probably reached the `formerly:` block, so "
             f"restore the temporary code from history or delete the line")
-
-
-def check_status_vocabulary(errors: list[str]) -> None:
-    """A `statuses.yaml` key outside ADR-003's five words.
-
-    Narrowing the vocabulary per scheme is the point; extending it is not, and
-    a file naming `Accepted` would render a legend and silence nothing — it
-    would look like it was working, which is the worst way for a config file to
-    be wrong."""
-    for scheme in current().schemes.values():
-        errors.extend(statuses.problems(scheme))
 
 
 def check_reserved_prefix(errors: list[str]) -> None:
@@ -672,8 +661,7 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
             "pending-documents", "unlinted-files", "workflow-temp-codes",
-            "unlinked-site", "undescribed-schemes", "load-bearing",
-            "builtin-meanings")
+            "unlinked-site", "undescribed-schemes", "load-bearing")
 
 # Classes `lint.mute` may suppress: every failable class, plus
 # `acknowledged-uniformity` — which is not failable (a project cannot promote
@@ -1120,16 +1108,6 @@ def status_sections(quick: bool = False
             f"{current().load_bearing} transitive dependents (`luria reports` "
             "ranks the rest)", heavy))
 
-    # A status meaning luria still supplies where the record declares none:
-    # each fallback goes when the old keys do (`builtin_meanings.py`).
-    from . import builtin_meanings
-    if leaning := builtin_meanings.rows():
-        sections.append((
-            "builtin-meanings",
-            f"{len(leaning)} status meaning(s) luria supplies because the "
-            "record declares none — each goes when the old keys do",
-            leaning))
-
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
         + stale_targets + pins.flag_problems() + shaped.stale \
@@ -1378,7 +1356,6 @@ def _findings(quick: bool = False) -> list[str]:
     check_docs_index(errors)
     check_frontmatter(errors)
     check_form_text(errors)
-    check_status_vocabulary(errors)
     check_reserved_prefix(errors)
     check_contracts(errors)
     check_numbers(errors)

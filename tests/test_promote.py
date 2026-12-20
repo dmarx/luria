@@ -37,7 +37,6 @@ schemes:
   RFC:
     dir: record/rfcs.d
     output: docs/rfcs
-    active: Active
     render: index
     axis: area
     fields:
@@ -48,7 +47,6 @@ schemes:
   NOTE:
     dir: record/notes.d
     output: docs/notes
-    active: Active
     render: index
     fields:
       status: {vocabulary: statuses}
@@ -359,3 +357,19 @@ views:
         migrate.run("0001")
     assert (root / "luria.yaml").read_text() == before
     assert not (root / "record/areas.d").exists()
+
+
+def test_the_documents_status_is_named_with_status(tmp_path, monkeypatch):
+    """The promoted documents' status is named, not read as a word meaning
+    in force; the scheme written carries no `active:` (ADR-167)."""
+    root = project(tmp_path, monkeypatch, spec_extra="  status: Superseded\n")
+    migrate.run("0001")
+    assert "active" not in yaml.safe_load(
+        (root / "luria.yaml").read_text())["schemes"]["AREA"]
+    assert _front(root / "record/areas.d/AREA-001.md")["status"] == "Superseded"
+
+
+def test_an_active_option_is_refused(tmp_path, monkeypatch):
+    project(tmp_path, monkeypatch, spec_extra="  active: Active\n")
+    with pytest.raises(SystemExit, match="`status:` names"):
+        migrate.run("0001")

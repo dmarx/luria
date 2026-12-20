@@ -14,11 +14,11 @@ meanings, see [Luria's configuration reference](https://github.com/dmarx/luria/b
 
 A code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.
 
-| a code looks like | filed in | rendered to | in force when status is |
-|---|---|---|---|
-| `VALUE-001` | `record/values.d/` | `docs/values.md` (one page, read as a whole) | `Active` |
-| `PRACTICE-001` | `record/practices.d/` | `docs/practices/README.md` + tag pages | `Active` |
-| `BOUNDARY-001` | `record/boundaries.d/` | `docs/boundaries/README.md` + tag pages | `Active` |
+| a code looks like | filed in | rendered to |
+|---|---|---|
+| `VALUE-001` | `record/values.d/` | `docs/values.md` (one page, read as a whole) |
+| `PRACTICE-001` | `record/practices.d/` | `docs/practices/README.md` + tag pages |
+| `BOUNDARY-001` | `record/boundaries.d/` | `docs/boundaries/README.md` + tag pages |
 
 ## What an entry must carry
 
@@ -29,7 +29,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `superseded_by` — required when `status` is `Superseded`, one or more `VALUE` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.VALUE.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.VALUE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required (luria.yaml: schemes.VALUE.fields.tags)
-- `citable` — any of `Active` (luria.yaml: schemes.VALUE.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `citable` — any of `Active` (luria.yaml: schemes.VALUE.fields.status.groups.citable) — *in force — what a citation should normally point at*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.VALUE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`PRACTICE`**
@@ -39,7 +39,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `surface` — one or more of `conversation`, `harness`, `repository`, `record`; absent means `conversation` (luria.yaml: schemes.PRACTICE.fields.surface; vocabulary 'surfaces': values)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.PRACTICE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `scope`, `verification`, `attribution`, `refusal`, `economy`, `authority` (luria.yaml: schemes.PRACTICE.fields.tags; vocabulary 'practice-tags': values)
-- `citable` — any of `Active` (luria.yaml: schemes.PRACTICE.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `citable` — any of `Active` (luria.yaml: schemes.PRACTICE.fields.status.groups.citable) — *in force — what a citation should normally point at*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.PRACTICE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`BOUNDARY`**
@@ -49,7 +49,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `superseded_by` — required when `status` is `Superseded`, one or more `BOUNDARY` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.BOUNDARY.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.BOUNDARY.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `refusal`, `attribution`, `identity` (luria.yaml: schemes.BOUNDARY.fields.tags; vocabulary 'boundary-tags': values)
-- `citable` — any of `Active` (luria.yaml: schemes.BOUNDARY.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `citable` — any of `Active` (luria.yaml: schemes.BOUNDARY.fields.status.groups.citable) — *in force — what a citation should normally point at*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.BOUNDARY.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals

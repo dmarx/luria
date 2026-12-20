@@ -31,7 +31,6 @@ schemes:
   RFC:
     dir: spec.d
     output: documentation/specs
-    active: Ratified
 fragments:
   news.d:
     file: NEWS.md
@@ -60,7 +59,6 @@ remotes:
 def test_names_every_scheme_the_project_declared(unusual):
     section = record_doc.render().split("## Referable")[1].split("\n## ")[0]
     assert "`RFC-001`" in section and "`spec.d/`" in section
-    assert "`Ratified`" in section
     # The shipped default is *absent*, because a declared family replaces it
     # whole (ADR-047). A page that named ADR here would be describing Luria,
     # not this project. Scoped to the section because the remote below is

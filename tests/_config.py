@@ -50,12 +50,26 @@ def merged(*parts: str | dict) -> str:
 def successor(prefix: str, field: str = "superseded_by",
               retires_on: str = "Superseded", active: str = "Active",
               targets: list[str] | None = None) -> dict:
-    """The scheme fragment that declares retirement: the roles, and the
-    reference they point at — the shape `luria upgrade explicit-relations`
-    writes, and what older versions supplied without a word in the config.
-    Merge it under `schemes.<PREFIX>`."""
+    """The scheme fragment that declares retirement: the role, and the
+    reference it points at with the statuses that demand and forbid it —
+    the shape `luria upgrade explicit-relations` writes, and what older
+    versions supplied without a word in the config. Merge it under
+    `schemes.<PREFIX>`."""
     from luria.explicit_relations import successor_reference
     words = (active, retires_on)
-    return {"active": active, "retires_on": retires_on, "successor": field,
+    return {"successor": field,
             "references": {field: successor_reference(
                 targets or [prefix], active, retires_on, words)}}
+
+
+# What a record declares for the pending report to select (ADR-167): luria
+# knows no word that means undecided, so a fixture that wants documents
+# pending says which statuses are. Merge PENDING at the top level and
+# `undecided_status(vocabulary)` as a scheme's `fields.status`.
+PENDING = {"pending": "undecided"}
+
+
+def undecided_status(vocabulary: str = "statuses",
+                     words: tuple[str, ...] = ("Proposed", "Deferred")) -> dict:
+    return {"vocabulary": vocabulary,
+            "groups": {"undecided": {"tags": list(words)}}}

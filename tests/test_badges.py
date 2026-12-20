@@ -17,13 +17,24 @@ REPO = Path(__file__).resolve().parents[1]
 TWO_SCHEMES = (
     """
 issue_url: https://example.test/issues/{n}
+pending: undecided
+vocabularies:
+  statuses: {Active: {}, Proposed: {}, Deferred: {}}
 schemes:
   ADR:
     dir: docs/decisions
+    fields:
+      status:
+        vocabulary: statuses
+        groups: {undecided: {tags: [Proposed, Deferred]}}
   VP:
     dir: docs/values
     render: document
     output: docs/values.md
+    fields:
+      status:
+        vocabulary: statuses
+        groups: {undecided: {tags: [Proposed, Deferred]}}
 """
 )
 
