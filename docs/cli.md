@@ -415,7 +415,8 @@ add the narrative and say how many sites are already acknowledged:
 `unrecorded-relations` · `unannotated-relations` ·
 `unexplained-relations` · `bad-annotations` ·
 `spent-upgrades` · `pending-documents` · `unlinted-files` ·
-`workflow-temp-codes` · `unlinked-site` · `undescribed-schemes`
+`workflow-temp-codes` · `unlinked-site` · `undescribed-schemes` ·
+`load-bearing` · `builtin-meanings`
 
 plus the classes of any [extension](#extensions) the record names, and
 one per pattern the record declares with `report: true`, named after the
@@ -738,6 +739,19 @@ temporary — each is deleted once every record has run it:
   their acknowledgements would not carry: run `retired-citations` first.
   [Moving a record onto declared status meanings](how-to/declared-meanings.md)
   walks through both.
+- `declared-meanings`: declares each status meaning luria still supplies
+  where the record declares none, the ones `builtin-meanings` reports
+  ([ADR-167](../record/decisions.d/ADR-167.md)):
+  - an `undecided` group on each scheme whose vocabulary has `Proposed` or
+    `Deferred`, named in `pending:`;
+  - the scheme's `retires_on` word as the successor field's
+    `required_when`, naming each document the rule would now flag;
+  - an `in_force` group holding the `active` word (`not_in_force` for
+    `in_force=False`) on each scheme a view filters with `in_force=`, with
+    the `docs()` call rewritten to name the group.
+
+  Afterwards the pending report selects the same documents, the same
+  statuses retire a document, and the views render the same text.
 
 `--dry-run` prints what would be written. `--root` points the run at a tree
 that is not the working directory, for upgrading a record from outside it.

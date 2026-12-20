@@ -90,6 +90,11 @@ schemes:
     fields:
       status:
         vocabulary: sota-statuses
+        groups:
+          undecided:
+            tags:
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: lit-tags
         many: true
@@ -130,3 +135,4 @@ views:
     template: luria:scheme-value.md.j2
     each: SOTA.status
     output: docs/practices/status/{term}.md
+pending: undecided

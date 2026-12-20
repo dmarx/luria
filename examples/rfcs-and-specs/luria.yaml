@@ -19,6 +19,12 @@ schemes:
     fields:
       status:
         vocabulary: rfc-statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
@@ -45,6 +51,12 @@ schemes:
     fields:
       status:
         vocabulary: rfc-statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
@@ -75,3 +87,4 @@ views:
     template: luria:scheme-value.md.j2
     each: RFC.status
     output: docs/rfcs/status/{term}.md
+pending: undecided

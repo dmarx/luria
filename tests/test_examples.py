@@ -236,7 +236,8 @@ def test_exactly_one_primary_category_is_enforced(example):
     """The rule every tagged corpus states in prose and then drifts away
     from. Eight lines of config, and the lint holds it."""
     root = example("knowledge-base")
-    group, = config.current().schemes["SOTA"].tag_groups
+    group, = [g for g in config.current().schemes["SOTA"].tag_groups
+              if g.field == "tags"]
     assert group.require == "exactly-one"
 
     doc = root / "record" / "practices.d" / "SOTA-001.md"

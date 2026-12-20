@@ -66,6 +66,11 @@ schemes:
             tags:
             - Active
             blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
@@ -117,6 +122,11 @@ schemes:
             tags:
             - Active
             blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: practice-tags
         many: true
@@ -157,6 +167,11 @@ schemes:
             tags:
             - Active
             blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: boundary-tags
         many: true
@@ -205,3 +220,4 @@ patterns:
     match: (w:scanned)-[:CITES]->(r:VALUE|PRACTICE|BOUNDARY WHERE NOT r.status IN citable)
     report: true
     blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was
+pending: undecided

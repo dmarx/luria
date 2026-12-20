@@ -53,6 +53,10 @@ schemes:
     fields:
       status:
         vocabulary: rfc-status
+        groups:
+          undecided:
+            tags: [Proposed]
+pending: undecided
 """
 
 

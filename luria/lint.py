@@ -672,7 +672,8 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
             "pending-documents", "unlinted-files", "workflow-temp-codes",
-            "unlinked-site", "undescribed-schemes", "load-bearing")
+            "unlinked-site", "undescribed-schemes", "load-bearing",
+            "builtin-meanings")
 
 # Classes `lint.mute` may suppress: every failable class, plus
 # `acknowledged-uniformity` — which is not failable (a project cannot promote
@@ -1118,6 +1119,16 @@ def status_sections(quick: bool = False
             f"{len(heavy)} undecided document(s) with at least "
             f"{current().load_bearing} transitive dependents (`luria reports` "
             "ranks the rest)", heavy))
+
+    # A status meaning luria still supplies where the record declares none:
+    # each fallback goes when the old keys do (`builtin_meanings.py`).
+    from . import builtin_meanings
+    if leaning := builtin_meanings.rows():
+        sections.append((
+            "builtin-meanings",
+            f"{len(leaning)} status meaning(s) luria supplies because the "
+            "record declares none — each goes when the old keys do",
+            leaning))
 
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \

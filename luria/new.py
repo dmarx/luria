@@ -62,13 +62,21 @@ Why this needed deciding, what was decided, and what was rejected.
 
 
 def fallback(scheme, code: str, date: str, title: str) -> str:
-    """The fallback document for `scheme`: a starting status that is not in
-    force — `Proposed` where the vocabulary has it, else the first word
-    that is not the `active` one — and one placeholder value on the axis."""
+    """The fallback document for `scheme`: a starting status that is not
+    yet decided, and one placeholder value on the axis.
+
+    Undecided is what the record's `pending:` group says it is: the first
+    word of the vocabulary in the scheme's group. Without one, the old
+    reading — `Proposed` where the vocabulary has it, else the first word
+    that is not the `active` one — until the old keys go (ADR-167)."""
+    from .adr_pending import undecided
     from .statuses import vocabulary
     words = vocabulary(scheme)
-    status = ("Proposed" if "Proposed" in words else
-              next((w for w in words if w != scheme.active), scheme.active))
+    declared = undecided(scheme) if current().pending else frozenset()
+    status = (next((w for w in words if w in declared), None)
+              or ("Proposed" if "Proposed" in words else
+                  next((w for w in words if w != scheme.active),
+                       scheme.active)))
     axis = f"{scheme.axis}:\n- record\n" if scheme.axis else ""
     return (FALLBACK_HEAD.format(status=status, title=title, axis=axis,
                                  date=date, code=code) + FALLBACK_BODY)

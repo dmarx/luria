@@ -268,7 +268,11 @@ def _scheme_entry(prefix: str, render: str) -> tuple[dict, str]:
                        # reads; `_join_check` adds the prefix to it.
                        "groups": {"citable": {
                            "tags": ["Active"],
-                           "blurb": CITABLE_BLURB}}},
+                           "blurb": CITABLE_BLURB},
+                           # What the pending report selects (`pending:`).
+                           "undecided": {
+                               "tags": ["Proposed", "Deferred"],
+                               "blurb": UNDECIDED_BLURB}}},
             # Open and undeclared: the scaffold does not invent a taxonomy
             # for a family it has only just been told the name of. Declare
             # `vocabulary:` when you have one, and the values get pages.
@@ -291,6 +295,7 @@ def _scheme_entry(prefix: str, render: str) -> tuple[dict, str]:
 
 
 CITABLE_BLURB = "in force — what a citation should normally point at"
+UNDECIDED_BLURB = "not yet decided — what the pending report selects"
 CHECK = "retired-citations"
 
 

@@ -29,6 +29,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `worlds` — one or more of `A`, `B`, `C`; absent means `B` (luria.yaml: schemes.SCENE.fields.worlds; vocabulary 'worlds': values)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SCENE.fields.status; vocabulary 'scene-statuses': values)
 - `tags` — required, one or more of `court`, `road` (luria.yaml: schemes.SCENE.fields.tags; vocabulary 'scene-tags': values)
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.SCENE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals
 
@@ -73,6 +74,7 @@ Everything not listed here is at Luria's default.
 | `views.scene-tags` | *3 keys set* | *unset* |
 | `views.scene-worlds` | *3 keys set* | *unset* |
 | `views.scene-status` | *3 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `site.title` | `World bible` | *empty* |
 | `vocabularies.scene-tags` | *2 keys set* | *unset* |
 | `vocabularies.scene-statuses` | *5 keys set* | *unset* |
