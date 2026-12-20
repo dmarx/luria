@@ -5,6 +5,166 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2.2.0 — 2026-12-20
+
+### Breaking
+
+- The built-in `unbounded-acknowledgements` class is gone, and a `lint.fail_on`, `mute` or `baseline` entry naming it is a lint error. A record with `reliance:` fields runs `luria upgrade retired-premises` after `luria upgrade retired-citations`, as [the how-to](docs/how-to/declared-meanings.md) lays out ([ADR-167](record/decisions.d/ADR-167.md)).
+
+- The built-in `retired-citations` class is gone, and an `inactive-ok:` directive excuses nothing. Run `luria upgrade retired-citations`, which declares the check as the record's own pattern and rewrites each `inactive-ok:` as `pattern-ok: retired-citations`. [Move a record onto declared status meanings](docs/how-to/declared-meanings.md) gives the order of the upgrades and what to check after each ([ADR-167](record/decisions.d/ADR-167.md)).
+
+- `luria lint` no longer renders the views, so a template that does not render, a hand-written file in a view directory, and `view-drift` are reported by `luria index --verify` instead ([ADR-166](record/decisions.d/ADR-166.md)). The generate action runs it already; a workflow that runs `luria lint` alone adds `luria index --verify`.
+
+### Added
+
+- `luria upgrade declared-meanings` writes the status meanings luria still
+  supplies as configuration the record owns: an `undecided` group per
+  scheme with `pending: undecided`, a `required_when` on each successor
+  field that states no status rule, and a named group for each view's
+  `in_force=` call. Findings, reports and views read the same before and
+  after ([ADR-167](record/decisions.d/ADR-167.md), [#448](https://github.com/dmarx/luria/issues/448)).
+- The `builtin-meanings` lint class names each meaning a record still
+  leans on luria for, until the old keys go.
+
+### Changed
+
+- `luria init` and the template declare `pending: undecided` and an
+  `undecided` group, so a new record leans on no built-in meaning.
+- `luria new` starts a document at the first word of its scheme's
+  `pending` group when the record declares one.
+
+### Documentation
+
+- The declared-meanings how-to gains the step for this upgrade.
+
+### Fixed
+
+- A code whose prefix is longer than ten letters, such as `DISTINCTION-005`, is read as a code everywhere: in a directive's arguments, as a canonical spelling and an alias, as a remote's file and as a remote's default tail. The per-scheme pattern already found its citations, so it was cited and could not be acknowledged. Every generic reader now shares `config.PREFIX`, two letters or more, as `schemes:` sets no upper bound. On nucleation, 113 directive arguments that excused nothing now do: `luria upgrade retired-citations` reports 3,840 pairs instead of 4,013, and no argument it carries is left unread.
+
+### Added
+
+- A how-to, [Move a record onto declared status meanings](docs/how-to/declared-meanings.md): the two upgrades in order, what each writes, what to narrow afterwards, and what to prune, with nucleation's measured numbers as the worked example. [ADR-167](record/decisions.d/ADR-167.md).
+
+### Fixed
+
+- `luria upgrade retired-premises` refuses to run while `inactive-ok` directives remain, and says to run `luria upgrade retired-citations` first. Run first, it carried none of the dated acknowledgements, which were still `inactive-ok`. The citation upgrade would then have rewritten them for its own pattern only. On nucleation that order reported 50 rows instead of 36.
+
+### Added
+
+- A reported pattern can declare `acknowledgement: dated`. Only a `pattern-ok` with `until <date>` then answers for its matches. An undated one is reported stale, saying to give it a date, and `luria repair --prune_stale` leaves it alone. [ADR-167](record/decisions.d/ADR-167.md).
+- `luria upgrade retired-premises` declares the reliance check luria used to build in. It writes a `retired` status group on each scheme a `reliance` field holds, and a `retired-premises` pattern declared `acknowledgement: dated` from the schemes holding those fields. It adds the pattern's name to each `pattern-ok` naming a premise its document depends on, and carries `unbounded-acknowledgements` entries in `lint.fail_on`, `mute` and `baseline` to the pattern. A `fail_on` becomes a baseline at the pattern's count when it has rows. On nucleation it reports 36 dependences that no dated acknowledgement answers for.
+
+### Changed
+
+- An alternation's fields are read per variant. A variant follows the fields its own scheme declares, and is refused only when it holds none of them. A hop that never lands is refused only when no variant from the same scheme lands on any of the far node's labels. One pattern can now span holders that declare different fields.
+
+### Removed
+
+- The built-in `unbounded-acknowledgements` class. It read "retired" from built-in status words and saw only undated acknowledgements, not the dependences themselves.
+
+### Added
+
+- `luria repair --prune_stale` removes `pattern-ok:` directives that answer for nothing: a directive that answers for no match is deleted, and a code no match holds is dropped from one that still answers. A directive naming no declared pattern is left, since the name may be a typo. The re-scan that guards the repair now also compares every reported pattern's matches. [ADR-167](record/decisions.d/ADR-167.md).
+
+### Changed
+
+- This record's own `retired-citations` check reports a citation of a `Superseded` or `Rejected` document only, and not from a file that also cites its successor. It no longer reports citations of `Proposed` or `Deferred` documents, which the pending-decisions report covers. The `pattern-ok` directives this left answering for nothing were pruned or rewritten.
+
+### Fixed
+
+- A code in a directive's reason is no longer read as a citation. The reference scan hides a directive through the end of its comment, as it already hid the name and arguments. A reason such as `— superseded by ADR-035` could satisfy a pattern's successor exception and make the acknowledgement look idle, or be reported as a citation the directive could not excuse. On nucleation this removes 67 such findings. A directive shown in prose, outside a comment, still hides only its head.
+
+- `luria repair --prune_stale` said "removed [ADR-001](record/decisions.d/ADR-001.md) a directive" for a directive it deleted; it now says "removed a directive naming [ADR-001](record/decisions.d/ADR-001.md)".
+
+### Changed
+
+- The built-in `retired-citations` class leaves core ([ADR-167](record/decisions.d/ADR-167.md)). A citation of a document that is not in force is reported only by a pattern the record declares. `luria upgrade retired-citations` declares it for an existing record: a `scanned` role, a `citable` group on each scheme's status field, and a `report: true` pattern named `retired-citations`, so `lint.fail_on`, `mute` and `baseline` entries naming the class keep working. Each `inactive-ok:` becomes `pattern-ok: retired-citations CODE` with its scope, expiry and reason. The upgrade prints how many (file, code) pairs the old check reported, so the pattern's count can be compared with it. Phase 5 of [#448](https://github.com/dmarx/luria/issues/448).
+- `luria init`'s template declares the same check, and `--schemes` adds each new scheme to it.
+- `luria lint --quick` no longer reports retired citations: a reported pattern runs in the full lint only.
+- An `inactive-ok:` directive excuses nothing now and is reported under `stale-directives`, with the upgrade named as the fix. `luria ack` writes `unresolved-ok:` only, and names the `pattern-ok:` to write for a cited code.
+- The README's second badge, "cited, not in force", is removed; the pending report's "Unack." column and the reference-status report's retired section go with it.
+
+### Added
+
+- A role may be `scanned: true`: every file the reference scan reads, in place of a list of `paths`.
+
+### Fixed
+
+- A citation excused by `mention-ok:` is no longer a `cites` edge, so a pattern over citations does not match a code the text only names.
+
+### Added
+
+- `pattern-ok:` may name codes after the pattern name: `pattern-ok: inverted_premise CLAIM-001 — reason` answers only for the document's matches that hold CLAIM-001, as `inactive-ok: CLAIM-001` answers only for that code, so the next match at the same document is still a finding. A named code in no match is reported under `stale-directives`. Without codes the directive answers for every match at the document, as before. Phase 5 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Fixed
+
+- A code named in a `pattern-ok:` directive is no longer read as a citation. A pattern over citations (`-[:CITES]->`) could otherwise match the directive's own mention of a code, and the acknowledgement would keep alive the match it answered for.
+
+### Added
+
+- A pattern node may name several labels with `|` between them, as Cypher writes label alternation: `(r:CLAIM|LEAD WHERE r.status IN retired)` matches a document of either scheme. It reads as one pattern per label, and every combination when several nodes alternate. Each variant is checked on its own, so a hop, property or group that one label cannot take is refused naming that label. A group named in a test resolves in each label's own scheme. A label named twice, or more than 256 combinations, is refused. A table page escapes the `|` in its column header. Inside a `WHERE NOT`, a node may go unlabelled, `(s)` or `()`, and stands on any document. Hops land on it, but none leaves it and it reads no field. This lets a successor exception be written across schemes: `WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)` leaves the successor's scheme to the field. A check that applies across schemes, such as a gate on citations of retired entries, can be one pattern instead of one per scheme. Toward phase 5 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Changed
+
+- The statuses that retire a document are now read from the successor field's own `required_when` (for example `superseded_by: {required_when: {status: [Superseded]}}`), the rule a record already declares. They were read from the scheme's `retires_on`, a second copy that could disagree. `luria relate`, `luria migrate`'s supersede tombstone, `luria repair`'s successor recovery and the views' retired-transclusion check all read the same lookup, `statuses.retiring`. A scheme whose successor field lists several statuses now accepts each of them: `relate` no longer tells a `Replaced` lead to change its status when its field names `Replaced`. A supersede migration writes the first status listed. `retires_on` is the fallback where no such rule is declared, until the upgrade step writes one. On this record and on nucleation the retiring statuses are unchanged for every scheme. Phase 3 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Added
+
+- `pending: <group>` declares which statuses the pending-decisions report selects. Each scheme that declares a group by that name on its `status` field is covered, in its own words: a lead list's `Open` and `Parked` work as readily as `Proposed` and `Deferred`. The report page lists each covered scheme's words and names the schemes it doesn't cover. A group no scheme declares is refused at load. Without `pending:`, a record keeps the built-in `Proposed` and `Deferred` until the upgrade step declares them. This record now declares `pending: undecided`, and its report selects the same 36 documents as before. Phase 3 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Changed
+
+- This record's bootloader view lists the principles in an `in_force` group that DP's status field declares, through `docs('DP', group={'status': 'in_force'})`, instead of `in_force=true`, which reads the scheme's built-in `active` word. The output is unchanged. `in_force=` keeps working until the `active` key goes. This is the first consumer moved in phase 3 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Added
+
+- `roles:` names the files that play a part by where they live. For example, `roles: {working: [".claude/briefs/**/*"]}` names the briefs. A role is a pattern label that stands on those files, and its files are scanned for citations even if the code globs miss them. `-[:CITES]->` is the hop from a document or a file to each document its text cites, taken from the same reference scan that `retired-citations` reads. Together they let a record write nucleation's working-documents gate, with the successor exception, as a reported pattern: `(w:working)-[:CITES]->(r:CLAIM {status: 'Superseded'}) WHERE NOT (w)-[:CITES]->(s:CLAIM)<-[:superseded_by]-(r)`. A match that starts at a file is reported at that file, and a `pattern-ok` there acknowledges it. A role node that reads a field or leaves by any hop other than `CITES` is refused, as is a `CITES` hop that lands on a role, or a reference field named `CITES`. `luria facts` prints the new `cites` and `role` facts. This is phase 2 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Added
+
+- A pattern's membership test may name a group that the node's scheme declares on that field, in place of a list: `(c:CLAIM WHERE c.status IN retired)`, or `NOT ... IN pending`. Group names may contain hyphens. The group is resolved to its words at load, so the pattern doesn't repeat what the group already says. A group that isn't declared on that field is refused with the names of the groups that are, rather than matching nothing. A view's `docs()` takes the same reference, as `docs('CLAIM', group={'status': 'pending'})`. This is phase 1 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Changed
+
+- The fact cache now also keeps two whole-record results between commands: every clingo solve, keyed by its program and facts, and the assembled reference scan, keyed by the content of every file it reads and the day ([ADR-162](record/decisions.d/ADR-162.md)). `luria lint` and `luria index --verify` no longer each redo them. On nucleation, after a one-file edit, the two take 126 s together instead of 148 s, with output identical to `LURIA_NO_CACHE=1`.
+
+### Changed
+
+- `luria lint` no longer renders the views ([ADR-166](record/decisions.d/ADR-166.md)). What only the rendering can show moved to the new `luria index --verify`. That covers a template that does not render, a hand-written file in a view directory, a fragment link that reaches nothing, and the `retired-transclusions` and `view-drift` classes, which keep the lint's `fail_on`, `mute` and `baseline`. The verify renders every view in memory and writes nothing. The generate action runs it by default (`verify: "true"`), on a branch and on the default branch, so the recommended workflow checks as much as before. A workflow that runs `luria lint` alone should add `luria index --verify`.
+
+### Added
+
+- `luria lint --quick` runs the checks that read one document at a time and the three lookup classes (`retired-citations`, `unresolved-codes`, `foreign-temp-codes`). It skips view rendering, the other status warnings and extensions. It is meant for every push; the full lint stays the default and gates the merge ([ADR-165](record/decisions.d/ADR-165.md)). Its verdict names what it did not check, so a quick pass never reads as a full one. The lint action takes `quick: "true"`. On nucleation a warm quick lint takes 38 s, against 116 s for the full one, and reports the same lookup findings.
+
+### Changed
+
+- A whole `luria lint` is one read pass, so each scheme is loaded once per lint instead of once per check, report and status section ([ADR-163](record/decisions.d/ADR-163.md)). The pass moved from the views into `luria/read_pass.py`, and `load_scheme` answers from it for every caller inside one; a write the process makes inside a pass is still seen. On nucleation a warm lint takes 116 s instead of 133 s, with byte-identical output.
+
+## 2.1.0 — 2026-12-19
+
+### Breaking
+
+- luria refuses to load `lint.network` and a remote's `title_re`, and names their new homes: `extensions.sources.network`, and `extensions.sources.titles.<REMOTE>.pattern` beside `url`, which replaces `uris.title`. A record that used the identifier check installs `luria-sources` and moves the keys, as [its README](extensions/luria-sources/README.md) shows; one that did not deletes them ([ADR-164](record/decisions.d/ADR-164.md)).
+- `luria remotes --resolve` is now `luria-sources resolve`. The old flag prints where it went.
+
+### Changed
+
+- Rendering the views does its shared work once per pass instead of once per page ([ADR-163](record/decisions.d/ADR-163.md)). Each scheme is loaded once, each template compiled once, and the record fingerprinted once; link bases are remembered per path; and a document's body is read only when a template asks for it. On nucleation the 94 view pages render in 22 s instead of 82 s, with byte-identical output. A whole `luria lint` takes 234 s instead of 306 s cold, and 136 s instead of 200 s warm.
+
+### Changed
+
+- The identifier check, which asks whether an `arxiv:` or `doi:` names the paper its document claims, is no longer part of core. It ships as `luria-sources` in `extensions/luria-sources`, and a record turns it on under `extensions.sources` in `luria.yaml` ([ADR-164](record/decisions.d/ADR-164.md)). Core lint no longer reaches the network.
+  - The generate action's `resolve` input installs the extension from the action's own checkout (override with the new `sources-pip-spec` input) and runs `luria-sources resolve`.
+  - `luria-sources` is not on PyPI yet; install it from `extensions/luria-sources`.
+
+### Added
+
+- `extensions:` in `luria.yaml`, for components a record opts into. Core loads each by entry point (group `luria.extensions`), and the classes it reports are reported, failed, baselined and muted like core's. A record that names an extension nobody installed fails the lint.
+
+### Added
+
+- What luria reads from each markdown file is kept between runs in `.luria/cache/`, keyed by the file's content, the config and luria's own source, so a run rescans only the files that changed ([ADR-162](record/decisions.d/ADR-162.md)). The cached facts are a file's directives, the references the link lint and fixer find, the citation scan's sites, the citations in a body, and the candidates for a split code. Whether a code resolves, which document a derived alias names, and whether a directive has expired are still worked out on every run. Output is the same with and without the cache. `LURIA_NO_CACHE=1` turns it off. `.luria/` writes its own `.gitignore`, so no record has to list it. The `generate` and `lint` actions restore the cache before running and save it after; `cache: "false"` turns that off.
+
 ## 2026-12-15
 
 ### Changed

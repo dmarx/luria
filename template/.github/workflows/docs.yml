@@ -1,5 +1,6 @@
 # The record's own CI, in the recommended shape (LU-ADR-029 and its amendment on where views land).
-# Three jobs on the default branch and pull requests, one on a schedule:
+# Three jobs on the default branch and pull requests, one on a schedule,
+# one on a published release:
 #
 #   docs-generate  on push to the default branch: repairs the sources
 #                  (reference links, a journal entry's missing `created:`),
@@ -27,6 +28,11 @@
 #                  per-merge (LU-ADR-002 — a per-merge bot commit races
 #                  in-flight rebases, reintroducing the conflict fragments
 #                  exist to remove).
+#   release-notes  when a release is published: collects the changelog
+#                  under the release's version, from the fragments its tag
+#                  holds, and leads the release's notes with that section,
+#                  breaking changes first. A release is a cadence point,
+#                  not a merge, so it races nothing LU-ADR-002 guards.
 #
 # Started by hand (workflow_dispatch), a run does what a push or the schedule
 # does: `docs` (on by default) runs docs-generate and docs-lint on the default
@@ -47,6 +53,10 @@ on:
   schedule:
     # Weekly collection. Adjust to taste; the only wrong answer is "every merge".
     - cron: "0 9 * * 1"
+  release:
+    # A published release collects the changelog under its version and
+    # leads its notes with that section (the release-notes job).
+    types: [published]
   workflow_dispatch:
     # A run started by hand does what a push or the schedule does, so a
     # stranded push run (an Actions outage, 2026-12-07) can be replaced.
@@ -162,3 +172,40 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
       - run: luria collect --commit
       - run: git push
+
+  release-notes:
+    # A release is a collection point (#464): the changelog gets a section
+    # headed by the version, holding the fragments the tag's tree holds,
+    # with every `### Breaking` section first. The release page then leads
+    # with that section, above the forge's own list, so what breaks and
+    # what to run or read is the first thing a reader moving across it sees.
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The default branch, where the section is committed; full
+          # history, so `--at` can read the tag's tree.
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install luria
+      - run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - run: luria collect --version "$TAG" --at "$TAG" --date "${PUBLISHED%%T*}" --commit
+        env:
+          PUBLISHED: ${{ github.event.release.published_at }}
+      - run: git pull --rebase && git push
+      - run: |
+          gh release view "$TAG" --json body --jq .body > body.md
+          luria release-notes "$TAG" --body body.md \
+            --link-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/" > notes.md
+          gh release edit "$TAG" --notes-file notes.md

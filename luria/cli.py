@@ -32,10 +32,13 @@
                         command under it is temporary and says what has to
                         be true before it is deleted
 
-Two more exist for CI, which is their only regular caller:
+Three more exist for CI, which is their only regular caller:
 
     luria reports       write the status reports as markdown, for an artifact
-    luria collect       assemble fragment directories into their views
+    luria collect       assemble fragment directories into their views;
+                        --version and --at make a release's section
+    luria release-notes print a version's changelog section for its
+                        release page
 
 Each command is a plain typed function (`<module>.run`), and Fire derives the
 flags and help from the signatures and docstrings — there is no argparse
@@ -53,7 +56,7 @@ import sys
 import fire
 
 from . import (ack, adr_index, collect, concretize, export, facts, init,
-               link_refs, lint, migrate, new, relate, remotes,
+               link_refs, lint, migrate, new, relate, release_notes, remotes,
                repair, reports, site, unconcretize, upgrade, view_pins)
 
 COMMANDS = {
@@ -76,6 +79,7 @@ COMMANDS = {
     "config": init.config_run,
     "reports": reports.run,
     "collect": collect.run,
+    "release-notes": release_notes.run,
     "upgrade": upgrade.run,
 }
 
@@ -85,6 +89,8 @@ COMMANDS = {
 CI_COMMANDS = {
     "reports": ("luria.reports", "write the status reports as markdown"),
     "collect": ("luria.collect", "assemble fragments into their views"),
+    "release-notes": ("luria.release_notes",
+                      "print a version's changelog section"),
 }
 
 

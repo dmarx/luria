@@ -1,3 +1,0 @@
-### Added
-
-- `luria lint --quick` runs the checks that read one document at a time and the three lookup classes (`retired-citations`, `unresolved-codes`, `foreign-temp-codes`). It skips view rendering, the other status warnings and extensions. It is meant for every push; the full lint stays the default and gates the merge ([ADR-165](record/decisions.d/ADR-165.md)). Its verdict names what it did not check, so a quick pass never reads as a full one. The lint action takes `quick: "true"`. On nucleation a warm quick lint takes 38 s, against 116 s for the full one, and reports the same lookup findings.

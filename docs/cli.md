@@ -17,6 +17,7 @@ One binary, `luria`, dispatching to plain functions. Every command takes
 | [`luria ack`](#luria-ack) | acknowledge an unresolved code, from the scan |
 | [`luria reports`](#luria-reports) | write the status reports |
 | [`luria collect`](#luria-collect) | assemble fragments into their target |
+| [`luria release-notes`](#luria-release-notes) | print a version's changelog section, for its release page |
 | [`luria concretize`](#luria-concretize) | give temporary codes real numbers |
 | [`luria unconcretize`](#luria-unconcretize) | give a document's number back, as a temporary code |
 | [`luria remotes`](#luria-remotes) | inspect and verify foreign references |
@@ -506,7 +507,7 @@ reports.
 ## luria collect
 
 ```
-luria collect [DIR] [--commit]
+luria collect [DIR] [--commit] [--version V] [--at REF] [--date YYYY-MM-DD]
 ```
 
 For each configured fragment directory (or just `DIR`): read every
@@ -515,6 +516,34 @@ the target's `<!-- luria-insert-here -->` marker (the `changelog` style
 adds a dated heading; the default appends), and delete the fragments.
 `--commit` stages and commits the result with `[skip ci]` — the shape a
 scheduled CI job wants.
+
+In the `changelog` style every fragment's `### Breaking` section is lifted
+into one `### Breaking` that opens the batch, newest first.
+
+At a release:
+
+- `--version V` heads the changelog batch `## V — <date>` and writes it
+  even when only stubs were filed ("No user-facing changes."). A version
+  the target already has a section for is not collected again.
+- `--at REF` collects only the fragments the tree of the git ref `REF`
+  holds (the release's tag), leaving what merged after it for the next
+  batch.
+- `--date` dates the batch, today by default.
+
+## luria release-notes
+
+```
+luria release-notes VERSION [--link-base URL] [--body FILE]
+```
+
+Prints `VERSION`'s section of each `changelog`-style target, as `luria
+collect --version` wrote it: breaking changes first. `--link-base` makes its
+relative links absolute against the release's tree on the forge
+(`https://github.com/OWNER/REPO/blob/TAG/`), so they work on a release page.
+`--body FILE` prints that release body with the notes spliced in first,
+between markers, replacing an earlier copy, so a re-run does not stack two.
+A version with no section is refused, naming the collect command that
+writes it.
 
 ## luria concretize
 

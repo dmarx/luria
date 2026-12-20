@@ -15,6 +15,10 @@ on:
     # Weekly fragment collection. The only wrong cadence is "every merge" — a
     # per-merge bot commit races in-flight rebases (ADR-002).
     - cron: "0 9 * * 1"
+  release:
+    # A published release collects the changelog under its version and
+    # leads its notes with that section (the release-notes job).
+    types: [published]
   workflow_dispatch:
     # A run started by hand does what a push or the schedule does, so a
     # stranded push run (an Actions outage, 2026-12-07) can be replaced.
@@ -126,7 +130,7 @@ jobs:
           pip-spec: ""
 
   test:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -146,7 +150,7 @@ jobs:
   # into a clean environment, and run from outside the checkout, with git
   # and without (tools/wheel_smoke.py).
   wheel:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -184,3 +188,40 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
       - run: luria collect --commit
       - run: git push
+
+  release-notes:
+    # A release is a collection point (#464): the changelog gets a section
+    # headed by the version, holding the fragments the tag's tree holds,
+    # with every `### Breaking` section first. The release page then leads
+    # with that section, above the forge's own list, so what breaks and
+    # what to run or read is the first thing a reader moving across it sees.
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The default branch, where the section is committed; full
+          # history, so `--at` can read the tag's tree.
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - run: luria collect --version "$TAG" --at "$TAG" --date "${PUBLISHED%%T*}" --commit
+        env:
+          PUBLISHED: ${{ github.event.release.published_at }}
+      - run: git pull --rebase && git push
+      - run: |
+          gh release view "$TAG" --json body --jq .body > body.md
+          luria release-notes "$TAG" --body body.md \
+            --link-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/" > notes.md
+          gh release edit "$TAG" --notes-file notes.md

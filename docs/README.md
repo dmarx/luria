@@ -81,6 +81,15 @@ Accomplish a concrete task.
 - [Move a record onto declared status meanings](how-to/declared-meanings.md) — when
   a record still names `active`, `also_citable` or `retires_on`, which no
   longer load
+
+### Upgrading luria
+
+Each version's section of the [changelog](../CHANGELOG.md) opens with
+`### Breaking`: what stops working, and the `luria upgrade` command or the
+how-to that moves a record across it. The release notes on GitHub open with
+the same section. `luria upgrade` lists the upgrade commands this version
+carries, each with the condition for its removal. Read the sections from
+the version a record is on up to the one it is moving to, oldest first.
 - [Promote a vocabulary to a scheme](how-to/promote-vocabulary.md) — when a
   value needs a parent, a status or relations, it is an entry; promote the
   vocabulary and keep its views.
