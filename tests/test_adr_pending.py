@@ -9,6 +9,7 @@ import datetime as dt
 import sys
 from pathlib import Path
 
+from _config import merged
 from _scheme import decision
 
 from luria import adr_pending as pending
@@ -23,13 +24,12 @@ def row(number=1, status="Proposed", title="t", date=dt.date(2026, 1, 1),
 
 
 def test_only_open_statuses_are_pending(project):
-    """`Proposed` and `Deferred` are the two "not decided" states. `Rejected`
-    and `Superseded` are decisions — they belong to the reference report."""
+    """The fixture's `undecided` group names `Proposed` and `Deferred` as the
+    two "not decided" states. `Rejected` and `Superseded` are decisions."""
     for n, status in ((1, "Active"), (2, "Proposed"), (3, "Deferred"),
                       (4, "Rejected"), (5, "Superseded")):
         decision(project, n, status)
     assert {r.number for r in pending.pending()} == {2, 3}
-    assert set(pending.UNDECIDED) == {"Proposed", "Deferred"}
 
 
 def test_oldest_first_and_undated_last():
@@ -72,13 +72,8 @@ def test_citation_counts_come_from_the_reference_scan(project):
     codebase cites everywhere is a decision already made in code."""
     decision(project, 2, "Proposed")
     (project / "notes.md").write_text("we follow ADR-002 here\n")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: ''
-        code:
-          globs:
-          - notes.md
-        """)
+    path = project / "luria.yaml"
+    path.write_text(merged(path.read_text(), {"code": {"globs": ["notes.md"]}}))
     from luria import config
     config.reset()
     r, = pending.pending()
@@ -97,13 +92,24 @@ def test_every_scheme_is_covered(project):
     (project / "luria.yaml").write_text(
         """
         issue_url: https://example.test/issues/{n}
+        pending: undecided
+        vocabularies:
+          statuses: {Active: {}, Proposed: {}, Deferred: {}}
         schemes:
           ADR:
             dir: docs/decisions
+            fields:
+              status:
+                vocabulary: statuses
+                groups: {undecided: {tags: [Proposed]}}
           VP:
             dir: docs/values
             render: document
             output: docs/values.md
+            fields:
+              status:
+                vocabulary: statuses
+                groups: {undecided: {tags: [Deferred]}}
         """)
     from luria import config
     config.reset()

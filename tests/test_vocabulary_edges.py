@@ -31,7 +31,6 @@ schemes:
   TOPIC:
     dir: record/topics.d
     output: docs/topics
-    active: Active
     render: index
     fields:
       status: {vocabulary: statuses}
@@ -41,7 +40,6 @@ schemes:
   NOTE:
     dir: record/notes.d
     output: docs/notes
-    active: Active
     render: index
     fields:
       status: {vocabulary: statuses}

@@ -276,11 +276,7 @@ class _Record:
     def docs(self, prefix: str, in_force: bool | None = None,
              group: dict | None = None, **where) -> list[Document]:
         """A scheme's documents in code order, filtered on fields read as
-        the contract reads them. `in_force=True` keeps the documents whose
-        status is the scheme's own `active` word, `False` the rest; it reads
-        a meaning luria knows, and goes with the `active` key — a template
-        names a group the record declares instead.
-        `group={field: name}` keeps the documents whose field holds a word
+        the contract reads them. `group={field: name}` keeps the documents whose field holds a word
         of that declared group: what the words mean is the record's to say
         (ADR-167)."""
         from .pattern_groups import words
@@ -288,6 +284,13 @@ class _Record:
         if scheme is None:
             raise _Refused(f"{prefix} is no scheme in this record "
                            f"(schemes: {', '.join(sorted(self.cfg.schemes))})")
+        if in_force is not None:
+            raise _Refused(f"docs('{prefix}', in_force=...) is gone: no "
+                           f"status word has built-in meaning (ADR-167) — "
+                           f"declare a status group holding the words and "
+                           f"name it, as `group={{'status': 'in_force'}}` "
+                           f"(luria 2.2.0's `luria upgrade declared-meanings` "
+                           f"rewrites the call)")
         if group is not None and not isinstance(group, dict):
             raise _Refused(f"docs('{prefix}', group=...) takes a field and "
                            f"a group, as `group={{'status': 'pending'}}`")
@@ -300,9 +303,7 @@ class _Record:
                 raise _Refused(str(exc)) from None
         contract = self.contract(scheme)
         return [Document(a, self) for a in _scheme_documents(scheme)
-                if (in_force is None
-                    or (a.status_value == scheme.active) == bool(in_force))
-                and all(_holds(contract, a.meta, k, v)
+                if all(_holds(contract, a.meta, k, v)
                         for k, v in where.items())
                 and all(any(_holds(contract, a.meta, k, w) for w in ws)
                         for k, ws in wanted.items())]

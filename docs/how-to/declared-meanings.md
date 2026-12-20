@@ -1,105 +1,156 @@
 # How to move a record onto declared status meanings
 
-Luria used to decide what some status words meant: a document whose status
-was not its scheme's `active` word was out of force, and `Proposed` and
-`Deferred` were undecided. No status word has built-in meaning now ([ADR-167](../../record/decisions.d/ADR-167.md)).
-A record says what its statuses mean in field groups, and the checks that
-read a meaning are patterns the record declares. Two checks that used to be
-built in have moved out of core, and an upgrade writes each one back as
-configuration the record owns:
+Luria used to decide what some status words meant. A document whose status
+was not its scheme's `active` word was out of force, `Proposed` and
+`Deferred` were undecided, and `retires_on` named the word that retired a
+document. No status word has built-in meaning now ([ADR-167](../../record/decisions.d/ADR-167.md)). A record
+says what its statuses mean in status groups, and the checks that read a
+meaning are patterns the record declares.
 
-| built-in class, removed | upgrade | what it writes |
-|---|---|---|
-| `retired-citations` | `luria upgrade retired-citations` | a `scanned` role, a `citable` status group per scheme, and a reported pattern named `retired-citations` |
-| `unbounded-acknowledgements` | `luria upgrade retired-premises` | a `retired` status group per scheme a `reliance` field holds, and a reported pattern named `retired-premises`, declared `acknowledgement: dated` |
+A record that still names one of the old keys fails to load, and the error
+says what to write instead:
 
-Reach for this guide when you upgrade luria in a record that has documents
-with statuses, and above all when the record declares `reliance:`. The
-numbers below come from a copy of the nucleation record, the largest record
-on luria. They are a worked example, not a requirement.
+| old | what the record declares instead |
+|---|---|
+| `schemes.X.active` | a status group holding the words in force, named where a view or pattern reads it |
+| `schemes.X.also_citable` | a `citable` status group, read by a `retired-citations` pattern |
+| `schemes.X.retires_on` | the successor reference's `required_when: {status: [...]}` |
+| `docs('X', in_force=True)` in a view | `docs('X', group={'status': 'in_force'})`, with the group declared |
+| `pending:` unset | `pending: undecided`, with an `undecided` group on each scheme |
 
-## 1. Run the citation upgrade first
+## The quick way: upgrade with luria 2.2.0 first
+
+luria 2.2.0 is the last release that reads the old keys, and it ships the
+upgrades that write each declaration from them. Run them there, then move
+to the current release:
 
 ```bash
-luria upgrade retired-citations --dry-run
-```
-
-```bash
+pip install 'luria==2.2.0'
 luria upgrade retired-citations
+luria upgrade retired-premises      # only with `reliance:`
+luria upgrade declared-meanings
 ```
 
-It declares the check as it was: a citation, from any file the reference
-scan reads, of a document whose status is neither `active` nor one of
-`also_citable`. Each `inactive-ok: CODE` becomes
-`pattern-ok: retired-citations CODE`, with its scope, `until` and reason.
-The run prints how many (file, code) pairs the old check reported. The
-pattern's rows afterwards are the same set.
+Run them in that order: `retired-premises` refuses to run while
+`inactive-ok` directives remain. Each takes `--dry-run`. On 2.2.0,
+`luria lint`'s `builtin-meanings` class names each meaning the record
+still leans on, and is empty once they have run. The keys themselves are
+still in the config afterwards, and the current release refuses them.
+Delete `active`, `also_citable` and `retires_on` from every scheme; the
+groups and rules the upgrades wrote now say what they said.
 
-On nucleation it rewrote 11,589 directives in 7,945 files. The pattern then
-reports 3,840 pairs, the same set the old check reported.
+## By hand
 
-## 2. Then the reliance upgrade
+The sections below write each one by hand. The numbers come from a copy of
+the nucleation record, the largest record on luria. They are a worked
+example, not a requirement.
 
-Skip this step if the record has no `reliance:`.
+## 1. The citation check
 
-```bash
-luria upgrade retired-premises
+Declare the check as a reported pattern, with the role and groups it reads:
+
+```yaml
+roles:
+  scanned:
+    scanned: true    # every file the reference scan reads
+schemes:
+  ADR:
+    fields:
+      status:
+        groups:
+          citable: {tags: [Active]}    # the old `active` and `also_citable` words
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:ADR WHERE NOT r.status IN citable)
+    report: true
 ```
 
-It writes, on each scheme a reliance field holds, a `retired` group: the
-statuses the old check read as retired, which is every word but `active`,
-`Proposed` and `Deferred`. Then a pattern from the schemes that hold a
-reliance field, along those fields, to a premise in that group:
+List every scheme in `r:` (`r:ADR|DP`), each with its own `citable` group.
+Each `inactive-ok: CODE` becomes `pattern-ok: retired-citations CODE`, with
+the same scope, `until` and reason. An `inactive-ok` left behind is reported
+under `stale-directives`, because it answers for nothing now. On nucleation
+the old check's 3,840 (file, code) pairs were the pattern's rows, and 11,589
+directives in 7,945 files were rewritten.
+
+## 2. The reliance check
+
+Skip this if the record has no `reliance:`. On each scheme a reliance field
+holds, declare a `retired` group, then a pattern along those fields:
 
 ```yaml
 patterns:
   retired-premises:
-    match: (d:THEORY|QUESTION|CLAIM|ARG|LEAD|DISTINCTION)-[:rests_on|grounds|uses|presupposes]->(p:LIT|THEORY|QUESTION|CLAIM|CASE|TERM|LEAD|DISTINCTION WHERE p.status IN retired)
+    match: (d:THEORY|CLAIM)-[:rests_on|uses]->(p:CLAIM|TERM WHERE p.status IN retired)
     report: true
     acknowledgement: dated
 ```
 
-Each variant of the alternation follows only the fields its own scheme
+Each variant of an alternation follows only the fields its own scheme
 declares, so one pattern covers holders that declare different fields.
 `acknowledgement: dated` means only a `pattern-ok` with `until <date>`
-answers for a match. An undated one is reported stale, saying to give it a
-date ([directives](../directives.md)).
-
-The upgrade adds `retired-premises` to each `pattern-ok` that names a
-premise its document depends on, so a dated acknowledgement goes on
-answering. That is why the order matters. Before step 1, those
-acknowledgements are still `inactive-ok`, and there is nothing to carry. The
-upgrade refuses to run then, and says to run `retired-citations` first. On
-nucleation, the wrong order would have reported 50 rows where the right one
-reports 36.
+answers for a match; an undated one is reported stale, saying to give it a
+date ([directives](../directives.md)). Add `retired-premises` to each
+`pattern-ok` that names a premise its document depends on, so a dated
+acknowledgement goes on answering.
 
 **Expect new rows.** The old class reported an acknowledgement of a retired
 premise that had no `until`. It never reported a dependence that nobody had
-acknowledged. The pattern reports every dependence on a retired premise that
-no dated acknowledgement answers for. On nucleation that is 36: 50
-dependences, 14 of them acknowledged with a date. 25 of the 36 are also
-`retired-citations` rows. The other 11 are dependences held only in
-frontmatter and cited nowhere in the text, which no check reported before.
+acknowledged; the pattern reports every one no dated acknowledgement answers
+for. On nucleation that is 36. A dial naming `unbounded-acknowledgements` in
+`fail_on`, `mute` or `baseline` names `retired-premises` instead; a baseline
+at the pattern's count holds the build where it was.
 
-**Dials.** Entries naming `unbounded-acknowledgements` in `lint.fail_on`,
-`mute` and `baseline` move to `retired-premises`. A `fail_on` becomes a
-baseline at the pattern's count when the pattern has rows, so the build
-holds where it was rather than failing on rows the class never showed. On
-nucleation, `fail_on: [unbounded-acknowledgements]` became
-`baseline: {retired-premises: 36}`, and the lint exits 0. Lower the number
-as the rows are answered, or move the class back to `fail_on` once it is 0.
+## 3. The pending report and the successor rule
 
-## 3. Decide what the checks should mean
+```yaml
+pending: undecided
+schemes:
+  ADR:
+    fields:
+      status:
+        groups:
+          undecided: {tags: [Proposed, Deferred]}
+    references:
+      superseded_by:
+        required_when: {status: [Superseded]}    # was `retires_on: Superseded`
+```
 
-Both patterns now say what luria used to mean, which is not necessarily what
-the record means. These are the record's calls.
+Unset, the pending report selects nothing and says why. A scheme without
+the group is named as not covered. A successor field with no status rule
+retires nothing. `luria new` starts a document with no template at the
+first word of its `undecided` group, or at its vocabulary's first word.
 
-**Which statuses a citation may not lean on.** The upgraded
-`retired-citations` reports a citation of anything not `citable`, `Proposed`
-and `Deferred` included. Those are the pending report's business, so a
-record may narrow the check to its retired statuses. This repository's own
-record uses `r.status IN retired`, with `retired` holding `Superseded` and
-`Rejected` on its ADR and DP schemes.
+## 4. Views that read `in_force=`
+
+Declare the group and name it:
+
+```yaml
+schemes:
+  DP:
+    fields:
+      status:
+        groups:
+          in_force: {tags: [Active]}
+```
+
+```jinja
+{% for p in docs("DP", group={'status': 'in_force'}) %}
+```
+
+`in_force=False` is a group holding every other word. On nucleation, two
+view templates needed this. All 94 rendered views were byte-identical
+afterwards.
+
+## 5. Decide what the checks should mean
+
+The declarations above say what luria used to mean, which is not
+necessarily what the record means. These are the record's calls.
+
+**Which statuses a citation may not lean on.** A `citable` group of the old
+`active` word reports a citation of `Proposed` and `Deferred` documents too.
+Those are the pending report's business, so a record may narrow the check to
+its retired statuses. This repository's own record uses
+`r.status IN retired`, with `retired` holding `Superseded` and `Rejected`.
 
 **The successor exception.** A file that cites a retired document and also
 cites its successor is usually telling the history on purpose:
@@ -111,22 +162,12 @@ cites its successor is usually telling the history on purpose:
 On nucleation, adding the exception alone takes `retired-citations` from
 3,840 rows to 3,750.
 
-**What `retired` holds.** The reliance upgrade's groups hold every word but
-`active`, `Proposed` and `Deferred`. On nucleation that gives:
+**What `retired` holds.** Every word but the in-force and undecided ones
+makes a question that presupposes an answered question count as resting on
+a retired premise. A record may not mean that. Edit the groups to say what
+it does mean. The pattern reads the group, so it follows.
 
-| scheme | `retired` |
-|---|---|
-| CLAIM, THEORY, CASE, TERM, DISTINCTION | `Superseded`, `Rejected` |
-| LIT | `Unavailable`, `Unfetched`, `Superseded`, `Rejected` |
-| QUESTION | `Answered`, `Dissolved`, `Superseded` |
-| LEAD | `Done`, `Dropped`, `Superseded` |
-
-So a question that presupposes an answered question, or a lead that
-presupposes a finished one, counts as resting on a retired premise. A record
-may not mean that. Edit the groups to say what it does mean. The pattern
-reads the group, so it follows.
-
-## 4. Prune what then answers for nothing
+## 6. Prune what then answers for nothing
 
 Narrowing a check leaves acknowledgements answering for matches that no
 longer exist. Each is reported under `stale-directives`.
@@ -135,34 +176,9 @@ longer exist. Each is reported under `stale-directives`.
 luria repair --prune_stale
 ```
 
-It deletes a `pattern-ok` that answers for no match, and drops a code that no
-match holds from one that still answers. It re-scans afterwards and restores
-every file if any pattern's matches changed. It leaves an undated
+It deletes a `pattern-ok` that answers for no match, and drops a code that
+no match holds from one that still answers. It re-scans afterwards and
+restores every file if any pattern's matches changed. It leaves an undated
 acknowledgement of a dated pattern alone, because the date is a person's to
-choose, and it leaves a directive naming no declared pattern, since the name
-may be a typo. On nucleation, with the successor exception added, 359
-directives are stale. Prune deletes 263 of them and drops a code from 96
-more.
-
-## 5. Declare the meanings luria still supplies
-
-Three status meanings are still built in, read from keys this upgrade
-retires: the pending report's Proposed and Deferred, a scheme's
-`retires_on` deciding what retires a document, and a view's `in_force=`
-reading a scheme's `active` word. The `builtin-meanings` lint class names
-each one a record still leans on. Run
-
-    luria upgrade declared-meanings --dry-run
-    luria upgrade declared-meanings
-
-It writes an `undecided` status group per scheme with `pending: undecided`,
-a `required_when` on each successor field that states no status rule, and
-rewrites each `in_force=` call to name a group (`in_force` or
-`not_in_force`) holding the same words. Every finding, report and view
-reads the same before and after; a document already retired without a
-successor is named, not silently changed.
-
-## Still to come
-
-The removal of `active`, `also_citable` and `retires_on`
-([#448](https://github.com/dmarx/luria/issues/448)). Until then they still load.
+choose. On nucleation, with the successor exception added, 359 directives
+were stale. Prune deleted 263 of them and dropped a code from 96 more.

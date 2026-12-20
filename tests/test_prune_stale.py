@@ -20,7 +20,7 @@ import pytest
 
 from _scheme import decision
 
-from luria import prune, ref_status, repair, retired_upgrade
+from luria import prune, ref_status, repair
 
 
 def page(project, body: str, name: str = "docs/notes.md") -> Path:
@@ -65,21 +65,18 @@ def test_a_line_directive_whose_citation_moved_is_deleted(project):
     decision(project, 1, "Superseded")
     path = page(project, "<!-- inactive-ok: ADR-001 — the old way -->\n"
                          "nothing here\n\n`ADR-001`\n")
-    before = sorted(retired_upgrade.legacy_rows())
     repair.apply(prune_stale=True)
     assert path.read_text() == "nothing here\n\n`ADR-001`\n"
-    ref_status.forget_scan()
-    assert sorted(retired_upgrade.legacy_rows()) == before
 
 
-def test_an_idle_code_leaves_a_directive_still_in_use(project):
+def test_an_inactive_ok_is_deleted_even_where_its_code_is_cited(project):
+    """It answers for nothing now — the citation check is a pattern the
+    record declares, acknowledged with `pattern-ok` (ADR-167)."""
     decision(project, 1, "Superseded")
-    decision(project, 2, "Superseded")
-    path = page(project, "<!-- inactive-ok-file: ADR-001 ADR-002 — retired -->\n"
-                         "`ADR-002`\n")
+    path = page(project, "<!-- inactive-ok-file: ADR-001 — retired -->\n"
+                         "`ADR-001`\n")
     repair.apply(prune_stale=True)
-    assert path.read_text().splitlines()[0] == \
-        "<!-- inactive-ok-file: ADR-002 — retired -->"
+    assert path.read_text() == "`ADR-001`\n"
 
 
 def test_an_unresolved_ok_nothing_cites_is_deleted(project):
@@ -113,9 +110,8 @@ def test_a_mention_ok_whose_code_is_cited_stays(project):
     """A `mention-ok` answers for the text, whatever the document's state
     (ADR-105). Its site may be excused by another annotation today and need
     the mention tomorrow, so cited at all is enough to keep it."""
-    decision(project, 1, "Superseded")
-    body = ("<!-- inactive-ok-file: ADR-001 — retired -->\n"
-            "<!-- mention-ok-file: ADR-001 — the spelling -->\n`ADR-001`\n")
+    body = ("<!-- unresolved-ok-file: ADR-778 — a fixture -->\n"
+            "<!-- mention-ok-file: ADR-778 — the spelling -->\n`ADR-778`\n")
     path = page(project, body)
     repair.apply(prune_stale=True)
     assert path.read_text() == body
@@ -130,8 +126,7 @@ def test_a_malformed_directive_is_left_for_a_person(project):
 
 
 def test_a_directive_in_use_is_left(project):
-    decision(project, 1, "Superseded")
-    body = "<!-- inactive-ok-file: ADR-001 — retired -->\n`ADR-001`\n"
+    body = "<!-- unresolved-ok-file: ADR-778 — a fixture -->\n`ADR-778`\n"
     path = page(project, body)
     repair.apply(prune_stale=True)
     assert path.read_text() == body
@@ -156,13 +151,12 @@ def test_the_guard_restores_the_files_when_a_finding_changes(project,
     """Fired once on a sabotaged prune (DP-6): if removing what excused
     nothing ever changed a finding, the argument was wrong, so the files go
     back and the repair says so rather than writing."""
-    decision(project, 1, "Superseded")
-    body = "<!-- inactive-ok-file: ADR-001 — retired -->\n`ADR-001`\n"
+    body = "<!-- unresolved-ok-file: ADR-778 — a fixture -->\n`ADR-778`\n"
     path = page(project, body)
     # Pretend the directive excused nothing, so the prune removes one that
     # was answering for the citation.
     monkeypatch.setattr(prune, "_idle", lambda ann, excused, cited: ann.codes)
-    with pytest.raises(prune.PruneChangedFindings, match="ADR-001"):
+    with pytest.raises(prune.PruneChangedFindings, match="ADR-778"):
         prune.prune_stale()
     assert path.read_text() == body
 

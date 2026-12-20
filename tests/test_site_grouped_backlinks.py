@@ -27,14 +27,12 @@ schemes:
   AREA:
     dir: record/areas.d
     output: docs/areas
-    active: Active
     render: index
     fields:
       status: {vocabulary: statuses}
   RFC:
     dir: record/rfcs.d
     output: docs/rfcs
-    active: Active
     render: index
     fields:
       status: {vocabulary: statuses}

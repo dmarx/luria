@@ -8,49 +8,26 @@ console report survives for the odd interactive dig:
     python -m luria.ref_status            # grouped report, 5 sites per document
     python -m luria.ref_status --all      # every site
 
-Two ways a reference fails to mean what it says. It can point at a document
-that is no longer in force — the original subject of this module — or it can
-point at **no document at all**: a typo, a number carried over from another
-project, a decision that was renumbered. Both are reported here; neither fails
-a build (ADR-035).
-
-A reference to another document reads as "this is why things are the way they
-are". That claim is only true while the referenced document is in force. A
-`Deferred` ADR cited from live plugin code, or a `Proposed` one cited as settled
-architecture, is the same class of drift ADR-003 found in the status field
-itself — except nothing was looking for it.
-
-These are **warnings, not errors**. Citing a retired document is often exactly
-right: a `Rejected` ADR exists to be pointed at, and a `Superseded` one is the
-history its successor refers back to. What's wrong is doing it *unknowingly*.
+A reference can point at **no document at all**: a typo, a number carried
+over from another project, a decision that was renumbered. That is reported
+here, and never fails a build (ADR-035). Whether a reference leans on a
+document whose status makes it unfit to lean on is a question about what
+the status MEANS, which is the record's to declare: a reported pattern such
+as `retired-citations` asks it (ADR-167), and this scan supplies the
+citation edges it walks.
 
 Acknowledging a deliberate reference
 ------------------------------------
-Write the reference scheme's full code, never a bare number, inside a comment:
+Write the full code, never a bare number, inside a comment:
 
-    <!-- inactive-ok: ADR-012 — the decision this ADR replaced -->
-    // inactive-ok: ADR-028 — proposed, but this is what shipped
-    # inactive-ok: ADR-012 — a YAML comment, for a site in the frontmatter
+    <!-- unresolved-ok: ADR-012 — another project's decision, cited as history -->
+    <!-- mention-ok: ADR-012 — named, not cited -->
 
-`inactive-ok:` is **line-scoped**: it covers its own line and the line below, so
-it can sit above the sentence it excuses — or above the frontmatter field
-(`superseded_by:` naming a document that was itself later retired) that is the
-site. `inactive-ok-file:` is
-**document-scoped** and covers the whole file:
-
-    <!-- inactive-ok-file: ADR-012, ADR-020 — this page is supersession history -->
-
-Both are counted, never silent: the report says how many references an
-annotation suppressed, and flags annotations that no longer apply (the document
-went Active, or the reference they excused is gone).
-
-Reference schemes
------------------
-`SCHEMES` maps a code prefix to how its documents are found and what "in force"
-means for them. ADRs are the only scheme this repo has, but nothing above this
-line is ADR-specific — the annotation vocabulary says `inactive-ok`, not
-`adr-ok`, and takes a prefixed code, so a second scheme (an RFC directory, a
-spec index) is a `Scheme` entry rather than a fork of this file.
+The line form covers its own line and the line below; the `-file` form the
+whole document. Both are counted, never silent: the report says how many
+references an annotation suppressed, and flags annotations that no longer
+apply. An `inactive-ok` left from before the citation check was declared is
+flagged too, with what to write instead.
 
 Scope: the docs that state current guidance, plus the code. The dated records —
 `CHANGELOG.md`, the fragment directories it is collected from, and every journal
@@ -100,18 +77,12 @@ def _rel(path: Path) -> str:
 
 @dataclass(frozen=True)
 class Doc:
-    """A referable document: its code, its status, whether that's in force,
-    and whether a citation may lean on it.
-
-    `citable` is `active` or a status the scheme lists under `also_citable`:
-    settled without being replaced. The citation check reads `citable`;
-    anything asking "in force?" reads `active`."""
+    """A referable document: its code, its status and where it lives. What
+    the status means is the record's to declare (ADR-167)."""
     code: str
     status: str
     title: str
     path: Path
-    active: bool
-    citable: bool
 
 
 def _load_scheme(scheme) -> dict[str, Doc]:
@@ -129,10 +100,7 @@ def _load_scheme(scheme) -> dict[str, Doc]:
     docs: dict[str, Doc] = {}
     for doc in builder.load_scheme(scheme):
         status = doc.status_value
-        docs[doc.code] = Doc(doc.code, status, doc.title, doc.path,
-                             status == scheme.active,
-                             status == scheme.active
-                             or status in scheme.also_citable)
+        docs[doc.code] = Doc(doc.code, status, doc.title, doc.path)
     return docs
 
 
@@ -558,11 +526,10 @@ def _acknowledge(result: Scan, sites: list[tuple[Path, int, str]],
     Who answers is decided by `luria/logic/acknowledgements.lp`: the first
     well-formed annotation in the file that names the code, governs the
     line and claims the site's state — `unresolved-ok` for a code naming
-    nothing here, `inactive-ok` for a retired document — and failing one,
-    the first `mention-ok`, which claims nothing and so answers either. A
-    document in force is no finding, so only a mention is recorded against
-    it, which is what keeps that mention alive when its document goes
-    Active (ADR-105)."""
+    nothing here — and failing one, the first `mention-ok`, which claims
+    nothing and so answers either. A local document is no finding of this
+    scan, so only a mention is recorded against it, which is what keeps
+    that mention alive whatever its status becomes (ADR-105)."""
     from . import logic
     from .facts import Fact
     found: list[Fact] = []
@@ -570,8 +537,6 @@ def _acknowledge(result: Scan, sites: list[tuple[Path, int, str]],
         found.append(Fact("site", (i, str(path), line, code)))
     for code in {c for _, _, c in sites} & set(docs):
         found.append(Fact("resolves", (code,)))
-        if docs[code].citable:
-            found.append(Fact("citable", (code,)))
     for a, ann in enumerate(result.annotations):
         d = ann.directive
         found.append(Fact("ann", (a, str(d.path), ann.kind)))
@@ -720,9 +685,10 @@ def stale_annotations(result: Scan | None = None,
             # The citation check is a pattern the record declares
             # (ADR-167); this directive answered to the class that left.
             out.append(f"{ann}: `{DIRECTIVE}` no longer does anything — the "
-                       f"citation check is a reported pattern now, and "
-                       f"`luria upgrade retired-citations` rewrites this as "
-                       f"its `pattern-ok`")
+                       f"citation check is a reported pattern the record "
+                       f"declares (ADR-167); write this as `pattern-ok: "
+                       f"retired-citations` with the same codes, scope and "
+                       f"reason, or delete it")
         elif ann.problem:
             line = f"{ann}: annotation {ann.problem}"
             # What the problem cost. A malformed annotation excuses nothing at

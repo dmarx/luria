@@ -15,18 +15,19 @@ def run(*facts: tuple) -> dict:
 
 
 def test_the_kind_that_claims_the_state_wins_over_a_mention():
-    out = run(("site", 0, "a.md", 3, "ADR-001"), ("resolves", "ADR-001"),
-              ("ann", 0, "a.md", "mention-ok"), ("ann_code", 0, "ADR-001"),
+    out = run(("site", 0, "a.md", 3, "ADR-404"),
+              ("ann", 0, "a.md", "mention-ok"), ("ann_code", 0, "ADR-404"),
               ("ann_line", 0, 3),
-              ("ann", 1, "a.md", "inactive-ok"), ("ann_code", 1, "ADR-001"),
+              ("ann", 1, "a.md", "unresolved-ok"), ("ann_code", 1, "ADR-404"),
               ("ann_line", 1, 3))
     assert out["excused"] == {(0, 1)}
     assert out["unused"] == {(0,)}
 
 
-def test_a_document_in_force_is_answered_only_by_a_mention():
+def test_a_local_document_is_answered_only_by_a_mention():
+    """What its status means is the record's patterns to judge (ADR-167), so
+    an `inactive-ok` — or any kind claiming a state — answers for nothing."""
     out = run(("site", 0, "a.md", 3, "ADR-001"), ("resolves", "ADR-001"),
-              ("citable", "ADR-001"),
               ("ann", 0, "a.md", "inactive-ok"), ("ann_code", 0, "ADR-001"),
               ("ann_file", 0))
     assert "excused" not in out
@@ -43,12 +44,11 @@ def test_the_first_annotation_in_the_file_answers():
 
 
 def test_a_malformed_annotation_loses_what_it_would_have_excused():
-    out = run(("site", 0, "a.md", 3, "ADR-001"), ("resolves", "ADR-001"),
+    out = run(("site", 0, "a.md", 3, "ADR-001"),
               ("site", 1, "a.md", 3, "ADR-002"), ("resolves", "ADR-002"),
-              ("citable", "ADR-002"),
-              ("ann", 0, "a.md", "inactive-ok"), ("ann_problem", 0),
+              ("ann", 0, "a.md", "unresolved-ok"), ("ann_problem", 0),
               ("ann_code", 0, "ADR-001"), ("ann_code", 0, "ADR-002"),
               ("ann_line", 0, 3))
-    # ADR-002 is in force, so losing an excuse for it costs nothing.
+    # ADR-002 resolves, so losing an excuse for it costs nothing.
     assert out["lost"] == {(0, "ADR-001", 0)}
     assert "unused" not in out

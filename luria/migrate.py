@@ -208,8 +208,8 @@ def _retirable(scheme) -> None:
         raise SystemExit(
             f"luria migrate: strategy=\"supersede\" leaves {scheme.prefix} "
             f"documents as tombstones, but {scheme.prefix} declares no "
-            f"`retires_on` status and `successor` reference to retire them "
-            f"with — declare both in luria.yaml (`luria upgrade "
+            f"`successor` reference whose `required_when` names a status to "
+            f"retire them with — declare one in luria.yaml (`luria upgrade "
             f"explicit-relations` writes the old defaults)")
 
 

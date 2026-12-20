@@ -5,9 +5,8 @@
 A record already says which statuses demand a successor, on the field that
 holds it: `superseded_by: {required_when: {status: [Superseded]}}`. The
 scheme's `retires_on` said it a second time, as one word, and the two could
-disagree. The declaration is read; `retires_on` is the fallback only where
-the successor field declares no status rule, until the upgrade step writes
-one.
+disagree; the key is gone, and the declaration is all that is read. A
+successor field with no status rule retires nothing.
 
 <!-- unresolved-ok-file: LEAD-001, LEAD-002 — fixture codes -->
 """
@@ -29,8 +28,6 @@ schemes:
   LEAD:
     dir: record/leads.d
     output: docs/leads
-    active: Open
-    retires_on: Merged
     successor: superseded_by
     fields:
       status:
@@ -54,8 +51,6 @@ schemes:
   LEAD:
     dir: record/leads.d
     output: docs/leads
-    active: Open
-    retires_on: Merged
     successor: superseded_by
     fields:
       status:
@@ -92,10 +87,9 @@ def test_the_successor_fields_rule_names_the_retiring_statuses(
     assert statuses.retiring(scheme()) == ("Replaced", "Merged")
 
 
-def test_retires_on_is_the_fallback_where_the_field_has_no_rule(
-        tmp_path, monkeypatch):
+def test_a_field_with_no_rule_retires_nothing(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, UNRULED)
-    assert statuses.retiring(scheme()) == ("Merged",)
+    assert statuses.retiring(scheme()) == ()
 
 
 def test_relate_accepts_every_declared_retiring_status(tmp_path, monkeypatch):

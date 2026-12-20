@@ -28,7 +28,7 @@ A dependence on a *retired* premise was a third reader,
 `unbounded-acknowledgements`, until no status word had built-in meaning
 (ADR-167). Which words retire a document is the record's to say, so the
 check is a reported pattern over these fields, declared
-`acknowledgement: dated`; `luria upgrade retired-premises` writes it.
+`acknowledgement: dated` (`docs/how-to/declared-meanings.md`).
 """
 from __future__ import annotations
 

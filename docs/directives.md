@@ -74,8 +74,8 @@ reported stale, saying to give it a date. `luria repair --prune_stale`
 leaves it alone, because choosing the date is a person's job. The check on
 retired premises is the case: a document resting on a retired premise is
 fine for a while, and the date is when to ask again whether it still holds.
-`luria upgrade retired-premises` declares that check for a record with
-`reliance:`.
+[Moving a record onto declared status meanings](how-to/declared-meanings.md)
+shows that check declared for a record with `reliance:`.
 
 Scope is how much text the directive governs:
 
@@ -136,8 +136,8 @@ outlive what they excuse.
 
 An `inactive-ok` is always reported there now. It acknowledged the built-in
 citation check, which became a pattern each record declares
-([ADR-167](../record/decisions.d/ADR-167.md)), so it excuses nothing; `luria upgrade retired-citations`
-declares the pattern and rewrites each one as its `pattern-ok`. Every other
+([ADR-167](../record/decisions.d/ADR-167.md)), so it excuses nothing: write it as `pattern-ok:
+retired-citations` with the same codes, scope and reason, or delete it. Every other
 stale directive needs a person to decide: a code that nothing in scope
 cites any more may mean the citation moved and the directive should move
 with it.

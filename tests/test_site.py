@@ -622,7 +622,6 @@ def test_a_view_the_branch_has_not_regenerated_is_still_published(
           ADR:
             dir: record/decisions.d
             output: docs/decisions
-            active: Active
             render: index
             axis: tags
             fields:

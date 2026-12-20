@@ -85,8 +85,7 @@ def schemes_rows(cfg) -> list[list[str]]:
             view = f"{_rel(cfg, s.output)} (one page, read as a whole)"
         else:
             view = f"{_rel(cfg, s.index_path)} + tag pages"
-        rows.append([f"`{prefix}-001`", _rel(cfg, s.dir, dir=True), view,
-                     f"`{s.active}`"])
+        rows.append([f"`{prefix}-001`", _rel(cfg, s.dir, dir=True), view])
     return rows
 
 

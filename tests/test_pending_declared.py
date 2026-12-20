@@ -5,9 +5,8 @@
 "Undecided" was `("Proposed", "Deferred")` in luria's code, true of the
 default vocabulary and of nothing else. Declared, the report covers each
 scheme whose status field has the named group, says which schemes it does
-not cover, and quotes the record's own words. Undeclared, a record keeps
-the built-in words until the upgrade step writes the declaration, so
-nothing changes on its own.
+not cover, and quotes the record's own words. Undeclared, the report
+selects nothing, and says so.
 """
 from __future__ import annotations
 
@@ -45,7 +44,6 @@ schemes:
   LEAD:
     dir: record/leads.d
     output: docs/leads
-    active: Open
     fields:
       status:
         vocabulary: lead-statuses
@@ -92,11 +90,12 @@ def codes() -> set[str]:
     return {r.code for r in adr_pending.pending()}
 
 
-def test_undeclared_keeps_the_built_in_words(tmp_path, monkeypatch):
+def test_undeclared_selects_nothing(tmp_path, monkeypatch):
+    """luria knows no word that means undecided (ADR-167)."""
     root = project(tmp_path, monkeypatch)
     filed(root)
     assert config.current().pending == ""
-    assert codes() == {"CLAIM-001", "CLAIM-002", "NOTE-001"}
+    assert codes() == set()
 
 
 def test_declared_selects_each_schemes_own_group(tmp_path, monkeypatch):
@@ -135,8 +134,11 @@ def test_the_page_says_what_it_covers_in_the_records_words(
     assert "Not covered: NOTE" in page
 
 
-def test_the_undeclared_page_keeps_its_prose(tmp_path, monkeypatch):
+def test_the_undeclared_page_says_it_selects_nothing(tmp_path, monkeypatch):
+    """An empty report and a record with nothing pending would read alike,
+    so the undeclared page says why it is empty (DP-015)."""
     root = project(tmp_path, monkeypatch)
     filed(root)
-    assert "`Proposed` and `Deferred` both describe" in (
-        reports.pending_decisions())
+    page = reports.pending_decisions()
+    assert "declares no `pending:` group" in page
+    assert "selects nothing" in page

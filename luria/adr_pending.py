@@ -56,9 +56,6 @@ from . import adr_index as builder
 from . import ref_status
 from .config import current
 
-# The built-in words, read only by a record that declares no `pending:`
-# group; they go when the upgrade step has declared one for every record.
-UNDECIDED = ("Proposed", "Deferred")
 DEFAULT_STALE_DAYS = 90
 
 
@@ -96,11 +93,10 @@ def _date(meta: dict) -> dt.date | None:
 def undecided(scheme) -> frozenset[str]:
     """The statuses that mark `scheme`'s documents undecided: the words of
     the `pending:` group the scheme declares on `status` — none, when it
-    declares no such group — or the built-in two when the record declares
-    no `pending:` at all."""
+    declares no such group or the record names no `pending:` (ADR-167)."""
     name = current().pending
     if not name:
-        return frozenset(UNDECIDED)
+        return frozenset()
     return next((g.tags for g in scheme.tag_groups
                  if g.field == "status" and g.name == name), frozenset())
 

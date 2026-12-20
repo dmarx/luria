@@ -13,10 +13,18 @@ from _config import merged
 from luria import config, doc_refs, lint, site_page, view_checks, view_reads, views
 from test_views import BASE, CLAIM_1, CLAIM_2, VIEW, write
 
+# Which statuses retire a claim is the successor field's rule (ADR-167).
+# Not required, so the fixture's retired claim need name no replacement.
 RETIRING = """
 schemes:
   CLAIM:
-    retires_on: Superseded
+    successor: superseded_by
+    references:
+      superseded_by:
+        scheme: CLAIM
+        many: true
+        required: false
+        required_when: {status: [Superseded]}
 """
 
 SUPERSEDED = CLAIM_2.replace("status: Proposed", "status: Superseded")

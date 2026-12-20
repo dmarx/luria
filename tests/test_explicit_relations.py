@@ -92,7 +92,6 @@ def test_relations_lp_never_reads_a_type_off_an_absence():
 @pytest.mark.parametrize("roles, message", [
     ({"successor": "superseded_by"}, "LIT.successor: names 'superseded_by'"),
     ({"influence": "influenced_by"}, "LIT.influence: names 'influenced_by'"),
-    ({"retires_on": "Gone"}, "LIT.retires_on: names 'Gone'"),
 ])
 def test_a_role_naming_nothing_declared_is_refused(tmp_path, monkeypatch,
                                                    roles, message):
@@ -153,6 +152,24 @@ def old_record(tmp_path, monkeypatch, *extra) -> Path:
     return root
 
 
+def test_an_old_configs_meaning_keys_become_the_references_conditions(
+        tmp_path, monkeypatch):
+    """An old config naming its own words: `active` and `retires_on` are
+    read into the successor's conditions and their lines removed, since
+    the loader refuses both now (ADR-167)."""
+    root = old_record(tmp_path, monkeypatch, {"schemes": {"LIT": {
+        "active": "Active", "retires_on": "Superseded"}}})
+    before = (root / "luria.yaml").read_text()
+    assert "active: Active" in before and "retires_on: Superseded" in before
+    lit = upgraded(root)["LIT"]
+    assert "active" not in lit and "retires_on" not in lit
+    assert lit["references"]["superseded_by"]["required_when"] == {
+        "status": ["Superseded"]}
+    assert lit["references"]["superseded_by"]["forbidden_when"] == {
+        "status": ["Active"]}
+    assert config.current().schemes["LIT"].successor == "superseded_by"
+
+
 def upgraded(root: Path) -> dict:
     explicit_relations.run(root, dry_run=False)
     config.reset()
@@ -163,9 +180,9 @@ def test_the_upgrade_writes_down_what_was_supplied(tmp_path, monkeypatch):
     root = old_record(tmp_path, monkeypatch)
     schemes = upgraded(root)
     lit = schemes["LIT"]
-    assert (lit["active"], lit["retires_on"], lit["successor"],
-            lit["influence"]) == ("Active", "Superseded", "superseded_by",
-                                  "influenced_by")
+    assert (lit["successor"], lit["influence"]) == ("superseded_by",
+                                                    "influenced_by")
+    assert "active" not in lit and "retires_on" not in lit
     assert lit["references"]["superseded_by"] == {
         "scheme": ["LIT", "ARXIV"], "many": True, "required": False,
         "required_when": {"status": ["Superseded"]},

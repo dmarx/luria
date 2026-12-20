@@ -198,11 +198,13 @@ words —
 
 > `Active` · `Proposed` · `Deferred` · `Superseded` · `Rejected`
 
-— but they are the project's to change: the scheme's `active` key names
-which word counts as **in force**, and each value's `blurb` is the legend
-line rendered above the index. A superseded document names its successor
-in `superseded_by:` (a reference field: checked, resolved, an edge; a
-scheme can rename the pair with `retires_on` and `successor`), and an
+— but they are the project's to change: what a word means — **in force**,
+undecided, retired — is the status groups the scheme declares
+([ADR-167](../record/decisions.d/ADR-167.md)), and each value's `blurb` is the legend line rendered above
+the index. A superseded document names its successor in `superseded_by:`
+(a reference field: checked, resolved, an edge; a scheme can rename it
+with `successor`, and its `required_when` names the statuses that demand
+one), and an
 optional `status_note:` holds anything the field cannot say, which is
 prose: a code in it is a citation, linked by the fixer.
 
@@ -474,8 +476,9 @@ costs a review comment, where a false alarm would cost trust in the check.
 **Fields carrying no information.** Not configured, always on: a scheme where
 every document shares one status is reported as `inert-status`. A field every
 record agrees on is indistinguishable from no field, and the difference
-matters because other machinery reads it — `active` decides what counts as
-retired, and the retired-citation check fires off that. A scheme in that state
+matters because other machinery reads it — the status groups a record's
+patterns select on decide what counts as retired, and a check like
+`retired-citations` fires off that. A scheme in that state
 has an enforcement mechanism that cannot fire, and the build is green
 *because* nothing is being judged.
 

@@ -18,10 +18,13 @@ that leaned on either has to say so. This reads the old config — the
 roles stripped, since an old config may name a `successor` it never
 declared — and every document, then writes into the raw config:
 
-- the roles explicitly (`active`, `retires_on`, `successor`, and
-  `influence` where `influenced_by` is used);
+- the roles explicitly (`successor`, and `influence` where `influenced_by`
+  is used);
 - the successor reference, for each scheme whose documents use it or whose
-  status vocabulary has the retiring word, with the old conditions;
+  status vocabulary has the retiring word, with the old conditions as its
+  `required_when` and `forbidden_when` — the `active` and `retires_on`
+  words an old config named are read into them and the keys dropped, since
+  no status word has built-in meaning now (ADR-167);
 - `influenced_by`, for each scheme whose documents use it;
 - each reference's targets: the narrowest set its existing values support
   — the schemes and remotes they name — or the scheme itself when no
@@ -48,6 +51,10 @@ from .config import CONFIG_NAME
 OLD_SUCCESSOR, OLD_RETIRES_ON, OLD_ACTIVE = "superseded_by", "Superseded", "Active"
 INFLUENCED_BY = "influenced_by"
 ROLES = ("successor", "retires_on", "influence")
+# Keys an old config may carry that the loader now refuses (ADR-167):
+# `active` and `retires_on` are read here into the successor reference's
+# conditions and then dropped, so the config this writes loads.
+FOLDED = ("active", "retires_on")
 
 
 def successor_reference(targets: list[str], active: str, retires_on: str,
@@ -129,7 +136,7 @@ def plan(root: Path) -> Plan:
     # undeclared reference are stripped, in memory only.
     stripped = copy.deepcopy(yaml_edit.load(text))
     for spec in (stripped.get("schemes") or {}).values():
-        for role in ROLES:
+        for role in (*ROLES, *FOLDED):
             (spec or {}).pop(role, None)
     try:
         config_mod.load(root, text=yaml_edit.dump(stripped))
@@ -179,12 +186,14 @@ def _scheme(cfg, scheme, spec, docs, words: tuple[str, ...], out: Plan) -> None:
     # The successor: relied on when a document names one, or when the
     # vocabulary holds the word that used to demand one.
     uses = any(_values(d.meta.get(successor)) for d in docs)
+    for key in FOLDED:
+        if key in spec:
+            del spec[key]
+            out.changed = True
     if successor in declared or uses or retires_on in words:
-        for key, value in (("active", active), ("retires_on", retires_on),
-                           ("successor", successor)):
-            if spec.get(key) != value:
-                spec[key] = value
-                out.changed = True
+        if spec.get("successor") != successor:
+            spec["successor"] = successor
+            out.changed = True
         if successor not in declared:
             targets, bad = _targets(cfg, prefix, successor, docs)
             if bad:
@@ -236,15 +245,26 @@ def _inserted(text: str, data) -> str:
     values the person wrote (`yaml_edit` emits one shape, and a record need
     not be written in it), so a migration that only adds keys adds lines.
     Two levels receive additions: a scheme (its roles, or a `references:`
-    table it lacked) and an existing `references:` table (a new entry)."""
+    table it lacked) and an existing `references:` table (a new entry). A
+    key the upgrade dropped from a scheme (`FOLDED`) loses its own lines,
+    and only those."""
     original = yaml_edit.load(text)
     lines = text.splitlines(keepends=True)
     if lines and not lines[-1].endswith("\n"):
         lines[-1] += "\n"
     placed = []                               # (line, depth, rendered text)
     old_schemes = original.get("schemes") or {}
+    dropped = []                              # (start, end) line ranges
     for prefix, spec in (data.get("schemes") or {}).items():
         before = old_schemes.get(prefix) or {}
+        for key in FOLDED:
+            if key in before and key not in spec:
+                start, end = yaml_edit.span(original,
+                                            ("schemes", str(prefix), key))
+                end = len(lines) if end is None else end
+                while end - 1 > start and not lines[end - 1].strip():
+                    end -= 1
+                dropped.append((start, end))
         parents = [(("schemes", str(prefix)),
                     {k: v for k, v in spec.items() if k not in before})]
         if "references" in before:
@@ -272,8 +292,14 @@ def _inserted(text: str, data) -> str:
     # Bottom-up, so earlier line numbers stay true; at one line, the
     # shallower block first, so a deeper one lands above it — inside the
     # table it belongs to.
-    for end, _, rendered in sorted(placed, key=lambda p: (-p[0], p[1])):
-        lines.insert(end, rendered)
+    edits = [(end, 1, depth, rendered) for end, depth, rendered in placed]
+    edits += [(start, 0, 0, end) for start, end in dropped]
+    # At one line a deletion goes first, so it never takes an insertion.
+    for at, kind, _, what in sorted(edits, key=lambda e: (-e[0], e[1], e[2])):
+        if kind:
+            lines.insert(at, what)
+        else:
+            del lines[at:what]
     return "".join(lines)
 
 

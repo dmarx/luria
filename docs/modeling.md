@@ -138,8 +138,9 @@ render as per-term pages ([how to](how-to/promote-vocabulary.md), [ADR-124](../r
 
 The status words are a vocabulary declared in `luria.yaml`, not fixed by
 the tool ([ADR-085](../record/decisions.d/ADR-085.md), [ADR-098](../record/decisions.d/ADR-098.md)): the scaffold ships `Active`, `Proposed`,
-`Deferred`, `Superseded` and `Rejected`, and each scheme's `active:` names
-the word that means in force. Two schemes can share one vocabulary and still
+`Deferred`, `Superseded` and `Rejected`, and the status groups each scheme
+declares say what its words mean — which are in force, undecided, retired
+([ADR-167](../record/decisions.d/ADR-167.md)). Two schemes can share one vocabulary and still
 mean different things by it — each value's `blurb` renders as a legend above
 the index, and a scheme that needs a different reading can name a vocabulary
 of its own.

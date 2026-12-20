@@ -20,7 +20,6 @@ schemes:
     dir: record/topics.d
     output: docs/topics
     render: index
-    active: Active
     alias: TOPIC-{slug}
     fields:
       status:
@@ -39,7 +38,6 @@ schemes:
     dir: record/notes.d
     output: docs/notes
     render: index
-    active: Active
     axis: tags
     fields:
       status:

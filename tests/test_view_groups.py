@@ -3,9 +3,10 @@
 field holds a word of a group the scheme declares (ADR-167, phase 1
 of #448).
 
-`in_force=` asks for the scheme's one special word; a group asks for what
-the record says a set of words means, so a template need neither spell the
-words nor rely on luria knowing which one is in force.
+A group asks for what the record says a set of words means, so a template
+need neither spell the words nor rely on luria knowing which one is in
+force; `in_force=`, which asked for the scheme's one special word, is
+refused.
 """
 from __future__ import annotations
 

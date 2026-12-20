@@ -131,18 +131,15 @@ def test_a_cited_document_changing_status_is_seen(cached):
     cited = _doc(cached, 1)
     _doc(cached, 2, body="Cites ADR-001.")
     docs = ref_status.load_docs()
-    assert docs["ADR-001"].citable
+    assert docs["ADR-001"].status == "Active"
     ref_status.scan()
     _new_process()
     cited.write_text(cited.read_text().replace("status: Active",
                                                "status: Rejected"))
     config.reset()
-    assert not ref_status.load_docs()["ADR-001"].citable
+    assert ref_status.load_docs()["ADR-001"].status == "Rejected"
     scan = ref_status.scan()
     assert scan.cited["ADR-001"], "still cited"
-    from luria import retired_upgrade
-    assert ("ADR-002", "ADR-001") in retired_upgrade.legacy_rows(), \
-        "and now a retired citation"
 
 
 def test_another_day_is_scanned_afresh(cached, monkeypatch):

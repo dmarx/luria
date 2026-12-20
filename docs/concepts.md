@@ -43,11 +43,11 @@ ships five words:
 
 `Active` · `Proposed` · `Deferred` · `Superseded` · `Rejected`
 
-and they are a default, not a law: a scheme's `active:` key names the one
-word that means in force, and a scheme whose words are `Kept` and `Dropped`
-works the same way. A superseded document names its successor in
-`superseded_by:` (a scheme can rename that pair with `retires_on` and
-`successor`), and any status is optionally qualified by a `status_note:`, a
+and they are a default, not a law: what a word means is the status groups
+a scheme declares ([ADR-167](../record/decisions.d/ADR-167.md)), so a scheme whose words are `Kept` and
+`Dropped` works the same way. A superseded document names its successor in
+`superseded_by:` (a scheme can rename it with `successor`, and its
+`required_when` names the statuses that demand one), and any status is optionally qualified by a `status_note:`, a
 prose field in its own right ([ADR-071](../record/decisions.d/ADR-071.md)).
 
 Closed because an audit of 121 entries found an open vocabulary had drifted

@@ -20,7 +20,6 @@ schemes:
   ARG:
     dir: record/arguments.d
     output: docs/arguments
-    active: Active
     render: index
     axis: tags
     fields:

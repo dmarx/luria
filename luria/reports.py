@@ -196,14 +196,15 @@ def _pending_scope() -> list[str]:
     """What the report selects. Declared (`pending:`), in the record's own
     words per scheme, with the schemes it does not cover named — an
     uncovered scheme looks exactly like one with nothing pending (DP-015).
-    Undeclared, the built-in words and the reason for them."""
+    Undeclared, that the report selects nothing and why — the silent case
+    given a signal (DP-015)."""
     name = current().pending
     if not name:
-        return ["`Proposed` and `Deferred` both describe an open question. "
-                "Neither says *since when*, and that is the signal: a "
-                "decision proposed last week is pending; the same one a year "
-                "later was either overdue or settled in code and never "
-                "written back.", ""]
+        return ["This record declares no `pending:` group, so no status "
+                "marks a document undecided and this report selects "
+                "nothing: luria knows no word that means undecided "
+                "(ADR-167). Name the status group that does in `pending:`.",
+                ""]
     covered, uncovered = adr_pending.covered()
     out = [f"A document is awaiting a decision when its status is in its "
            f"scheme's `{name}` group (`pending: {name}`). None of these "

@@ -127,8 +127,7 @@ DEFAULTS: dict = {
                           "the choice changes, and corrected in place, with "
                           "its version bumped, when only a reason was "
                           "wrong."),
-                "active": "Active", "render": "index",
-                "retires_on": "Superseded", "successor": "superseded_by",
+                "render": "index", "successor": "superseded_by",
                 "influence": "influenced_by",
                 "references": {
                     "superseded_by": {
@@ -940,22 +939,11 @@ class Scheme:
     dir: Path
     title: str = ""
     blurb: str = ""
-    active: str = "Active"
-    # The retirement pair, defaults rather than laws (ADR-085). A
-    # project whose decisions are `Supplanted` and point at their
-    # replacement through `supplanted_by:` says so here, and every check,
-    # edge and rendering follows its words. `active` set the precedent long
-    # before: which word means in force was already the project's to choose.
-    # Roles, not declarations (the ADR on explicit relations): `successor`
-    # names a reference the scheme declares, `retires_on` a word its status
-    # vocabulary holds, and both are unset unless luria.yaml sets them.
+    # The retirement role (the ADR on explicit relations): `successor`
+    # names a reference the scheme declares, unset unless luria.yaml sets
+    # it. WHICH statuses retire a document is that reference's
+    # `required_when`, not a word luria reads (ADR-167).
     successor: str = ""
-    retires_on: str = ""
-    # Statuses besides `active` that a citation may lean on: settled, not
-    # replaced — an answered question, a finished lead, a skimmed reading.
-    # Only the citation check reads it; `active` keeps meaning in force, is
-    # implied here and is refused if listed, as is the `retires_on` word.
-    also_citable: tuple[str, ...] = ()
     # The declared reference naming what shaped a document, which the
     # index renders as "shaped by …" (ADR-012). A role like `successor`:
     # it names a reference the scheme declares, and is unset unless set.
@@ -2570,8 +2558,8 @@ class Role:
     scan reads — the documents outside `code.historical` and templates,
     the code globs, and every other role's files — read from the scan
     itself, so it cannot drift from `docs`, `code` and `historical` the
-    way a copy of their globs would (DP-003). It is what
-    `luria upgrade retired-citations` declares the check over."""
+    way a copy of their globs would (DP-003). It is what a declared
+    `retired-citations` check reads over."""
 
     name: str
     paths: tuple[str, ...]
@@ -4006,6 +3994,22 @@ def _no_templates(prefix: str, raw) -> None:
             "template in place of luria's")
 
 
+# The keys that gave a status word a meaning luria read (ADR-167), and
+# what a record writes instead. Refused rather than ignored, so a record
+# still naming one hears that the meaning moved (DP-001).
+_NO_MEANING = {
+    "active": "name the words in force in a status group "
+              "(`schemes.{prefix}.fields.status.groups`) and select that group "
+              "where a view or pattern reads it",
+    "also_citable": "the citation check is a reported pattern the record "
+                    "declares — a `citable` status group and a pattern named "
+                    "`retired-citations` (docs/how-to/declared-meanings.md)",
+    "retires_on": "state which statuses retire a document on the successor "
+                  "reference, as `schemes.{prefix}.references.<successor>."
+                  "required_when: {{status: [...]}}`",
+}
+
+
 def _schemes(raw: dict, root: Path, scaffolding: bool = False,
              vocabularies: dict | None = None,
              vocabulary_meta: dict | None = None,
@@ -4024,6 +4028,14 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
         # a property of the field: a world-bible's axis is `worlds`
         # (ADR-098). A scheme naming none has no taxonomy, and renders
         # none.
+        for gone, instead in _NO_MEANING.items():
+            if gone in spec:
+                raise ValueError(
+                    f"luria.yaml: schemes.{prefix}.{gone} is not a key — no "
+                    f"status word has built-in meaning (ADR-167): "
+                    f"{instead.format(prefix=prefix)}. luria 2.2.0's "
+                    f"`luria upgrade` writes this from the old keys "
+                    f"(docs/how-to/declared-meanings.md)")
         for gone, goes in (("tags", "fields.tags.vocabulary"),
                            ("tag_groups", "fields.<field>.groups")):
             if gone in spec:
@@ -4064,11 +4076,8 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             dir=root / spec["dir"],
             title=str(spec.get("title", "")).strip(),
             blurb=str(spec.get("blurb", "")).strip(),
-            active=spec.get("active", "Active"),
             axis=axis,
             successor=str(spec.get("successor", "") or ""),
-            retires_on=str(spec.get("retires_on", "") or ""),
-            also_citable=_words(spec.get("also_citable")),
             influence=str(spec.get("influence", "") or ""),
             render=spec.get("render", "index"),
             output=root / spec["output"] if spec.get("output") else None,

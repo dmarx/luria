@@ -14,10 +14,10 @@ meanings, see [Luria's configuration reference](https://github.com/dmarx/luria/b
 
 A code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.
 
-| a code looks like | filed in | rendered to | in force when status is |
-|---|---|---|---|
-| `LIT-001` | `record/literature.d/` | `docs/literature/README.md` + tag pages | `Active` |
-| `SOTA-001` | `record/practices.d/` | `docs/practices/README.md` + tag pages | `Active` |
+| a code looks like | filed in | rendered to |
+|---|---|---|
+| `LIT-001` | `record/literature.d/` | `docs/literature/README.md` + tag pages |
+| `SOTA-001` | `record/practices.d/` | `docs/practices/README.md` + tag pages |
 
 ## What an entry must carry
 

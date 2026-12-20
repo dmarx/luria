@@ -423,13 +423,9 @@ def test_a_wrong_notch_is_an_error(project, capsys):
 
 def test_pending_documents_can_be_promoted(project, capsys):
     _scheme.decision(project, 2, "Proposed")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/issues/{n}
-        lint:
-          fail_on:
-          - pending-documents
-        """)
+    path = project / "luria.yaml"
+    path.write_text(merged(path.read_text(),
+                           {"lint": {"fail_on": ["pending-documents"]}}))
     from luria import config
     config.reset()
     errors, _ = dial_errors(capsys)

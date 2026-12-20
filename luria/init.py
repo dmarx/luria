@@ -282,10 +282,8 @@ def _scheme_entry(prefix: str, render: str) -> tuple[dict, str]:
         # a world-bible's axis is `worlds` (ADR-098).
         "axis": "tags",
         # Retirement is a relation like any other, so it is declared like
-        # one: the roles point at a status word and a reference, and the
-        # reference is written out (the ADR on explicit relations).
-        "active": "Active",
-        "retires_on": "Superseded",
+        # one: the role points at a reference, written out with the statuses
+        # that demand and forbid it (the ADR on explicit relations).
         "successor": "superseded_by",
         "references": {"superseded_by": successor_reference(
             [prefix], "Active", "Superseded", DEFAULT_STATUSES)},
@@ -475,14 +473,12 @@ def _statuses_yaml(scheme) -> str:
         "# The words this scheme's documents may use, and what each means.",
         "#",
         "# A DEFAULT, not a law: rename these, drop the ones you do not want,",
-        "# add your own. Every check reads this file. The one rule is that the",
-        "# scheme's `active` word (luria.yaml) has to appear here — it is how",
-        "# everything decides what is in force, so a vocabulary without it",
-        "# means no document ever is.",
+        "# add your own. Every check reads this file; what each word MEANS is",
+        "# said in luria.yaml, by the status groups that hold it.",
         "#",
         "# `superseded_by:` is named by `successor` in luria.yaml, and the",
-        "# status demanding it by `retires_on`. Rename the word here and",
-        "# those two together and the record speaks your language throughout.",
+        "# status demanding it by that reference's `required_when`. Rename the",
+        "# word here and there together and the record speaks your language.",
         "",
     ]
     for word in statuses.DEFAULT_STATUSES:

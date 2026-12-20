@@ -40,7 +40,6 @@ schemes:
   RFC:
     dir: record/rfcs.d
     output: docs/rfcs
-    active: Active
     render: index
     axis: area
     use: [area]
@@ -49,7 +48,6 @@ schemes:
   NOTE:
     dir: record/notes.d
     output: docs/notes
-    active: Active
     render: index
     use:
     - area

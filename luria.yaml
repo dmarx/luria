@@ -115,7 +115,6 @@ schemes:
       place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
     output: docs/decisions
-    active: Active
     render: index
     allocate: merge
     fields:
@@ -136,7 +135,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    retires_on: Superseded
     successor: superseded_by
     references:
       superseded_by:
@@ -163,7 +161,6 @@ schemes:
       someone could disagree with. Read as one page.
     cite: page
     dir: record/principles.d
-    active: Active
     render: document
     output: docs/design-principles.md
     allocate: merge
@@ -190,7 +187,6 @@ schemes:
         required: true
         closed: false
     axis: tags
-    retires_on: Superseded
     successor: superseded_by
     references:
       superseded_by:
@@ -250,7 +246,7 @@ lint:
 roles:
   scanned:
     scanned: true
-    blurb: every file the reference scan reads, as the built-in citation check did
+    blurb: every file the reference scan reads
 patterns:
   retired-citations:
     match: (w:scanned)-[:CITES]->(r:ADR|DP WHERE r.status IN retired) WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)

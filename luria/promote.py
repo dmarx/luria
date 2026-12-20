@@ -9,7 +9,7 @@ the scheme it was abbreviating.
       dir: record/areas.d       # optional: defaults from the prefix
       output: docs/areas        # optional: defaults from the prefix
       status_vocabulary: statuses   # optional: defaults to `statuses`
-      active: Active            # optional: the word that means in force
+      status: Active            # optional: the status each document gets
       keep_values: true         # optional: keep the values as slugs, and
                                 # read the vocabulary from the documents
 
@@ -76,7 +76,7 @@ class Promotion:
     dir: str
     output: str
     status_vocabulary: str
-    active: str
+    status: str
     # (value as written, its alias-safe slug, {label, blurb}), in document
     # order. The slug is the value unless the value holds a character an
     # alias cannot (a space, an underscore), in which case it is slugged.
@@ -205,17 +205,22 @@ def plan(op: dict) -> Promotion:
     status_vocabulary = str(op.get("status_vocabulary")
                             or ("statuses" if "statuses" in vocabularies
                                 else ""))
-    active = str(op.get("active", "Active"))
+    if "active" in op:
+        raise SystemExit(
+            f"{where}: `active:` is not an option — no status word has "
+            f"built-in meaning (ADR-167); `status:` names the status each "
+            f"promoted document gets")
+    status = str(op.get("status", "Active"))
     if status_vocabulary:
         words = cfg.vocabularies.get(status_vocabulary)
         if words is None:
             raise SystemExit(f"{where}: no vocabulary named "
                              f"{status_vocabulary!r} for the new scheme's "
                              f"status")
-        if active not in words:
+        if status not in words:
             raise SystemExit(
-                f"{where}: {active!r} is not a word of {status_vocabulary!r} "
-                f"— name the in-force word with `active:`")
+                f"{where}: {status!r} is not a word of {status_vocabulary!r} "
+                f"— name the promoted documents' status with `status:`")
 
     from .aliases import ALIAS_RE, canon
     slugged: dict[str, str] = {}
@@ -247,7 +252,7 @@ def plan(op: dict) -> Promotion:
         vocabulary=name, prefix=prefix,
         dir=str(op.get("dir") or f"record/{slug}.d"),
         output=str(op.get("output") or f"docs/{slug}"),
-        status_vocabulary=status_vocabulary, active=active,
+        status_vocabulary=status_vocabulary, status=status,
         values=tuple(triples), fields=tuple(fields),
         about=tuple((k, str(v)) for k, v in about.items()
                     if k in ("label", "blurb") and v),
@@ -278,8 +283,6 @@ def _config_edit(p: Promotion) -> None:
         entry["title"] = about["label"]
     if about.get("blurb"):
         entry["blurb"] = about["blurb"]
-    if p.active != "Active":
-        entry["active"] = p.active
     fields: dict = {}
     if p.status_vocabulary:
         fields["status"] = {"vocabulary": p.status_vocabulary}
@@ -349,7 +352,7 @@ def _file_documents(p: Promotion) -> None:
         reset()  # the next number is read off the directory
         blurb = str(meta.get("blurb") or "").strip()
         values = {"title": str(meta.get("label") or slug), "slug": slug,
-                  "status": p.active,
+                  "status": p.status,
                   "body": blurb or (f"Promoted from the `{p.vocabulary}` "
                                     f"vocabulary, where it was `{value}`.")}
         if blurb:

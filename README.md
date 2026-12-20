@@ -61,7 +61,6 @@ schemes:
   RFC:
     dir: record/rfcs.d
     output: docs/rfcs
-    active: Accepted
     fields:
       status:
         vocabulary: rfc-status

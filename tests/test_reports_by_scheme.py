@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import yaml
 
-from _config import merged
+from _config import PENDING, merged, undecided_status
 
 from pathlib import Path
 
@@ -57,10 +57,10 @@ def project(tmp_path, monkeypatch, schemes=("RFC", "SPEC")) -> Path:
     # replaced a statuses.yaml beside each scheme's records (ADR-098).
     tables["vocabularies"] = {"statuses": yaml.safe_load(STATUSES)}
     for p in schemes:
-        tables["schemes"][p]["fields"] = {"status": {"vocabulary": "statuses"}}
+        tables["schemes"][p]["fields"] = {"status": undecided_status()}
     write(tmp_path, "luria.yaml", merged("""
 issue_url: https://example.test/issues/{n}
-""", tables))
+""", PENDING, tables))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
     return tmp_path
