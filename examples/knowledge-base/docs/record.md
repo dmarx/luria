@@ -36,6 +36,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `superseded_by` — required when `status` is `Superseded`, one or more `SOTA` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.SOTA.references.superseded_by)
 - `status` — optional, one of `Active`, `Deferred`, `Superseded` (luria.yaml: schemes.SOTA.fields.status; vocabulary 'sota-statuses': values)
 - `tags` — required, one or more of `optimization`, `stability`, `systems` (luria.yaml: schemes.SOTA.fields.tags; vocabulary 'lit-tags': values)
+- `undecided` — any of `Deferred` (luria.yaml: schemes.SOTA.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 - `primary_topic` — exactly one of `optimization`, `stability`, `systems` (luria.yaml: schemes.SOTA.fields.tags.groups.primary_topic)
 
 ## Journals
@@ -85,6 +86,7 @@ Everything not listed here is at Luria's default.
 | `views.lit-status` | *3 keys set* | *unset* |
 | `views.sota-tags` | *3 keys set* | *unset* |
 | `views.sota-status` | *3 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `site.title` | `Knowledge base` | *empty* |
 | `vocabularies.lit-tags` | *3 keys set* | *unset* |
 | `vocabularies.lit-statuses` | *3 keys set* | *unset* |

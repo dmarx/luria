@@ -27,6 +27,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `superseded_by` — required when `status` is `Superseded`, one or more `ADR` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.ADR.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.ADR.fields.status; vocabulary 'adr-statuses': values)
 - `tags` — required (luria.yaml: schemes.ADR.fields.tags)
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.ADR.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals
 
@@ -74,5 +75,6 @@ Everything not listed here is at Luria's default.
 | `issue_url` | `https://github.com/acme/platform/issues/{n}` | *empty* |
 | `views.adr-tags` | *3 keys set* | *unset* |
 | `views.adr-status` | *3 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `site.title` | `Many journals` | *empty* |
 | `vocabularies.adr-statuses` | *5 keys set* | *unset* |

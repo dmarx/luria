@@ -27,6 +27,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `superseded_by` — required when `status` is `Superseded`, one or more `NOTE` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.NOTE.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.NOTE.fields.status; vocabulary 'note-statuses': values)
 - `tags` — required (luria.yaml: schemes.NOTE.fields.tags)
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.NOTE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals
 
@@ -74,5 +75,6 @@ Everything not listed here is at Luria's default.
 | `issue_url` | `https://github.com/acme/research/issues/{n}` | *empty* |
 | `views.note-tags` | *3 keys set* | *unset* |
 | `views.note-status` | *3 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `site.title` | `External citations` | *empty* |
 | `vocabularies.note-statuses` | *5 keys set* | *unset* |

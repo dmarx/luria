@@ -18,6 +18,12 @@ schemes:
     fields:
       status:
         vocabulary: note-statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
@@ -62,3 +68,4 @@ views:
     template: luria:scheme-value.md.j2
     each: NOTE.status
     output: docs/notes/status/{term}.md
+pending: undecided

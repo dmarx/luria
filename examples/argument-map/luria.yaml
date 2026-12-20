@@ -20,7 +20,7 @@ schemes:
     output: docs/claims
     render: index
     fields:
-      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}}}
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
     references:
       premise_of:
         scheme: INF
@@ -32,7 +32,7 @@ schemes:
     output: docs/inferences
     render: index
     fields:
-      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}}}
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
     references:
       premises:
         scheme: CLAIM
@@ -47,7 +47,7 @@ schemes:
     output: docs/objections
     render: index
     fields:
-      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}}}
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
     references:
       # An objection may challenge a claim or the step drawn from it.
       challenges:
@@ -119,3 +119,4 @@ roles:
   scanned:
     scanned: true
     blurb: every file the reference scan reads, as the built-in citation check did
+pending: undecided

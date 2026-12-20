@@ -39,6 +39,12 @@ schemes:
     fields:
       status:
         vocabulary: adr-statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
@@ -66,3 +72,4 @@ views:
     template: luria:scheme-value.md.j2
     each: ADR.status
     output: docs/decisions/status/{term}.md
+pending: undecided

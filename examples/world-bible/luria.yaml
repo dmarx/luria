@@ -56,6 +56,12 @@ schemes:
         - B
       status:
         vocabulary: scene-statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: scene-tags
         many: true
@@ -80,3 +86,4 @@ views:
     template: luria:scheme-value.md.j2
     each: SCENE.status
     output: docs/scenes/status/{term}.md
+pending: undecided

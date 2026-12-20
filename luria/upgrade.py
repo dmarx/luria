@@ -111,6 +111,15 @@ SUNSET = {
                "`reliance:` that has not loses the check, and a dial naming "
                "the old class is a lint error.",
     ),
+    "declared-meanings": Upgrade(
+        summary="declare each status meaning luria still supplies where the "
+                "record declares none: the pending report's group, the "
+                "successor rule's status, and a group for each view's "
+                "`in_force=` (ADR-167)",
+        sunset="phase 6 of #448, which removes the old keys. A record that "
+               "has not run it by then loses those meanings; until then, "
+               "`builtin-meanings` names each one it still leans on.",
+    ),
 }
 
 
@@ -130,6 +139,9 @@ def pending(name: str, root: Path) -> bool:
     if name == "retired-premises":
         from . import premises_upgrade
         return premises_upgrade.pending(root)
+    if name == "declared-meanings":
+        from . import meanings_upgrade
+        return meanings_upgrade.pending(root)
     writes_, lines, _ = _plan(root)
     return bool(writes_ or lines)
 
@@ -451,6 +463,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "retired-premises":
         from . import premises_upgrade
         return premises_upgrade.run(where, dry_run)
+    if name == "declared-meanings":
+        from . import meanings_upgrade
+        return meanings_upgrade.run(where, dry_run)
     if (where / TOML_NAME).exists() and not (where / CONFIG_NAME).exists():
         raise SystemExit(
             f"luria upgrade {name}: this record still has a {TOML_NAME}, "

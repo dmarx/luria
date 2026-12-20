@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [20 Dec 00:07 — P4: the last built-in status meanings become configuration](2026-12.md#p4-the-last-built-in-status-meanings-become-configuration)
 - [19 Dec 23:32 — A code's prefix has no upper bound](2026-12.md#a-codes-prefix-has-no-upper-bound)
 - [19 Dec 22:19 — Migration notes, and the upgrade order they turned into a guard](2026-12.md#migration-notes-and-the-upgrade-order-they-turned-into-a-guard)
 - [19 Dec 22:01 — The reliance check is a dated pattern](2026-12.md#the-reliance-check-is-a-dated-pattern)
@@ -38,11 +39,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-193 entries across 5 books, newest first.
+194 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 29 | 2026-12-05 | 2026-12-19 |
+| [2026-12](2026-12.md) | 30 | 2026-12-05 | 2026-12-20 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

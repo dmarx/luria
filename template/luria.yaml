@@ -31,6 +31,9 @@ vocabularies:
       label: Process
       blurb: how the machinery is adopted, run, and reported on
 issue_url: ''
+# The status group the pending report selects, declared on each scheme's
+# `status` field. What counts as undecided is this record's to say (ADR-167).
+pending: undecided
 paths:
   docs: docs
   decisions: record/decisions.d
@@ -71,6 +74,12 @@ schemes:
             tags:
             - Active
             blurb: in force — what a citation should normally point at
+          # What the pending report selects, named by `pending:` below.
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: adr-tags
         many: true
@@ -109,6 +118,12 @@ schemes:
             tags:
             - Active
             blurb: in force — what a citation should normally point at
+          # What the pending report selects, named by `pending:` below.
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true

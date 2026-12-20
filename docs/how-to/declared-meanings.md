@@ -144,8 +144,25 @@ may be a typo. On nucleation, with the successor exception added, 359
 directives are stale. Prune deletes 263 of them and drops a code from 96
 more.
 
+## 5. Declare the meanings luria still supplies
+
+Three status meanings are still built in, read from keys this upgrade
+retires: the pending report's Proposed and Deferred, a scheme's
+`retires_on` deciding what retires a document, and a view's `in_force=`
+reading a scheme's `active` word. The `builtin-meanings` lint class names
+each one a record still leans on. Run
+
+    luria upgrade declared-meanings --dry-run
+    luria upgrade declared-meanings
+
+It writes an `undecided` status group per scheme with `pending: undecided`,
+a `required_when` on each successor field that states no status rule, and
+rewrites each `in_force=` call to name a group (`in_force` or
+`not_in_force`) holding the same words. Every finding, report and view
+reads the same before and after; a document already retired without a
+successor is named, not silently changed.
+
 ## Still to come
 
-An upgrade step that writes the pending report's `pending:` group and the
-other groups that read `active`, `also_citable` or `retires_on` today, and
-then the removal of those keys ([#448](https://github.com/dmarx/luria/issues/448)). Until then they still load.
+The removal of `active`, `also_citable` and `retires_on`
+([#448](https://github.com/dmarx/luria/issues/448)). Until then they still load.

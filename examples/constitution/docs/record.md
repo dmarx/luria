@@ -30,6 +30,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.VALUE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required (luria.yaml: schemes.VALUE.fields.tags)
 - `citable` — any of `Active` (luria.yaml: schemes.VALUE.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.VALUE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`PRACTICE`**
 
@@ -39,6 +40,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.PRACTICE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `scope`, `verification`, `attribution`, `refusal`, `economy`, `authority` (luria.yaml: schemes.PRACTICE.fields.tags; vocabulary 'practice-tags': values)
 - `citable` — any of `Active` (luria.yaml: schemes.PRACTICE.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.PRACTICE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`BOUNDARY`**
 
@@ -48,6 +50,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.BOUNDARY.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `refusal`, `attribution`, `identity` (luria.yaml: schemes.BOUNDARY.fields.tags; vocabulary 'boundary-tags': values)
 - `citable` — any of `Active` (luria.yaml: schemes.BOUNDARY.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.BOUNDARY.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals
 
@@ -98,6 +101,7 @@ Everything not listed here is at Luria's default.
 | `views.practice-status` | *3 keys set* | *unset* |
 | `views.boundary-tags` | *3 keys set* | *unset* |
 | `views.boundary-status` | *3 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `site.title` | `A constitution as a record` | *empty* |
 | `vocabularies.value-statuses` | *5 keys set* | *unset* |
 | `vocabularies.practice-tags` | *6 keys set* | *unset* |
