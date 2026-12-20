@@ -18,6 +18,29 @@ says what to write instead:
 | `docs('X', in_force=True)` in a view | `docs('X', group={'status': 'in_force'})`, with the group declared |
 | `pending:` unset | `pending: undecided`, with an `undecided` group on each scheme |
 
+## The quick way: upgrade with luria 2.2.0 first
+
+luria 2.2.0 is the last release that reads the old keys, and it ships the
+upgrades that write each declaration from them. Run them there, then move
+to the current release:
+
+```bash
+pip install 'luria==2.2.0'
+luria upgrade retired-citations
+luria upgrade retired-premises      # only with `reliance:`
+luria upgrade declared-meanings
+```
+
+Run them in that order: `retired-premises` refuses to run while
+`inactive-ok` directives remain. Each takes `--dry-run`. On 2.2.0,
+`luria lint`'s `builtin-meanings` class names each meaning the record
+still leans on, and is empty once they have run. The keys themselves are
+still in the config afterwards, and the current release refuses them.
+Delete `active`, `also_citable` and `retires_on` from every scheme; the
+groups and rules the upgrades wrote now say what they said.
+
+## By hand
+
 The sections below write each one by hand. The numbers come from a copy of
 the nucleation record, the largest record on luria. They are a worked
 example, not a requirement.

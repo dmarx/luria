@@ -288,7 +288,9 @@ class _Record:
             raise _Refused(f"docs('{prefix}', in_force=...) is gone: no "
                            f"status word has built-in meaning (ADR-167) — "
                            f"declare a status group holding the words and "
-                           f"name it, as `group={{'status': 'in_force'}}`")
+                           f"name it, as `group={{'status': 'in_force'}}` "
+                           f"(luria 2.2.0's `luria upgrade declared-meanings` "
+                           f"rewrites the call)")
         if group is not None and not isinstance(group, dict):
             raise _Refused(f"docs('{prefix}', group=...) takes a field and "
                            f"a group, as `group={{'status': 'pending'}}`")

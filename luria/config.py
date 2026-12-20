@@ -4033,7 +4033,9 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
                 raise ValueError(
                     f"luria.yaml: schemes.{prefix}.{gone} is not a key — no "
                     f"status word has built-in meaning (ADR-167): "
-                    f"{instead.format(prefix=prefix)}")
+                    f"{instead.format(prefix=prefix)}. luria 2.2.0's "
+                    f"`luria upgrade` writes this from the old keys "
+                    f"(docs/how-to/declared-meanings.md)")
         for gone, goes in (("tags", "fields.tags.vocabulary"),
                            ("tag_groups", "fields.<field>.groups")):
             if gone in spec:

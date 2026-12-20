@@ -2,8 +2,9 @@
 
 - `schemes.X.active`, `also_citable` and `retires_on`, and a view's
   `docs(..., in_force=...)`: a record naming one fails to load, with what
-  to declare instead ([ADR-167](record/decisions.d/ADR-167.md), [#448](https://github.com/dmarx/luria/issues/448)). The how-to
-  `docs/how-to/declared-meanings.md` writes each by hand.
+  to declare instead ([ADR-167](record/decisions.d/ADR-167.md), [#448](https://github.com/dmarx/luria/issues/448)). Run the upgrades
+  with luria 2.2.0 first, or declare each by hand from
+  `docs/how-to/declared-meanings.md`.
 - The built-in Proposed and Deferred: with `pending:` unset the pending
   report selects nothing, and says so.
 - `luria upgrade retired-citations`, `retired-premises` and

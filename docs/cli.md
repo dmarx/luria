@@ -722,7 +722,9 @@ temporary — each is deleted once every record has run it:
 
 A record still naming `active`, `also_citable` or `retires_on` on a scheme,
 or calling `docs(..., in_force=...)` in a view, fails to load with what to
-write instead; no upgrade writes it.
+write instead. luria 2.2.0 is the last release that reads those keys, and its
+`luria upgrade retired-citations`, `retired-premises` and
+`declared-meanings` write the declarations from them.
 [Moving a record onto declared status meanings](how-to/declared-meanings.md)
 walks through each.
 
