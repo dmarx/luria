@@ -209,8 +209,8 @@ def _retirable(scheme) -> None:
             f"luria migrate: strategy=\"supersede\" leaves {scheme.prefix} "
             f"documents as tombstones, but {scheme.prefix} declares no "
             f"`successor` reference whose `required_when` names a status to "
-            f"retire them with — declare one in luria.yaml (`luria upgrade "
-            f"explicit-relations` writes the old defaults)")
+            f"retire them with — declare one in luria.yaml, as `references: "
+            f"{{superseded_by: {{required_when: {{status: [Superseded]}}}}}}`")
 
 
 def _plan_rename(plan: Plan, op: dict) -> None:

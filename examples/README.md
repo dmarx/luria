@@ -1,7 +1,7 @@
 # Worked configurations
 
 Complete projects, each one a different shape of record. They exist
-because the alternative was prose: a `luria.toml` block in a guide is a claim
+because the alternative was prose: a `luria.yaml` block in a guide is a claim
 nobody runs, and this repository's own founding observation is that every
 surface governed by prose alone had drifted.
 
@@ -37,7 +37,7 @@ LURIA_ROOT=$PWD luria lint
 
 ## Each example is published, as a section of this site
 
-Every example is a whole record — its own `luria.toml`, its own schemes, its
+Every example is a whole record — its own `luria.yaml`, its own schemes, its
 own README — and every one is **published**, at `examples/<name>/` on this
 project's site. That is `site.include_records` ([ADR-077](../record/decisions.d/ADR-077.md)):
 

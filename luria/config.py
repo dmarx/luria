@@ -3348,13 +3348,43 @@ FAMILIES = ("schemes", "fragments", "journals", "remotes", "chains",
             "patterns", "roles", "views")
 
 
+class ConfigError(ValueError):
+    """A `luria.yaml` luria refuses to load. Its message says what to write
+    instead; the command line prints it without a traceback (`cli.main`),
+    because a refusal is an instruction, not a crash. Still a `ValueError`,
+    so every caller that caught a refusal before catches it now."""
+
+
+# Where a refusal sends a reader for a how-to: the record's own tree does
+# not hold luria's docs, so a relative path would name nothing there.
+DOCS_URL = "https://github.com/dmarx/luria/blob/main/docs/"
+
+
 def load(root: Path | None = None, text: str | None = None,
          scaffolding: bool = False) -> Config:
     """The config at `root`, or parsed from `text` when given.
 
     `text` exists for `luria init --config`: the scaffold has to be planned
     from a config that is not on disk yet (and, under `--dry-run`, never will
-    be), so the parser is reachable without a write."""
+    be), so the parser is reachable without a write.
+
+    A refusal — any `ValueError` whose message names `luria.yaml`, which is
+    how every check here words one — is raised as a `ConfigError`. Any
+    other exception is a defect and keeps its traceback."""
+    try:
+        return _load(root, text, scaffolding)
+    except ConfigError:
+        raise
+    except yaml.YAMLError as why:
+        raise ConfigError(f"luria.yaml: not valid YAML — {why}") from None
+    except ValueError as why:
+        if str(why).startswith("luria.yaml"):
+            raise ConfigError(str(why)) from why
+        raise
+
+
+def _load(root: Path | None, text: str | None,
+          scaffolding: bool) -> Config:
     root = root or find_root()
     raw = DEFAULTS
     config_file = root / CONFIG_NAME
@@ -4000,13 +4030,34 @@ def _no_templates(prefix: str, raw) -> None:
 # The keys that gave a status word a meaning luria read (ADR-167), and
 # what a record writes instead. Refused rather than ignored, so a record
 # still naming one hears that the meaning moved (DP-001).
+def _refuse_meaning_keys(raw: dict) -> None:
+    """Refuse every old status key at once, grouped by key: a record that
+    still names them fixes them all from one run, not one per run."""
+    found: dict[str, list[str]] = {}
+    for prefix, spec in raw.items():
+        for gone in _NO_MEANING:
+            if isinstance(spec, dict) and gone in spec:
+                found.setdefault(gone, []).append(f"schemes.{prefix}.{gone}")
+    if not found:
+        return
+    lines = [f"  - {', '.join(where)}: "
+             f"{_NO_MEANING[gone].format(prefix='<PREFIX>')}"
+             for gone, where in found.items()]
+    raise ValueError(
+        "luria.yaml: these keys are refused — no status word has built-in "
+        "meaning (ADR-167):\n" + "\n".join(lines) + "\n"
+        "luria 2.2.0's `luria upgrade` writes each one as a declaration; "
+        "run it there, then delete the keys. How, either way: "
+        f"{DOCS_URL}how-to/declared-meanings.md")
+
+
 _NO_MEANING = {
     "active": "name the words in force in a status group "
               "(`schemes.{prefix}.fields.status.groups`) and select that group "
               "where a view or pattern reads it",
     "also_citable": "the citation check is a reported pattern the record "
                     "declares — a `citable` status group and a pattern named "
-                    "`retired-citations` (docs/how-to/declared-meanings.md)",
+                    "`retired-citations`",
     "retires_on": "state which statuses retire a document on the successor "
                   "reference, as `schemes.{prefix}.references.<successor>."
                   "required_when: {{status: [...]}}`",
@@ -4024,6 +4075,7 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
     rather than in `_references`, which sees one table at a time."""
     schemes = {}
     vocabularies = vocabularies or {}
+    _refuse_meaning_keys(raw)
     for prefix, spec in raw.items():
         # `tags` is a field too. A scheme names WHICH of its fields is its
         # primary taxonomy — the one whose values head the index and get a
@@ -4031,14 +4083,6 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
         # a property of the field: a world-bible's axis is `worlds`
         # (ADR-098). A scheme naming none has no taxonomy, and renders
         # none.
-        for gone, instead in _NO_MEANING.items():
-            if gone in spec:
-                raise ValueError(
-                    f"luria.yaml: schemes.{prefix}.{gone} is not a key — no "
-                    f"status word has built-in meaning (ADR-167): "
-                    f"{instead.format(prefix=prefix)}. luria 2.2.0's "
-                    f"`luria upgrade` writes this from the old keys "
-                    f"(docs/how-to/declared-meanings.md)")
         for gone, goes in (("tags", "fields.tags.vocabulary"),
                            ("tag_groups", "fields.<field>.groups")):
             if gone in spec:
@@ -4192,8 +4236,7 @@ def rooted(root: Path, text: str | None = None):
     Reentrant by construction: the previous value is captured and restored,
     including its absence. `text`, when given, is read as the project's
     config in place of its `luria.yaml` for the length of the block — how
-    `luria upgrade explicit-relations` reads a record through the config it
-    is about to write."""
+    a migration reads a record through the config it is about to write."""
     before = os.environ.get("LURIA_ROOT")
     resolved = Path(root).resolve()
     os.environ["LURIA_ROOT"] = str(resolved)

@@ -66,7 +66,7 @@ A temporary code belongs to the contribution that created it, and only that cont
 
 ### ADR-tmp3kf9x — not minted here (1 unmarked site · 1 other mention marked deliberate)
 
-- [`docs/project-memory.md:529`](../project-memory.md)
+- [`docs/project-memory.md:528`](../project-memory.md)
 
 ## Files that opt out of reference checking
 
@@ -76,7 +76,7 @@ None. Every scanned file is checked. ✅
 
 ## Directives that no longer apply
 
-- docs/project-memory.md:525: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
+- docs/project-memory.md:524: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
 - luria/directives.py:94: annotation names ADR-157, ADR-159, which does resolve here
 - luria/doc_refs.py:38: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-919 (3 sites), ADR-tmpxxxxx (2 sites) unacknowledged
 - record/decisions.d/ADR-008.md:93: annotation names ADR-157, which does resolve here

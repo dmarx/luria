@@ -117,8 +117,14 @@ def _survivable_console() -> None:
 def main() -> int:
     _survivable_console()
     from .timing import timed
-    with timed("command " + " ".join(sys.argv[1:2] or ["(none)"])):
-        fire.Fire(COMMANDS, name="luria")
+    from .config import ConfigError
+    try:
+        with timed("command " + " ".join(sys.argv[1:2] or ["(none)"])):
+            fire.Fire(COMMANDS, name="luria")
+    except ConfigError as why:
+        # A refusal is an instruction: print it, not the stack above it.
+        print(f"luria: {why}", file=sys.stderr)
+        return 2
     return 0
 
 

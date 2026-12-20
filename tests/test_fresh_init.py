@@ -126,6 +126,9 @@ def test_spent_upgrades_speak_only_to_the_record_that_ships_them(
         tmp_path, monkeypatch):
     """The remedy — delete the upgrade — is luria's maintainers' to take, so
     the finding belongs in luria's own record and nowhere else."""
+    from luria import upgrade
+    monkeypatch.setitem(upgrade.SUNSET, "demo", upgrade.Upgrade(
+        summary="a boundary", sunset="4.0.0", pending=lambda root: False))
     assert lint.spent_upgrades(), "luria's own record should still be told"
     init.run(into=str(tmp_path))
     _repoint(tmp_path, monkeypatch)

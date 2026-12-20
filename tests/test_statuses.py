@@ -736,39 +736,7 @@ def test_a_scheme_without_a_status_vocabulary_fails_the_lint(
     _value(tmp_path, 1)
     errors: list[str] = []
     lint.check_frontmatter(errors)
-    assert any("luria upgrade statuses" in e for e in errors), errors
-
-
-def test_the_upgrade_satisfies_the_requirement(tmp_path, monkeypatch):
-    """The fix ships with the break, and is the whole remedy: after it, the
-    record lints clean without anyone hand-editing config."""
-    from luria import upgrade
-    _project(tmp_path, monkeypatch)
-    _value(tmp_path, 1)
-    upgrade.run("statuses", root=str(tmp_path))
-    config.reset()
-    errors: list[str] = []
-    lint.check_frontmatter(errors)
-    lint.check_contracts(errors)
-    assert errors == [], errors
-
-
-def test_the_upgrade_does_not_load_the_config_it_repairs(tmp_path, monkeypatch):
-    """It has to run against a record the new version refuses to load, or it
-    is unrunnable in exactly the situation it exists for."""
-    from luria import upgrade
-    _project(tmp_path, monkeypatch)
-    path = tmp_path / "luria.yaml"
-    path.write_text(merged(path.read_text(), {
-        "schemes": {"VP": {"fields": {"bogus": {"vocabulary": "nothing"}}}}}))
-    config.reset()
-    with pytest.raises(ValueError):
-        config.current()
-    upgrade.run("statuses", root=str(tmp_path))     # must not raise
-    # The vocabulary lands in the config now, not beside the records.
-    written = (tmp_path / "luria.yaml").read_text()
-    assert "statuses:" in written
-    assert "vocabulary: statuses" in written
+    assert any("fields.status.vocabulary" in e for e in errors), errors
 
 
 def test_a_spent_upgrade_says_it_can_be_deleted(tmp_path, monkeypatch):
@@ -779,14 +747,18 @@ def test_a_spent_upgrade_says_it_can_be_deleted(tmp_path, monkeypatch):
 
     Raised in luria's own record, which is the only one that can act on it:
     the remedy is deleting the upgrade. A record that ran the upgrade is not
-    told — it cannot delete luria's code (#331)."""
+    told — it cannot delete luria's code (#331). An optional upgrade is no
+    version boundary, so it is never spent."""
     from luria import upgrade
-    rows = lint.spent_upgrades()
-    assert any("statuses" in r and "remove it at" in r for r in rows), rows
-    _project(tmp_path, monkeypatch)
-    upgrade.run("statuses", root=str(tmp_path))
-    config.reset()
+    assert lint.spent_upgrades() == []          # relation-registry: optional
+    work = {"left": True}
+    monkeypatch.setitem(upgrade.SUNSET, "demo", upgrade.Upgrade(
+        summary="a boundary", sunset="4.0.0",
+        pending=lambda root: work["left"]))
     assert lint.spent_upgrades() == []
+    work["left"] = False
+    rows = lint.spent_upgrades()
+    assert any("demo" in r and "remove it at 4.0.0" in r for r in rows), rows
 
 
 def test_a_scheme_level_statuses_key_says_where_the_vocabulary_goes(

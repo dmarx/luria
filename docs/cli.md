@@ -732,30 +732,30 @@ With no `NAME`, lists the upgrades that exist and what each is waiting on:
 $ luria upgrade
 temporary — each is deleted once every record has run it:
 
-  luria upgrade yaml
-      convert `luria.toml` and the per-scheme vocabulary files into one
-      `luria.yaml`
-      remove when: 1.0.0, or when no record on TOML remains.
+  luria upgrade relation-registry
+      declare each relation once under `relations:`, and each repeated
+      field once under `fields:`, from the per-scheme declarations
+      remove when: optional: per-scheme declarations still load, so this
+      stays while a record wants to move and is not a version boundary.
 ```
 
-- `yaml` — folds `luria.toml` and the per-scheme vocabulary files into a
-  single `luria.yaml`, carrying the comments across. This is the only way
-  over that boundary: the current version does not read TOML at all.
-- `statuses` — declares `status:` as the controlled vocabulary it always
-  was, for a record filed before it became one.
-- `explicit-relations` — writes down the successor and `influenced_by`
-  relations older versions supplied without a declaration. An old
-  config's `active` and `retires_on` words become the successor
-  reference's `forbidden_when` and `required_when`, and the keys go
-  ([ADR-167](../record/decisions.d/ADR-167.md)).
+- `relation-registry` — rewrites per-scheme reference declarations into
+  the shared `relations:` and `fields:` tables, and writes nothing unless
+  the result loads to the same declarations.
+
+**An upgrade luria has deleted runs from the release that last shipped
+it.** 3.0 deleted `yaml` (`luria.toml` to `luria.yaml`), `statuses`,
+`explicit-relations` and `value-views`, and the `retired-citations`,
+`retired-premises` and `declared-meanings` upgrades. A record that has not
+run one installs luria 2.2.0, runs it there, and then moves to 3.0. The
+changelog's version sections say what each release broke and what moves a
+record across it.
 
 A record still naming `active`, `also_citable` or `retires_on` on a scheme,
-or calling `docs(..., in_force=...)` in a view, fails to load with what to
-write instead. luria 2.2.0 is the last release that reads those keys, and its
-`luria upgrade retired-citations`, `retired-premises` and
-`declared-meanings` write the declarations from them.
+or calling `docs(..., in_force=...)` in a view, fails to load. One message
+names every such key, with what to write instead.
 [Moving a record onto declared status meanings](how-to/declared-meanings.md)
-walks through each.
+walks through both ways across.
 
 `--dry-run` prints what would be written. `--root` points the run at a tree
 that is not the working directory, for upgrading a record from outside it.
