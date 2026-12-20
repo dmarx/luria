@@ -54,6 +54,10 @@ The first assigns permanent numbers to temporary codes; the second fails if any 
 
 `luria collect --commit` assembles fragments into their targets, deletes the fragments, and commits the result. Collection is deliberately not per-merge: a bot commit on every merge races in-flight rebases, so the scaffold runs it weekly and on manual dispatch ([ADR-002](../../record/decisions.d/ADR-002.md)). See [journals and fragments](journals-fragments.md).
 
+## Release notes
+
+The scaffolded `docs.yml` runs a `release-notes` job when a release is published. It collects the changelog under the release's version (`luria collect --version TAG --at TAG`), commits it to the default branch, and edits the release so its notes open with that section, breaking changes first, above the forge's generated list. Links in the section point into the release's own tree. The job needs `contents: write`, which it asks for, and the default `GITHUB_TOKEN` is enough.
+
 ## Identifier verification
 
 Core luria's lint never reaches the network. A record that checks its

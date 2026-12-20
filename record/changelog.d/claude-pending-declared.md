@@ -1,3 +1,0 @@
-### Added
-
-- `pending: <group>` declares which statuses the pending-decisions report selects. Each scheme that declares a group by that name on its `status` field is covered, in its own words: a lead list's `Open` and `Parked` work as readily as `Proposed` and `Deferred`. The report page lists each covered scheme's words and names the schemes it doesn't cover. A group no scheme declares is refused at load. Without `pending:`, a record keeps the built-in `Proposed` and `Deferred` until the upgrade step declares them. This record now declares `pending: undecided`, and its report selects the same 36 documents as before. Phase 3 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).

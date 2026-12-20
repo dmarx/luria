@@ -19,13 +19,27 @@ A fragment directory assembles in one of two shapes (ADR-028), declared in
   reads first, fragments newest-first within it. A batch of only stubs emits
   nothing — no empty date heading to accumulate.
 
-Neither shape has categories or versions; a fragment that wants `### Added` /
-`### Fixed` sections simply carries them in its body, and the batch keeps them
-per-contribution rather than merging across fragments the way scriv did.
+A fragment that wants `### Added` / `### Fixed` sections carries them in its
+body, and the batch keeps them per-contribution rather than merging across
+fragments the way scriv did. One heading is the exception: every fragment's
+`### Breaking` section is lifted into a single `### Breaking` that opens the
+batch, newest first, because a reader moving a record across a release reads
+that and nothing else first (#464).
+
+**A release is a collection point.** `--version 2.3.0` heads the batch
+`## 2.3.0 — <date>` instead of the date alone, and writes the heading even
+over a batch of stubs ("No user-facing changes."), so the changelog has a
+section for every version. `--at 2.3.0` collects only the fragments the tag's
+tree holds, leaving what merged after it for the next batch. `--date` dates
+the section by the release rather than by the run. A version the
+view already has a section for is not collected again, so a re-run release
+job adds nothing. `luria release-notes` reads the section back out for the
+release page.
 
     luria collect                    # collect every fragment directory
     luria collect --dir record/changelog.d   # just one
     luria collect --commit           # collect and commit (CI mode)
+    luria collect --version 2.3.0 --at 2.3.0 --commit   # at a release
 
 Fragments are ordered by when they were COMMITTED (first commit that added the
 file), not filename order: a log reads chronologically, and a fragment's name
@@ -76,8 +90,34 @@ def find_marker(text: str) -> str | None:
     return next((m for m in MARKERS if m in text), None)
 
 
+# A version section's heading: `## 2.3.0 — 2026-12-21`. `release_notes`
+# reads the version back as the heading's first word, so this is the one
+# place the shape is written (DP-004).
+VERSION_SEP = " — "
+NOTHING = "No user-facing changes."
+BREAKING = "### Breaking"
+
+
+def heading(date: str, version: str = "") -> str:
+    return f"{version}{VERSION_SEP}{date}" if version else date
+
+
+def _split_breaking(body: str) -> tuple[str, str]:
+    """`body` without its `### Breaking` sections, and their contents. A
+    section runs to the next heading of level three or above."""
+    kept, lifted, inside = [], [], False
+    for line in body.split("\n"):
+        if line.strip() == BREAKING:
+            inside = True
+            continue
+        if inside and re.match(r"#{1,3} ", line):
+            inside = False
+        (lifted if inside else kept).append(line)
+    return "\n".join(kept).strip(), "\n".join(lifted).strip()
+
+
 def collect(view_text: str, bodies: list[str], style: str = "append",
-            date: str = "") -> str:
+            date: str = "", version: str = "") -> str:
     """Assemble `bodies` (oldest first) into `view_text` at the insert marker,
     in the declared `style` (ADR-028).
 
@@ -92,11 +132,17 @@ def collect(view_text: str, bodies: list[str], style: str = "append",
         raise ValueError(
             f"no insert marker — add {MARKER} where collected entries belong")
     real = [b.strip() for b in bodies if not is_stub(b)]
-    if not real:
+    if not real and not (version and style == "changelog"):
         return view_text
     head, _, tail = view_text.partition(marker)
     if style == "changelog":
-        block = f"## {date}\n\n" + "\n\n".join(reversed(real))
+        split = [_split_breaking(b) for b in reversed(real)]
+        breaking = [lifted for _, lifted in split if lifted]
+        entries = [kept for kept, _ in split if kept]
+        if breaking:
+            entries.insert(0, BREAKING + "\n\n" + "\n\n".join(breaking))
+        block = (f"## {heading(date, version)}\n\n"
+                 + ("\n\n".join(entries) or NOTHING))
         tail = tail.lstrip("\n")
         return f"{head}{marker}\n\n{block}" + ("\n\n" + tail if tail else "\n")
     block = "\n\n".join(real)
@@ -121,21 +167,62 @@ def _added_at(path: Path) -> tuple[int, str]:
     return (sys.maxsize, path.name)
 
 
-def fragment_paths(fragment_dir: Path) -> list[Path]:
+def fragment_paths(fragment_dir: Path, at: str = "") -> list[Path]:
+    """The fragments in `fragment_dir`, oldest first — only those the tree
+    of the git ref `at` holds, when given."""
     if not fragment_dir.is_dir():
         return []
-    return sorted(
-        (p for p in fragment_dir.glob("*.md") if p.name != TEMPLATE_NAME),
-        key=_added_at,
-    )
+    paths = (p for p in fragment_dir.glob("*.md") if p.name != TEMPLATE_NAME)
+    if at:
+        held = _held_at(fragment_dir, at)
+        paths = (p for p in paths if p.name in held)
+    return sorted(paths, key=_added_at)
 
 
-def collect_dir(name: str, fragment) -> int:
+def _held_at(fragment_dir: Path, ref: str) -> set[str]:
+    root = current().root
+    if not _is_ref(ref):
+        raise SystemExit(f"luria collect: --at {ref} names no commit")
+    done = subprocess.run(
+        ["git", "ls-tree", "--name-only",
+         f"{ref}:{fragment_dir.relative_to(root).as_posix()}"],
+        cwd=root, capture_output=True, text=True)
+    # A failure on a real commit is the directory missing from its tree:
+    # nothing had been filed there by then.
+    return set(done.stdout.split()) if done.returncode == 0 else set()
+
+
+def _is_ref(ref: str) -> bool:
+    return subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+        cwd=current().root, capture_output=True).returncode == 0
+
+
+def version_text(version, command: str) -> str:
+    """`version` as written. Fire reads `2.30` as the number 2.3, and a
+    section filed under that would name another release, so a number is
+    refused rather than converted (DP-001)."""
+    if isinstance(version, (int, float)) and not isinstance(version, bool):
+        raise SystemExit(
+            f"luria {command}: the version was read as the number {version}, "
+            f"which may not be how the tag is spelled — quote it so it stays "
+            f"text: --version '\"<tag>\"'")
+    return str(version or "")
+
+
+def has_version(view_text: str, version: str) -> bool:
+    return any(line.startswith("## ") and line[3:].split(" ", 1)[0] == version
+               for line in view_text.splitlines())
+
+
+def collect_dir(name: str, fragment, version: str = "", at: str = "",
+                date: str = "") -> int:
     """Collect one fragment directory into its view. Returns the count."""
     import datetime as dt
     cfg = current()
-    paths = fragment_paths(cfg.root / name)
-    if not paths:
+    paths = fragment_paths(cfg.root / name, at)
+    release = bool(version) and fragment.style == "changelog"
+    if not paths and not release:
         return 0
     view = cfg.root / fragment.target
     if not view.exists():
@@ -147,27 +234,44 @@ def collect_dir(name: str, fragment) -> int:
             f"luria collect: {fragment.target} does not exist, so {name}/ "
             f"has nowhere to collect into — `luria init` writes it, or "
             f"create it with a {MARKER} line where entries belong")
+    text = view.read_text(encoding="utf-8")
+    if release and has_version(text, version):
+        print(f"{fragment.target} already has a {version} section; "
+              f"nothing collected from {name}.")
+        return 0
     try:
-        assembled = collect(view.read_text(encoding="utf-8"),
+        assembled = collect(text,
                             [p.read_text(encoding="utf-8") for p in paths],
                             style=fragment.style,
-                            date=dt.date.today().isoformat())
+                            date=date or dt.date.today().isoformat(),
+                            version=version if release else "")
     except ValueError as why:
         raise SystemExit(f"luria collect: {fragment.target}: {why}") from None
     writes.write_text(view, assembled)
     for p in paths:
         writes.unlink(p)
     print(f"Collected {len(paths)} fragment(s) from {name} "
-          f"into {fragment.target}.")
-    return len(paths)
+          f"into {fragment.target}" + (f" as {version}" if release else "")
+          + ".")
+    return len(paths) or 1
 
 
-def run(dir: str = None, commit: bool = False) -> None:
+def run(dir: str = None, commit: bool = False, version: str = "",
+        at: str = "", date: str = "") -> None:
     """Assemble fragment directories into their views — all of them, or just
-    --dir. --commit stages and commits the result (CI mode)."""
+    --dir. --commit stages and commits the result (CI mode). At a release,
+    --version heads the changelog batch with the version (written even when
+    nothing user-facing was filed) and --at collects only the fragments the
+    tree of that git ref holds. --date YYYY-MM-DD dates the batch, today
+    by default."""
     cfg = current()
     wanted = {dir: cfg.fragments[dir]} if dir else cfg.fragments
-    total = sum(collect_dir(name, frag) for name, frag in wanted.items())
+    version = version_text(version, "collect")
+    at, date = str(at or ""), str(date or "")
+    if date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        raise SystemExit(f"luria collect: --date {date} is not YYYY-MM-DD")
+    total = sum(collect_dir(name, frag, version, at, date)
+                for name, frag in wanted.items())
     if not total:
         print("No fragments to collect.")
         return
@@ -178,8 +282,9 @@ def run(dir: str = None, commit: bool = False) -> None:
                           cwd=cfg.root).returncode == 0:
             print("Nothing to commit.")
             return
-        subprocess.run(["git", "commit", "-m",
-                        "docs: collect fragments [skip ci]"],
+        subject = (f"docs: collect fragments for {version}" if version
+                   else "docs: collect fragments")
+        subprocess.run(["git", "commit", "-m", f"{subject} [skip ci]"],
                        cwd=cfg.root, check=True)
 
 

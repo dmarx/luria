@@ -1,3 +1,0 @@
-### Added
-
-- A pattern's membership test may name a group that the node's scheme declares on that field, in place of a list: `(c:CLAIM WHERE c.status IN retired)`, or `NOT ... IN pending`. Group names may contain hyphens. The group is resolved to its words at load, so the pattern doesn't repeat what the group already says. A group that isn't declared on that field is refused with the names of the groups that are, rather than matching nothing. A view's `docs()` takes the same reference, as `docs('CLAIM', group={'status': 'pending'})`. This is phase 1 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).

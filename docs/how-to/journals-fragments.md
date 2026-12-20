@@ -64,6 +64,8 @@ $ printf '# Changelog\n\n<!-- luria-insert-here -->\n' > CHANGELOG.md
 
 Collection is deliberately not per-merge. A bot commit on every merge races in-flight rebases: a branch rebased onto the pre-collection main conflicts in exactly the file fragments exist to keep conflict-free. So it runs on a cadence or on demand — the scaffolded `docs.yml` runs `luria collect --commit` weekly and from a manual dispatch ([ADR-002](../../record/decisions.d/ADR-002.md)). One writer for the shared artifact is [DP-2](../../record/principles.d/DP-002.md)'s rule.
 
+A release is a collection point too, because it is not a merge. When a release is published, the scaffolded workflow runs `luria collect --version TAG --at TAG`. The changelog gets a section headed by the version, holding the fragments the tag's tree holds, and `luria release-notes` puts that section at the top of the release page. So a changelog fragment's `### Breaking` section is what a reader moving a record across the release reads first. Say what stops working there, and link the `luria upgrade` command or the how-to that moves a record across it.
+
 ## Choose by semantics
 
 Use:
