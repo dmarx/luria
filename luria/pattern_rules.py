@@ -7,7 +7,10 @@ and the logic core can stay the engine (ADR-127):
 - a node is `stands(V, "LABEL")`: a document of that scheme, or a file
   or document of that role (`roles:`), and a property map adds `status/2`
   or `value/4` literals;
-- a node's inline test reads the same facts: `IN` is a pool of the listed
+- a node's inline tests read the same facts. An `AND` of them is their
+  literals side by side in the node's body; an `OR` is a helper predicate
+  over the node with one rule per alternative, used positively, so it adds
+  no negation. `IN` is a pool of the listed
   values, `<>` and `NOT ... IN` are the field present and none of the values
   among it — negation over facts, so the program stays stratified. A
   document without the field matches no test, as Cypher's null compares
@@ -106,9 +109,8 @@ def families(patterns: dict[str, Pattern], roles=()) -> frozenset[str]:
 
 
 def _fields(node) -> list[str]:
-    """Every frontmatter field a node reads: its map's keys and its test's."""
-    return [key for key, _ in node.props] + (
-        [node.test[0]] if node.test else [])
+    """Every frontmatter field a node reads: its map's keys and its tests'."""
+    return [key for key, _ in node.props] + [t.field for t in node.tests]
 
 
 def _holds(var: str, key: str, value: str) -> str:
@@ -150,14 +152,29 @@ class _Lowering:
 
     # ── bodies ─────────────────────────────────────────────────────────────
 
-    def _node(self, node, var: str, first: bool) -> list[str]:
+    def _node(self, node, var: str, first: bool, tag: str = "",
+              i: int = 0) -> list[str]:
         # An unlabelled node (only in a negation) stands on any document.
         label = _term(node.label) if node.label else "_"
         out = [f"stands({var}, {label})"] if first else []
         for key, value in node.props:
             out.append(_holds(var, key, _term(value)))
-        if node.test:
-            key, op, values = node.test
+        if len(node.where) == 1:
+            out += self._tests(var, node.where[0])
+        elif node.where:
+            either = f"{tag}_w{i}"
+            stands = f"stands(V, {label})"
+            for alt in node.where:
+                self.lines.append(
+                    f"{either}(V) :- {', '.join([stands, *self._tests('V', alt)])}.")
+            out.append(f"{either}({var})")
+        return out
+
+    @staticmethod
+    def _tests(var: str, alt) -> list[str]:
+        """The literals saying every comparison of `alt` holds of `var`."""
+        out = []
+        for key, op, values, _ in alt:
             terms = [_term(v) for v in values]
             if op == "in":
                 pool = terms[0] if len(terms) == 1 else f"({';'.join(terms)})"
@@ -208,7 +225,8 @@ class _Lowering:
             # Each variable stands on its label once per rule. In a negation
             # that includes the shared nodes: redundant beside the match,
             # and what keeps the helper safe when no hop mentions them.
-            out += self._node(node, var, first=var not in declared)
+            out += self._node(node, var, first=var not in declared,
+                              tag=tag, i=i)
             declared.add(var)
             if i < end:
                 out.append(f"{tag}_h{i}({var}, {vars_[i + 1]})")

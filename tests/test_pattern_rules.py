@@ -188,6 +188,52 @@ def test_a_node_test_inside_where_not_finds_what_is_ready_for_a_ruling():
     assert matched(ready, facts) == {"C1", "P2"}
 
 
+def test_comparisons_joined_by_and_must_all_hold():
+    facts = (docs("CLAIM", "C1", "C2", "C3", "C4")
+             + [F("status", "C1", "Answered"), F("status", "C2", "Rejected"),
+                F("status", "C3", "Active"),
+                F("value", "C2", "tags", 0, "a"),
+                F("value", "C3", "tags", 0, "a")])
+    # Retired (Answered, Rejected) and not citable (Active, Answered).
+    assert matched("(c:CLAIM WHERE c.status IN ['Answered', 'Rejected'] "
+                   "AND NOT c.status IN ['Active', 'Answered'])",
+                   facts) == {"C2"}
+    # Across two fields; C4 holds neither and matches no comparison.
+    assert matched("(c:CLAIM WHERE c.tags IN ['a'] AND c.status <> 'Active')",
+                   facts) == {"C2"}
+
+
+def test_a_conjunction_inside_where_not_is_one_negated_body():
+    facts = (docs("CLAIM", "C1", "C2", "P1", "P2")
+             + [F("status", "P1", "Answered"), F("status", "P2", "Rejected"),
+                F("ref_target", "CLAIM", "rests_on", "CLAIM"),
+                F("ref_value", "C1", "rests_on", "P1"),
+                F("ref_value", "C2", "rests_on", "P2")])
+    # C2 rests on a premise both retired and not citable; C1's is Answered.
+    assert matched("(c:CLAIM) WHERE NOT (c)-[:rests_on]->(p:CLAIM WHERE "
+                   "p.status IN ['Answered', 'Rejected'] AND NOT p.status "
+                   "IN ['Answered'])", facts) == {"C1", "P1", "P2"}
+
+
+def test_or_matches_a_document_any_alternative_holds_of():
+    facts = (docs("CLAIM", "C1", "C2", "C3", "C4")
+             + [F("status", "C1", "Rejected"), F("status", "C2", "Active"),
+                F("status", "C3", "Active"),
+                F("value", "C2", "tags", 0, "a"),
+                F("value", "C4", "tags", 0, "a")])
+    either = ("(c:CLAIM WHERE c.status IN ['Rejected'] OR "
+              "c.tags IN ['a'] AND c.status <> 'Rejected')")
+    # C4 has tags but no status, so its second alternative fails `<>`.
+    assert matched(either, facts) == {"C1", "C2"}
+    # Inside a negation: no premise any alternative holds of.
+    facts += [F("ref_target", "CLAIM", "rests_on", "CLAIM"),
+              F("ref_value", "C3", "rests_on", "C1"),
+              F("ref_value", "C4", "rests_on", "C3")]
+    clear = ("(c:CLAIM) WHERE NOT (c)-[:rests_on]->(p:CLAIM WHERE "
+             "p.status IN ['Rejected'] OR p.tags IN ['a'])")
+    assert matched(clear, facts) == {"C1", "C2", "C4"}
+
+
 def test_a_node_test_on_a_field_other_than_status_needs_values():
     from luria.pattern_rules import families
     assert "values" not in families(

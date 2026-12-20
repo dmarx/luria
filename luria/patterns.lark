@@ -16,13 +16,19 @@ labels: NAME ("|" NAME)*
 props: "{" prop ("," prop)* "}"
 prop: NAME ":" literal
 
-// One comparison on one field of the node itself, in Cypher's inline
-// node predicate: `(p:CLAIM WHERE p.status <> 'Active')`. Equality stays
-// the property map; this admits only what the map cannot say. A bare
-// name after IN is a group declared on that field, resolved at load.
-test: _WHERE NAME "." NAME "<>" literal        -> unequal
-    | _WHERE NAME "." NAME _IN (list | GROUP)  -> within
-    | _WHERE _NOT NAME "." NAME _IN (list | GROUP) -> without
+// Comparisons of fields of the node itself, in Cypher's inline node
+// predicate: `(p:CLAIM WHERE p.status <> 'Active')`, joined by AND and OR
+// with Cypher's precedence (AND binds tighter) and grouped by parentheses.
+// Equality stays the property map; this admits only what the map cannot
+// say. A bare name after IN is a group declared on that field, resolved
+// at load.
+test: _WHERE either
+either: both (_OR both)*
+both: _atom (_AND _atom)*
+_atom: cond | "(" either ")"
+cond: NAME "." NAME "<>" literal        -> unequal
+    | NAME "." NAME _IN (list | GROUP)  -> within
+    | _NOT NAME "." NAME _IN (list | GROUP) -> without
 list: "[" literal ("," literal)* "]"
 literal: STRING | INT
 
@@ -35,6 +41,8 @@ length: "*" [INT] [RANGE [INT]]
 _WHERE: /where/i
 _NOT.2: /not\b/i
 _IN.2: /in\b/i
+_AND.2: /and\b/i
+_OR.2: /or\b/i
 RANGE: ".."
 NAME: /[A-Za-z_][A-Za-z0-9_]*/
 GROUP.-1: /[A-Za-z_][A-Za-z0-9_-]*/

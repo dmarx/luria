@@ -105,7 +105,7 @@ def _pattern_facts(patterns: dict) -> list[Fact]:
                 out += [Fact("pat_prop", (name, w, i, key))
                         for key in dict.fromkeys(
                             [k for k, _ in node.props]
-                            + ([node.test[0]] if node.test else []))]
+                            + [t.field for t in node.tests])]
             for h, hop in enumerate(path.hops):
                 near, far = (h, h + 1) if hop.right else (h + 1, h)
                 out += [Fact("pat_hop", (name, w, h, near, far, f))
