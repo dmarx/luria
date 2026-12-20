@@ -4,7 +4,7 @@
 </p>
 
 <!-- luria:badges -->
-[![needs decision: 36](https://img.shields.io/badge/needs%20decision-36-orange)](docs/reports/pending-decisions.md)
+[![needs decision: 37](https://img.shields.io/badge/needs%20decision-37-orange)](docs/reports/pending-decisions.md)
 <!-- /luria:badges -->
 
 <!-- luria:site -->

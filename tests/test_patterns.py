@@ -47,7 +47,8 @@ def test_a_property_map_is_literal_equality():
 
 def test_a_node_may_test_one_field_for_inequality_or_membership():
     def test(text):
-        return parse("x", text).path.nodes[0].test
+        (only,) = parse("x", text).path.nodes[0].tests
+        return only[:3]
     assert test("(p:CLAIM WHERE p.status <> 'Active')") == (
         "status", "<>", ("Active",))
     assert test("(p:CLAIM WHERE p.status IN ['Proposed', 'Open'])") == (
@@ -56,14 +57,14 @@ def test_a_node_may_test_one_field_for_inequality_or_membership():
                 ) == ("status", "not in", ("Superseded", "Rejected"))
     assert test("(p:CLAIM {kind: 'x'} WHERE p.number <> 3)") == (
         "number", "<>", ("3",))
-    assert parse("x", "(p:CLAIM)").path.nodes[0].test is None
+    assert parse("x", "(p:CLAIM)").path.nodes[0].tests == ()
 
 
 def test_a_node_test_may_sit_inside_where_not():
     p = parse("ready", "(c:CLAIM {status: 'Proposed'}) WHERE NOT "
               "(c)-[:rests_on]->(p:CLAIM WHERE p.status <> 'Active')")
     (neg,) = p.negations
-    assert neg.nodes[1].test == ("status", "<>", ("Active",))
+    assert neg.nodes[1].tests[0][:3] == ("status", "<>", ("Active",))
 
 
 def test_where_not_takes_a_pattern_over_bound_nodes():
@@ -100,8 +101,7 @@ def test_keywords_are_case_insensitive_and_whitespace_is_free():
     ("(a:LIT WHERE a.status = 'Active')", "property map"),
     ("(a:LIT WHERE b.status <> 'Active')", "names `b`"),
     ("(:LIT WHERE a.status <> 'Active')", "name the node"),
-    ("(a:LIT WHERE a.status <> 'A' AND a.kind <> 'b')", "one comparison"),
-    ("(a:LIT WHERE a.status <> 'A' OR a.kind <> 'b')", "one comparison"),
+    ("(a:LIT WHERE a.status <> 'A' XOR a.kind <> 'b')", "`XOR`"),
     ("(a:LIT WHERE a.status > 'A')", "`<>`"),
     ("(a:LIT) WHERE NOT (a)-[:extends*]->(:LIT)", "variable-length"),
     ("(a:LIT)-[:extends]->(b)", "not bound"),

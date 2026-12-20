@@ -2649,11 +2649,14 @@ class NamedPattern:
     (`(r:CLAIM|LEAD)`, a node of either scheme), or a bare `(c)` naming a
     node bound earlier; directed typed hops with `|` between fields, variable length on
     one hop (`-[:extends*]->`, `*2..`, `*..3`), literal equality on a node's
-    frontmatter (`{status: 'Active'}`), one comparison of a node's own field
+    frontmatter (`{status: 'Active'}`), comparisons of a node's own fields
     inside it (`(p:CLAIM WHERE p.status <> 'Active')`, `... IN ['Proposed',
-    'Open']`, `NOT ... IN [...]`), and `WHERE NOT` followed by a fixed
-    path. In place of a list, `IN` may name a group the node's scheme
-    declares on that field (`p.status IN retired`): the group says what the
+    'Open']`, `NOT ... IN [...]`) joined by `AND` and `OR`, with `AND`
+    binding tighter and parentheses to group (`(r:LIT WHERE r.status IN
+    retired AND NOT r.status IN citable)`), and `WHERE NOT` followed by a
+    fixed path. A node whose comparisons, or one `OR` alternative of them,
+    can match no document is refused at load. In place of a list, `IN` may
+    name a group the node's scheme declares on that field (`p.status IN retired`): the group says what the
     words mean, so the pattern need not repeat them, and a group the
     scheme does not declare on that field is refused at load. A label may
     also be a role (`roles:`), which stands on the files it names, and

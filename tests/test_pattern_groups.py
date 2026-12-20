@@ -59,25 +59,25 @@ def load(tmp_path: Path, monkeypatch, *parts) -> config.Config:
 
 def test_parsing_keeps_the_group_name_unresolved():
     node = parse("p", "(c:CLAIM WHERE c.status IN retired)").first
-    assert node.group == "retired"
-    assert node.test == ("status", "in", ())
+    assert node.tests == (("status", "in", (), "retired"),)
 
 
 def test_a_group_name_may_carry_hyphens():
     node = parse("p", "(c:CLAIM WHERE NOT c.status IN in-force)").first
-    assert (node.group, node.test[1]) == ("in-force", "not in")
+    assert node.tests[0][::3] == ("status", "in-force")
+    assert node.tests[0].op == "not in"
 
 
 def test_a_literal_list_names_no_group():
     node = parse("p", "(c:CLAIM WHERE c.status IN ['Active'])").first
-    assert node.group == ""
+    assert node.tests[0].group == ""
 
 
 def test_load_resolves_the_group_to_its_words(tmp_path, monkeypatch):
     cfg = load(tmp_path, monkeypatch, {"patterns": {
         "gone": "(c:CLAIM WHERE c.status IN retired)"}})
     node = cfg.patterns["gone"].parsed.first
-    assert node.test == ("status", "in", ("Rejected", "Superseded"))
+    assert node.tests[0][:3] == ("status", "in", ("Rejected", "Superseded"))
 
 
 def test_not_in_a_group_resolves_too(tmp_path, monkeypatch):
@@ -85,7 +85,7 @@ def test_not_in_a_group_resolves_too(tmp_path, monkeypatch):
         "live": "(c:CLAIM)-[:rests_on]->(d:CLAIM WHERE NOT d.status IN"
                 " pending)"}})
     node = cfg.patterns["live"].parsed.last
-    assert node.test == ("status", "not in", ("Deferred", "Proposed"))
+    assert node.tests[0][:3] == ("status", "not in", ("Deferred", "Proposed"))
 
 
 def test_a_group_inside_where_not_resolves(tmp_path, monkeypatch):
@@ -93,7 +93,7 @@ def test_a_group_inside_where_not_resolves(tmp_path, monkeypatch):
         "p": "(c:CLAIM) WHERE NOT (c)-[:rests_on]->"
              "(x:CLAIM WHERE x.status IN retired)"}})
     (negation,) = cfg.patterns["p"].parsed.negations
-    assert negation.nodes[-1].test[2] == ("Rejected", "Superseded")
+    assert negation.nodes[-1].tests[0].values == ("Rejected", "Superseded")
 
 
 def test_an_undeclared_group_is_refused_naming_the_declared_ones(
@@ -127,4 +127,4 @@ def test_a_scheme_with_no_groups_on_the_field_says_so(tmp_path, monkeypatch):
 def test_a_group_of_any_field_may_be_named(tmp_path, monkeypatch):
     cfg = load(tmp_path, monkeypatch, {"patterns": {
         "p": "(c:CLAIM WHERE c.kind IN ex)"}})
-    assert cfg.patterns["p"].parsed.first.test == ("kind", "in", ("x",))
+    assert cfg.patterns["p"].parsed.first.tests[0][:3] == ("kind", "in", ("x",))
