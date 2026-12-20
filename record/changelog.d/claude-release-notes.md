@@ -4,7 +4,7 @@
   collect --version TAG --at TAG` writes a `## TAG — <date>` section from
   the fragments the tag's tree holds, even when only stubs were filed, and
   does not collect a version twice. `--date` dates it by the release
-  ([ADR-tmp4ezi1](record/decisions.d/ADR-tmp4ezi1.md), [#464](https://github.com/dmarx/luria/issues/464)).
+  ([ADR-169](record/decisions.d/ADR-169.md), [#464](https://github.com/dmarx/luria/issues/464)).
 - `luria release-notes TAG` prints a version's changelog section with its
   links absolute against the tag's tree, and with `--body FILE` splices it
   into a release body above the forge's own list.

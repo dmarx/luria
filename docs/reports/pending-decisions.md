@@ -52,7 +52,7 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 | 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
-| 2026-12-20 | Proposed | [ADR-tmp4ezi1](../../record/decisions.d/ADR-tmp4ezi1.md) | 4 | A release is a collection point, and its notes are its changelog section |
+| 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
 
 ## DPs
 
