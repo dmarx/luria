@@ -245,9 +245,23 @@ def _spec(item: str, kinds: tuple, default: str, what: str) -> tuple:
     return name, kind
 
 
+def successor_reference(targets: list[str], active: str, retires_on: str,
+                        words: tuple[str, ...]) -> dict:
+    """A successor reference to the schemes `targets`: several codes,
+    never always required, required while `retires_on` and forbidden while
+    `active` — each condition only where `words` holds its word, since a
+    condition that can never hold is refused."""
+    spec: dict = {"scheme": targets[0] if len(targets) == 1 else list(targets),
+                  "many": True, "required": False}
+    if retires_on in words:
+        spec["required_when"] = {"status": [retires_on]}
+    if active and active != retires_on and active in words:
+        spec["forbidden_when"] = {"status": [active]}
+    return spec
+
+
 def _scheme_entry(prefix: str, render: str) -> tuple[dict, str]:
     """One scheme's table and the comment that introduces it."""
-    from .explicit_relations import successor_reference
     from .statuses import DEFAULT_STATUSES
     slug = _slug(prefix)
     output = "docs/%s.md" % slug if render == "document" else "docs/%s" % slug

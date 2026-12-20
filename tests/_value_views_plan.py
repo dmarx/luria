@@ -1,4 +1,4 @@
-# luria/value_views.py
+# tests/_value_views_plan.py
 """`luria upgrade value-views`: declare the views that render the value
 pages a record had before they became views' alone (ADR-147).
 
@@ -27,8 +27,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import writes, yaml_edit
-from .config import CONFIG_NAME
+from luria import yaml_edit
+from luria.config import CONFIG_NAME
 
 TEMPLATE = "luria:scheme-value.md.j2"
 
@@ -94,7 +94,7 @@ def _with_views(text: str, views: dict[str, dict]) -> str:
 
 
 def plan(root: Path) -> Plan:
-    from .config import load
+    from luria.config import load
     original = (root / CONFIG_NAME).read_text(encoding="utf-8")
     text, dropped = _without_templates(original)
     chosen = {prefix: str(((yaml_edit.load(original).get("schemes") or {})
@@ -122,27 +122,3 @@ def plan(root: Path) -> Plan:
     found.text = _with_views(text, found.views)
     load(root, text=found.text)            # refuse to write what won't load
     return found
-
-
-def pending(root: Path) -> bool:
-    try:
-        return plan(root).changed
-    except Exception:
-        return False
-
-
-def run(root: Path, dry_run: bool) -> None:
-    found = plan(root)
-    if not found.changed:
-        print("value-views: nothing to do — every grouped field's pages are "
-              "a view's")
-        return
-    for prefix in found.dropped:
-        print(f"  schemes.{prefix}.templates: folded into its views")
-    for key, spec in found.views.items():
-        print(f"  views.{key}: {spec['each']} → {spec['output']}")
-    if dry_run:
-        print(f"  would write {CONFIG_NAME}")
-        return
-    writes.write_text(root / CONFIG_NAME, found.text)
-    print(f"  wrote {CONFIG_NAME}")

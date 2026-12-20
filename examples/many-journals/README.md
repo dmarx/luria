@@ -13,7 +13,7 @@ describe changes, so they persist and the book is regenerated from them. A
 changelog fragment is consumed into a release and is gone. Same directory
 shape, opposite lifecycle.
 
-The configuration is `luria.toml`, commented throughout; the entries are under
+The configuration is `luria.yaml`, commented throughout; the entries are under
 `record/`, one per journal. The generated books: [devlog](docs/devlog/README.md),
 [incidents](docs/incidents/README.md), [meetings](docs/meetings/README.md), and
 [the front door](docs/README.md).

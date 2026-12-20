@@ -13,7 +13,7 @@ first-class the moment the table exists, so `luria link --fix` writes their
 links, `luria lint` demands them, and `luria new --kind rfc` scaffolds the next
 free number.
 
-The configuration is `luria.toml`, commented throughout; the sources are under
+The configuration is `luria.yaml`, commented throughout; the sources are under
 `record/`. The generated views: [the record's front door](docs/README.md),
 [the RFC index](docs/rfcs/README.md), [the interfaces document](docs/interfaces.md).
 

@@ -146,8 +146,8 @@ def check_frontmatter(errors: list[str]) -> None:
                     f"{rel}: status {status.value!r} is unchecked — the "
                     f"{scheme.prefix} scheme declares no `status` "
                     f"vocabulary, so any word passes and the absence looks "
-                    f"exactly like a clean check "
-                    f"(`luria upgrade statuses` writes one)")
+                    f"exactly like a clean check — declare one under "
+                    f"`schemes.{scheme.prefix}.fields.status.vocabulary`)")
             # "Superseded names its successor" used to be a branch here.
             # It is a `required_when` on the built-in field now, checked with
             # every other obligation in `check_contracts` (ADR-071 stated
@@ -768,12 +768,9 @@ def spent_upgrades() -> list[str]:
     if not Path(upgrade.__file__).resolve().is_relative_to(
             current().root.resolve()):
         return []
-    out = []
-    for name, entry in upgrade.SUNSET.items():
-        if not upgrade.pending(name, current().root):
-            out.append(f"`luria upgrade {name}` has nothing left to do "
-                       f"here — remove it at {entry.sunset}")
-    return out
+    return [f"`luria upgrade {name}` has nothing left to do here — remove "
+            f"it at {entry.sunset}"
+            for name, entry in upgrade.spent(current().root)]
 
 
 # The classes a quick lint keeps. Each finding sits at one citing site and

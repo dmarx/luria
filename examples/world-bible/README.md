@@ -16,7 +16,7 @@ The default matters: absent means `B`, so `B`'s page lists the scenes that
 never mention it, which is what makes the default an actual value instead of a
 gap.
 
-The configuration is `luria.toml`, commented throughout; the scenes are under
+The configuration is `luria.yaml`, commented throughout; the scenes are under
 `record/scenes.d/` with `tags.yaml` and `worlds.yaml` beside them. The generated
 views: [the scene index](docs/scenes/README.md) and [the front
 door](docs/README.md).

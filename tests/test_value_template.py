@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index as builder, config, site_page, value_views, views
+from luria import adr_index as builder, config, site_page, views
 
 CONFIG = """\
 issue_url: https://example.test/issues/{n}
@@ -184,24 +184,6 @@ def test_the_old_templates_key_is_refused_with_its_replacement(tmp_path,
             scheme_keys="    templates: {value: record/views.d/topic.md.j2}\n")
     with pytest.raises(ValueError, match=r"templates is gone.*each: NOTE"):
         config.current()
-
-
-def test_the_upgrade_declares_the_pages_a_record_had(tmp_path, monkeypatch):
-    """Every grouped field gets the view that renders its old pages, at their
-    old paths; a `templates.value` becomes that view's template."""
-    root = project(tmp_path, monkeypatch,
-                   scheme_keys="    templates: {value: record/views.d/topic.md.j2}\n")
-    value_views.run(root, dry_run=False)
-    config.reset()
-    cfg = config.current()
-    assert {v.each: cfg.rel(v.output) for v in cfg.views.values()} == {
-        "TOPIC.status": "docs/topics/status/{term}.md",
-        "NOTE.tags": "docs/notes/tags/{term}.md",
-        "NOTE.status": "docs/notes/status/{term}.md"}
-    assert cfg.views["note-tags"].template == root / "record/views.d/topic.md.j2"
-    assert "templates" not in (root / "luria.yaml").read_text()
-    assert not value_views.pending(root)
-    assert "1 subtopic(s)" in builder.outputs()[root / "docs/notes/tags/ecology.md"]
 
 
 def test_a_page_another_renderer_writes_is_refused(tmp_path, monkeypatch):

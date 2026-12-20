@@ -256,9 +256,7 @@ def check_references(schemes: dict, remotes=()) -> None:
             f"luria.yaml: schemes.{prefix}.successor: names {field!r}, which "
             f"{prefix} does not declare under `references:` — the role says "
             f"which declared reference names a replacement; it does not "
-            f"declare one (declared: {refs}). `luria upgrade "
-            f"explicit-relations` writes the reference older versions "
-            f"supplied")))
+            f"declare one (declared: {refs})")))
     for prefix, field in derived.get("influence_undeclared", ()):
         refs = ", ".join(_refs(schemes, prefix)) or "none"
         found.append(((order.index(prefix), 2, 2, 0, 0, 0), (

@@ -431,8 +431,7 @@ Without the view there are no such pages and nothing links to one; with it,
 the index and each document's site page link the value to its page. A
 template of your own gets the page's context (documented in the header of
 `luria:scheme-value.md.j2`) and every view's functions, so it decides what a
-value's page shows. `luria upgrade value-views` declares the views that
-reproduce the pages a record had before value pages became views.
+value's page shows.
 
 **What a rule says when it fires.** A vocabulary or a tag group can carry an
 `alert` — prose printed after its own violation:

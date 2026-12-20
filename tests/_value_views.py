@@ -1,13 +1,16 @@
 # tests/_value_views.py
 """Declare the value-page views a test project's grouped fields had
-implicitly before value pages became views, through the upgrade a real record runs
-(`luria upgrade value-views`), so a test about the pages states them."""
+implicitly before value pages became views (ADR-147), so a test about the
+pages states them. The planner is the one `luria upgrade value-views` ran
+until 3.0, kept here for the fixtures."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from luria import config, value_views
+from luria import config
+
+import _value_views_plan as value_views
 
 
 def with_value_views(root: Path) -> Path:
