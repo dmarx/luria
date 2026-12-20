@@ -962,9 +962,9 @@ starts from, and its own copy is where it changes the cron.
 
 *v1 · shaped by [ADR-145](../record/decisions.d/ADR-145.md) · **Active** · origin: Asked to make journal consumption run on its own cadence, the first design put a `cadence:` key in `luria.yaml` and a daily `luria collect --due` to read it. The owner pointed out that a schedule is CI configuration, not record configuration. The same line had been drawn without saying so when the site build's timing switch became an action input and an environment variable rather than a `luria.yaml` key*
 
-<a id="dp-tmplubjg"></a>
+<a id="dp-20"></a>
 
-## DP-tmplubjg. Complete the construct a case opens
+## 20. Complete the construct a case opens
 
 A case decides *which* construct a language takes on. Once it does, take
 the construct whole. Build the family it belongs to (the boolean
@@ -996,7 +996,7 @@ general.
 Applied here:
 
 - **A node's inline comparisons** joined by `AND` and `OR` in one change,
-  with parentheses and Cypher's precedence ([ADR-tmp2usqn](../record/decisions.d/ADR-tmp2usqn.md)). The case needed
+  with parentheses and Cypher's precedence ([ADR-168](../record/decisions.d/ADR-168.md)). The case needed
   only `AND`.
 - **The comparisons themselves** ([ADR-135](../record/decisions.d/ADR-135.md)) came as `<>`, `IN` and `NOT ...
   IN` together. Its two cases needed `<>` and `IN`: "unread" was written
@@ -1009,4 +1009,4 @@ and `NOT (...)` over a parenthesised condition are refused with the
 rewrite that says the same thing, so the edge reads as a choice and not as
 an omission.
 
-*v1 · shaped by [ADR-135](../record/decisions.d/ADR-135.md), ADR-tmp2usqn · **Active** · origin: A record needed "retired and not citable" on one pattern node, and the first design added `AND` alone, keeping `OR` out because no case asked for it. The owner asked why. The answer that had kept `OR` out since [ADR-135](../record/decisions.d/ADR-135.md), "a disjunction is two patterns", turned out to cost a reported pattern two warning classes, two baselines and two acknowledgement names for one rule*
+*v1 · shaped by [ADR-135](../record/decisions.d/ADR-135.md), [ADR-168](../record/decisions.d/ADR-168.md) · **Active** · origin: A record needed "retired and not citable" on one pattern node, and the first design added `AND` alone, keeping `OR` out because no case asked for it. The owner asked why. The answer that had kept `OR` out since [ADR-135](../record/decisions.d/ADR-135.md), "a disjunction is two patterns", turned out to cost a reported pattern two warning classes, two baselines and two acknowledgement names for one rule*
