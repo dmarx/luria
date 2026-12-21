@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [21 Dec 07:55 — A sourced vocabulary is described by its scheme](2026-12.md#a-sourced-vocabulary-is-described-by-its-scheme)
 - [20 Dec 06:06 — 3.0 prep: refusals without a traceback, overdue upgrades deleted](2026-12.md#30-prep-refusals-without-a-traceback-overdue-upgrades-deleted)
 - [20 Dec 05:50 — Release notes that say what breaks](2026-12.md#release-notes-that-say-what-breaks)
 - [20 Dec 04:29 — Patterns: AND and OR on a node](2026-12.md#patterns-and-and-or-on-a-node)
@@ -43,11 +44,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-198 entries across 5 books, newest first.
+199 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 34 | 2026-12-05 | 2026-12-20 |
+| [2026-12](2026-12.md) | 35 | 2026-12-05 | 2026-12-21 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

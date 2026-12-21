@@ -3,9 +3,11 @@
 
     vocabularies:
       topics:
-        label: Topics
         source: TOPIC          # or {scheme: TOPIC, key: slug,
                                #     label: title, blurb: summary}
+
+The vocabulary's own label and blurb are the scheme's title and blurb
+unless it declares them (`_described`): the scheme is the set.
 
 A vocabulary is a shorthand for a tiny scheme (ADR-124). When its terms
 need standing, history or relations of their own, they want to be
@@ -131,6 +133,20 @@ def codes(vocabulary, raw) -> list[str]:
     return out
 
 
+def _described(own: dict, scheme: dict) -> dict:
+    """The vocabulary's label and blurb, its scheme's title and blurb when it
+    declares none: the documents are the set's terms, and the scheme they
+    are filed in is the set, already described. Left empty, every reader of
+    a vocabulary's label and blurb — the field's description, a value
+    page's account of its set — would say nothing (DP-015). A blurb is read
+    as one line, since it is printed as one."""
+    out = dict(own)
+    for mine, its in (("label", "title"), ("blurb", "blurb")):
+        if not out.get(mine) and scheme.get(its):
+            out[mine] = " ".join(str(scheme[its]).split())
+    return out
+
+
 def resolve(raw: dict, schemes: dict, root: Path) -> dict:
     """The `vocabularies:` table with each sourced vocabulary's terms read
     in, in the nested form, so the loader reads it like any other."""
@@ -150,7 +166,8 @@ def resolve(raw: dict, schemes: dict, root: Path) -> dict:
             raise ValueError(f"{where}: a sourced vocabulary describes "
                              f"itself (`label`, `blurb`, `alert`); its terms "
                              f"are its documents, not {', '.join(unknown)}")
-        out[name] = {**rest, "source": spec_of(where, table["source"])[
-                         "scheme"],
+        scheme = spec_of(where, table["source"])["scheme"]
+        out[name] = {**_described(rest, schemes.get(scheme) or {}),
+                     "source": scheme,
                      "terms": terms(where, table["source"], schemes, root)}
     return out

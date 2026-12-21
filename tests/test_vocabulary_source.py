@@ -79,6 +79,46 @@ def test_the_terms_are_the_schemes_documents(tmp_path, monkeypatch):
     assert cfg.vocabulary_meta["topics"]["label"] == "Topics"
 
 
+def _source_only(root: Path) -> None:
+    """The vocabulary reduced to its `source`, the scheme describing itself."""
+    cfg = root / "luria.yaml"
+    cfg.write_text(cfg.read_text().replace(
+        "    label: Topics\n    blurb: what an entry is about\n", "").replace(
+        "  TOPIC:\n", "  TOPIC:\n    title: Topic\n"
+                     "    blurb: One per thing an entry can be about.\n"))
+    config.reset()
+
+
+def test_a_source_alone_is_described_by_its_scheme(tmp_path, monkeypatch):
+    """The scheme is the set's description: a sourced vocabulary that says
+    nothing of itself reads the scheme's title and blurb, rather than
+    leaving every reader of its label and blurb with nothing (DP-003)."""
+    _source_only(project(tmp_path, monkeypatch))
+    cfg = config.current()
+    assert cfg.vocabulary_meta["topics"]["label"] == "Topic"
+    assert cfg.vocabulary_meta["topics"]["blurb"] == (
+        "One per thing an entry can be about.")
+    tags = next(v for v in cfg.schemes["NOTE"].vocabularies
+                if v.field == "tags")
+    assert (tags.label, tags.blurb) == (
+        "Topic", "One per thing an entry can be about.")
+
+
+def test_a_value_page_says_what_its_set_is_from_the_scheme(tmp_path,
+                                                         monkeypatch):
+    root = project(tmp_path, monkeypatch, extra="""\
+views:
+  note-tags:
+    each: NOTE.tags
+    template: luria:scheme-value.md.j2
+    output: docs/notes/tags/{term}.md
+""")
+    _source_only(root)
+    builder.run()
+    page = (root / "docs/notes/tags/ecology.md").read_text()
+    assert "*Topic — One per thing an entry can be about.*" in page
+
+
 def test_the_values_stay_bare_slugs_and_lint_clean(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)
     errors: list[str] = []
