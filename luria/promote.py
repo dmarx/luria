@@ -43,7 +43,9 @@ shorthand. Promotion writes it:
 With `keep_values: true` the values are not rewritten. The vocabulary
 stays, its terms read from the new documents (`source:`,
 `vocabulary_source.py`), so every field, entry, template and view that read
-it reads the same terms; only the documents and the `source:` are new. A
+it reads the same terms; only the documents and the `source:` are new.
+Its label and blurb go to the scheme here too, and the vocabulary reads
+them back off it, so the set is described once. A
 value an alias cannot spell is refused there, since the document's slug
 must be the value as written.
 
@@ -319,12 +321,16 @@ def _config_edit(p: Promotion) -> None:
 
 
 def _source_edit(p: Promotion) -> None:
-    """The vocabulary, kept, now reads its terms from the documents: its
-    own description stays, its declared terms go — they are documents."""
+    """The vocabulary, kept, now reads its terms from the documents. Its
+    declared terms go — they are documents — and so does its label and
+    blurb, which `_config_edit` gave the scheme as its title and blurb: the
+    scheme is the set now, and a sourced vocabulary reads its description
+    off it. Only `alert` stays, which explains a refusal rather than
+    describing the set."""
     path = current().root / "luria.yaml"
     data = yaml_edit.load(path.read_text(encoding="utf-8"))
     own = data["vocabularies"][p.vocabulary]
-    kept = ({k: own[k] for k in ("label", "blurb", "alert") if k in own}
+    kept = ({k: own[k] for k in ("alert",) if k in own}
             if isinstance(own, dict) and isinstance(own.get("terms"), dict)
             else {})
     data["vocabularies"][p.vocabulary] = {**kept, "source": p.prefix}
