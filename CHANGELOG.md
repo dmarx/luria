@@ -5,6 +5,113 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2.3.0 — 2026-12-21
+
+### Breaking
+
+- `luria upgrade yaml`, `statuses`, `explicit-relations` and `value-views`
+  are deleted; their sunset was 1.0.0. A record still on `luria.toml`, or
+  predating declared statuses, explicit relations or value-page views,
+  runs the upgrade with luria 2.2.0 first, then moves to 3.0. `luria
+  upgrade NAME` for a deleted one says which release has it.
+
+- `schemes.X.active`, `also_citable` and `retires_on`, and a view's
+  `docs(..., in_force=...)`: a record naming one fails to load, with what
+  to declare instead ([ADR-167](record/decisions.d/ADR-167.md), [#448](https://github.com/dmarx/luria/issues/448)). Run the upgrades
+  with luria 2.2.0 first, then delete the keys, or declare each by hand:
+  [Move a record onto declared status meanings](docs/how-to/declared-meanings.md)
+  covers both.
+- The built-in Proposed and Deferred: with `pending:` unset the pending
+  report selects nothing, and says so. `luria upgrade declared-meanings`
+  (2.2.0) declares them.
+- `luria upgrade retired-citations`, `retired-premises` and
+  `declared-meanings` are gone: run them with 2.2.0 before moving past it.
+
+### Fixed
+
+- A vocabulary sourced from a scheme (`source: TOPIC`) that declares no
+  `label` or `blurb` takes the scheme's `title` and `blurb`, so the
+  field's description and a value page's account of its set are no
+  longer empty ([ADR-156](record/decisions.d/ADR-156.md)). `source:` alone is a whole entry; a record
+  declaring both can drop the vocabulary's.
+
+### Changed
+
+- `promote_vocabulary` with `keep_values: true` moves the vocabulary's
+  `label` and `blurb` to the new scheme and keeps only `alert` beside
+  `source`, rather than describing the set twice.
+
+### Fixed
+
+- A config luria refuses is printed as its message, `luria: luria.yaml: …`,
+  with exit status 2 and no Python traceback. Malformed YAML is reported
+  the same way. A refusal is still a `ValueError` to code that catches one.
+- The old status keys are refused in one message that names every
+  occurrence, grouped by key, so a record fixes them all from one run. The
+  how-to it points at is a URL, since `docs/how-to/…` is luria's path and
+  not the record's.
+- The spent-upgrade lint no longer reports `relation-registry`, which is
+  optional and no version boundary. It had been reading the deleted
+  statuses upgrade's plan for it.
+
+### Documentation
+
+- The examples' READMEs name `luria.yaml`, which each example has, in
+  place of `luria.toml`.
+
+### Added
+
+- A published release collects the changelog under its version. `luria
+  collect --version TAG --at TAG` writes a `## TAG — <date>` section from
+  the fragments the tag's tree holds, even when only stubs were filed, and
+  does not collect a version twice. `--date` dates it by the release
+  ([ADR-169](record/decisions.d/ADR-169.md), [#464](https://github.com/dmarx/luria/issues/464)).
+- `luria release-notes TAG` prints a version's changelog section with its
+  links absolute against the tag's tree, and with `--body FILE` splices it
+  into a release body above the forge's own list.
+- The CI workflow, and the `docs.yml` that `luria init` scaffolds, run a
+  `release-notes` job on a published release: collect, commit, and lead
+  the release's notes with the section.
+
+### Changed
+
+- In the `changelog` style, every fragment's `### Breaking` section is
+  lifted into one `### Breaking` that opens the batch. The fragment
+  template has the heading and says what goes under it.
+
+### Documentation
+
+- `CHANGELOG.md` has sections for 2.1.0 and 2.2.0, with their breaking
+  changes and the how-tos that move a record across them. The docs index
+  has an "Upgrading luria" section.
+
+### Added
+
+- A pattern node's `WHERE` joins comparisons of its own fields with `AND`
+  and `OR`, with `AND` binding tighter and parentheses to group:
+  `(r:LIT WHERE r.status IN retired AND NOT r.status IN citable)`
+  ([ADR-168](record/decisions.d/ADR-168.md)). A node, or one `OR` alternative of it, that can match no
+  document is refused at load. `XOR` and `NOT (...)` over a condition are
+  refused with the rewrite that says the same.
+- [DP-020](record/principles.d/DP-020.md), "Complete the construct a case opens".
+
+### Removed
+
+- The `builtin-meanings` lint class.
+- The `active`-word vocabulary check, and the record description's
+  in-force column.
+
+### Changed
+
+- `luria upgrade explicit-relations` writes an old config's `active` and
+  `retires_on` words as the successor reference's conditions and drops the
+  keys.
+- `luria promote`'s `active:` option is `status:`, the status the promoted
+  documents get; `active:` is refused.
+- The principles page states every principle's status.
+- `luria new` starts a document with no template and no pending group at
+  its vocabulary's first word.
+
 ## 2.2.0 — 2026-12-20
 
 ### Breaking
