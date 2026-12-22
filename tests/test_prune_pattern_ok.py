@@ -132,6 +132,21 @@ def test_a_code_in_the_middle_leaves_the_list_well_formed(tmp_path, monkeypatch)
         "<!-- pattern-ok: gate CLAIM-001, CLAIM-003 until 2099-01-01 — history -->")
 
 
+def test_a_first_code_takes_its_comma_and_not_the_name_s_space(
+        tmp_path, monkeypatch):
+    """The first code after the pattern name: the separator to remove is the
+    comma after it. Removing the space before it instead left `gate,
+    CLAIM-002`, a directive that reads as if the comma belonged to the name."""
+    root = project(tmp_path, monkeypatch)
+    claim(root, 1, "Proposed")
+    claim(root, 2, "Superseded")
+    path = note(root, "<!-- pattern-ok: gate CLAIM-001, CLAIM-002 — history "
+                      "-->\nSee CLAIM-001 and CLAIM-002.\n")
+    prune.prune_stale()
+    assert path.read_text().startswith(
+        "<!-- pattern-ok: gate CLAIM-002 — history -->")
+
+
 def test_a_directive_whose_reason_names_a_code_goes_like_any_other(
         tmp_path, monkeypatch):
     """A reason is the directive's own commentary, not a citation (ADR-167),
