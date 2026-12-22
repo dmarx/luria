@@ -4046,7 +4046,8 @@ def _refuse_meaning_keys(raw: dict) -> None:
     raise ValueError(
         "luria.yaml: these keys are refused — no status word has built-in "
         "meaning (ADR-167):\n" + "\n".join(lines) + "\n"
-        "luria 2.2.0's `luria upgrade` writes each one as a declaration; "
+        "luria's `2.2.x` branch has the `luria upgrade` that writes each one "
+        "as a declaration; "
         "run it there, then delete the keys. How, either way: "
         f"{DOCS_URL}how-to/declared-meanings.md")
 

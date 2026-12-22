@@ -18,26 +18,39 @@ says what to write instead:
 | `docs('X', in_force=True)` in a view | `docs('X', group={'status': 'in_force'})`, with the group declared |
 | `pending:` unset | `pending: undecided`, with an `undecided` group on each scheme |
 
-## The quick way: upgrade with luria 2.2.0 first
+## The quick way: upgrade on the 2.2.x branch first
 
-luria 2.2.0 is the last release that reads the old keys, and it ships the
-upgrades that write each declaration from them. Run them there, then move
-to the current release:
+The `2.2.x` branch is the last luria that reads the old keys, and it ships
+the upgrades that write each declaration from them. Run them there, then
+move to the current release:
 
 ```bash
-pip install 'luria==2.2.0'
+pip install 'luria @ git+https://github.com/dmarx/luria@2.2.x'
 luria upgrade retired-citations
 luria upgrade retired-premises      # only with `reliance:`
 luria upgrade declared-meanings
 ```
 
 Run them in that order: `retired-premises` refuses to run while
-`inactive-ok` directives remain. Each takes `--dry-run`. On 2.2.0,
+`inactive-ok` directives remain. Each takes `--dry-run`. On 2.2.x,
 `luria lint`'s `builtin-meanings` class names each meaning the record
 still leans on, and is empty once they have run. The keys themselves are
 still in the config afterwards, and the current release refuses them.
 Delete `active`, `also_citable` and `retires_on` from every scheme; the
 groups and rules the upgrades wrote now say what they said.
+
+**Install from the branch, not from a release.** The `2.2.x` branch is
+2.2.0 plus one fix, and no PyPI release carries it:
+
+- **2.2.0** has the upgrades, but its `retired-citations` loses its own
+  config write when `luria.yaml` holds `inactive-ok` directives and is
+  scanned. It still prints "wrote luria.yaml". Running it a second time
+  writes what the first run lost.
+- **2.2.1** failed to publish.
+- **2.2.2** on PyPI was built from `main` after 2.3.0, so it has no
+  upgrades at all. The version number is misleading.
+
+The fix is commit `a306c3de`, if you would rather pin it than the branch.
 
 ## By hand
 
