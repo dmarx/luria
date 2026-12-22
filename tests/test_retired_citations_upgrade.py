@@ -147,6 +147,32 @@ def test_each_acknowledgement_is_rewritten_for_the_pattern(tmp_path, monkeypatch
         "<!-- pattern-ok: retired-citations ADR-003 — this line only -->\n")
 
 
+def test_an_acknowledgement_in_the_config_itself_keeps_the_config_write(
+        tmp_path, monkeypatch, capsys):
+    """luria.yaml is a scanned file too. Its directives were rewritten from
+    the text on disk and written after the new config, so the role, the
+    groups and the pattern were lost while the upgrade said it wrote them."""
+    root = project(tmp_path, monkeypatch,
+                   'code:\n  globs: ["src/*.py", "luria.yaml"]\n')
+    record(root)
+    cfg_path = root / "luria.yaml"
+    cfg_path.write_text(
+        "# inactive-ok: ADR-001 — the config names the decision it replaced\n"
+        "# ADR-001 chose the old layout.\n" + cfg_path.read_text())
+    retired_upgrade.run(root, dry_run=False)
+    text = cfg_path.read_text()
+    assert text.startswith("# pattern-ok: retired-citations ADR-001 — the "
+                           "config names the decision it replaced\n")
+    config.reset()
+    cfg = config.load(root)
+    assert "retired-citations" in cfg.patterns
+    assert cfg.roles["scanned"].scanned
+    assert {g.name for g in cfg.schemes["ADR"].tag_groups} == {"citable"}
+    capsys.readouterr()
+    retired_upgrade.run(root, dry_run=False)
+    assert "nothing to do" in capsys.readouterr().out
+
+
 def test_a_directive_left_naming_nothing_is_removed(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)
     record(root)
