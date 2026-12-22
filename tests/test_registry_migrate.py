@@ -120,15 +120,142 @@ def test_the_result_loads_to_the_same_declarations(tmp_path, monkeypatch):
     assert registry_migrate.signature(config.load(root)) == before
 
 
-def test_comments_survive_or_are_printed(tmp_path, monkeypatch, capsys):
+def test_a_comment_on_a_registered_field_moves_with_it(tmp_path, monkeypatch,
+                                                      capsys):
     root = project(tmp_path, monkeypatch)
     registry_migrate.run(root, dry_run=False)
     text = (root / "luria.yaml").read_text()
     assert "# the shared words" in text
-    # This one sat on an entry the registry replaced: it is printed, so it
-    # can be put back by hand, rather than lost in silence.
-    assert "# the record's topics" not in text
-    assert "the record's topics" in capsys.readouterr().out
+    # It sat above CLAIM's `tags`, which is now `fields.tags`: it goes there.
+    assert _above(text, "fields", "tags") == ["# the record's topics"]
+    assert "put back" not in capsys.readouterr().out
+
+
+# Comments as people write them: each above the key it explains. ruamel files
+# a comment under the key BEFORE it, so moving that key used to take its
+# neighbour's comment along, and keeping it left a moved key's comment behind.
+COMMENTED = """\
+issue_url: https://example.test/issues/{n}
+schemes:
+  CLAIM:
+    dir: record/claims.d
+    fields:
+      # why tags are closed
+      tags: {vocabulary: topics, closed: true, many: true, required: true}
+      # why claims have a stance
+      stance: {vocabulary: stances}
+      # why claims are dated from their source
+      published: {type: integer}
+      # why claims have a confidence
+      confidence: {vocabulary: stances}
+    references:
+      # why a claim can be superseded
+      superseded_by:
+        scheme: CLAIM
+        converse: supersedes
+        many: true
+        explain: cited  # why it must be explained
+        required: false
+      # why a claim names what it rebuts
+      rebuts:
+        scheme: CLAIM
+        many: true
+        required: false
+      supersedes:
+        scheme: CLAIM
+        converse: superseded_by
+        derived: true
+        many: true
+        required: false
+  ARG:
+    dir: record/arguments.d
+    fields:
+      # why tags are closed
+      tags: {vocabulary: topics, closed: true, many: true, required: true}
+      # arguments are dated by their source too
+      published: {type: integer}
+    references:
+      superseded_by:
+        scheme: ARG
+        converse: supersedes
+        many: true
+        explain: cited
+        required: false
+      supersedes:
+        scheme: ARG
+        converse: superseded_by
+        derived: true
+        many: true
+        required: false
+vocabularies:
+  topics:
+    alpha: {label: Alpha, blurb: a}
+  stances:
+    for: {label: For, blurb: f}
+"""
+
+
+def _above(text: str, *path: str) -> list[str]:
+    """The comment lines directly above the key at `path`, in order."""
+    from luria import yaml_edit
+    line = next(ln for p, ln, _ in yaml_edit.keys(yaml_edit.load(text))
+                if p == path)
+    lines, out = text.splitlines(), []
+    while line > 0 and lines[line - 1].strip().startswith("#"):
+        line -= 1
+        out.insert(0, lines[line].strip())
+    return out
+
+
+def _migrated(tmp_path, monkeypatch) -> str:
+    root = project(tmp_path, monkeypatch, COMMENTED)
+    registry_migrate.run(root, dry_run=False)
+    return (root / "luria.yaml").read_text()
+
+
+def test_a_kept_key_keeps_its_comment_when_the_key_above_it_moves(
+        tmp_path, monkeypatch):
+    text = _migrated(tmp_path, monkeypatch)
+    assert _above(text, "schemes", "CLAIM", "fields", "stance") == [
+        "# why claims have a stance"]
+    assert _above(text, "schemes", "CLAIM", "references", "rebuts") == [
+        "# why a claim names what it rebuts"]
+
+
+def test_a_moved_key_does_not_leave_its_comment_on_a_neighbour(
+        tmp_path, monkeypatch):
+    text = _migrated(tmp_path, monkeypatch)
+    assert _above(text, "schemes", "CLAIM", "fields", "confidence") == [
+        "# why claims have a confidence"]
+
+
+def test_a_moved_key_takes_its_comments_to_the_registry_once_each(
+        tmp_path, monkeypatch):
+    text = _migrated(tmp_path, monkeypatch)
+    # The same words on two schemes are one comment; different words are both.
+    assert _above(text, "fields", "tags") == ["# why tags are closed"]
+    assert _above(text, "fields", "published") == [
+        "# why claims are dated from their source", "#",
+        "# arguments are dated by their source too"]
+    assert _above(text, "relations", "superseded_by") == [
+        "# why a claim can be superseded"]
+    assert text.count("# why tags are closed") == 1
+
+
+def test_an_inline_comment_moves_with_its_key(tmp_path, monkeypatch):
+    text = _migrated(tmp_path, monkeypatch)
+    line = next(ln for ln in text.splitlines() if "why it must be explained" in ln)
+    assert line.strip() == "explain: cited  # why it must be explained"
+    assert _above(text, "relations", "superseded_by") == [
+        "# why a claim can be superseded"]
+
+
+def test_no_comment_is_lost(tmp_path, monkeypatch, capsys):
+    text = _migrated(tmp_path, monkeypatch)
+    for line in COMMENTED.splitlines():
+        if "#" in line and "{n}" not in line:
+            assert line[line.index("#"):] in text
+    assert "put back" not in capsys.readouterr().out
 
 
 def test_dry_run_writes_nothing(tmp_path, monkeypatch, capsys):
