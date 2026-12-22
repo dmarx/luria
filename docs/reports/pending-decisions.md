@@ -8,11 +8,11 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - ADR: `Deferred`, `Proposed`
 - DP: `Deferred`, `Proposed`
 
-**38 document(s) awaiting a decision.**
+**39 document(s) awaiting a decision.**
 
 ## ADRs
 
-37 of the 38.
+38 of the 39.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -53,10 +53,11 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
+| 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
 
 ## DPs
 
-1 of the 38.
+1 of the 39.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -64,4 +65,4 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
 
-**Cited nowhere at all** (10): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (11): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md) — these are the cheapest to close, since nothing depends on the answer.
