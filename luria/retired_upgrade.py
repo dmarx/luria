@@ -215,6 +215,16 @@ def plan(root: Path) -> Plan:
             for ann, keep in sorted(anns, key=lambda a: -a[0].directive.span[0]):
                 text_of = _rewrite(text_of, ann, keep)
             found.files[path] = text_of
+    # luria.yaml can carry directives of its own. Their offsets are into the
+    # text on disk, so they are rewritten there and the config's edits made
+    # on the result: written as two files, the second write would put the
+    # old config back over the new one.
+    own = (root / CONFIG_NAME).resolve()
+    for path in list(found.files):
+        if path.resolve() == own:
+            rewritten = found.files.pop(path)
+            found.text, _ = _config_text(rewritten, first.schemes)
+            found.config_changed = found.text != original
     return found
 
 
