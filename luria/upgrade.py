@@ -15,12 +15,14 @@ up on its own rather than waiting to be remembered. That is the same posture
 than no guard, because it reads like one. An `optional` upgrade is not a
 version boundary, so it is never reported as spent.
 
-**A deleted upgrade is run from the release that last shipped it.** 3.0
+**A deleted upgrade is run from the luria that last shipped it.** 3.0
 removed `yaml`, `statuses`, `explicit-relations` and `value-views`, whose
 sunset was 1.0.0, along with the `retired-citations`, `retired-premises`
 and `declared-meanings` upgrades 2.2.0 carried. A record that has not run
-one installs that release, runs it there, and comes back. The changelog's
-version sections say which release that is.
+one installs the `2.2.x` branch (`pip install 'luria @ git+https://github.com/dmarx/luria@2.2.x'`), runs it
+there, and comes back. That branch is 2.2.0 with a `retired-citations`
+fix that no PyPI release carries; PyPI's 2.2.2 was built from `main` and
+has none of these upgrades (docs/how-to/declared-meanings.md).
 
 Nothing here goes through `config.load()`. The config an upgrade repairs is
 the config the new version refuses to load, so a command that needed it
@@ -85,10 +87,10 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
         raise SystemExit(
             f"luria upgrade: no upgrade named {name!r} (have: "
             f"{', '.join(SUNSET) or 'none'}). An upgrade luria has deleted "
-            f"runs from the release that last shipped it — 2.2.0 for "
-            f"`yaml`, `statuses`, `explicit-relations`, `value-views`, "
-            f"`retired-citations`, `retired-premises` and "
-            f"`declared-meanings`")
+            f"runs from the luria that last shipped it — the `2.2.x` "
+            f"branch for `yaml`, `statuses`, `explicit-relations`, "
+            f"`value-views`, `retired-citations`, `retired-premises` and "
+            f"`declared-meanings`: pip install 'luria @ git+https://github.com/dmarx/luria@2.2.x'")
     if name == "relation-registry":
         from . import registry_migrate
         return registry_migrate.run(where, dry_run)
