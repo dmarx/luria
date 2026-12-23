@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Active
 title: 'Publications: the views a record renders are declared in publication files, each run on its own'
 version: 1
 tags:
@@ -118,13 +118,15 @@ Three facts constrain where the line falls.
    - Pins are per publication, in `<file stem>.lock.json` beside the file,
      so two publications can pin views of the same name.
 
-3. **Commands take a publication.** `luria index`, `--check`, `--verify`
-   and `luria views` accept `--publication NAME` (repeatable). With none,
-   `luria index` renders every committed publication, which is today's
-   behaviour for a record that has one. A build publication runs only when
-   named. `--check` on one publication does not call another's outputs
-   orphans: the orphan sweep of a directory belongs to the publication that
-   writes into it.
+3. **Commands take a publication.** `luria index`, `--check` and
+   `--verify` accept `--publication NAME` (or `a,b`), and the generate
+   action a `publication` input. With none, `luria index` renders every
+   committed publication, which is today's behaviour for a record that has
+   one. A build publication runs only when named, and alone; `--check`
+   refuses it. `--check` on one publication does not call another's outputs
+   orphans: the orphan sweep covers only the directories the selected
+   publications write into. A build publication sweeps nothing, and its
+   README regions are written to a copy under its directory.
 
 4. **The lint reads the union of committed publications.** Generated paths,
    owned view directories and the collision check (`claims`) span every
@@ -187,8 +189,15 @@ Three facts constrain where the line falls.
 - Nested records ([ADR-077](ADR-077.md), [ADR-078](ADR-078.md)) render their own implicit or default
   publication when the parent renders; choosing a child's publication by
   name is left until a record needs it.
-- The configuration reference and `luria init` gain the new key and a
-  `record/publications.d/default.yaml` scaffold.
+- Dropping a renderer or a view from the committed publications makes its
+  files in the tree sources to the lint, which reports what it finds in
+  them; the change that drops it deletes them.
+- Links from a build publication's pages into the sources are relative to
+  the tree, so they resolve only where the build directory stands in for
+  it, or once a consumer stages it.
+- The configuration reference gains the new key. `luria init` still
+  scaffolds `views:` in luria.yaml; a scaffold with a publication file is
+  left until a new record wants one.
 - First application: nucleation, whose CI stopped rendering on 2026-12-23,
   moves its views into a committed `repo` publication (the bootloader and
   what agents read) and a build publication for the rest, and its

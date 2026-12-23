@@ -517,18 +517,21 @@ def view_dirs(nested: bool = True) -> list[Path]:
     A collocated scheme (no separate `output`) contributes only its tag dir,
     because its view directory also holds the sources."""
     cfg = current()
+    on = cfg.renders
     dirs: list[Path] = []
-    for s in cfg.schemes.values():
+    for s in (cfg.schemes.values() if "indexes" in on else ()):
         if s.render != "index":
             continue
         dirs += [s.vocab_dir(f) for f in s.grouped_fields]
         if s.view != s.dir:
             dirs.append(s.view)
-    dirs += [j.output for j in cfg.journals.values()]
+    if "books" in on:
+        dirs += [j.output for j in cfg.journals.values()]
     # The status reports are views like any other (#35) — a hand-written file
     # in their directory would read as generated, and a report from a retired
     # filename would linger as truth.
-    dirs.append(cfg.reports)
+    if "reports" in on:
+        dirs.append(cfg.reports)
     # A view rendered per term owns the directory its pages land in: a page
     # whose term was retired would otherwise linger as truth.
     dirs += sorted({v.output.parent for v in cfg.views.values() if v.each})
@@ -599,27 +602,32 @@ def outputs(nested: bool = True,
     from . import chains, config_doc, journal, record_doc, reports, views
     from .parallel import pmap
     cfg = current()
-    units = [lambda s=s: _render_scheme(s) for s in cfg.schemes.values()]
-    units += [lambda j=j: journal.outputs_for(j) for j in cfg.journals.values()]
+    # Only the renderers the current publications run (`publications.py`):
+    # all of them for a record that declares none.
+    on = cfg.renders
+    units = [lambda s=s: _render_scheme(s) for s in cfg.schemes.values()
+             if "indexes" in on]
+    units += [lambda j=j: journal.outputs_for(j) for j in cfg.journals.values()
+              if "books" in on]
     # The status reports render with everything else (#35), so the badges have
     # a committed page to land on and a stale report is a lint failure.
-    units += [reports.outputs]
+    units += [reports.outputs] if "reports" in on else []
     # Sequences walked from a relation the schemes declare (#171). Empty for
     # a project that declares no chains, which is every project by default.
-    units += [chains.outputs]
+    units += [chains.outputs] if "chains" in on else []
     # A project's own templates over the record (ADR-130). The lint
     # asks for the broken ones to be skipped, because it reports them itself
     # and every other view still has to be checked.
     units += [lambda: views.outputs(skip_broken=skip_broken_views)]
     # The record description is a projection of *this* config's values, so
     # naming a new scheme rewrites it on the next build.
-    units += [record_doc.outputs]
+    units += [record_doc.outputs] if "record" in on else []
     # The configuration reference is a projection of the config *schema*, so it
     # goes stale on a code change rather than a record change — which is
     # exactly why it renders here instead of being written by hand. It renders
     # only where that schema's source lives: elsewhere it is a vendored copy of
     # another project's file, stale on their next upgrade (#114).
-    if cfg.owns_schema:
+    if cfg.owns_schema and "record" in on:
         units += [config_doc.outputs]
     out: dict[Path, str] = {}
     for rendered in pmap(lambda u: u(), units):
@@ -687,7 +695,8 @@ def staleness(rendered: dict[Path, str] | None = None) -> Staleness:
     skip = ignored(list(rendered) + loose)
     readme = badges_mod.readme()
     drifted = False
-    if readme.exists() and readme not in skip:
+    if ("readme" in current().renders and readme.exists()
+            and readme not in skip):
         text = readme.read_text(encoding="utf-8")
         drifted = ((badges_mod.OPEN in text and badges_mod.rewrite(text) != text)
                    or (citation_mod.OPEN in text
@@ -700,7 +709,8 @@ def staleness(rendered: dict[Path, str] | None = None) -> Staleness:
     )
 
 
-def run(check: bool = False, verify: bool = False) -> None:
+def run(check: bool = False, verify: bool = False,
+        publication: str | list = "") -> None:
     """Regenerate every view — the decision index and tag pages, the
     principles document, the devlog books, the status reports, the README
     badges — and nothing else: sources are `luria repair`'s. --check exits 1
@@ -708,7 +718,29 @@ def run(check: bool = False, verify: bool = False) -> None:
     memory, writes nothing, and reports what only the rendering can show:
     a template that fails, a hand-written file in a view directory, a
     fragment link that reaches nothing, and the status classes the
-    rendering finds (`view_checks`)."""
+    rendering finds (`view_checks`).
+
+    --publication NAME (or `a,b`) renders those publications only; with
+    none, every committed one. A build publication (`out:`) writes under
+    its own directory and is never checked: nothing of it is committed."""
+    from . import publications
+    wanted = publications.names(publication)
+    if not wanted:
+        return _run(check, verify)
+    pubs = publications.pick(current(), wanted)
+    build = [p for p in pubs if not p.committed]
+    if build and (check or len(pubs) > 1):
+        why = ("is not committed, so there is nothing to check it against"
+               if check else "writes under its own directory, so it runs "
+               "alone")
+        print(f"luria index: the build publication {build[0].name} {why}",
+              file=sys.stderr)
+        raise SystemExit(1)
+    with publications.selected(pubs):
+        return _run(check, verify, out=build[0].out if build else None)
+
+
+def _run(check: bool, verify: bool, out: Path | None = None) -> None:
     if verify:
         from . import view_checks
         view_checks.run()
@@ -731,7 +763,12 @@ def run(check: bool = False, verify: bool = False) -> None:
 
     rendered = outputs()
     cfg = current()
-    for stale_file in orphans(rendered):
+    if out is not None:
+        # A build publication mirrors the tree under its own directory, and
+        # sweeps nothing: the tree's orphans are the committed ones' to find.
+        rendered = {out / p.relative_to(cfg.root): text
+                    for p, text in rendered.items()}
+    for stale_file in (orphans(rendered) if out is None else ()):
         writes.unlink(stale_file)
     for p, text in rendered.items():
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -758,7 +795,7 @@ def run(check: bool = False, verify: bool = False) -> None:
     # (ADR-018). A project with no badge region is left alone.
     from . import badges, citation, readme as readme_mod, site
     path = readme_mod.path()
-    if path.exists():
+    if "readme" in cfg.renders and path.exists():
         before = path.read_text(encoding="utf-8")
         text = before
         if readme_mod.has(text, "badges"):
@@ -770,7 +807,10 @@ def run(check: bool = False, verify: bool = False) -> None:
         # it (DP-3). Absent region, absent edit, like the other two.
         if readme_mod.has(text, "site"):
             text = readme_mod.rewrite(text, "site", site.readme_region())
-        if text != before:
+        if out is not None:
+            out.mkdir(parents=True, exist_ok=True)
+            writes.write_text(out / path.relative_to(cfg.root), text)
+        elif text != before:
             writes.write_text(path, text)
 
 

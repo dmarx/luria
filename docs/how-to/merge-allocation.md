@@ -40,6 +40,8 @@ $ luria concretize
 
 Luria assigns permanent numbers, renames source files, rewrites references, and preserves the temporary spelling as a former identity/alias so old citations do not become dead names.
 
+It renders no view. Run `luria index` after it to have the generated pages show the new codes ([publications](publications.md)).
+
 ## Guard the trunk
 
 ```console

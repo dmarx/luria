@@ -48,12 +48,15 @@ from .config import current
 LOCK = "views.lock.json"
 
 
-def lock_path() -> Path:
-    return current().root / LOCK
+def lock_path(view=None) -> Path:
+    """The lock a view's pin is endorsed in: its publication's, or the
+    record's `views.lock.json` (`publications.Publication.lock`)."""
+    return (view._lock if view is not None and view._lock
+            else current().root / LOCK)
 
 
-def _lock() -> dict:
-    path = lock_path()
+def _lock(view=None) -> dict:
+    path = lock_path(view)
     if not path.exists():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
@@ -66,7 +69,7 @@ def _digest(text: str) -> str:
 def endorsed(view) -> dict | None:
     """The lock entry for a pinned view, or None: not pinned, or pinned and
     not yet endorsed."""
-    return _lock().get(view.name) if view.pin else None
+    return _lock(view).get(view.name) if view.pin else None
 
 
 def held(view) -> str | None:
@@ -95,11 +98,11 @@ def endorse(name: str) -> None:
     found = views.rendering(view)
     view.output.parent.mkdir(parents=True, exist_ok=True)
     writes.write_text(view.output, found.text)
-    lock = _lock()
+    lock = _lock(view)
     lock[name] = {"output": _digest(found.text),
                   "reads": {code: read.digest
                             for code, read in sorted(found.reads.items())}}
-    writes.write_text(lock_path(),
+    writes.write_text(lock_path(view),
                       json.dumps(lock, indent=2, sort_keys=True) + "\n")
     print(f"views.{name}: pinned {cfg.rel(view.output)}, "
           f"{len(found.reads)} document(s) endorsed")

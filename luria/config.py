@@ -151,6 +151,10 @@ DEFAULTS: dict = {
     # Jinja templates rendered over the record into any file (ADR-130).
     # Empty for a project whose every view is one luria already generates.
     "views": {},
+    # Files that each declare what is rendered from the record: built-in
+    # renderers and views (ADR-tmpihlhi). Unset is one implicit
+    # publication running every renderer over `views:`.
+    "publications": None,
     # Other projects whose records this one cites, keyed by a short prefix. A
     # reference then composes: `LU-ADR-013` is that remote's decision 13
     # (ADR-016).
@@ -2286,6 +2290,9 @@ class View:
     each: str = ""
     # The term one expanded view renders: set by the expansion, not written.
     _term: str = ""
+    # Where its pin is endorsed: its publication's lock file, or None for
+    # `views.lock.json` (`publications.Publication.lock`).
+    _lock: Path | None = dcfield(default=None, compare=False)
 
     @property
     def where(self) -> str:
@@ -2476,14 +2483,15 @@ def _each_field(where: str, each: str, spec: dict, schemes: dict) -> None:
 def _views(raw: dict, root: Path,
            patterns: dict | None = None,
            vocabularies: dict | None = None,
-           schemes: dict | None = None) -> dict[str, View]:
+           schemes: dict | None = None,
+           prefix: str = "luria.yaml: views") -> dict[str, View]:
     """Every declared view. Both paths are required: a view without a
     template renders nothing, and a view without an output renders it
     nowhere — either looks exactly like a view that is current (DP-15)."""
     out: dict[str, View] = {}
     for name, spec in raw.items():
         spec = spec or {}
-        where = f"luria.yaml: views.{name}"
+        where = f"{prefix}.{name}"
         for key in ("template", "output"):
             if not str(spec.get(key) or "").strip():
                 raise ValueError(f"{where}: no `{key}` — a view needs the "
@@ -2987,6 +2995,8 @@ class Config:
     remotes: dict[str, Remote]
     journals: dict[str, Journal]
     chains: dict[str, Chain]
+    # The views of every committed publication (`publications.py`), or of
+    # luria.yaml's own `views:` where it declares no publications.
     views: dict[str, "View"]
     patterns: dict[str, NamedPattern]
     roles: dict[str, Role]
@@ -3023,6 +3033,11 @@ class Config:
     # `luria repair`'s flags as this record sets them (`repair:`): flag name →
     # value, every flag present. The command line overrides one for one run.
     repair: dict[str, bool]
+    # What is rendered from the record (`publications.py`): every
+    # publication by name, and the built-in renderers the committed ones run
+    # — all of them where luria.yaml declares no publications.
+    publications: dict
+    renders: frozenset[str]
     # Whole records nested inside this one — directory globs, each match
     # holding its own `luria.yaml` (ADR-077, relocated by ADR-078).
     #
@@ -3175,25 +3190,31 @@ class Config:
         codes, so scanning them would report the report — every flagged code
         would gain a citation site inside the page that flags it, and the
         view could never converge."""
+        # Only what a committed publication renders (`publications.py`): a
+        # file no renderer writes is a source to the lint, whatever it was.
+        on = self.renders
         files: set[Path] = set()
-        dirs: set[Path] = {self.reports}
+        dirs: set[Path] = {self.reports} if "reports" in on else set()
         # The configuration reference (`luria index` renders it from this
         # module's own dataclasses). Generated for the usual reason — a
         # hand-written copy of a schema drifts — and flagged here for a second
         # one: the page is *made* of example codes, and `doc_refs.doc_files`
         # filters on this method, so the bare-reference lint and the fixer
         # both leave it alone.
-        files.add(self.config_doc)
+        if "record" in on:
+            files.add(self.config_doc)
         # The record description, generated from this config for the same two
         # reasons: a hand-written "how our record works" drifts, and the page
         # is made of example codes.
-        files.add(self.record_doc)
+        if "record" in on:
+            files.add(self.record_doc)
         # A chain page (#171). Generated for the usual reason, and excluded
         # here for a sharper one: its whole job is to show a line *including*
         # its retired steps, so scanning it would report every superseded
         # document in every chain as an unacknowledged citation — at a site
         # the reader must not edit, in a file the next build overwrites.
-        files.update(c.output for c in self.chains.values())
+        if "chains" in on:
+            files.update(c.output for c in self.chains.values())
         # A view's output (ADR-130), for the chain page's reason: a
         # code in it was put there by a template, so a finding sited in the
         # output names a line nobody can annotate. What a view reads is
@@ -3202,7 +3223,7 @@ class Config:
         # as `adr_index.view_dirs` and the lint's exemptions already say.
         files.update(v.output for v in self.views.values() if not v.each)
         dirs.update(v.output.parent for v in self.views.values() if v.each)
-        for s in self.schemes.values():
+        for s in (self.schemes.values() if "indexes" in on else ()):
             # The index, and a page per value of every field it groups by —
             # the axis's among them, on the same template and in the same
             # kind of directory (ADR-098).
@@ -3220,7 +3241,8 @@ class Config:
                 files.add(s.index_path)
                 dirs.update(s.vocab_dir(f) for f in s.grouped_fields)
             files.add(s.output)
-        dirs.update(j.output for j in self.journals.values())
+        if "books" in on:
+            dirs.update(j.output for j in self.journals.values())
         # An unset output is None, which no path equals.
         return frozenset(files - {None}), frozenset(dirs - {None})
 
@@ -3493,8 +3515,8 @@ def _load(root: Path | None, text: str | None,
         patterns=(patterns := _patterns(raw.get("patterns") or {},
                                         schemes, root, roles)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
-        views=_views(raw.get("views") or {}, root, patterns,
-                     vocabularies, schemes),
+        views=(published := _published(raw, root, patterns, vocabularies,
+                                       schemes))[0],
         stale_days=int(raw.get("stale_days", 90)),
         pending=_pending(raw.get("pending"), schemes),
         user_agent=str(raw.get("user_agent")
@@ -3506,6 +3528,8 @@ def _load(root: Path | None, text: str | None,
         extensions=_extensions(raw),
         divergent_relations=_divergent(raw["lint"].get("divergent_relations")),
         repair=_repair(raw.get("repair") or {}),
+        publications=published[2],
+        renders=published[1],
         include_records=tuple(raw.get("include_records", ())),
         reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
         load_bearing=_load_bearing(raw.get("load_bearing"), reliance),
@@ -3516,6 +3540,20 @@ def _load(root: Path | None, text: str | None,
     )
     _check_rendered(cfg)
     return cfg
+
+
+def _published(raw: dict, root: Path, patterns: dict, vocabularies: dict,
+               schemes: dict) -> tuple[dict, frozenset, dict]:
+    """(views, renderers, publications): the committed union, and every
+    publication by name (`publications.py`)."""
+    from . import publications
+
+    def parse(spec, prefix, with_patterns):
+        return _views(spec, root, with_patterns, vocabularies, schemes,
+                      prefix=prefix)
+    pubs = publications.load(raw, root, parse, patterns)
+    views, renders = publications.committed_union(pubs)
+    return views, renders, pubs
 
 
 def nameable(scheme) -> set[str]:
@@ -3741,18 +3779,23 @@ def claims(cfg: "Config") -> list[tuple[Path, str, str]]:
     the documents are read, so `views.expand` checks them against this."""
     from . import reports
     claimed = []                                    # (path, owner, key)
-    for prefix, s in cfg.schemes.items():
+    on = cfg.renders
+    for prefix, s in (cfg.schemes.items() if "indexes" in on else ()):
         key = f"schemes.{prefix}"
         claimed += [(p, key, key) for p in (s.output, s.render == "index"
                                             and s.index_path) if p]
-    claimed += [(cfg.reports / n, f"the status report {n}", "paths.reports")
-                for n in reports.NAMES]
-    claimed.append((cfg.record_doc, "the record description", "paths.docs"))
-    if cfg.owns_schema:
+    if "reports" in on:
+        claimed += [(cfg.reports / n, f"the status report {n}",
+                     "paths.reports") for n in reports.NAMES]
+    if "record" in on:
+        claimed.append((cfg.record_doc, "the record description",
+                        "paths.docs"))
+    if "record" in on and cfg.owns_schema:
         claimed.append((cfg.config_doc, "the configuration reference",
                         "paths.docs"))
-    claimed += [(c.output, f"chains.{c.name}", f"chains.{c.name}")
-                for c in cfg.chains.values()]
+    if "chains" in on:
+        claimed += [(c.output, f"chains.{c.name}", f"chains.{c.name}")
+                    for c in cfg.chains.values()]
     # A pattern page names every pattern sharing it as its owner, and the
     # first as the key to fix.
     claimed += [(v.output, v.where, v.name if v.origin else v.where)
@@ -4221,10 +4264,21 @@ def _site_bool(spec: dict, key: str, default: bool) -> bool:
 
 
 @lru_cache(maxsize=1)
+def _loaded() -> Config:
+    return load()
+
+
 def current() -> Config:
     """The config for this process. Cached because every module wants it and
-    re-reading per call would make the file's mtime a source of skew."""
-    return load()
+    re-reading per call would make the file's mtime a source of skew. Inside
+    `publications.selected`, the narrower config of the publications chosen."""
+    from .publications import OVERRIDE
+    cfg = _loaded()
+    return OVERRIDE.get(cfg.root, cfg) if OVERRIDE else cfg
+
+
+current.cache_clear = _loaded.cache_clear
+current.cache_info = _loaded.cache_info
 
 
 def reset() -> None:

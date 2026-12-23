@@ -77,6 +77,8 @@ Accomplish a concrete task.
 - [Use journals and fragment directories](how-to/journals-fragments.md)
 - [Reference remote knowledge](how-to/remotes.md)
 - [Publish and export a record](how-to/publishing.md)
+- [Declare publications](how-to/publications.md) — which views are
+  rendered, kept apart from what the record is
 - [Run Luria in CI](how-to/ci.md)
 - [Move a record onto declared status meanings](how-to/declared-meanings.md) — when
   a record still names `active`, `also_citable` or `retires_on`, which no

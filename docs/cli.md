@@ -227,7 +227,7 @@ key for that run: `--noprune_stale` turns it off.
 ## luria index
 
 ```
-luria index [--check | --verify]
+luria index [--check | --verify] [--publication NAME[,NAME]]
 ```
 
 Renders every generated view from the sources: scheme indexes and tag
@@ -235,6 +235,14 @@ pages (or the single concatenated page for `render = "document"` schemes),
 journal books, the status reports, the record and configuration reference
 pages, and the README badge region. Also deletes orphaned files from view
 directories. Writes views only; the sources are `luria repair`'s.
+
+What it renders is the record's committed publications
+([how-to](how-to/publications.md)): all of them by default, or only those
+named with `--publication`. A record that declares none has one
+publication, which runs every renderer over `luria.yaml`'s `views:`.
+Naming a build publication (one with `out:`) writes its outputs under its
+own directory and leaves the tree alone. `--check` refuses a build
+publication, since nothing of it is committed.
 
 `--check` writes nothing and exits non-zero if any committed view differs
 from what would be generated, a file sits in a view directory the generator
@@ -561,7 +569,8 @@ would re-create the collision the temporary codes exist to avoid.
 `--check` exits non-zero while any temporary code is pending.
 
 The rewrite also reaches `luria.yaml`, whose comments and blurbs cite
-decisions too.
+decisions too. It renders no view: a job that wants the views current runs
+`luria index` after it ([ADR-tmpihlhi](../record/decisions.d/ADR-tmpihlhi.md)).
 
 ## luria unconcretize
 

@@ -86,6 +86,13 @@ inputs:
       repairs alone and writes no view: a branch carries none and is not
       checked for one; run the lint action in the SAME job afterwards.
     default: "true"
+  publication:
+    description: >-
+      The committed publications the views step renders and checks, by name,
+      comma-separated (`luria index --publication`). Empty renders every
+      committed one, which for a record that declares no publications is
+      every view it has.
+    default: ""
   verify:
     description: >-
       "true" runs `luria index --verify` after the views step: every view
@@ -188,7 +195,9 @@ runs:
       run: luria-sources resolve
     - if: ${{ inputs.views == 'true' }}
       shell: bash
-      run: luria index
+      env:
+        PUB: ${{ inputs.publication }}
+      run: luria index ${PUB:+--publication "$PUB"}
     - id: commit
       shell: bash
       env:
@@ -226,7 +235,9 @@ runs:
     # one staleness check there is (LU-ADR-068) — the lint reads sources.
     - if: ${{ inputs.views == 'true' }}
       shell: bash
-      run: luria index --check
+      env:
+        PUB: ${{ inputs.publication }}
+      run: luria index --check ${PUB:+--publication "$PUB"}
     # What only the rendering can show (LU-ADR-166). The lint reads
     # sources and renders nothing, so this is where a broken template or a
     # dead fragment link is caught — on a branch before it merges, with no

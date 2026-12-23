@@ -126,9 +126,12 @@ def test_concretize_assigns_renames_rewrites_and_aliases(merge_project):
     # The temporary code is recorded as an alias on its own document only.
     assert re.search(rf"^formerly:\n- {a}$", t_first, flags=re.MULTILINE)
 
-    # And the views regenerated in the same run.
-    index = (root / "docs" / "decisions" / "README.md").read_text()
-    assert "ADR-001" in index and a not in index
+    # The views are not rendered by concretizing (ADR-tmpihlhi): the index
+    # still lists the temporary codes until `luria index` runs.
+    index = root / "docs" / "decisions" / "README.md"
+    assert a in index.read_text()
+    adr_index.run()
+    assert "ADR-001" in index.read_text() and a not in index.read_text()
 
 
 def test_an_aliased_code_resolves_forever(merge_project):

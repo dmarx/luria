@@ -139,6 +139,7 @@ it to inherit from.
 | `patterns.X` | a path between documents no single field holds | yes, keyed by name |
 | `roles.X` | files that play a part by where they live, for patterns | yes, keyed by name |
 | `views.X` | a Jinja template rendered over the record into a file | yes, keyed by name |
+| `publications` | files declaring what is rendered: renderers and views | — |
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
 | `code` | which source files are scanned for stale references | — |
 | `lint` | which warning classes fail, and which are not reported | — |
@@ -403,6 +404,12 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
                       "who identify themselves — CrossRef's polite pool "
                       "wants a real address — since that address belongs to "
                       "your record rather than to Luria.",
+        "publications": "Globs naming the publication files: each says "
+                        "which built-in renderers run and declares its own "
+                        "`views:`, written into the tree or, with `out:`, "
+                        "under a directory of its own "
+                        "(docs/how-to/publications.md). Unset is one "
+                        "publication running every renderer over `views:`.",
         "include_records": "Globs naming further records inside this "
                            "repository — `examples/*` — each read with its "
                            "own `luria.yaml` and linted in the same run. What "

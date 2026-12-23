@@ -60,6 +60,15 @@ SUNSET = {
                "while a record wants to move and is not a version boundary.",
         optional=True,
     ),
+    "publications": Upgrade(
+        summary="move luria.yaml's `views:` into "
+                "record/publications.d/default.yaml, which runs every "
+                "renderer, and declare `publications:`; writes only if the "
+                "record renders the same paths after (ADR-tmpihlhi)",
+        sunset="optional: a config without `publications:` still loads as "
+               "one implicit publication, so this is not a version boundary.",
+        optional=True,
+    ),
 }
 
 
@@ -94,6 +103,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "relation-registry":
         from . import registry_migrate
         return registry_migrate.run(where, dry_run)
+    if name == "publications":
+        from . import publications_upgrade
+        return publications_upgrade.run(where, dry_run)
 
 
 if __name__ == "__main__":
