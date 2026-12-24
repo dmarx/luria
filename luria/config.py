@@ -3063,6 +3063,12 @@ class Config:
     # under another (ADR-162). The text, not the file, because a
     # migration loads a stand-in that is not on disk.
     source_digest: str = ""
+    # The files mantle's publication binds (views.yaml `files:`, ADR-171):
+    # each file's path to its binding, and a value-page binding's pages by
+    # the field they enumerate. luria writes, checks and sweeps none of
+    # them, and links a value to its page where mantle writes one.
+    published: dict[Path, str] = dcfield(default_factory=dict)
+    published_values: dict[tuple[str, str], Path] = dcfield(default_factory=dict)
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
     def nested_records(self) -> list[Path]:
@@ -3095,12 +3101,14 @@ class Config:
                      if v.field == (prefix, field)), None)
 
     def value_page(self, prefix: str, field: str, value: str) -> Path | None:
-        """Where a value's page renders, or None when no view renders the
-        field's values — so nothing links to a page that is not there."""
+        """Where a value's page renders, or None when neither a view nor
+        mantle's publication writes the field's values — so nothing links to
+        a page that is not there."""
         view = self.value_view(prefix, field)
-        return (None if view is None else
-                view.output.with_name(view.output.name.replace(
-                    PLACEHOLDER, str(value))))
+        pattern = (view.output if view is not None
+                   else self.published_values.get((prefix, field)))
+        return (None if pattern is None else
+                pattern.with_name(pattern.name.replace(PLACEHOLDER, str(value))))
 
     def unmatched_record_patterns(self) -> list[str]:
         """Patterns in `include_records` that name no record at all."""
@@ -3529,10 +3537,46 @@ def _load(root: Path | None, text: str | None,
         site=_site(raw, root),
         source_digest=hashlib.blake2b((text or "").encode("utf-8"),
                                       digest_size=16).hexdigest(),
+        **_publication(root),
         _raw=raw,
     )
     _check_rendered(cfg)
     return cfg
+
+
+# mantle's publication, beside luria.yaml (mantle's own default path).
+PUBLICATION = "views.yaml"
+
+
+def _publication(root: Path) -> dict:
+    """Which files mantle's publication writes, read from its `files:` only.
+
+    luria does not interpret the publication: what a binding lays out is
+    mantle's to say and to check. It reads where each file lands, so that
+    `luria index` does not write a second copy of it, report mantle's copy
+    stale, or sweep it out of a view directory as an orphan (ADR-171). The
+    alternative, naming the same paths again in luria.yaml, is a
+    hand-maintained projection of views.yaml (DP-003)."""
+    path = root / PUBLICATION
+    if not path.is_file():
+        return {"published": {}, "published_values": {}}
+    files = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("files") or {}
+    if not isinstance(files, dict):
+        raise ValueError(f"{PUBLICATION}: `files` is a mapping of binding names to files, "
+                         f"not {type(files).__name__}")
+    published: dict[Path, str] = {}
+    values: dict[tuple[str, str], Path] = {}
+    for name, spec in files.items():
+        output = str((spec or {}).get("output") or "")
+        if not output:
+            continue
+        each = str(spec.get("each") or "")
+        if PLACEHOLDER in output and "." in each:
+            prefix, field = each.split(".", 1)
+            values[(prefix.upper(), field)] = root / output
+        else:
+            published[root / output] = str(name)
+    return {"published": published, "published_values": values}
 
 
 def nameable(scheme) -> set[str]:

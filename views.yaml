@@ -2,7 +2,10 @@
 # This record's publication, read by mantle (mantle's publication decision). `default` is the
 # list view every scheme gets on the site. `files` are the markdown files
 # mantle writes into this repository, and `queries` the named queries their
-# passages ask for. CLAUDE.md is laid out from SEC-001 down its `parts:`.
+# passages ask for. CLAUDE.md is laid out from SEC-001 down its `parts:`;
+# the decision index and its pages per tag and per status are the pages
+# `luria index` wrote before mantle did (luria ADR-171). luria reads where
+# these files land and leaves them to mantle.
 default:
   columns: [code, title, summary, status]
   sorts: [number, title, status]
@@ -15,6 +18,18 @@ files:
     output: CLAUDE.md
     layout: composition
     root: SEC-001
+  adr-index:
+    output: docs/decisions/README.md
+    layout: scheme-index
+    scheme: ADR
+  adr-tags:
+    output: docs/decisions/tags/{term}.md
+    layout: value-page
+    each: ADR.tags
+  adr-status:
+    output: docs/decisions/status/{term}.md
+    layout: value-page
+    each: ADR.status
 queries:
   generated-files:
     select: generated

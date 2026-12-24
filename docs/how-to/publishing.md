@@ -10,6 +10,13 @@ $ luria index
 
 This rewrites every generated view committed in the repository: the decision index and tag pages, the principles document, the devlog books, the status reports, the README badges, and chain outputs.
 
+A page that mantle's publication writes is not among them. A record that
+binds a file under `views.yaml` `files:` has it written by `mantle publish`
+(mantle's `publish` action, run after `luria index`), and luria leaves that
+file to mantle: it doesn't write it, report it stale, or sweep it. This
+record binds its CLAUDE.md, its decision index and the index's pages per tag
+and per status that way ([ADR-171](../../record/decisions.d/ADR-171.md)).
+
 It does not stage the site, export the database, or collect fragments. Those are separate commands — `luria site`, `luria export` and `luria collect` — each run on its own.
 
 ## Stage a published site

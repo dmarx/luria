@@ -543,8 +543,14 @@ def view_dirs(nested: bool = True) -> list[Path]:
 
 
 def orphans(rendered: dict[Path, str]) -> list[Path]:
-    return [p for d in view_dirs() if d.is_dir()
-            for p in sorted(d.glob("*.md")) if p not in rendered]
+    """Files in a view directory that nothing wrote. A file mantle's
+    publication writes is mantle's, and so is a directory of its value pages:
+    it sweeps its own (ADR-171)."""
+    cfg = current()
+    theirs = {p.parent for p in cfg.published_values.values()}
+    return [p for d in view_dirs() if d.is_dir() and d not in theirs
+            for p in sorted(d.glob("*.md"))
+            if p not in rendered and p not in cfg.published]
 
 
 def ignored(paths: list[Path]) -> set[Path]:
@@ -580,11 +586,14 @@ def ignored(paths: list[Path]) -> set[Path]:
 
 
 def _render_scheme(scheme) -> dict[Path, str]:
-    docs = load_scheme(scheme)
     if scheme.render == "document":
+        docs = load_scheme(scheme)
         return {scheme.output: render_document(scheme, docs)} if scheme.output else {}
-    # A page per value is a view's, rendered with the views (ADR-147).
-    return {scheme.index_path: render_index(docs, scheme)}
+    # A page per value is a view's, rendered with the views (ADR-147). An
+    # index mantle writes is not rendered only to be dropped (ADR-171).
+    if scheme.index_path in current().published:
+        return {}
+    return {scheme.index_path: render_index(load_scheme(scheme), scheme)}
 
 
 def outputs(nested: bool = True,
@@ -624,6 +633,9 @@ def outputs(nested: bool = True,
     out: dict[Path, str] = {}
     for rendered in pmap(lambda u: u(), units):
         out.update(rendered)
+    # A file mantle's publication writes is not luria's to write as well
+    # (ADR-171), whichever generator would have rendered it.
+    out = {p: text for p, text in out.items() if p not in cfg.published}
     # A nested record's views are this project's views too (ADR-078): rendered
     # here so `run` writes them and `staleness` compares them, with no second
     # implementation of either. Rendered under the CHILD's config, which is the
