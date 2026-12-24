@@ -210,6 +210,13 @@ def read_document(path: Path) -> tuple[dict, str]:
     return copy.deepcopy(meta), body
 
 
+def read_shared(path: Path) -> tuple[dict, str]:
+    """This document's frontmatter and body from the same cache, the mapping
+    shared rather than copied: for a reader that only reads it, as a check
+    does. A caller that may change the mapping uses `read_document`."""
+    return _parsed(path)
+
+
 def read_body(path: Path) -> str:
     """This document's body alone, from the same cache. No copy is made,
     because a string cannot be changed: a view wraps each document it

@@ -37,6 +37,7 @@ from __future__ import annotations
 import re
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 from .adr_index import parse_frontmatter, read_document
 from .config import PREFIX, Config, current
@@ -162,6 +163,20 @@ def reset() -> None:
 def split(code: str) -> tuple[str, int]:
     prefix, number = code.rsplit("-", 1)
     return prefix, int(number)
+
+
+def changed_since_commit() -> set[Path] | None:
+    """The files whose text differs from the last commit's, staged or not, as
+    absolute paths; None when git cannot say. A document not among them has the
+    committed text, so it renders the committed alias and `previous` has
+    nothing to tell: one `git diff` stands in for a `git show` per document."""
+    cfg = current()
+    try:
+        out = subprocess.run(["git", "diff", "--name-only", "-z", "--relative", "HEAD"],
+                             cwd=cfg.root, capture_output=True, text=True, check=True).stdout
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    return {(cfg.root / name).resolve() for name in out.split("\0") if name}
 
 
 def previous(path, scheme, number: int) -> str | None:

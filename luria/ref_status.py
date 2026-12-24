@@ -285,7 +285,13 @@ class Scan:
 
 
 def scanned_files() -> list[Path]:
-    """Current-guidance docs + code. Order is stable so the report is."""
+    """Current-guidance docs + code. Order is stable so the report is.
+    Listed once per pass and write (`read_pass`)."""
+    from . import read_pass
+    return list(read_pass.shared(("scanned_files", str(current().root)), _scanned_files, every_write=True))
+
+
+def _scanned_files() -> list[Path]:
     cfg = current()
     docs = [p for p in doc_refs.doc_files()
             if not cfg.is_historical(p) and not cfg.is_template(p)]
@@ -330,6 +336,11 @@ def forget_scan() -> None:
 
 
 def _fingerprint() -> tuple:
+    from . import read_pass
+    return read_pass.shared(("scan_fingerprint", str(current().root)), _stat_fingerprint, every_write=True)
+
+
+def _stat_fingerprint() -> tuple:
     out = []
     for path in scanned_files():
         try:

@@ -49,14 +49,16 @@ def active() -> bool:
     return _PASS is not None
 
 
-def shared(key: tuple, build: Callable[[], Any]) -> Any:
+def shared(key: tuple, build: Callable[[], Any], every_write: bool = False) -> Any:
     """`build()`'s value, once per pass and write generation for `key`;
-    built fresh on every call outside a pass."""
+    built fresh on every call outside a pass. `every_write` keys it on every
+    write this process makes, not only a scheme document's: for what lists
+    or stats the whole corpus (`doc_refs.doc_files`, `ref_status`)."""
     from . import writes
     held = _PASS
     if held is None:
         return build()
-    key = (writes.generation(), *key)
+    key = (("w", writes.count()) if every_write else writes.generation(), *key)
     with _lock:
         if key not in held:
             held[key] = build()
