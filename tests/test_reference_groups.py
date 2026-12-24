@@ -95,17 +95,6 @@ def test_a_code_that_resolves_to_nothing_gets_no_page(tmp_path, monkeypatch):
     assert root / "docs/rfcs/area/AREA-099.md" not in builder.outputs()
 
 
-def test_grouped_reference_pages_are_owned_views(tmp_path, monkeypatch):
-    """Same ownership as a vocabulary's pages: the generator owns the
-    directory, so a stale page in it is an orphan and the docs index does
-    not ask for it to be listed."""
-    root = project(tmp_path, monkeypatch, group=True)
-    assert root / "docs/rfcs/area" in builder.view_dirs()
-    builder.run()
-    errors: list[str] = []
-    lint.check_docs_index(errors)
-    assert not [e for e in errors if "area" in e], errors
-
 
 def test_group_is_refused_on_a_reference_to_a_remote(tmp_path, monkeypatch):
     """A page per target needs the targets: a scheme this record holds."""

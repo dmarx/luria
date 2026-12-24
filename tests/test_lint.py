@@ -269,7 +269,7 @@ def test_a_hand_written_file_in_a_view_dir_is_a_violation(project):
         path.write_text(text)
     assert generated_errors(project) == []
 
-    (project / "docs" / "decisions" / "notes.md").write_text("# Stray\n")
+    (project / "docs" / "reports" / "notes.md").write_text("# Stray\n")
     errors = generated_errors(project)
     assert len(errors) == 1
     assert "notes.md" in errors[0] and "generator" in errors[0]

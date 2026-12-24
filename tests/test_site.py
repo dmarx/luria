@@ -548,7 +548,7 @@ def test_an_orphan_in_a_nested_view_directory_is_an_orphan(tmp_path, monkeypatch
     does: a stale page left in a child's view directory reads as generated,
     and the parent is the only thing running the check.
 
-    An index-render scheme, because only those own a view *directory* — a
+    The child's reports directory, because luria owns that *directory* — a
     document scheme owns one file, and a stray beside it is somebody's prose,
     not an orphan."""
     root = parent(tmp_path, monkeypatch)
@@ -573,7 +573,7 @@ def test_an_orphan_in_a_nested_view_directory_is_an_orphan(tmp_path, monkeypatch
         "already orphaned before the stray was planted; the assertion below "
         "would pass for the wrong reason"
     )
-    stray = place / "docs" / "memos" / "ZZZ.md"
+    stray = place / "docs" / "reports" / "ZZZ.md"
     stray.write_text("# stray\n")
     config.reset()
     assert any(p.name == "ZZZ.md" for p in adr_index.staleness().orphaned), (

@@ -102,32 +102,6 @@ def test_a_stale_committed_view_is_not_a_finding(project, monkeypatch):
     assert errors == [], errors
 
 
-def test_an_anchor_that_reaches_a_view_through_a_stub_is_a_finding(
-        project, monkeypatch):
-    """A stub is the hand-written part of a generated page, so an anchor
-    written there lands in a view the same way the generator's does — and is
-    the one case where a person, not the generator, owns the repair. The
-    finding names the stub, which is the file they can edit."""
-    root = project
-    scheme = config.current().schemes["ADR"]
-    scheme.dir.mkdir(parents=True, exist_ok=True)
-    scheme.stub.write_text(
-        "# Decisions\n\n"
-        '<a name="why"></a>\n\nWhy these exist.\n\n'
-        "See [the reason](README.md#why).\n\n{categories}\n\n{table}\n")
-    config.reset()
-    errors: list[str] = []
-    view_checks.check_anchors(errors)
-    assert len(errors) == 1, errors
-    assert "README.stub" in errors[0] and "#why" in errors[0]
-
-    from luria import link_refs
-    assert link_refs.fix_anchors(fix=True) == 1
-    assert '<a id="why"></a>' in scheme.stub.read_text()
-    errors = []
-    view_checks.check_anchors(errors)
-    assert errors == [], errors
-
 
 # --- fixtures -------------------------------------------------------------
 

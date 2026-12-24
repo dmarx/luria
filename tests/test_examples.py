@@ -294,12 +294,10 @@ def test_an_undeclared_family_keeps_the_defaults(example):
 def test_omitting_output_collocates_a_declared_scheme(example):
     """Declaring `[luria.schemes.ADR] dir = "decisions"` with no `output`
     now genuinely unsets it — nothing is left for the key to inherit from —
-    so the view renders beside the sources, as the `collocated` example's
-    config reads."""
+    as the `collocated` example's config reads."""
     example("collocated")
     adr = config.current().schemes["ADR"]
     assert adr.output is None
-    assert adr.view == adr.dir
 
 
 # --- reference checking is scheme-driven ---------------------------------

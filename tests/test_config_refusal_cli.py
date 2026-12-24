@@ -21,7 +21,7 @@ def luria(root, *args):
 def test_a_refused_config_prints_its_message_and_fails(tmp_path):
     (tmp_path / "luria.yaml").write_text(
         "schemes:\n  ADR:\n    dir: record/decisions.d\n"
-        "    output: docs/decisions\n    active: Active\n")
+        "    active: Active\n")
     done = luria(tmp_path, "lint")
     assert done.returncode == 2
     assert "Traceback" not in done.stderr

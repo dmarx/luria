@@ -77,12 +77,14 @@ def test_a_value_page_mantle_writes_is_still_where_the_value_links(record):
     assert cfg.value_page("CLAIM", "role", "thesis") is None
 
 
-def test_no_publication_changes_nothing(record):
+def test_without_a_publication_luria_still_writes_no_index(record):
+    """luria 3.0 writes no index whether or not a publication binds one
+    (ADR-171): taking `views.yaml` away does not hand the page back."""
     (record / "views.yaml").unlink()
     config.reset()
     cfg = config.current()
     assert cfg.published == {} and cfg.published_values == {}
-    assert record / "docs/claims/README.md" in adr_index.outputs(nested=False)
+    assert record / "docs/claims/README.md" not in adr_index.outputs(nested=False)
 
 
 def test_a_publication_that_is_not_a_mapping_is_refused(record):

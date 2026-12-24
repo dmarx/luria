@@ -24,8 +24,8 @@ def test_a_bare_prefix_gets_the_conventional_paths(tmp_path):
     cfg = scaffold(tmp_path, schemes="RFC")
     rfc = cfg.schemes["RFC"]
     assert rfc.dir == tmp_path / "record" / "rfcs.d"
-    assert rfc.output == tmp_path / "docs" / "rfcs"
-    assert rfc.render == "index"
+    assert rfc.output is None and rfc.render == ""
+    assert cfg.published_indexes["RFC"] == tmp_path / "docs" / "rfcs" / "README.md"
 
 
 def test_a_document_scheme_outputs_one_page(tmp_path):

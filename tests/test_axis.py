@@ -203,13 +203,9 @@ def test_a_closed_fields_unknown_value_gets_neither(tmp_path, monkeypatch):
 
 
 def test_grouped_fields_is_the_one_answer(tmp_path, monkeypatch):
-    """Three places need it — which directories the generator owns, which
-    are exempt from the docs index, and which paths are generated — and a
-    fourth disagreeing with them is how a page becomes an orphan."""
+    """The fields a scheme groups by, read once: the lint's vocabulary
+    checks and mantle's value pages both ask here."""
     project(tmp_path, monkeypatch, BOTH, front="tags:\n- record\n")
     scheme = config.current().schemes["SCENE"]
     assert scheme.grouped_fields[0] == "tags"
     assert set(scheme.grouped_fields) == {"tags", "worlds"}
-    assert scheme.tag_dir == scheme.vocab_dir("tags")
-    assert set(builder.view_dirs()) >= {scheme.vocab_dir(f)
-                                        for f in scheme.grouped_fields}
