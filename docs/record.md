@@ -115,8 +115,6 @@ Everything not listed here is at Luria's default.
 | `code.globs` | `luria/*.py`, `tests/*.py`, `.github/workflows/*.yml`, `actions/**/*.yml`, `template/**/*.yml`, `template/**/*.md`, `template/**/*.stub`, `examples/**/*.yaml`, `extensions/**/*.py`, `extensions/**/*.md` | *empty* |
 | `patterns.retired-citations` | *3 keys set* | *unset* |
 | `roles.scanned` | *2 keys set* | *unset* |
-| `views.adr-tags` | *3 keys set* | *unset* |
-| `views.adr-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `lint.fail_on` | `workflow-temp-codes` | *empty* |
 | `include_records` | `examples/*` | *empty* |

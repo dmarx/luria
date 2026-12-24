@@ -10,11 +10,11 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 Not covered: SEC — no `undecided` group on their status.
 
-**39 document(s) awaiting a decision.**
+**40 document(s) awaiting a decision.**
 
 ## ADRs
 
-38 of the 39.
+39 of the 40.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -32,7 +32,7 @@ Not covered: SEC — no `undecided` group on their status.
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 32 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 31 | Every generated view is a template luria ships, rendered by one view engine |
 | 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 11 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
 | 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
 | 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
@@ -56,10 +56,11 @@ Not covered: SEC — no `undecided` group on their status.
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
+| 2026-12-24 | Proposed | [ADR-175](../../record/decisions.d/ADR-175.md) | 0 | luria reads where mantle's publication writes, and leaves those files alone |
 
 ## DPs
 
-1 of the 39.
+1 of the 40.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -67,4 +68,4 @@ Not covered: SEC — no `undecided` group on their status.
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
 
-**Cited nowhere at all** (11): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (12): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-175](../../record/decisions.d/ADR-175.md) — these are the cheapest to close, since nothing depends on the answer.
