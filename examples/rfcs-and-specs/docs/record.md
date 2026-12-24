@@ -16,7 +16,7 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `RFC-001` | `record/rfcs.d/` | `docs/rfcs/README.md` + tag pages |
+| `RFC-001` | `record/rfcs.d/` | `docs/rfcs/README.md` (an index mantle writes) |
 | `SPEC-001` | `record/specs.d/` | `docs/interfaces.md` (one page, read as a whole) |
 
 ## What an entry must carry
@@ -78,8 +78,6 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/widgets/issues/{n}` | *empty* |
-| `views.rfc-tags` | *3 keys set* | *unset* |
-| `views.rfc-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `site.title` | `RFCs and specs` | *empty* |
 | `vocabularies.rfc-statuses` | *5 keys set* | *unset* |

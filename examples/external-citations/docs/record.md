@@ -16,7 +16,7 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `NOTE-001` | `record/notes.d/` | `docs/notes/README.md` + tag pages |
+| `NOTE-001` | `record/notes.d/` | `docs/notes/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
@@ -73,8 +73,6 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/research/issues/{n}` | *empty* |
-| `views.note-tags` | *3 keys set* | *unset* |
-| `views.note-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `site.title` | `External citations` | *empty* |
 | `vocabularies.note-statuses` | *5 keys set* | *unset* |

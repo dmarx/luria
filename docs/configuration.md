@@ -13,7 +13,7 @@ repository.
 ## The shape of the file
 
 The tables below are the whole schema. Seven of them — `schemes`,
-`fragments`, `journals`, `remotes`, `chains`, `patterns` and `views` — are
+`fragments`, `journals`, `remotes`, `chains`, `patterns` and `roles` — are
 *families*: you name the
 entries, and the name you choose becomes part of the vocabulary.
 `schemes.RFC` is how a project gets RFCs; `journals.incidents` is how it gets
@@ -42,11 +42,10 @@ it to inherit from.
 | `vocabularies.<name>` | value sets a scheme's fields point at by name | — |
 | `schemes.X` | a referable document family: `ADR`, `RFC`, `SPEC` | yes, keyed by prefix |
 | `fragments.<dir>` | many small files assembled into one document | yes, keyed by directory |
-| `journals.X` | dated entries that persist, rendered into books | yes, keyed by name |
-| `chains.X` | a relation walked transitively, rendered as sequences | yes, keyed by name |
+| `journals.X` | dated entries that persist | yes, keyed by name |
+| `chains.X` | a relation walked transitively | yes, keyed by name |
 | `patterns.X` | a path between documents no single field holds | yes, keyed by name |
 | `roles.X` | files that play a part by where they live, for patterns | yes, keyed by name |
-| `views.X` | a Jinja template rendered over the record into a file | yes, keyed by name |
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
 | `code` | which source files are scanned for stale references | — |
 | `lint` | which warning classes fail, and which are not reported | — |
@@ -136,7 +135,7 @@ Without it, `docs/record.md` could say a scheme's codes look like
 | `successor` | `str` | *unset* |
 | `influence` | `str` | *unset* |
 | `alias` | `str` | *unset* |
-| `render` | `str` | `"index"` |
+| `render` | `str` | *unset* |
 | `output` | `Path \| None` | *unset* |
 | `cite` | `str` | `"view"` |
 | `allocate` | `str` | `"filing"` |
@@ -521,7 +520,6 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     title: Lines of work
 ```
 `relation` takes one field or several — `["extends", "corrects"]` — and
@@ -549,7 +547,6 @@ like current (DP-15).
 | `name` | `str` | *required* |
 | `scheme` | `str` | *required* |
 | `relation` | `tuple[str, ...]` | *required* |
-| `output` | `Path \| None` | *required* |
 | `sibling` | `str` | *unset* |
 | `title` | `str` | *unset* |
 | `facet_by` | `tuple[str, ...]` | `('status',)` |
@@ -655,41 +652,10 @@ matches, and an undated one is reported stale saying so. The default,
 `any`, takes either. Whether a finding may be waved through for good is
 a property of the check, so it is declared beside it (ADR-167).
 
-**A pattern as a page.** `output: docs/unopposed.md` (and an optional
-`title:`) renders every match there, acknowledged or not. It is a view
-luria supplies (ADR-130), a list and never a finding; a pattern may have
-a page, a class, or both.
-
-The page is an outline. A match is the path of its named nodes in
-pattern order, and matches merge where they share a prefix: each node
-renders once under its parent as a chain step does,
-`- [CODE](link) — title *(facets)*`, siblings and roots in code order.
-`facet_by` names what a step shows beside its title, `[status]` unless
-set; each facet is a field some scheme of the named nodes can hold, and
-a node whose scheme cannot hold one omits it. `layout: table` gives one
-row per match and one column per named node instead, for pairs that
-nesting would not help.
-
-**Patterns may share a page.** Several naming one `output` render one
-outline of all their matches, merged by position — the n-th named node
-of each is the n-th column, whatever its variable is called — so a
-pattern that is a prefix of a longer one lists what the longer one
-misses:
-
-```yaml
-patterns:
-  bare: (c:CLAIM)<-[:concludes]-(g:ARG)
-  undercut: (c:CLAIM)<-[:concludes]-(g:ARG)<-[:undercuts]-(u:CLAIM)
-```
-
-With `output: docs/dialectic.md` on both, every argument sits under its
-conclusion, undercut or not, and each undercutter under the argument.
-Tables sharing a page are listed one after another, each with its own
-columns. They share one `layout`; `title`, `blurb` and `facet_by` are
-set on any one of them (or the same on several), and the page is titled
-after the first pattern when none sets one. An outline is as deep as
-its longest pattern: a reply to a reply to a reply, unbounded, is a
-transitive walk, which is a chain's.
+**A pattern as a page.** mantle writes a pattern's matches as a page
+(an `outline` binding in views.yaml, luria ADR-171); `title:`,
+`layout:` (`outline`, or `table`) and `facet_by:` say how it lays them
+out, and are declared here, beside the pattern they describe.
 
 | key | type | default |
 |---|---|---|
@@ -698,7 +664,6 @@ transitive walk, which is a chain's.
 | `blurb` | `str` | *unset* |
 | `report` | `bool` | `False` |
 | `dated` | `bool` | `False` |
-| `output` | `Path \| None` | *unset* |
 | `title` | `str` | *unset* |
 | `layout` | `str` | `"outline"` |
 | `facet_by` | `tuple[str, ...]` | `('status',)` |
@@ -739,36 +704,6 @@ way a copy of their globs would (DP-003). It is what a declared
 | `paths` | `tuple[str, ...]` | *required* |
 | `blurb` | `str` | *unset* |
 | `scanned` | `bool` | `False` |
-
-## Views — `views.X`
-
-One entry per Jinja template rendered over the record into a file. Every other view is a generator luria ships; a view is one the project writes, for any projection of its record the generators do not cover — an agent's bootloader, a manuscript, a page of documentation.
-
-A Jinja template rendered over the record into a file (ADR-130).
-
-```yaml
-views:
-  bootloader:
-    template: record/views.d/CLAUDE.md.j2
-    output: CLAUDE.md
-```
-
-`luria index` renders it with every other view, and `--check` reports it
-stale like any other. The template reads the record through `doc`,
-`docs`, `schemes` and `vocabulary`, writes codes bare, and composes with
-Jinja's own `include`, `import` and `extends`, resolved from the project
-root. The output passes through the link fixer in its own frame, so no
-template spells a link target. See `luria/views.py`.
-
-| key | type | default |
-|---|---|---|
-| `name` | `str` | *the table's own name* |
-| `template` | `Path \| str` | *required* |
-| `output` | `Path` | *required* |
-| `pin` | `bool` | `False` |
-| `context` | `dict` | *unset* |
-| `origin` | `str` | *unset* |
-| `each` | `str` | *unset* |
 
 ## Remotes — `remotes.X`
 

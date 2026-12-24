@@ -16,9 +16,9 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `CLAIM-001` | `record/claims.d/` | `docs/claims/README.md` + tag pages |
-| `INF-001` | `record/inferences.d/` | `docs/inferences/README.md` + tag pages |
-| `OBJ-001` | `record/objections.d/` | `docs/objections/README.md` + tag pages |
+| `CLAIM-001` | `record/claims.d/` | `docs/claims/README.md` (an index mantle writes) |
+| `INF-001` | `record/inferences.d/` | `docs/inferences/README.md` (an index mantle writes) |
+| `OBJ-001` | `record/objections.d/` | `docs/objections/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
@@ -88,18 +88,15 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/bridge/issues/{n}` | *empty* |
-| `chains.argument` | *5 keys set* | *unset* |
-| `chains.uncontested` | *5 keys set* | *unset* |
+| `chains.argument` | *4 keys set* | *unset* |
+| `chains.uncontested` | *4 keys set* | *unset* |
 | `patterns.follows_from` | `(b:CLAIM)<-[:concludes]-(i:INF)<-[:premise_of]-(a:CLAIM)` | *unset* |
 | `patterns.stands_on` | *2 keys set* | *unset* |
-| `patterns.unfinished` | *4 keys set* | *unset* |
-| `patterns.steps` | *4 keys set* | *unset* |
-| `patterns.disputed` | *2 keys set* | *unset* |
+| `patterns.unfinished` | *3 keys set* | *unset* |
+| `patterns.steps` | *3 keys set* | *unset* |
+| `patterns.disputed` | *1 key set* | *unset* |
 | `patterns.retired-citations` | *3 keys set* | *unset* |
 | `roles.scanned` | *2 keys set* | *unset* |
-| `views.claim-status` | *3 keys set* | *unset* |
-| `views.inf-status` | *3 keys set* | *unset* |
-| `views.obj-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `site.title` | `Argument map` | *empty* |
 | `vocabularies.statuses` | *3 keys set* | *unset* |

@@ -16,8 +16,8 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `LIT-001` | `record/literature.d/` | `docs/literature/README.md` + tag pages |
-| `SOTA-001` | `record/practices.d/` | `docs/practices/README.md` + tag pages |
+| `LIT-001` | `record/literature.d/` | `docs/literature/README.md` (an index mantle writes) |
+| `SOTA-001` | `record/practices.d/` | `docs/practices/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
@@ -82,10 +82,6 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/anthology/issues/{n}` | *empty* |
-| `views.lit-tags` | *3 keys set* | *unset* |
-| `views.lit-status` | *3 keys set* | *unset* |
-| `views.sota-tags` | *3 keys set* | *unset* |
-| `views.sota-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `site.title` | `Knowledge base` | *empty* |
 | `vocabularies.lit-tags` | *3 keys set* | *unset* |

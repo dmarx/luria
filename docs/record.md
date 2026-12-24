@@ -16,9 +16,9 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` + tag pages |
+| `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` (an index mantle writes) |
 | `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) |
-| `SEC-001` | `record/passages.d/` | `record/passages.d/README.md` + tag pages |
+| `SEC-001` | `record/passages.d/` | `record/passages.d/README.md` (an index mantle writes) |
 
 ## What each family is
 

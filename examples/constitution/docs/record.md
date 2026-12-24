@@ -17,8 +17,8 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 | a code looks like | filed in | rendered to |
 |---|---|---|
 | `VALUE-001` | `record/values.d/` | `docs/values.md` (one page, read as a whole) |
-| `PRACTICE-001` | `record/practices.d/` | `docs/practices/README.md` + tag pages |
-| `BOUNDARY-001` | `record/boundaries.d/` | `docs/boundaries/README.md` + tag pages |
+| `PRACTICE-001` | `record/practices.d/` | `docs/practices/README.md` (an index mantle writes) |
+| `BOUNDARY-001` | `record/boundaries.d/` | `docs/boundaries/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
@@ -96,11 +96,6 @@ Everything not listed here is at Luria's default.
 | `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |
 | `patterns.retired-citations` | *3 keys set* | *unset* |
 | `roles.scanned` | *2 keys set* | *unset* |
-| `views.practice-tags` | *3 keys set* | *unset* |
-| `views.practice-surface` | *3 keys set* | *unset* |
-| `views.practice-status` | *3 keys set* | *unset* |
-| `views.boundary-tags` | *3 keys set* | *unset* |
-| `views.boundary-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `site.title` | `A constitution as a record` | *empty* |
 | `vocabularies.value-statuses` | *5 keys set* | *unset* |

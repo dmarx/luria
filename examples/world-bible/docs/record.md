@@ -16,7 +16,7 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `SCENE-001` | `record/scenes.d/` | `docs/scenes/README.md` + tag pages |
+| `SCENE-001` | `record/scenes.d/` | `docs/scenes/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
@@ -71,9 +71,6 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/bible/issues/{n}` | *empty* |
-| `views.scene-tags` | *3 keys set* | *unset* |
-| `views.scene-worlds` | *3 keys set* | *unset* |
-| `views.scene-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `site.title` | `World bible` | *empty* |
 | `vocabularies.scene-tags` | *2 keys set* | *unset* |

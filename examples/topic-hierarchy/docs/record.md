@@ -16,8 +16,8 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `TOPIC-001` | `record/topics.d/` | `docs/topics/README.md` + tag pages |
-| `NOTE-001` | `record/notes.d/` | `docs/notes/README.md` + tag pages |
+| `TOPIC-001` | `record/topics.d/` | `docs/topics/README.md` (an index mantle writes) |
+| `NOTE-001` | `record/notes.d/` | `docs/notes/README.md` (an index mantle writes) |
 
 ## What each family is
 
@@ -87,8 +87,5 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/notebook/issues/{n}` | *empty* |
-| `views.topic-status` | *3 keys set* | *unset* |
-| `views.note-tags` | *3 keys set* | *unset* |
-| `views.note-status` | *3 keys set* | *unset* |
 | `vocabularies.statuses` | *2 keys set* | *unset* |
 | `vocabularies.topics` | *3 keys set* | *unset* |

@@ -16,7 +16,7 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `ADR-001` | `decisions/` | `decisions/README.md` + tag pages |
+| `ADR-001` | `decisions/` | `decisions/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
@@ -69,8 +69,6 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/monolith/issues/{n}` | *empty* |
-| `views.adr-tags` | *3 keys set* | *unset* |
-| `views.adr-status` | *3 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
 | `site.title` | `Collocated views` | *empty* |
 | `vocabularies.adr-statuses` | *5 keys set* | *unset* |

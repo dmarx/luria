@@ -28,11 +28,11 @@ A reference the reader cannot follow: the code names no document in this record.
 - [`luria/doc_refs.py:441`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1123`](../../luria/doc_refs.py)
 - [`luria/doc_refs.py:1125`](../../luria/doc_refs.py)
-- [`tests/test_documents_cache.py:125`](../../tests/test_documents_cache.py)
+- [`tests/test_documents_cache.py:124`](../../tests/test_documents_cache.py)
 
 ### ADR-000 — resolves to nothing (2 unmarked sites · 4 other mentions marked deliberate)
 
-- [`tests/test_lint.py:492`](../../tests/test_lint.py)
+- [`tests/test_lint.py:488`](../../tests/test_lint.py)
 - [`tests/test_relate.py:158`](../../tests/test_relate.py)
 
 ### ADR-231 — resolves to nothing (1 unmarked site)
@@ -45,7 +45,7 @@ A reference the reader cannot follow: the code names no document in this record.
 
 ### ADR-999 — resolves to nothing (1 unmarked site · 11 other mentions marked deliberate)
 
-- [`tests/test_new.py:407`](../../tests/test_new.py)
+- [`tests/test_new.py:405`](../../tests/test_new.py)
 
 ## Temporary codes this record does not mint
 
@@ -66,7 +66,7 @@ A temporary code belongs to the contribution that created it, and only that cont
 
 ### ADR-tmp3kf9x — not minted here (1 unmarked site · 1 other mention marked deliberate)
 
-- [`docs/project-memory.md:528`](../project-memory.md)
+- [`docs/project-memory.md:520`](../project-memory.md)
 
 ## Files that opt out of reference checking
 
@@ -76,7 +76,7 @@ None. Every scanned file is checked. ✅
 
 ## Directives that no longer apply
 
-- docs/project-memory.md:524: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
+- docs/project-memory.md:516: annotation names ADR-158, which does resolve here — so it excuses nothing, leaving ADR-tmp3kf9x (1 site) unacknowledged
 - luria/directives.py:94: annotation names ADR-157, ADR-159, which does resolve here
 - luria/doc_refs.py:38: annotation names ADR-157, which does resolve here — so it excuses nothing, leaving ADR-919 (3 sites), ADR-tmpxxxxx (2 sites) unacknowledged
 - record/decisions.d/ADR-008.md:93: annotation names ADR-157, which does resolve here

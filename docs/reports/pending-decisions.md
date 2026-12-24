@@ -32,7 +32,7 @@ Not covered: SEC — no `undecided` group on their status.
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 31 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 18 | Every generated view is a template luria ships, rendered by one view engine |
 | 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 11 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
 | 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
 | 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
@@ -42,7 +42,7 @@ Not covered: SEC — no `undecided` group on their status.
 | 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | A template reads relations from either side, as every other reader does |
 | 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | A plain field can be typed as a whole number, with a default and a range |
 | 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
-| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 10 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
+| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 9 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
 | 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 4 | A site page counts the backlinks a value's page lists, and links to it |
 | 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
 | 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | A code split across a line at its hyphen is rejoined by the repair |
@@ -50,7 +50,7 @@ Not covered: SEC — no `undecided` group on their status.
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | A field view expands into ordinary view pages |
 | 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 15 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
 | 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
-| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 83 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
+| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 78 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
 | 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
