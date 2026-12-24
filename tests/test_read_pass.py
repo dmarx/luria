@@ -149,3 +149,21 @@ def test_inside_a_pass_the_facts_with_citations_are_one_list(project):
         assert facts.facts() is first
         writes.write_text(project / "README.md", "# Readme\n")
         assert facts.facts() is not first, "a write ends the sharing"
+
+
+def test_the_frontmatter_checks_parse_no_document_again(project, monkeypatch):
+    """`check_frontmatter` parsed every document itself and `check_form_text`
+    deep-copied every one's frontmatter, though both only read it: they read
+    the parse every reader shares."""
+    from luria import lint
+    _doc(project, 1)
+    adr_index.load_scheme(current().schemes["ADR"])      # parsed once
+    parses = []
+    real = adr_index.parse_frontmatter
+    monkeypatch.setattr(adr_index, "parse_frontmatter",
+                        lambda text: parses.append(1) or real(text))
+    errors: list[str] = []
+    lint.check_frontmatter(errors)
+    lint.check_form_text(errors)
+    assert parses == []
+    assert not [e for e in errors if "ADR-001" in e]
