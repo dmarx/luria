@@ -5,6 +5,15 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2.5.1 — 2026-12-24
+
+### Fixed
+
+- The docs-index check now treats the directory of a file mantle publishes
+  once per term (views.yaml `files:` with `each:` and `{term}` in its
+  output) the way it treated a luria per-term view's directory. It no
+  longer asks the docs index to link every page there.
+
 ## 2.5.0 — 2026-12-24
 
 ### Changed
