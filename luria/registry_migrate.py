@@ -23,7 +23,7 @@ from pathlib import Path
 
 import yaml
 
-from . import config, writes, yaml_edit
+from . import comment_rehome, config, writes, yaml_edit
 from .config import CONFIG_NAME
 
 # What a declaration says the relation is. Two declarations of one field
@@ -251,19 +251,47 @@ def _narrow(spec, field: str, entry: dict, forward: bool) -> None:
         del spec["references"]
 
 
+def _placer(relations: dict, fields: dict):
+    """Where a declaration the registry replaced went: a scheme's field
+    to `fields.<name>`, a scheme's reference (either direction) to
+    `relations.<name>`. `comment_rehome` reads it to carry each comment
+    above the key it explained."""
+    owner = {}
+    for name, entry in relations.items():
+        owner[entry["field"]] = name
+        if entry.get("converse"):
+            owner.setdefault(entry["converse"], name)
+
+    def place(path: tuple[str, ...]) -> tuple[str, ...] | None:
+        if path[:1] == ("luria",):
+            moved = place(path[1:])
+            return ("luria", *moved) if moved else None
+        if len(path) < 4 or path[0] != "schemes":
+            return None
+        kind, name, rest = path[2], path[3], path[4:]
+        if kind == "fields" and name in fields:
+            return ("fields", name, *rest)
+        if kind == "references" and name in owner:
+            return ("relations", owner[name], *rest)
+        return None
+    return place
+
+
 def _lost_comments(old: str, new: str) -> list[str]:
-    """Comment lines of `old` that `new` no longer has, in order."""
-    kept = Counter(line.strip() for line in new.splitlines()
-                   if line.strip().startswith("#"))
-    lost = []
-    for line in old.splitlines():
-        s = line.strip()
-        if s.startswith("#"):
-            if kept[s]:
-                kept[s] -= 1
-            else:
-                lost.append(s)
-    return lost
+    """Comments of `old`, whole-line or trailing, whose words `new` no
+    longer has anywhere, in order. A comment copied across schemes is
+    written once above the shared declaration, and that is not a loss."""
+    def notes(text: str) -> list[str]:
+        out = []
+        for line in text.splitlines():
+            s = line.strip()
+            if s.startswith("#"):
+                out.append(s)
+            elif comment_rehome._inline(line):
+                out.append(comment_rehome._inline(line))
+        return out
+    kept = set(notes(new))
+    return list(dict.fromkeys(s for s in notes(old) if s not in kept))
 
 
 def run(root: Path, dry_run: bool = False) -> None:
@@ -281,7 +309,8 @@ def run(root: Path, dry_run: bool = False) -> None:
     if not relations and not fields:
         print("relation-registry: nothing is declared twice; nothing to do")
         return
-    new = _rewrite(text, relations, fields)
+    new, _ = comment_rehome.rehome(
+        text, _rewrite(text, relations, fields), _placer(relations, fields))
     before = signature(config.load(root, text=text))
     after = signature(config.load(root, text=new))
     if before != after:

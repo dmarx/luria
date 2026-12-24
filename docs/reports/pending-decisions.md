@@ -8,11 +8,13 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - ADR: `Deferred`, `Proposed`
 - DP: `Deferred`, `Proposed`
 
-**39 document(s) awaiting a decision.**
+Not covered: SEC — no `undecided` group on their status.
+
+**43 document(s) awaiting a decision.**
 
 ## ADRs
 
-38 of the 39.
+42 of the 43.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -23,14 +25,14 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 | 2026-10-13 | Proposed | [ADR-132](../../record/decisions.d/ADR-132.md) | 9 | A named path pattern may render a page of its matches |
 | 2026-10-28 | Proposed | [ADR-133](../../record/decisions.d/ADR-133.md) | 0 | A pattern page nests its matches as an outline, and patterns may share one |
 | 2026-10-30 | Proposed | [ADR-135](../../record/decisions.d/ADR-135.md) | 15 | A pattern node may test its own field for inequality or membership |
-| 2026-10-30 | Proposed | [ADR-136](../../record/decisions.d/ADR-136.md) | 9 | luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies |
-| 2026-10-30 | Proposed | [ADR-137](../../record/decisions.d/ADR-137.md) | 9 | A directed converse pair stores its primary side; the derived side is computed |
+| 2026-10-30 | Proposed | [ADR-137](../../record/decisions.d/ADR-137.md) | 8 | A directed converse pair stores its primary side; the derived side is computed |
+| 2026-10-30 | Proposed | [ADR-136](../../record/decisions.d/ADR-136.md) | 7 | luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies |
 | 2026-11-04 | Proposed | [ADR-138](../../record/decisions.d/ADR-138.md) | 4 | luria repair prunes acknowledgements that excuse nothing only when asked, and checks the findings did not move |
 | 2026-11-04 | Proposed | [ADR-139](../../record/decisions.d/ADR-139.md) | 3 | The record description is rendered from a template luria ships, with its prose in the template and its facts from the config |
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 26 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 32 | Every generated view is a template luria ships, rendered by one view engine |
 | 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 11 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
 | 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
 | 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
@@ -48,16 +50,20 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | A field view expands into ordinary view pages |
 | 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 15 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
 | 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
-| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 84 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
+| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 83 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
 | 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
-| 2026-12-20 | Proposed | [ADR-tmpplzsg](../../record/decisions.d/ADR-tmpplzsg.md) | 0 | A source stores what its author asserted; every derived fact is computed by its reader |
+| 2026-12-20 | Proposed | [ADR-tmpplzsg](../../record/decisions.d/ADR-tmpplzsg.md) | 2 | luria owns how a converse is represented: each relation stores one side or both, as the record chooses, and a derived side is a fact luria computes into its fact stores |
+| 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
+| 2026-12-24 | Proposed | [ADR-171](../../record/decisions.d/ADR-171.md) | 3 | luria renders no views: views and their publication are mantle's |
+| 2026-12-24 | Proposed | [ADR-172](../../record/decisions.d/ADR-172.md) | 2 | Prose a composed output carries is held in addressed record entries, and the output is a view that selects and orders them |
+| 2026-12-24 | Proposed | [ADR-173](../../record/decisions.d/ADR-173.md) | 2 | A reference in a source may be a markdown link or a wikilink; the record names its preferred form, and luria link converts in the direction asked |
 
 ## DPs
 
-1 of the 39.
+1 of the 43.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -65,4 +71,4 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
 
-**Cited nowhere at all** (11): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-tmpplzsg](../../record/decisions.d/ADR-tmpplzsg.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (11): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md) — these are the cheapest to close, since nothing depends on the answer.

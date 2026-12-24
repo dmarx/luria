@@ -1877,6 +1877,20 @@ def _cite(prefix: str, spec: dict) -> str:
     return value
 
 
+# A document's prose, the text beneath its frontmatter: what `luria new --body`
+# writes and the export's `documents.body` holds (ADR-117). A field by that
+# name would be a second body beside the first, so none may take it.
+BODY = "body"
+
+
+def _refuse_body(where: str, field) -> None:
+    if str(field) == BODY:
+        raise ValueError(
+            f"{where}: `{BODY}` is the document's prose, the text beneath its "
+            f"frontmatter (`luria new --body`), so a field by that name would "
+            f"be a second body beside it — rename the field")
+
+
 def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
     """Read a scheme's `schemes.X.references` table."""
     found = []
@@ -1887,6 +1901,7 @@ def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
                 f"`scheme` — it names which scheme's codes the field holds, "
                 f"or a list of the schemes it may draw from")
         where = f"luria.yaml: schemes.{prefix}.references.{field}"
+        _refuse_body(where, field)
         if str(field) == CITES:
             raise ValueError(
                 f"{where}: `{CITES}` is the prose-citation hop a pattern "
@@ -2059,6 +2074,7 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
     taken = {r.field for r in references}
     for field, spec in raw.items():
         where = f"luria.yaml: schemes.{prefix}.fields.{field}"
+        _refuse_body(where, field)
         if field in taken:
             raise ValueError(f"{where}: `{field}` is also declared under "
                              f"`references`; a field has one declaration")
@@ -4046,7 +4062,8 @@ def _refuse_meaning_keys(raw: dict) -> None:
     raise ValueError(
         "luria.yaml: these keys are refused — no status word has built-in "
         "meaning (ADR-167):\n" + "\n".join(lines) + "\n"
-        "luria 2.2.0's `luria upgrade` writes each one as a declaration; "
+        "luria's `2.2.x` branch has the `luria upgrade` that writes each one "
+        "as a declaration; "
         "run it there, then delete the keys. How, either way: "
         f"{DOCS_URL}how-to/declared-meanings.md")
 

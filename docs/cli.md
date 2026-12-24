@@ -561,7 +561,9 @@ would re-create the collision the temporary codes exist to avoid.
 `--check` exits non-zero while any temporary code is pending.
 
 The rewrite also reaches `luria.yaml`, whose comments and blurbs cite
-decisions too.
+decisions too. It renders no view: a job that wants the views to show the
+new codes runs `luria index` after it, as the generate action does with
+`views: "true"`.
 
 ## luria unconcretize
 
@@ -747,7 +749,8 @@ temporary — each is deleted once every record has run it:
 it.** 3.0 deleted `yaml` (`luria.toml` to `luria.yaml`), `statuses`,
 `explicit-relations` and `value-views`, and the `retired-citations`,
 `retired-premises` and `declared-meanings` upgrades. A record that has not
-run one installs luria 2.2.0, runs it there, and then moves to 3.0. The
+run one installs luria's `2.2.x` branch (not a PyPI release: see
+docs/how-to/declared-meanings.md), runs it there, and then moves to 3.0. The
 changelog's version sections say what each release broke and what moves a
 record across it.
 

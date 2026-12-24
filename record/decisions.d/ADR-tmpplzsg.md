@@ -1,6 +1,6 @@
 ---
 status: Proposed
-title: 'A source stores what its author asserted; every derived fact is computed by its reader'
+title: 'luria owns how a converse is represented: each relation stores one side or both, as the record chooses, and a derived side is a fact luria computes into its fact stores'
 version: 1
 tags:
 - architecture
@@ -8,146 +8,183 @@ tags:
 date: '2026-12-20'
 issue: '#434'
 summary: >-
-  Proposed. The record's readers are the site and agents, and both run luria,
-  so derived facts are computed when they're read, not written into sources.
-  A source holds what its author stated. luria still normalizes what was
-  written: it turns a bare code into a link, concretizes a temporary code and
-  moves a misfiled status note. But it adds no fact the author didn't state.
-  Every converse is read from the side that was stated, including symmetric
-  relations, which today are stored on both documents. A pattern's matches
-  are edges in the graph, not values in frontmatter. This is the source-side
-  half of [ADR-149](ADR-149.md), which stops committing views. It rejects [#434](https://github.com/dmarx/luria/issues/434) (pattern
-  memberships written by `link --fix`), and it rejects keeping the GitHub
-  file browser as a reader every derived fact must reach.
+  Proposed. How a relation's converse is represented is luria's to control and
+  the record's to choose, per relation. In the *stated* representation, one
+  side is written and luria computes the other. In the *completed*
+  representation, both sides are written and luria keeps them in step. The
+  choice already exists for directed pairs (`derived:`); this extends it to
+  symmetric relations, where a stated edge is held once, on either document.
+  A derived side is a fact like any other luria computes. It is kept with the
+  record's other computed facts, in the fact cache, and it is a row in
+  `luria export`, and through it in mantle's Parquet. It is not a value in
+  frontmatter. Nucleation chooses stated for every relation. A pattern's
+  matches are also exported edges, and [#434](https://github.com/dmarx/luria/issues/434)'s `writes:` is not adopted.
 ---
 
-# ADR-tmpplzsg: A source stores what its author asserted; every derived fact is computed by its reader
+# ADR-tmpplzsg: luria owns how a converse is represented: each relation stores one side or both, as the record chooses, and a derived side is a fact luria computes into its fact stores
 
 ## Context
 
-luria writes derived content to disk in two places:
+A declared relation has two readings: `extends` and `extended_by`, or
+`complements` read from either end. Whether both readings are written into
+sources is a question of representation, not of what the record asserts.
+The edge is the same edge whichever document holds it.
 
-- **Views in `docs/`.** `luria index` commits these on the default branch
-  ([ADR-068](ADR-068.md)). [ADR-149](ADR-149.md) proposes that the site compute them in the browser
-  instead and stop committing them by default.
-- **Derived values in the sources.** `luria link --fix` writes the second
-  side of a converse pair, and [#434](https://github.com/dmarx/luria/issues/434) would add each match of a `writes:`
-  pattern. `luria repair` writes `created:` from a journal entry's path.
+luria answers that question in two different ways today:
 
-[ADR-149](ADR-149.md) covers the first. Nothing yet decides the second, and the two pull
-in different directions. A view that is no longer committed loses nothing,
-because it's computed from the sources. A derived value written into a
-source is a second copy of a fact, and [DP-003](../principles.d/DP-003.md) says that copy drifts. [ADR-136](ADR-136.md)
-measured how it drifts: a write that only `link --fix` makes piles up
-wherever nobody runs `link --fix`. Nucleation carried 812 one-sided converse
-pairs that way, and its CLAUDE.md tells agents not to run the fixer at all.
+- **Directed pairs: the record chooses.** `derived: converse` (or `field`)
+  marks one side as computed ([ADR-137](ADR-137.md)). Only the primary side is written.
+  `luria repair` moves an entry written on the derived side to the primary
+  side, and every reader inside luria gets the derived side from `held/4`
+  (`luria/logic/relations.lp`). A pair that marks neither side stores both,
+  and `luria link --fix` completes them. Nucleation marks 30 of its 32
+  relations `derived`.
+- **Symmetric relations: no choice.** A self-converse relation "never" marks
+  a side, because it is both of its own sides. So it is always stored on
+  both documents. `link --fix` completes it, and a one-sided pair is a
+  `one-sided-relations` finding.
 
-[ADR-137](ADR-137.md) already took the read-time route for directed pairs. Only the
-primary side is stored, and every reader gets the derived side from
-`relations.edges()`. Nucleation declares `derived:` on 30 of its 32 declared
-relations. What still stores both sides is the symmetric case, where a
-relation is its own converse. A frontmatter scan of nucleation (2026-12-20,
-`383bdc68a`) finds 2,760 stored values for about 2,012 distinct edges across
-`complements`, `rivals` and LIT's `compared_against`. About 750 of those
-values are second copies. About 1,260 edges are stored on one side only, so
-they're a `one-sided-relations` finding today.
+On nucleation (`luria lint`, 2026-12-24) the second case is the record's
+largest standing finding: 1,259 symmetric or undirected relations held by
+one side only. That is the drift [ADR-136](ADR-136.md) measured, of a copy that only
+`link --fix` writes, in a record whose agents are told not to run it. A
+frontmatter scan (2026-12-20, `383bdc68a`) found about 750 edges stored on
+both sides across `complements`, `rivals` and LIT's `compared_against`. Each
+of those is a removal that one edit cannot make: deleting the edge from one
+document leaves the other still holding it ([DP-015](../principles.d/DP-015.md)).
 
-Where a derived fact should live depends on who reads the record without
-luria computing it for them. The owner's answer (2026-12-20): mostly the
-site and agents. The site is built by luria. An agent working on a record
-has the CLI. The reader that needs every fact spelled out in the file is
-GitHub's file browser, and it is no longer one the record is shaped for.
+A derived side is also not a fact any reader outside luria can see. luria
+computes it in the relations solve, which the fact cache keeps
+(`fact_cache.corpus_memo`), but the export does not carry it. In
+nucleation's export (2026-12-24), `extends` has 524 rows in `edges`, while
+`extended_by` has none, in `edges` or in `fields`. So mantle, a SQL query,
+or an agent reading the database has to know which fields are converses and
+invert them itself. That is a second implementation of `held/4`, which
+[DP-004](../principles.d/DP-004.md) rules out.
+
+The owner, 2026-12-24:
+
+> I think luria should own converse *representation*. whether or not
+> converses should be implicit and only defined on one side or completed
+> and persisted to both should be something the user can choose and luria
+> can control. my preferred representation for Nucleation is to have
+> converses only stored on one side of the relationship and have the
+> converse relations derived side computed by luria as a fact which in
+> Nucleation lives in the fact representations luria builds, i.e. the fact
+> cache files and the searchable data exports (parquet, SQLite, ... )
 
 ## Decision
 
 *Proposed.*
 
-1. **A source holds what its author stated.** luria writes into a source in
-   two cases only:
-   - It puts what the author wrote into its canonical form. That covers a bare
-     code linked ([ADR-005](ADR-005.md), [ADR-055](ADR-055.md)), a code split across a line rejoined, a
-     note moved out of `status:`, a temporary code concretized, an old
-     spelling upgraded, and a directed relation moved to its primary side
-     ([ADR-137](ADR-137.md)).
-   - It writes what the author asked it to write, as `luria relate` and
-     `luria new` do.
+1. **luria owns how a converse is represented, and the record chooses the
+   representation per relation.** There are two representations:
+   - **Stated.** One side is written, and luria computes the other.
+     `luria repair` keeps sources in this shape. It moves an entry from the
+     derived side to the stated side, and it drops a copy that the stated
+     side already holds. A one-sided pair is the intended shape, so it is
+     not a finding.
+   - **Completed.** Both sides are written, and luria keeps them in step:
+     `link --fix` completes a pair, and a one-sided pair is a finding, as
+     today. Which command does the completing is [ADR-136](ADR-136.md)'s question and
+     is not reopened here.
 
-   It adds no fact that the author did not state and that the record can
-   compute.
-2. **Every converse is computed, for symmetric pairs too.** A symmetric edge
-   is held when either document states it, and every reader takes both
-   directions from `relations.edges()`. The same holds for a pair that marks
-   neither side `derived`. Three things follow:
-   - `luria link --fix` stops completing converses.
-   - A one-sided symmetric pair stops being a `one-sided-relations` finding.
-   - `luria repair` drops the second copy of an edge stored on both sides,
-     keeping the copy in the document whose code sorts first, so that each
-     edge is stated once. That last point is load-bearing. With two copies,
-     deleting the edge from one document leaves the other holding it, so a
-     removal would silently do nothing ([DP-015](../principles.d/DP-015.md)). With one copy, removing it
-     is one edit, and `luria relate` can say where that copy is.
-3. **A pattern's matches are edges, not values.** A pattern can already be
-   read as a field (`pattern_rules.edges`). Its matches join the exported
-   graph as edges named for the pattern, so the site, views and chains read
-   them. [#434](https://github.com/dmarx/luria/issues/434)'s `writes:` key, which stored them in frontmatter, is not
-   adopted.
-4. **An agent reads derived facts through luria.** The `CLAUDE.md`
-   bootloader that `luria init` writes says that a document's file holds
-   only what was stated, and names where the rest is: `luria export`'s
-   database, and `luria index`, which still renders the views into the
-   working tree when [ADR-149](ADR-149.md) stops committing them. This is already true for
-   30 of nucleation's 32 relations, so it states the rule rather than
-   introducing it.
+   For a directed pair, `derived:` already makes the choice: naming a side
+   chooses stated, and naming neither chooses completed. This decision
+   extends the same choice to symmetric relations.
+
+2. **A symmetric relation can be stated.** The relation declares it as
+   `derived: either`. The name is the implementation's to settle; what
+   matters is that the choice is declared on the relation and that both
+   representations are available. A stated symmetric edge is held once, on
+   whichever document the author wrote it in. It is read in both directions
+   through `held/4`, as a directed derived side is. Where both documents
+   hold it, `luria repair` keeps the copy in the document whose code sorts
+   first and drops the other. So every edge is written once, removing an
+   edge is one edit, and `luria relate` can say which file holds it.
+
+   Unmarked symmetric relations stay completed, so no record changes until
+   it opts in ([DP-014](../principles.d/DP-014.md)).
+
+3. **A derived side is a fact, and luria keeps it with its other facts.**
+   - **The fact cache.** The relations solve is a whole-record fact, kept
+     by `fact_cache.corpus_memo` under a digest of everything it reads. A
+     per-file entry cannot hold a derived side, because the derived side
+     depends on another document. That is why the solve, not the scan,
+     holds it.
+   - **The export.** Each derived edge is a row of `edges` under its
+     converse's name (`extended_by`). Its `because` column names the
+     stated edge it is read from, and a new `stated` column tells the two
+     kinds of row apart: `1` for a written edge, `0` for a derived one. A
+     symmetric edge exports both directions, and only the written one has
+     `stated = 1`. So a reader of the database, mantle's Parquet included,
+     takes every converse from luria's computation, without re-deriving
+     it.
+   - **Not frontmatter.** In the stated representation, luria never writes
+     a derived side into a source.
+
+4. **A pattern's matches are facts of the same kind.** They join the
+   export's `edges` as rows named for the pattern, with `stated = 0`.
+   [#434](https://github.com/dmarx/luria/issues/434)'s `writes:` key, which would have stored them in frontmatter,
+   is not adopted. Unlike a converse, a pattern match is never written by
+   an author, so there is no representation to choose.
+
+5. **A record that uses stated relations tells its agents where the derived
+   side is.** A source no longer shows a stated relation from the far side,
+   so an agent that greps sources has to read the derived side from the
+   export. The record's agent bootloader says so. In this repository that
+   is a passage that mantle composes into CLAUDE.md ([ADR-172](ADR-172.md)), and the
+   same applies to nucleation once its briefs are composed. luria writes no
+   bootloader of its own ([ADR-171](ADR-171.md)).
 
 ## Alternatives considered
 
-- **Keep writing derived values into sources (the status quo, and [#434](https://github.com/dmarx/luria/issues/434)).**
-  Every reader, including one that only sees a raw file, then sees every
-  fact. The cost is [ADR-136](ADR-136.md)'s: each write is a copy that only one command
-  maintains, the copies drift wherever that command isn't run, and moving a
-  write into `repair` spreads it across every branch's diff. It serves the
-  GitHub file browser, which is the reader this decision stops designing for.
-- **Run converse completion in `repair` instead of `link --fix`.** That is
-  [ADR-136](ADR-136.md)'s remedy, and it would end the drift. But nucleation's first run
-  would write about 1,260 values into old documents, and every new
-  `complements` entry would touch the document it names from then on. It
-  keeps a copy correct where the copy could simply not exist.
-- **Keep both stored copies of a symmetric edge, read as a union.** This
-  needs no migration. But a removal from one side is undone by the other,
-  silently. Union reading is fine for edges stated once; an edge stated
-  twice is what makes it unsafe.
-- **Store a symmetric edge on a declared side, as `derived:` does for
-  directed pairs.** A symmetric relation has no second field to mark, so
-  "the side" would have to be a rule such as "the lower code" applied to
-  every new edge. That would move authors' writes off the document they
-  were editing. Drop-the-duplicate applies the rule only where there are two
-  copies.
+- **Stated everywhere, with no choice (this proposal's first draft).** That
+  drops completion entirely. But a record read mainly on GitHub, where a
+  file is the only view, is better served by completed relations. Choosing
+  for it would take away a representation it had a reason to use. The owner
+  asked for the choice.
+- **Completed everywhere, kept in step by `repair` ([ADR-136](ADR-136.md)'s remedy).**
+  That ends the drift, but nucleation's first run would write about 1,260
+  values into old documents, and every new `complements` entry would touch
+  the document it names. It keeps a copy correct for a record that has
+  chosen not to want the copy.
+- **Stated symmetric edges, but keeping both existing copies and reading
+  them as a union.** That needs no migration. But a removal from one side is
+  silently undone by the other. Union reading is safe for an edge written
+  once; an edge written twice is what makes it unsafe.
+- **A fixed side for every symmetric edge (always the lower code).** That
+  would move authors' writes off the document they were editing. Dropping
+  the duplicate applies the rule only where there are two copies.
+- **Leave the derived side out of the export and let readers invert the
+  fields.** This is the status quo. Every reader then re-implements
+  `held/4`, and the converse labels and directions luria declares stop at
+  luria's edge.
 
 ## Consequences
 
-- **What an agent loses.** An agent that greps a source no longer sees a
-  symmetric relation from the far side, or a pattern's membership. It has
-  to read them through `luria export` or a rendered view. The bootloader's
-  sentence is what tells it so. If one lookup through the export proves too
-  slow in practice, the follow-up is a small read command, such as
-  `luria show CODE` printing a document with every stored and derived edge.
-  It would read the same graph, not add a second copy.
-- **Nucleation's migration.** `luria repair` removes about 750 duplicate
-  values once. The 1,260 one-sided findings disappear without a write.
-  Everything else in nucleation's sources is unchanged.
-- **`link --fix` loses its relation half**, and with it the reason [ADR-136](ADR-136.md)
-  distinguishes the two commands. `--links-only` becomes the only mode.
-  Deciding what is left of [ADR-136](ADR-136.md) belongs to the implementation.
+- **Nucleation's migration.** It sets `derived: either` on `complements`,
+  `rivals` and `compared_against`. `luria repair` drops the roughly 750
+  second copies once. The 1,259 one-sided findings disappear without a
+  write. Nothing else in nucleation's sources changes.
+- **The export grows** by one row per derived edge and gains a `stated`
+  column. A query that counted the `edges` table as "what was written" must
+  add `WHERE stated = 1`. That is a breaking change to the export's shape,
+  for the changelog. mantle's graph Parquet takes the new rows, and its
+  backlinks can read the converse's own label instead of inverting.
+- **[ADR-173](ADR-173.md)'s example holds as revised.** It cites converse
+  representation as luria's to standardize, which is this decision.
 - **`created:` is not yet settled.** `repair` writes it from the journal
-  entry's path, which by point 1 is a derived fact. It stays until it's
-  clear whether anything outside luria reads it. If nothing does, readers
-  take it from the path and the repair is deleted.
+  entry's path, which is a derived fact. It stays until it's clear whether
+  anything outside luria reads it. If nothing does, it becomes an export
+  fact like the others.
 - **Implementation order:**
-  1. The union read and the dropped finding for symmetric pairs.
-  2. The duplicate-dropping repair, fired on a copy of nucleation.
-  3. Pattern edges in the export.
-  4. The bootloader sentence.
-  5. Removing converse completion from `link --fix`.
+  1. Derived edges and the `stated` column in the export.
+  2. `derived: either` in the loader, the union read and the dropped finding
+     for a stated symmetric relation.
+  3. The duplicate-dropping repair, fired on a copy of nucleation.
+  4. Pattern edges in the export.
+  5. Nucleation's opt-in and its bootloader passage.
 
-  None of these changes a config key, so a record isn't asked to change
-  anything before the repair runs.
+  Each step leaves a record that does not opt in unchanged, except for the
+  export's new rows in step 1.

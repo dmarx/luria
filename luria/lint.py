@@ -128,6 +128,11 @@ def check_frontmatter(errors: list[str]) -> None:
                 continue
             check_title(errors, rel, meta, body)
             check_formerly(errors, rel, meta, path.stem)
+            if config_mod.BODY in meta:
+                errors.append(
+                    f"{rel}: `{config_mod.BODY}:` is written in frontmatter, but "
+                    f"`{config_mod.BODY}` is the document's prose, the text beneath "
+                    f"the frontmatter — move it there, or rename the field")
             status = statuses.of(meta, scheme)
             if not status.value:
                 errors.append(f"{rel}: no `status:` in frontmatter")

@@ -166,10 +166,9 @@ def run(check: bool = False) -> None:
         writes.unlink(src)
         print(f"{old} → {new}")
 
-    # The views re-derive from the renamed sources, so the index, tag pages
-    # and any assembled document pick up the new codes in the same run.
-    from . import adr_index
-    adr_index.run()
+    # No view is rendered here. Concretizing rewrites the
+    # sources; whether the views are re-derived after it, and which
+    # publication's, is the caller's to say by running `luria index`.
 
 
 if __name__ == "__main__":

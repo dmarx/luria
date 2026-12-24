@@ -64,17 +64,26 @@ def test_fields_entries_and_views_are_untouched(tmp_path, monkeypatch):
     assert errors == [], errors
 
 
-def test_the_vocabulary_keeps_describing_itself(tmp_path, monkeypatch):
+def test_the_description_moves_to_the_scheme(tmp_path, monkeypatch):
+    """The scheme is the set once its terms are documents: the vocabulary's
+    label and blurb become the scheme's title and blurb, and are not kept
+    beside `source` as a second account that could drift from the first.
+    The vocabulary still reads as described, off the scheme."""
     root = keeping(tmp_path, monkeypatch)
     cfg = root / "luria.yaml"
     cfg.write_text(cfg.read_text().replace(
         "  area:\n    runtime:\n      label: Runtime\n    storage: {}\n",
-        "  area:\n    label: Areas\n    terms:\n"
+        "  area:\n    label: Areas\n    alert: Closed, so an area is "
+        "filed.\n    terms:\n"
         "      runtime: {label: Runtime}\n      storage: {}\n"))
     config.reset()
     migrate.run("0001")
     raw = yaml.safe_load(cfg.read_text())
-    assert raw["vocabularies"]["area"] == {"label": "Areas", "source": "AREA"}
+    assert raw["vocabularies"]["area"] == {
+        "alert": "Closed, so an area is filed.", "source": "AREA"}
+    assert raw["schemes"]["AREA"]["title"] == "Areas"
+    config.reset()
+    assert config.current().vocabulary_meta["area"]["label"] == "Areas"
 
 
 def test_a_value_that_is_no_slug_is_refused(tmp_path, monkeypatch):

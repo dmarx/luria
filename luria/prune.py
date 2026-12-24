@@ -126,9 +126,14 @@ def _drop(text: str, ann, idle: frozenset[str] | None) -> str:
     for code in sorted(idle):
         c = re.escape(code)
         # The code and one separator beside it, so `gate A, B, C` less B
-        # reads `gate A, C` and the name keeps its own spacing.
-        raw = re.sub(rf",\s*{c}\b|\b{c}\s*,\s*|\s*\b{c}\b", "", raw,
-                     count=1)
+        # reads `gate A, C` and the name keeps its own spacing. Tried in
+        # this order, not as one alternation: a regex takes the leftmost
+        # match, and the bare form starts at the space before a first code,
+        # which left `gate, B` for `gate A, B` less A.
+        for form in (rf"\b{c}\s*,\s*", rf",\s*{c}\b", rf"\s*\b{c}\b"):
+            raw, n = re.subn(form, "", raw, count=1)
+            if n:
+                break
     return text[:m.start("args")] + raw + text[m.end("args"):]
 
 
