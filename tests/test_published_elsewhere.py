@@ -15,7 +15,7 @@ import pytest
 
 from _config import merged
 from luria import adr_index, config
-from test_views import BASE, CLAIM_1, CLAIM_2, write
+from _record import BASE, CLAIM_1, CLAIM_2, write
 
 PUBLICATION = """files:
   claims-index:

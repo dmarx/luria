@@ -35,9 +35,13 @@ schemes:
     references:
       area: {scheme: AREA, many: true, required: false, group: true}
       cites: {scheme: AREA, many: true, required: false}
-views:
+"""
+
+# The page per area mantle's publication writes (ADR-171).
+PUBLICATION = """\
+files:
   rfc-area:
-    template: luria:scheme-value.md.j2
+    layout: value-page
     each: RFC.area
     output: docs/rfcs/area/{term}.md
 """
@@ -52,6 +56,7 @@ def _doc(path: Path, front: str) -> None:
 def test_a_grouped_field_is_counted_and_linked_to_its_page(tmp_path,
                                                          monkeypatch):
     (tmp_path / "luria.yaml").write_text(CONFIG)
+    (tmp_path / "views.yaml").write_text(PUBLICATION)
     area = tmp_path / "record/areas.d/AREA-001.md"
     _doc(area, "title: Runtime\n")
     for n in (1, 2, 3):
@@ -74,7 +79,7 @@ def test_a_grouped_field_is_counted_and_linked_to_its_page(tmp_path,
 
 
 def test_without_a_view_the_backlinks_are_listed(tmp_path, monkeypatch):
-    (tmp_path / "luria.yaml").write_text(CONFIG.split("views:")[0])
+    (tmp_path / "luria.yaml").write_text(CONFIG)
     area = tmp_path / "record/areas.d/AREA-001.md"
     _doc(area, "title: Runtime\n")
     _doc(tmp_path / "record/rfcs.d/RFC-001.md", "title: R1\narea: [AREA-001]\n")

@@ -82,8 +82,6 @@ def _chain_facts(chains: dict[str, dict]) -> list[Fact]:
                 for f in spec["relation"]]
         if spec["sibling"]:
             out.append(Fact("chain_walks", (name, "sibling", spec["sibling"])))
-        if spec["output"]:
-            out.append(Fact("chain_output", (name,)))
         if spec["invariant"]:
             out.append(Fact("chain_invariant", (name, spec["invariant"])))
     return out
@@ -114,7 +112,9 @@ def _pattern_facts(patterns: dict) -> list[Fact]:
                         for f in hop.fields]
                 if hop.variable:
                     out.append(Fact("pat_closure", (name, w, h)))
-        if spec.output is not None and spec.layout == "outline":
+        # What a page of the matches would show beside each step: checked
+        # where the pattern says (`facet_by:`), as mantle lays it out.
+        if spec.layout == "outline" and "facet_by" in spec._set:
             out += [Fact("pat_facet", (name, f)) for f in spec.facet_by]
             out += [Fact("pat_shown", (name, label))
                     for label in dict.fromkeys(l for _, l in pattern.named)]

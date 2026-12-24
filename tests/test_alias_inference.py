@@ -27,7 +27,7 @@ def write(root: Path, rel: str, text: str) -> Path:
 
 def project(tmp_path, monkeypatch,
             alias: str = "FXL-{authors[0]}-{year}-{number}") -> Path:
-    fxl: dict = {"dir": "record/fixtures.d", "output": "docs/fixtures"}
+    fxl: dict = {"dir": "record/fixtures.d"}
     if alias:
         fxl["alias"] = alias
     write(tmp_path, "luria.yaml", merged(

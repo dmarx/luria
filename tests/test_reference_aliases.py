@@ -17,7 +17,6 @@ from pathlib import Path
 
 from luria import adr_index as builder, config, edges, lint, link_refs
 from luria import relations
-from _value_views import value_pages, with_value_views
 
 CONFIG = """
 issue_url: https://example.test/issues/{n}
@@ -76,13 +75,6 @@ def test_an_alias_is_a_valid_reference(tmp_path, monkeypatch):
 def test_an_alias_nothing_answers_to_is_not(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, rfc_area="- AREA-nonesuch\n")
     assert any("AREA-nonesuch" in e for e in _contract_errors())
-
-
-def test_grouping_files_an_alias_under_its_document(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    with_value_views(root)
-    page = builder.outputs()[root / "docs/rfcs/area/AREA-001.md"]
-    assert "RFC-001" in page
 
 
 def test_a_typed_edge_lands_on_the_code(tmp_path, monkeypatch):

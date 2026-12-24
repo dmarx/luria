@@ -22,7 +22,6 @@ REPO = Path(__file__).resolve().parents[1]
 from luria import adr_index as builder  # noqa: E402
 from luria import doc_refs  # noqa: E402
 from luria.config import Scheme  # noqa: E402
-from _value_views import value_pages, with_value_views
 
 rebase = builder.rebase_links
 
@@ -217,7 +216,8 @@ def test_outputs_covers_every_scheme(project, monkeypatch):
 
     out = builder.outputs()
     assert project / "docs" / "values.md" in out
-    assert project / "docs" / "decisions" / "README.md" in out
+    # An index is mantle's publication's (ADR-171), not luria's.
+    assert project / "docs" / "decisions" / "README.md" not in out
 
 
 # ── Filenames and titles (ADR-013) ───────────────────────────────────────
@@ -272,46 +272,11 @@ def test_the_heading_is_the_fallback(project):
 # ── The read/write boundary (ADR-021) ────────────────────────────────────
 
 
-def test_prefix_for_collocated_scheme_is_empty():
-    """Unset `output` is the old layout — view beside sources — and its
-    rendering must stay byte-identical, or every pre-record project's index
-    goes stale on upgrade."""
-    s = Scheme("ADR", REPO / "x")
-    assert builder.prefix_for(s, s.view) == ""
-
-
-def test_split_scheme_rows_link_into_the_source_tree(project, monkeypatch):
-    """An index rendered away from its sources reaches back with a relative
-    prefix — the row's own link, the summary's links and the status note all
-    take the same one."""
-    from luria import config
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/issues/{n}
-        schemes:
-          ADR:
-            dir: record/decisions.d
-            axis: tags
-            fields:
-              tags:
-                many: true
-        """)
-    with_value_views(project)
-    from tests import _scheme
-    _scheme.decision(project, 1, "Active", summary="see [ADR-002](ADR-002.md)")
-    _scheme.decision(project, 2, "Active")
-
-    rendered = builder.outputs()
-    index = rendered[project / "docs" / "decisions" / "README.md"]
-    assert "[ADR-001](../../record/decisions.d/ADR-001.md)" in index
-    assert "see [ADR-002](../../record/decisions.d/ADR-002.md)" in index
-    tag = rendered[project / "docs" / "decisions" / "tags" / "record.md"]
-    assert "[ADR-001](../../../record/decisions.d/ADR-001.md)" in tag
-
-
-def test_stub_lives_with_the_sources_and_renders_in_the_view(project):
+def test_stub_lives_with_the_sources_and_links_from_the_index(project):
     """The stub is authored, so it sits on the write side; the view directory
-    holds only what the generator wrote (ADR-021)."""
+    holds only what the generator wrote (ADR-021). It is the index's prose,
+    so a link in it resolves from where mantle's publication writes the
+    index (ADR-171)."""
     from luria import config
     (project / "luria.yaml").write_text(
         """
@@ -325,9 +290,11 @@ def test_stub_lives_with_the_sources_and_renders_in_the_view(project):
     _scheme.decision(project, 1, "Active")
     stub = project / "record" / "decisions.d" / "README.stub"
     stub.write_text("# Mine\n\nProse.\n\n{categories}\n\n{table}\n")
-
-    index = builder.outputs()[project / "docs" / "decisions" / "README.md"]
-    assert index.startswith("# Mine")
+    (project / "views.yaml").write_text(
+        "files:\n  adr-index:\n    layout: scheme-index\n    scheme: ADR\n"
+        "    output: docs/decisions/README.md\n")
+    config.reset()
+    assert config.current().link_base(stub) == project / "docs" / "decisions"
 
 
 def test_orphans_reports_strays_in_every_view_dir(project):
@@ -352,7 +319,7 @@ def test_orphans_reports_strays_in_every_view_dir(project):
         path.write_text(text)
     assert builder.orphans(rendered) == []
 
-    stray = project / "docs" / "decisions" / "notes.md"
+    stray = project / "docs" / "reports" / "notes.md"
     stray.write_text("# Handwritten\n")
     assert builder.orphans(rendered) == [stray]
 
@@ -448,64 +415,3 @@ def test_title_and_summary_are_separate_columns(tmp_path, monkeypatch):
     config.reset()
 
 
-def _rfc_project(tmp_path, monkeypatch):
-    """A project whose only index scheme is RFC, so the tag page has to name
-    something other than this package's own vocabulary."""
-    from luria import config
-    (tmp_path / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/{n}
-        vocabularies:
-          rfc-tags:
-            network:
-              label: Network
-              blurb: routing and transport. HTTP and gRPC both live here
-        schemes:
-          RFC:
-            dir: record/rfcs.d
-            axis: tags
-            fields:
-              tags:
-                vocabulary: rfc-tags
-                many: true
-                closed: false
-        """)
-    d = tmp_path / "record" / "rfcs.d"
-    d.mkdir(parents=True)
-    (d / "RFC-001.md").write_text(
-        "---\nstatus: Active\ntitle: 'A proposal'\nversion: 1\n"
-        "tags:\n- network\ndate: '2026-01-01'\n---\n\n# RFC-001: A proposal\n")
-    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
-    with_value_views(tmp_path)
-    return config.current().schemes["RFC"]
-
-
-def _axis_page(root, scheme, value: str = "network") -> str:
-    return value_pages(root, "RFC")[scheme.tag_dir / f"{value}.md"]
-
-
-def test_an_axis_page_names_its_own_scheme_not_decisions(tmp_path, monkeypatch):
-    """A project's RFC tag page should not be titled after this package's
-    decisions — the same rule DEFAULT_STUB already states for the index.
-
-    Rendered by the value-page template since ADR-098: the axis's pages go
-    through the same template as every other field's, into the same kind of
-    directory, and `render_tag_page` was the second copy of it."""
-    scheme = _rfc_project(tmp_path, monkeypatch)
-    page = _axis_page(tmp_path, scheme)
-    assert "# RFCs with `tags` `network`" in page
-    assert "ADRs" not in page
-    assert "1 of 1 RFC documents." in page
-    assert "decisions." not in page
-
-
-def test_an_axis_page_blurb_keeps_its_casing(tmp_path, monkeypatch):
-    """The old renderer sentence-cased the blurb with a hand-rolled
-    `raw[:1].upper()`, because `str.capitalize()` lowercases everything
-    after the first character and silently destroyed a blurb running to
-    more than one sentence. The one template prints it as written."""
-    scheme = _rfc_project(tmp_path, monkeypatch)
-    page = _axis_page(tmp_path, scheme)
-    assert ("**Network** — routing and transport. HTTP and gRPC both live "
-            "here." in page)
-    assert "http and grpc" not in page

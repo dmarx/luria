@@ -31,3 +31,14 @@ files:
     layout: value-page
     each: OBJ.status
     output: docs/objections/status/{term}.md
+  unfinished:
+    layout: outline
+    patterns:
+    - unfinished
+    output: docs/unfinished.md
+  steps:
+    layout: outline
+    patterns:
+    - steps
+    - disputed
+    output: docs/disputes.md

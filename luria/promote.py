@@ -158,13 +158,6 @@ def plan(op: dict) -> Promotion:
                          f"(declared: {', '.join(sorted(vocabularies))})")
     if not prefix:
         raise SystemExit(f"{where}: `to` names the new scheme's prefix")
-    for view, vspec in (raw.get("views") or {}).items():
-        if not keep and isinstance(vspec, dict) and vspec.get("each") == name:
-            raise SystemExit(
-                f"{where}: views.{view} renders a page per term with "
-                f"`each: {name}`, and promotion removes the vocabulary, so "
-                f"the config it wrote would not load — retarget or remove "
-                f"the view first")
     if prefix in (raw.get("schemes") or {}):
         raise SystemExit(f"{where}: scheme {prefix!r} already exists — "
                          f"promotion writes a new one")
@@ -278,8 +271,13 @@ def describe(p: Promotion) -> list[str]:
 def _config_edit(p: Promotion) -> None:
     path = current().root / "luria.yaml"
     data = yaml_edit.load(path.read_text(encoding="utf-8"))
-    entry: dict = {"dir": p.dir, "output": p.output, "render": "index",
-                   "alias": f"{p.prefix}-{{slug}}"}
+    entry: dict = {"dir": p.dir, "alias": f"{p.prefix}-{{slug}}"}
+    # The new scheme's index is mantle's to write (ADR-171), bound where
+    # luria used to render it.
+    from .publication_upgrade import bind
+    bind(current().root, f"{p.prefix.lower()}-index",
+         {"output": f"{p.output.rstrip('/')}/README.md",
+          "layout": "scheme-index", "scheme": p.prefix})
     about = dict(p.about)
     if about.get("label"):
         entry["title"] = about["label"]

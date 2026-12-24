@@ -8,7 +8,7 @@
 % scheme can hold),
 % role_successor/2, role_influence/2, and per raw
 % chain: chain_scheme/2, chain_facet/2, chain_walks/3 (relation or sibling),
-% chain_output/1, chain_invariant/2; and per pattern: pattern/1,
+% chain_invariant/2; and per pattern: pattern/1,
 % pat_node/4 (pattern, path, position, label — path 0 is the match, 1.. each
 % WHERE NOT), pat_hop/6 (pattern, path, hop, near position, far position,
 % field), pat_closure/3, pat_prop/4, pat_ends/3 (first and last label),

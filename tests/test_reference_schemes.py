@@ -22,7 +22,6 @@ import yaml
 from _config import merged
 
 from luria import config, contract, edges, lint, relations
-from _value_views import value_pages, with_value_views
 
 BASE = """
 issue_url: https://example.test/issues/{n}
@@ -272,8 +271,7 @@ def test_a_chain_refuses_a_relation_that_can_leave_its_scheme(
     project(tmp_path, monkeypatch, {
         "schemes": {"CLAIM": {"references": {"builds_on": {
             "scheme": ["CLAIM", "LIT"], "required": False, "many": True}}}},
-        "chains": {"line": {"scheme": "CLAIM", "relation": "builds_on",
-                            "output": "docs/lines.md"}}})
+        "chains": {"line": {"scheme": "CLAIM", "relation": "builds_on"}}})
     with pytest.raises(ValueError, match="rather than CLAIM alone"):
         config.current()
 
@@ -318,20 +316,6 @@ def test_a_statement_may_name_any_scheme_in_the_union(tmp_path, monkeypatch):
     bad = annotations.survey().bad
     assert len(bad) == 1, bad
     assert "holds LIT or CASE codes, and NOTE-001 is not one" in bad[0]
-
-
-def test_a_grouped_reference_has_a_page_per_target_in_every_scheme(
-        tmp_path, monkeypatch):
-    from luria import adr_index as builder
-    root = project(tmp_path, monkeypatch, {"schemes": {"CLAIM": {
-        "references": {"rests_on": {"group": True}}}}})
-    with_value_views(root)
-    doc(root, "LIT", 1)
-    doc(root, "CASE", 1)
-    doc(root, "CLAIM", 1, "rests_on:\n- CASE-001\n")
-    pages = {p.relative_to(root).as_posix() for p in builder.outputs()}
-    assert "docs/claims/rests_on/LIT-001.md" in pages, sorted(pages)
-    assert "docs/claims/rests_on/CASE-001.md" in pages, sorted(pages)
 
 
 # ── a symmetric relation that crosses schemes ─────────────────────────────

@@ -128,8 +128,7 @@ def test_a_pattern_may_not_share_a_name_with_a_reference(tmp_path, monkeypatch):
     assert "patterns.extends: is also a reference LIT declares" in msg
 
 
-CHAIN = {"chains": {"argument": {"scheme": "CLAIM", "relation": "follows_from",
-                                 "output": "docs/arguments.md"}}}
+CHAIN = {"chains": {"argument": {"scheme": "CLAIM", "relation": "follows_from"}}}
 
 
 def test_a_chain_may_walk_a_pattern(tmp_path, monkeypatch):

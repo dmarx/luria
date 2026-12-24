@@ -110,8 +110,36 @@ def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
     return yaml_edit.dump(config), yaml_edit.dump(views), moved, by_hand
 
 
+def bind(root: Path, name: str, binding: dict) -> str:
+    """Add `binding` to views.yaml under `name`, keeping every comment;
+    a binding already writing the same output is kept, and its name
+    returned."""
+    publication = root / PUBLICATION
+    text = publication.read_text(encoding="utf-8") if publication.exists() else ""
+    views = yaml_edit.load(text) if text.strip() else yaml_edit.load("files: {}\n")
+    files = yaml_edit.ensure(views, ("files",))
+    for n, b in files.items():
+        if str((b or {}).get("output") or "") == binding["output"]:
+            return str(n)
+    name = name if name not in files else f"{name}-page"
+    files[name] = binding
+    writes.write_text(publication, yaml_edit.dump(views))
+    return name
+
+
+def _unchanged(root: Path, config_text: str, views_text: str) -> bool:
+    """Whether the plan writes what is already there: every page bound, and
+    no key left asking for one — a second run."""
+    publication = root / PUBLICATION
+    return (config_text == (root / "luria.yaml").read_text(encoding="utf-8")
+            and publication.exists()
+            and views_text == publication.read_text(encoding="utf-8"))
+
+
 def run(root: Path, dry_run: bool = False) -> None:
     config_text, views_text, moved, by_hand = plan(root)
+    if _unchanged(root, config_text, views_text):
+        moved = []
     for m in moved:
         b = m.binding
         print(f"  {m.where} → views.yaml files: {b['layout']} at {b['output']}")
@@ -133,6 +161,7 @@ def run(root: Path, dry_run: bool = False) -> None:
 def pending(root: Path) -> bool:
     """Whether this record still asks luria for a page, by key or by stamp."""
     try:
-        return bool(plan(root)[2] or plan(root)[3])
+        config_text, views_text, _, by_hand = plan(root)
+        return bool(by_hand) or not _unchanged(root, config_text, views_text)
     except (OSError, yaml.YAMLError):
         return False

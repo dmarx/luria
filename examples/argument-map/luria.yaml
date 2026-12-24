@@ -64,19 +64,16 @@ patterns:
   unfinished:
     match: (i:INF)<-[:premise_of]-(p:CLAIM) WHERE NOT (i)-[:concludes]->(:CLAIM)
     blurb: Inferences with premises in place and no conclusion yet.
-    output: docs/unfinished.md
     title: Unfinished steps
   # Two patterns, one page: every step to a conclusion, and under each step
   # whatever objects to it. They merge by position into one outline, so a
   # step nothing challenges is listed too, with nothing under it.
   steps:
     match: (b:CLAIM)<-[:concludes]-(i:INF)
-    output: docs/disputes.md
     title: Steps and their objections
     blurb: Each conclusion, the inference drawing it, and what challenges that.
   disputed:
     match: (b:CLAIM)<-[:concludes]-(i:INF)<-[:challenges]-(o:OBJ)
-    output: docs/disputes.md
   retired-citations:
     match: (w:scanned)-[:CITES]->(r:CLAIM|INF|OBJ WHERE NOT r.status IN citable)
     report: true

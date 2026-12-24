@@ -50,8 +50,7 @@ STATUSES = ("Active:\n  blurb: in force\nProposed:\n  blurb: not yet\n"
 
 def project(tmp_path, monkeypatch, schemes=("RFC", "SPEC")) -> Path:
     """A record with one or two schemes, declared in the order given."""
-    tables = {"schemes": {p: {"dir": f"record/{p.lower()}.d",
-                              "output": f"docs/{p.lower()}"}
+    tables = {"schemes": {p: {"dir": f"record/{p.lower()}.d"}
                           for p in schemes}}
     # One vocabulary, named by every scheme that uses it — which is what
     # replaced a statuses.yaml beside each scheme's records (ADR-098).
