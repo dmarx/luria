@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 19:09 — Repair and lint stop rereading the record](2026-12.md#repair-and-lint-stop-rereading-the-record)
 - [24 Dec 07:39 — A chain's page may be mantle's: output optional, published files unscanned](2026-12.md#a-chains-page-may-be-mantles-output-optional-published-files-unscanned)
 - [24 Dec 06:23 — luria's decision index and value pages handed to mantle](2026-12.md#lurias-decision-index-and-value-pages-handed-to-mantle)
 - [24 Dec 04:39 — Edges stated once: completion opt-in, duplicates dropped](2026-12.md#edges-stated-once-completion-opt-in-duplicates-dropped)
@@ -50,11 +51,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-205 entries across 5 books, newest first.
+206 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 41 | 2026-12-05 | 2026-12-24 |
+| [2026-12](2026-12.md) | 42 | 2026-12-05 | 2026-12-24 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |
