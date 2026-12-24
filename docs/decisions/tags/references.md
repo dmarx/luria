@@ -4,9 +4,9 @@
 
 **references**.
 
-1 of 173 decisions. Back to the [full index](../README.md).
+1 of 174 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|
-| [ADR-173](../../../record/decisions.d/ADR-173.md) | A reference in a source may be a markdown link or a wikilink; the record names its preferred form, and luria link converts in the direction asked | A reference to record content may be written three ways: - as a markdown link around a code (today's form); - as a wikilink `[[CODE]]` / `[[CODE\|label]]`; - as a bare code.
+| [ADR-173](../../../record/decisions.d/ADR-173.md) v2 | A reference in a source may be a markdown link or a wikilink; the record names its preferred form, and luria link converts in the direction asked | A reference to record content may be written three ways: - as a markdown link around a code (today's form); - as a wikilink `[[CODE]]` / `[[CODE\|label]]`; - as a bare code.
 The record names its preferred form in `links.form`, which defaults to `markdown`, so every current record is compliant unchanged. The lint reports a reference in another form, and the conversion that fixes it is named by its direction: `luria link --to markdown` or `--to wikilink`. `--fix` is kept as a deprecated alias for `--to` the preferred form. Converting to wikilinks covers only links to record content, a remote's included, and leaves every other link alone. A markdown target in a source is relative to the source file; a publisher rebases it when transcluding. Relation shorthand and anchor repair move to `luria repair`. Rejected: - wikilinks only, which would force every record to be repaired; - markdown only, [ADR-025](../../../record/decisions.d/ADR-025.md)'s consumption; - an undirected `--fix`. | Proposed |
