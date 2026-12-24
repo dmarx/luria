@@ -251,6 +251,16 @@ remotes:
         document: docs/design-principles.md
       ADR:
         pin: true
+  MA:
+    name: mantle
+    repo: dmarx/mantle
+    ref: main
+    dir: record/decisions.d
+  NU:
+    name: nucleation
+    repo: dmarx/nucleation
+    ref: main
+    dir: record/decisions.d
   FX:
     name: fixtures
     url: https://github.com/dmarx/luria/blob/main/docs/directives.md#fixture-codes
