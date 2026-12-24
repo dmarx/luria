@@ -81,7 +81,7 @@ jobs:
       # on, and it is committed the same way, as the bot, where merges
       # serialize. Pinned to a mantle commit, so a change there reaches this
       # record by a pull request here.
-      - uses: dmarx/mantle/publish@563e445cb177a5000711554cf3b21a6ab79d443b
+      - uses: dmarx/mantle/publish@540fe80db5d2abc86fff989b730259237c4e5bbb
         with:
           mode: write
       - id: publish
@@ -151,7 +151,7 @@ jobs:
       # composes (a part that resolves to nothing, a query views.yaml does
       # not define) fails here, not on main. Nothing is committed: like
       # luria's views, the files are written on main only.
-      - uses: dmarx/mantle/publish@563e445cb177a5000711554cf3b21a6ab79d443b
+      - uses: dmarx/mantle/publish@540fe80db5d2abc86fff989b730259237c4e5bbb
         with:
           mode: write
 
