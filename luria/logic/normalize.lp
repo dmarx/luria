@@ -46,6 +46,21 @@ lands(T, B, V) :- derived_side(T, B), ref_value(X, B, V), doc(X, T),
 dangling(T, B, X, V) :- derived_side(T, B), doc(X, T), ref_value(X, B, V),
                         not lands(T, B, V).
 
+% A pair with no derived side that is not `complete` is stated once
+% (ADR-174): the edge lives on whichever document the author wrote it in,
+% and every reader gets the reverse by querying. Where both documents hold
+% it, the copy in the document whose code sorts first is kept, and the
+% other is dropped: `duplicate(S, F, B, T, A, X)` takes X out of A's F.
+% Both directions of a pair are declared, so each doubled edge is seen once
+% from each document, and exactly one of the two sorts after the other.
+loose(S, F, B, T) :- ref_converse(S, F, B), ref_target(S, F, T), scheme(T),
+                     not ref_derived(S, F), not ref_derived(T, B),
+                     not ref_complete(S, F), not ref_complete(T, B).
+twice(S, F, B, T, A, X) :- loose(S, F, B, T), doc(A, S), ref_value(A, F, X),
+                           doc(X, T), ref_value(X, B, A), A != X.
+duplicate(S, F, B, T, A, X) :- twice(S, F, B, T, A, X), A > X.
+
+#show duplicate/6.
 #show drop/6.
 #show move/6.
 #show clash/6.

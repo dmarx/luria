@@ -4,7 +4,7 @@
 % and raises the first in the order the loader has always checked them.
 %
 % Facts: scheme/1, remote/1, ref/2, ref_target/3, ref_converse/3,
-% ref_many/2, ref_derived/2, ref_invariant/3, nameable/2 (every field a
+% ref_many/2, ref_derived/2, ref_complete/2, ref_invariant/3, nameable/2 (every field a
 % scheme can hold),
 % role_successor/2, role_influence/2, and per raw
 % chain: chain_scheme/2, chain_facet/2, chain_walks/3 (relation or sibling),
@@ -43,6 +43,14 @@ derived_both(S, F, T) :- pair(S, F, B, T), ref_derived(S, F),
                          ref_derived(T, B), S < T.
 derived_both(S, F, S) :- pair(S, F, B, S), ref_derived(S, F),
                          ref_derived(S, B), F < B.
+
+% A complete relation is written on both documents (ADR-174): it needs a
+% converse to write, and a directed pair has a side that is never written.
+complete_unpaired(S, F) :- ref_complete(S, F), not has_converse(S, F).
+complete_directed(S, F, T) :- ref_complete(S, F), pair(S, F, B, T),
+                              ref_derived(S, F).
+complete_directed(S, F, T) :- ref_complete(S, F), pair(S, F, B, T),
+                              ref_derived(T, B).
 
 % A relation's invariant has to be a field both of its ends can hold.
 invariant_unheld(S, F, S) :- ref_invariant(S, F, I), not nameable(S, I).
@@ -136,6 +144,8 @@ pattern_facet_unheld(P, X) :- pat_facet(P, X), not pattern_facet_held(P, X).
 #show derived_unpaired/2.
 #show derived_self/2.
 #show derived_both/3.
+#show complete_unpaired/2.
+#show complete_directed/3.
 #show invariant_unheld/3.
 #show successor_undeclared/2.
 #show influence_undeclared/2.

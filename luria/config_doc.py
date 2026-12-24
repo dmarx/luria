@@ -230,8 +230,8 @@ PROSE: dict[type, tuple[str, str]] = {
      "A frontmatter field that holds a code from a named scheme. Declaring "
      "the relationship rather than merely requiring the field is what turns "
      "one check into four — present, shaped like a code, resolving to a real "
-     "document, and in force — and what lets `luria link --fix` complete a "
-     "declared `converse`."),
+     "document, and in force — and what lets every reader read a declared "
+     "`converse` from the side that states it."),
     TagGroup: ("Tag groups — `schemes.X.fields.<field>.groups.<name>`",
      "Which of a field's values may appear together. A vocabulary says what "
      "a value means; a group says whether the field is an axis or a pile."),

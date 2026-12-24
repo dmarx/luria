@@ -135,9 +135,12 @@ def relate(source: str, field: str, target: str) -> Related:
     elif stored == "primary":
         notes.append(f"{ref.converse} on {target} is derived from this, "
                      f"never stored")
-    elif stored == "undirected":
+    elif stored == "complete":
         notes.append(f"`luria link --fix` writes the converse "
                      f"({ref.converse}) on {target}")
+    elif stored in ("symmetric", "undirected"):
+        notes.append(f"{ref.converse} on {target} is read from this, "
+                     f"never stored")
 
     # A second spelling of a target already held is the same relation. The
     # spelling written is the one given: a readable alias stays readable.

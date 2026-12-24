@@ -95,15 +95,15 @@ def apply(prune_stale: bool | None = None) -> list[Path]:
         for p in statuses.populate(s):
             print(f"brought the status fields up to date in {cfg.rel(p)}")
             changed.append(p)
-    # A directed converse pair stores its primary side alone: an entry filed
-    # on the derived side moves to the primary side of the other document,
-    # or is dropped where that side already holds it. A function of the
-    # sources with one right answer, so it is a repair (the ADR on what
-    # belongs in `repair` and what in `link --fix`).
+    # An edge is stated once (ADR-174). An entry filed on the derived side of
+    # a directed pair moves to the primary side of the other document, or is
+    # dropped where that side already holds it, and a second copy of an edge
+    # stated once is dropped. A function of the sources with one right
+    # answer, so it is a repair (the ADR on what belongs in `repair` and
+    # what in `link --fix`).
     from . import relations
     for p in relations.normalize(fix=True):
-        print(f"moved a derived relation to its primary side in "
-              f"{cfg.rel(p)}")
+        print(f"stated each relation once in {cfg.rel(p)}")
         changed.append(p)
     if prune_stale:
         from . import prune

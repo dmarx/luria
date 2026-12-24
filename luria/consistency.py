@@ -61,6 +61,8 @@ def _scheme_facts(schemes: dict, remotes=()) -> list[Fact]:
                                 (prefix, ref.field, ref.converse)))
             if ref.derived:
                 out.append(Fact("ref_derived", (prefix, ref.field)))
+            if ref.complete:
+                out.append(Fact("ref_complete", (prefix, ref.field)))
             if ref.many:
                 out.append(Fact("ref_many", (prefix, ref.field)))
             if ref.invariant:
@@ -235,6 +237,18 @@ def check_references(schemes: dict, remotes=()) -> None:
             f"{where(prefix, field, 'derived')}: {field!r} is its own "
             f"converse, so it is both sides of its pair and marking it "
             f"derived marks both — a symmetric relation has no derived side")))
+    for prefix, field in derived.get("complete_unpaired", ()):
+        found.append((key(prefix, 0, field, prefix, 7), (
+            f"{where(prefix, field, 'complete')}: {field!r} declares no "
+            f"`converse` — completion writes the converse on the other "
+            f"document, and without one there is nothing to write")))
+    for prefix, field, target in derived.get("complete_directed", ()):
+        ref = _ref(schemes, prefix, field)
+        found.append((key(prefix, 0, field, target, 8), (
+            f"{where(prefix, field, 'complete')}: {field!r} and its converse "
+            f"{target}.{ref.converse!r} are a directed pair with a derived "
+            f"side, which is never stored, so there is no second copy to "
+            f"keep complete (ADR-174)")))
     for prefix, field, target in derived.get("derived_both", ()):
         ref = _ref(schemes, prefix, field)
         found.append((key(prefix, 0, field, target, 6), (

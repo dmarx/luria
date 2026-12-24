@@ -185,7 +185,8 @@ whether the config can state it instead:
 | a field is nonsense in some state | `forbidden_when: {status: [Active]}` on the field | a violation naming the value that fired it |
 | this scheme only uses three of the five statuses | a `vocabularies:` entry named by `fields.status.vocabulary` | a violation |
 | no two entries name the same source | `unique: true` on the field, or on the group the fields share | a violation naming both |
-| stating the relation once should state it both ways | `converse` on the reference field | `one-sided-relations`, and `luria link --fix` writes the other side |
+| a relation can be read backwards | `converse` on the reference field | the reverse is queried, never stored; a second copy is `duplicate-relations`, which `luria repair` drops |
+| a raw file should show the relation from both ends | `complete: true` beside `converse` | `one-sided-relations`, and `luria link --fix` writes the other side |
 | both ends of a relation must agree on something | `invariant` on the reference field, or on the chain | a violation naming the two documents and the field |
 | what sequence is this entry a step in | `chains.X` with `scheme` and `relation` | a page of sequences; a cycle is `broken-chains` |
 | the reason for a rule is not mechanical | `alert` on the vocabulary or the tag group | printed after that rule's own violation |

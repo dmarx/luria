@@ -27,11 +27,17 @@ touch them at all. That was wrong by one step: the constraint is about the
 completes perfectly well — into its converse, where the fact is true.
 
 So the author states the relation once, on whichever document they were
-holding, and `luria link --fix` writes the other side. A one-sided pair stays
-a finding, the way `legacy-spellings` is a finding with a fixer named in it.
-The one thing the fixer will not touch is a *contradiction* — a document
-standing in both directions of the same pair to another — because there is
-no side to write and which reading was meant is not in the data.
+holding, and every reader gets the other reading by querying (`edges()`,
+`held/4`): a converse is presentation, not a second fact (ADR-174). Nothing
+writes it, and an edge stored on both documents is one copy too many, which
+`luria repair` drops (`normalize.lp`).
+
+A relation declared `complete` is the exception, for a record whose readers
+open the files: `luria link --fix` writes the other side, and a one-sided
+pair stays a finding, the way `legacy-spellings` is a finding with a fixer
+named in it. The one thing the fixer will not touch is a *contradiction* — a
+document standing in both directions of the same pair to another — because
+there is no side to write and which reading was meant is not in the data.
 """
 
 from __future__ import annotations
@@ -413,6 +419,10 @@ def _normalizing():
     moves = [Move(kind, docs[a].path, f, x, docs[x].path, b, a)
              for kind in ("move", "drop")
              for s, f, b, t, a, x in sorted(derived.get(kind, ()))]
+    # A second copy of an edge stated once (ADR-174): X comes out of A's F,
+    # and X's B, which also holds the edge, is the copy kept.
+    moves += [Move("duplicate", docs[x].path, b, a, docs[a].path, f, x)
+              for s, f, b, t, a, x in sorted(derived.get("duplicate", ()))]
     ok: list[Move] = []
     held_back: list[tuple[Move, str]] = []
     for move in moves:
@@ -457,6 +467,8 @@ def derived_rows() -> list[str]:
     naming what `luria repair` does about it — or why it does nothing."""
     cfg = current()
     ok, held_back, clashes, dangling = _normalizing()
+    ok = [m for m in ok if m.kind != "duplicate"]
+    held_back = [(m, b) for m, b in held_back if m.kind != "duplicate"]
     found: list[str] = []
     for m in ok:
         where = f"{cfg.rel(m.derived)}: `{m.back}: {m.source}` is filed on " \
@@ -489,6 +501,32 @@ def derived_rows() -> list[str]:
             f"{cfg.rel(path)}: `{back}: {code}` names no document `{back}` "
             f"may hold, so there is no primary side to move it to — left as "
             f"filed")
+    return sorted(set(found))
+
+
+def duplicate_rows() -> list[str]:
+    """An edge stored on both documents of a pair that states it once
+    (ADR-174), said where the copy `luria repair` drops is — or why it
+    leaves it."""
+    cfg = current()
+    ok, held_back, _, _ = _normalizing()
+    found: list[str] = []
+    for m in ok:
+        if m.kind == "duplicate":
+            found.append(
+                f"{cfg.rel(m.derived)}: `{m.back}: {m.source}` is a second "
+                f"copy — {m.source} already holds `{m.field}: {m.target}`, "
+                f"and an edge is stated once (`luria repair` drops this "
+                f"copy)")
+    for m, breach in held_back:
+        if m.kind == "duplicate":
+            found.append(
+                f"{cfg.rel(m.derived)}: `{m.back}: {m.source}` is a second "
+                f"copy of `{m.field}: {m.target}` on {m.source}, and removing "
+                f"it would leave this document in breach of its scheme "
+                f"({breach.split(': ', 1)[-1]}), so both copies stay — the "
+                f"relation and the contract disagree, and which gives is a "
+                f"person's call")
     return sorted(set(found))
 
 
@@ -526,9 +564,11 @@ def normalize(fix: bool = False) -> list[Path]:
 
 def direction(prefix: str, field: str) -> str:
     """How a declared relation is stored: `derived` (computed, never
-    stored), `primary` (stored alone; its converse is derived), `symmetric`
-    (its own converse, stored on both documents) or `undirected` (a pair
-    naming no derived side, stored on both). "" for no converse."""
+    stored), `primary` (stored alone; its converse is derived), `complete`
+    (written on both documents and kept in step by `link --fix`),
+    `symmetric` (its own converse, stated once on either document) or
+    `undirected` (a pair naming no derived side, stated once on either
+    document). "" for no converse."""
     cfg = current()
     refs = {(p, r.field): r for p, s in cfg.schemes.items()
             for r in s.references}
@@ -540,37 +580,11 @@ def direction(prefix: str, field: str) -> str:
     far = [refs.get((t, ref.converse)) for t in ref.scheme]
     if any(f is not None and f.derived for f in far):
         return "primary"
+    if ref.complete or any(f is not None and f.complete for f in far):
+        return "complete"
     if ref.converse == field and prefix in ref.scheme:
         return "symmetric"
     return "undirected"
-
-
-def undirected_rows() -> list[str]:
-    """A directed pair that names no derived side, once per pair. It still
-    works — both sides stored, `luria link --fix` completing them against
-    HEAD as before — and this is the disclosure that it is the old shape."""
-    cfg = current()
-    refs = {(p, r.field): r for p, s in cfg.schemes.items()
-            for r in s.references}
-    seen: set[frozenset] = set()
-    found: list[str] = []
-    for s, f, b, t in pairs():
-        if (s, f) == (t, b):
-            continue
-        near, far = refs.get((s, f)), refs.get((t, b))
-        if near is None or far is None or near.derived or far.derived:
-            continue
-        key = frozenset({(s, f), (t, b)})
-        if key in seen:
-            continue
-        seen.add(key)
-        found.append(
-            f"luria.yaml: schemes.{s}.references.{f} and its converse "
-            f"{t}.{b} declare no direction, so both sides are stored and "
-            f"`luria link --fix` keeps them in step — mark the side to be "
-            f"computed `derived: true` and `luria repair` stores the "
-            f"relation once")
-    return found
 
 
 def relation_spans(path, text: str) -> list[tuple[int, int]]:

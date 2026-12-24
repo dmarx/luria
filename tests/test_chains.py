@@ -171,15 +171,15 @@ def test_a_cycle_does_not_crash_the_walk(tmp_path, monkeypatch):
 
 def test_a_one_sided_relation_is_not_this_check_s_business(
         tmp_path, monkeypatch):
-    """It moved to `relations.py` (#178). A declared pair is one-sided or it
-    is not, whether or not a chain walks it — so the finding belongs to the
-    relation, and `broken-chains` keeps only what is about the sequence."""
+    """It moved to `relations.py` (#178), and a relation stated once is not
+    one-sided at all (ADR-174): one side holding it is the intended shape.
+    `broken-chains` keeps only what is about the sequence."""
     from luria import relations
     root = project(tmp_path, monkeypatch)
     note(root, 1, "One design")
     note(root, 2, "The other", compared_against=["LIT-001"])
     assert chains.rows() == []
-    assert len(relations.rows()) == 1
+    assert relations.rows() == []
 
 
 def test_a_two_sided_comparison_is_clean(tmp_path, monkeypatch):

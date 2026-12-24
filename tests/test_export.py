@@ -77,6 +77,20 @@ def test_the_typed_edges_are_exported(project):
         [("ADR-002", "superseded_by", "ADR-001")]
 
 
+def test_an_edge_is_exported_once_and_read_backwards_by_its_target(project):
+    """The reverse of an edge is a query, not a row (ADR-174): what points
+    at ADR-001 is `WHERE target`, and the index makes that a seek."""
+    decision(project, 1, "Active")
+    decision(project, 2, "Superseded", superseded_by="ADR-001")
+    out = export.write(project / "record.sqlite")
+    assert rows(out, "SELECT source FROM edges WHERE target = 'ADR-001'") == \
+        [("ADR-002",)]
+    plan = " ".join(str(r) for r in rows(
+        out, "EXPLAIN QUERY PLAN SELECT source FROM edges "
+             "WHERE target = 'ADR-001'"))
+    assert "edges_by_target" in plan
+
+
 def test_citations_come_from_the_record_s_own_scanner(project):
     """A code in prose is a citation only where the lint says it is: a
     resolving one and a dangling one both land, told apart by `resolves`,

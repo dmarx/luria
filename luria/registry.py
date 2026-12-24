@@ -113,6 +113,18 @@ def _relations(schemes: dict, relations: dict,
         if derived and not converse:
             raise ValueError(f"{where}: `derived: {derived}` needs a "
                              "`converse` to be computed from")
+        complete = spec.get("complete", False)
+        if not isinstance(complete, bool):
+            raise ValueError(f"{where}.complete must be true or false, not "
+                             f"{complete!r}")
+        if complete and derived:
+            raise ValueError(f"{where}: `complete` writes both sides, and "
+                             f"`derived: {derived}` names a side that is never "
+                             "written — a directed pair cannot be complete "
+                             "(ADR-174)")
+        if complete and not converse:
+            raise ValueError(f"{where}: `complete` needs a `converse` to "
+                             "write")
         if derived and converse == field:
             raise ValueError(f"{where}: a self-converse relation is both of "
                              "its own sides, so neither is derived")
@@ -132,7 +144,7 @@ def _relations(schemes: dict, relations: dict,
                        "many": spec.get("many", False),
                        "required": spec.get("required", True)}
             for key in ("label", "blurb", "explain", "invariant",
-                        "group"):
+                        "group", "complete"):
                 if spec.get(key):
                     forward[key] = spec[key]
             if converse:
@@ -155,6 +167,8 @@ def _relations(schemes: dict, relations: dict,
                     "many": True, "required": False}
             if derived == "converse":
                 back["derived"] = True
+            if complete:
+                back["complete"] = True
             for key, theirs in (("converse_label", "label"),
                                 ("converse_blurb", "blurb")):
                 if spec.get(key):
@@ -172,7 +186,7 @@ def _relations(schemes: dict, relations: dict,
             if key == "scheme":
                 value = sorted({value} if isinstance(value, str)
                                else set(value))
-            elif key in ("derived", "many") and said is None:
+            elif key in ("derived", "many", "complete") and said is None:
                 said = False
             if value != said:
                 raise ValueError(

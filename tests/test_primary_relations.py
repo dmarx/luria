@@ -13,8 +13,9 @@ relation from the document they are holding. `luria repair` moves it: where
 both sides are filed the derived entry is dropped, and where only the
 derived side is filed it becomes the primary side on the other document.
 
-A self-converse relation has no derived side and keeps the old rule, and so
-does a pair that declares no direction — with a lint row saying so.
+A self-converse relation and a pair declaring no direction have no derived
+side either; since ADR-174 they are stated once, on whichever document the
+author wrote, and `luria repair` drops a second copy.
 """
 
 from __future__ import annotations
@@ -307,38 +308,32 @@ def test_link_fix_leaves_a_directed_pair_alone(tmp_path, monkeypatch):
     assert old.read_text() == before
 
 
-# --- what keeps the old rule ------------------------------------------------
+# --- what is stated once -----------------------------------------------------
 
-def test_a_symmetric_relation_keeps_completion(tmp_path, monkeypatch):
-    """No derived side: repair leaves it, `link --fix` completes it, and the
-    one-sided finding still stands until it does."""
+def test_a_symmetric_relation_is_stated_once(tmp_path, monkeypatch):
+    """No derived side, and no completion either (ADR-174): one side holds
+    the edge, nothing writes the other, and nothing reports it."""
     root = project(tmp_path, monkeypatch)
-    one = note(root, "LIT-001", "One", compared_against=["LIT-002"])
+    note(root, "LIT-001", "One", compared_against=["LIT-002"])
     two = note(root, "LIT-002", "Two")
     assert repair.apply() == []
-    assert relations.rows()
+    assert relations.rows() == []
     link_refs.run(fix=True)
-    assert held(two, "compared_against") == ["LIT-001"]
-    assert held(one, "compared_against") == ["LIT-002"]
+    assert held(two, "compared_against") == []
+    assert relations.edges("LIT", "compared_against")["LIT-002"] == {"LIT-001"}
 
 
-def test_an_undirected_pair_keeps_completion_and_is_reported(
-        tmp_path, monkeypatch):
+def test_an_undirected_pair_is_stated_once(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch, UNDIRECTED)
     old = note(root, "LIT-001", "The original")
     note(root, "LIT-002", "The successor", extends=["LIT-001"])
     assert repair.apply() == []
-    assert relations.rows()
-    row, = relations.undirected_rows()
-    assert "extends" in row and "extended_by" in row and "derived" in row
-    assert "undirected-relations" in {n for n, _, _ in lint.status_sections()}
+    assert relations.rows() == []
+    assert "undirected-relations" not in {n for n, _, _
+                                          in lint.status_sections()}
     link_refs.run(fix=True)
-    assert held(old, "extended_by") == ["LIT-002"]
-
-
-def test_a_directed_record_reports_no_undirected_pair(tmp_path, monkeypatch):
-    project(tmp_path, monkeypatch)
-    assert relations.undirected_rows() == []
+    assert held(old, "extended_by") == []
+    assert relations.edges("LIT", "extended_by")["LIT-001"] == {"LIT-002"}
 
 
 def test_relate_says_where_each_side_lives(tmp_path, monkeypatch):
