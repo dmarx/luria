@@ -34,16 +34,6 @@ def attrs(html: str) -> list[str]:
     return [m.group(1) for m in ANCHOR_RE.finditer(html)]
 
 
-def test_a_journal_book_anchors_its_entries_by_id(project, monkeypatch):
-    """55 links in one book of this project's own devlog, every one of them
-    landing at the top of the page on the published site."""
-    root = _journal_project(project, monkeypatch)
-    j = config.current().journals["devlog"]
-    key, filed = next(iter(journal.books(j).items()))
-    book = journal.render_book(j, key, filed)
-    assert '<a id="20260901120000"></a>' in book
-    assert "<a name=" not in book
-
 
 def test_an_assembled_documents_anchors_are_ids(project, monkeypatch):
     """The same fix on the other emitter: a `render = "document"` scheme
@@ -232,47 +222,3 @@ def test_a_link_into_a_file_this_record_does_not_own_is_not_a_finding(
 
 
 # --- the contents list links what the page offers (ADR-100) -----------
-
-def test_a_books_contents_links_the_heading_not_the_timestamp(
-        project, monkeypatch):
-    """Both addresses resolve. Only one is the one the page hands a reader —
-    Quartz puts its ¶ anchor and its own sidebar TOC on the heading — and a
-    contents list pointing somewhere else is two addresses for one entry."""
-    root = _journal_project(project, monkeypatch)
-    j = config.current().journals["devlog"]
-    key, filed = next(iter(journal.books(j).items()))
-    book = journal.render_book(j, key, filed)
-    assert "](#an-entry)" in book
-    assert "](#20260901120000)" not in book
-    # The durable anchor stays, unlinked: a citation written by hand needs
-    # something that does not move when the title is reworded.
-    assert '<a id="20260901120000"></a>' in book
-
-
-def test_the_journal_index_links_the_same_anchor_as_the_book(
-        project, monkeypatch):
-    root = _journal_project(project, monkeypatch)
-    j = config.current().journals["devlog"]
-    grouped = journal.books(j)
-    index = journal.render_index(j, grouped)
-    key, filed = next(iter(grouped.items()))
-    book = journal.render_book(j, key, filed)
-    assert f"]({key}.md#an-entry)" in index
-    assert "](#an-entry)" in book
-
-
-def test_an_entry_body_heading_shifts_the_slugs_after_it(
-        project, monkeypatch):
-    """Why the slug is computed over the whole book rather than off the
-    titles: a heading inside one entry's body consumes a slug, and a later
-    entry with the same title is `-1`, not the bare one."""
-    root = _journal_project(project, monkeypatch)
-    d = root / "record" / "devlog.d" / "2026" / "09" / "02"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "120000.md").write_text(
-        "---\ncreated: '2026-09-02 12:00:00'\ntitle: 'An entry'\n---\n\nBody.\n")
-    config.reset()
-    j = config.current().journals["devlog"]
-    key, filed = next(iter(journal.books(j).items()))
-    book = journal.render_book(j, key, filed)
-    assert "](#an-entry)" in book and "](#an-entry-1)" in book

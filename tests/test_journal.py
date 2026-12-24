@@ -121,25 +121,6 @@ def test_granularity_decides_the_partition(tmp_path, granularity, keys):
     assert sorted(journal.books(j)) == keys
 
 
-def test_book_lists_its_contents(tmp_path):
-    j = jrnl(tmp_path)
-    file_entry(j, "2026-08-03T21:19:26", "The first thing")
-    file_entry(j, "2026-08-04T03:27:11", "The second thing")
-    book = journal.render_book(j, "2026-08", journal.books(j)["2026-08"])
-    assert "# Development log — August 2026" in book
-    # The contents list links the HEADING, which is the address the
-    # published page itself offers — its ¶ anchor and the publisher's own
-    # sidebar both use it, and a contents list pointing elsewhere is two
-    # addresses for one entry (ADR-100).
-    assert "- [3 Aug 21:19 — The first thing](#the-first-thing)" in book
-    assert "- [4 Aug 03:27 — The second thing](#the-second-thing)" in book
-    for anchor in ("20260803211926", "20260804032711"):
-        # The durable anchor stays, unlinked: keyed to the timestamp, which
-        # never moves, so a citation written by hand cannot rot. `id`, so it
-        # resolves on the published site and not only in the repository
-        # (ADR-099).
-        assert f'<a id="{anchor}"></a>' in book
-
 
 def test_anchor_is_the_timestamp_not_the_title(tmp_path):
     """A title can be corrected. A heading-derived anchor would break every
@@ -150,27 +131,6 @@ def test_anchor_is_the_timestamp_not_the_title(tmp_path):
     file_entry(j, "2026-08-03T21:19:26", "After — retitled")
     assert journal.entries(j)[0].anchor == before
 
-
-def test_tags_are_shown_when_present(tmp_path):
-    j = jrnl(tmp_path)
-    file_entry(j, "2026-08-03T21:19:26", "Tagged", tags=["lint", "record"])
-    book = journal.render_book(j, "2026-08", journal.books(j)["2026-08"])
-    assert "*2026-08-03 21:19:26 · lint · record*" in book
-
-
-def test_index_lists_books_newest_first(tmp_path):
-    j = jrnl(tmp_path)
-    file_entry(j, "2026-07-01T09:00:00", "July")
-    file_entry(j, "2026-08-03T21:19:26", "August")
-    index = journal.render_index(j, journal.books(j))
-    assert index.index("[2026-08]") < index.index("[2026-07]")
-    assert "2 entries across 2 books" in index
-
-
-def test_a_single_book_reads_as_one(tmp_path):
-    j = jrnl(tmp_path)
-    file_entry(j, "2026-08-03T21:19:26", "Only")
-    assert "1 entry across 1 book," in journal.render_index(j, journal.books(j))
 
 
 # ── Against the real corpus ──────────────────────────────────────────────
@@ -188,45 +148,6 @@ def test_this_repos_journal_is_filed_correctly():
             assert entry.title
 
 
-def test_entries_are_never_consumed():
-    """A journal's sources persist — that is the whole difference from a
-    collected view (ADR-012), and it is what makes staleness computable."""
-    cfg = current()
-    j = next(iter(cfg.journals.values()))
-    before = {p for p in j.dir.rglob("*.md")}
-    journal.outputs()
-    assert {p for p in j.dir.rglob("*.md")} == before
-
-
-def test_an_unused_journal_renders_nothing(tmp_path, monkeypatch):
-    """The default config names a devlog. A project that never files an entry
-    should not grow an empty `docs/devlog/`."""
-    (tmp_path / "luria.yaml").write_text("""
-                                         issue_url: ''
-                                         """)
-    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
-    from luria import config as config_mod
-    config_mod.reset()
-    assert current().journals                      # configured…
-    assert journal.outputs() == {}                 # …and silent
-    config_mod.reset()
-
-
-def test_index_inlines_the_current_book(tmp_path):
-    """Hot on top: the newest book's contents render on the journal's front
-    page, newest entry first, so the current writing is one click from the
-    entrypoint instead of two (ADR-021)."""
-    j = jrnl(tmp_path)
-    file_entry(j, "2026-07-01T09:00:00", "Old month")
-    file_entry(j, "2026-08-03T21:19:26", "Recent")
-    file_entry(j, "2026-08-04T03:27:11", "Newest")
-    index = journal.render_index(j, journal.books(j))
-    assert "## Currently — [August 2026](2026-08.md)" in index
-    assert "- [4 Aug 03:27 — Newest](2026-08.md#newest)" in index
-    # Newest first in the inline list…
-    assert index.index("Newest") < index.index("Recent")
-    # …and the old book appears only on the shelf.
-    assert "Old month" not in index and "[2026-07](2026-07.md)" in index
 
 # ── Populating `created:` from the path (#33) ────────────────────────────
 
@@ -290,3 +211,19 @@ def test_populate_created_writes_frontmatter_where_there_is_none(tmp_path):
     entry = journal.read(path)
     assert entry.created == dt.datetime(2026, 8, 3, 21, 19, 26)
     assert entry.body == "Just a body, filed by hand."
+
+
+def test_luria_index_writes_no_book(tmp_path, monkeypatch):
+    """mantle writes a journal's books (a `journal-book` binding, ADR-171):
+    `luria index` renders none, and reads every entry without consuming it."""
+    (tmp_path / "luria.yaml").write_text("issue_url: ''\n")
+    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
+    from luria import adr_index, config as config_mod
+    config_mod.reset()
+    j = current().journals["devlog"]
+    journal.new(j, "An entry", dt.datetime(2026, 12, 5, 12, 0, 0))
+    before = set(j.dir.rglob("*.md"))
+    out = adr_index.outputs(nested=False)
+    assert not any(j.output in p.parents for p in out)
+    assert set(j.dir.rglob("*.md")) == before
+    config_mod.reset()

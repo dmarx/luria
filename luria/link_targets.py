@@ -88,7 +88,12 @@ def broken(files: list[Path] | None = None) -> tuple[list[str], list[str]]:
             # view directory need not exist yet (`luria index` creates it), and
             # `..` through a missing directory fails on the filesystem while
             # resolving fine for a reader. Text is also what a renderer does.
-            if rel is None or Path(os.path.normpath(base / rel)).exists():
+            # A file mantle's publication writes resolves before mantle has
+            # written it, as a fresh record's links to its books do (ADR-171).
+            if rel is None:
+                continue
+            resolved = Path(os.path.normpath(base / rel))
+            if resolved.exists() or cfg.publishes(resolved):
                 continue
             line = text.count("\n", 0, m.start()) + 1
             ack = next((d for d in found

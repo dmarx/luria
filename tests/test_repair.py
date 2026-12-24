@@ -62,4 +62,4 @@ def test_index_writes_no_source(project):
     before = path.read_text()
     adr_index.run()
     assert path.read_text() == before
-    assert (current().root / "docs" / "devlog").exists(), "the views rendered"
+    assert (current().root / "docs" / "record.md").exists(), "the views rendered"

@@ -605,11 +605,10 @@ def outputs(nested: bool = True,
     pure function of the tree, so they run as parallel units. `pmap` returns
     in input order, which is what keeps the merged dict — and therefore the
     staleness diff — deterministic."""
-    from . import chains, config_doc, journal, record_doc, reports, views
+    from . import chains, config_doc, record_doc, reports, views
     from .parallel import pmap
     cfg = current()
     units = [lambda s=s: _render_scheme(s) for s in cfg.schemes.values()]
-    units += [lambda j=j: journal.outputs_for(j) for j in cfg.journals.values()]
     # The status reports render with everything else (#35), so the badges have
     # a committed page to land on and a stale report is a lint failure.
     units += [reports.outputs]
