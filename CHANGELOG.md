@@ -5,6 +5,27 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2.5.0 — 2026-12-24
+
+### Changed
+
+- A chain's `output:` is optional. A chain without one is still walked and
+  checked, but luria writes no page for it, and mantle's publication can
+  write the page instead (views.yaml `files:` with `layout: chain`).
+- A file that mantle's publication writes is treated as generated, like the
+  view luria wrote in its place: the lint doesn't scan it, and
+  `luria link --fix` doesn't rewrite it.
+
+### Changed
+
+- A file that mantle's publication binds (`views.yaml` `files:`) is left to
+  mantle. `luria index` doesn't write it, `--check` doesn't report it stale,
+  and it isn't swept from a view directory. A value page mantle writes is
+  linked as a luria view's was. luria reads only where each binding's file
+  lands, and a record without a `views.yaml` is unchanged.
+- This record's decision index and its pages per tag and per status are
+  written by mantle, and its `views:` are gone.
+
 ## 2.4.0 — 2026-12-24
 
 ### Breaking
