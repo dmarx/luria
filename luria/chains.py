@@ -476,7 +476,7 @@ def _render(chain, lines: list[Line]) -> str:
 
 def outputs() -> dict:
     """The rendered pages, for `luria index` to write and `--check` to
-    compare — one entry per declared chain, none at all for a project that
-    declares none."""
+    compare — one entry per declared chain that names an `output`, none for
+    a chain whose page a publication writes (ADR-171)."""
     return {chain.output: _render(chain, lines_of(chain))
-            for chain in current().chains.values()}
+            for chain in current().chains.values() if chain.output is not None}

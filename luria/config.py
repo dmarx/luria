@@ -2844,7 +2844,9 @@ class Chain:
     # as `relation = "extends"`, which is why the key stays singular: it
     # names the concept, not the count. `facet_by` takes either shape too.
     relation: tuple[str, ...]
-    output: Path
+    # Where luria writes the chain's page, or None when it writes none and a
+    # publication binding says where mantle does (ADR-171).
+    output: Path | None
     sibling: str = ""
     title: str = ""
     # A second field to show beside each step's status (#173). A record can
@@ -3246,6 +3248,11 @@ class Config:
                 dirs.update(s.vocab_dir(f) for f in s.grouped_fields)
             files.add(s.output)
         dirs.update(j.output for j in self.journals.values())
+        # What mantle's publication writes is generated as much as what
+        # luria wrote in its place (ADR-175): a chain page lists every
+        # retired step of its line, and a value page names retired values.
+        files.update(self.published)
+        dirs.update(p.parent for p in self.published_values.values())
         # An unset output is None, which no path equals.
         return frozenset(files - {None}), frozenset(dirs - {None})
 
@@ -3788,7 +3795,9 @@ def _chains(raw: dict, schemes: dict, root: Path,
     return {name: Chain(name=name, scheme=s["scheme"],
                         relation=s["relation"],
                         sibling=s["sibling"],
-                        output=root / str(s["output"]),
+                        # Optional since ADR-171: a chain means what it
+                        # walks, and a publication may write its page.
+                        output=root / str(s["output"]) if s["output"] else None,
                         facet_by=s["facet_by"],
                         invariant=s["invariant"],
                         blurb=str(raw[name].get("blurb", "")).strip(),
@@ -3813,7 +3822,7 @@ def claims(cfg: "Config") -> list[tuple[Path, str, str]]:
         claimed.append((cfg.config_doc, "the configuration reference",
                         "paths.docs"))
     claimed += [(c.output, f"chains.{c.name}", f"chains.{c.name}")
-                for c in cfg.chains.values()]
+                for c in cfg.chains.values() if c.output is not None]
     # A pattern page names every pattern sharing it as its owner, and the
     # first as the key to fix.
     claimed += [(v.output, v.where, v.name if v.origin else v.where)

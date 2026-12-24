@@ -440,7 +440,7 @@ class _Record:
 
     def chains(self) -> list[OutputInfo]:
         return [OutputInfo(c.name, c.title, self.cfg.rel(c.output))
-                for c in self.cfg.chains.values()]
+                for c in self.cfg.chains.values() if c.output is not None]
 
     def views(self) -> list[OutputInfo]:
         return [OutputInfo(v.name, v.name, self.cfg.rel(v.output))

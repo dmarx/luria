@@ -810,3 +810,39 @@ def test_extra_parents_by_two_relations_are_each_named(tmp_path, monkeypatch):
          extends=["LIT-001", "LIT-002"], corrects=["LIT-009"])
     line = _line_of(chains.outputs()[root / "docs/lineage.md"], "LIT-003")
     assert "also extends" in line and "also corrects LIT-009" in line, line
+
+
+# --- a chain whose page mantle writes (ADR-171) -------------------------------
+
+NO_OUTPUT = """
+chains:
+  lineage:
+    scheme: LIT
+    relation: extends
+    sibling: compared_against
+    title: Lines of work
+"""
+
+
+def test_a_chain_needs_no_page_to_mean_something(tmp_path, monkeypatch):
+    """A chain with no `output` is still walked and still checked: what it means is luria's, and where its page
+    goes is a publication's (views.yaml `files:`)."""
+    root = project(tmp_path, monkeypatch, merged(RELATIONS, NO_OUTPUT))
+    note(root, 1, "The original")
+    note(root, 2, "The replacement", extends=["LIT-001"])
+    note(root, 3, "Loops", extends=["LIT-004"])
+    note(root, 4, "Back", extends=["LIT-003"])
+    assert config.current().chains["lineage"].output is None
+    assert [d.code for d in chains.walk()[0].spine] == ["LIT-001", "LIT-002"]
+    assert chains.outputs() == {}
+    assert any("makes a cycle" in r for r in chains.rows())
+
+
+def test_a_chain_page_the_publication_writes_is_not_scanned(tmp_path, monkeypatch):
+    """A chain page holds every retired step of its line by design; luria's view of it was never scanned, and
+    the file mantle writes in its place is not either."""
+    root = project(tmp_path, monkeypatch, merged(RELATIONS, NO_OUTPUT))
+    write(root, "views.yaml", "files:\n  lineage:\n    layout: chain\n    chain: lineage\n"
+                              "    output: docs/lineage.md\n")
+    config.reset()
+    assert config.current().is_generated(root / "docs/lineage.md")

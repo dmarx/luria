@@ -357,10 +357,6 @@ def check_chains(chains: dict[str, dict], schemes: dict,
             f"across the boundary. To assert a shared field over this "
             f"relation, declare `invariant` on "
             f"schemes.{prefix}.references.{field} instead")))
-    for (name,) in derived.get("output_missing", ()):
-        found.append(((order.index(name), 3, 0), (
-            f"luria.yaml: chains.{name}: needs an `output` — the page the "
-            f"sequences render to")))
     for name, invariant in derived.get("chain_invariant_unheld", ()):
         prefix = chains[name]["scheme"]
         found.append(((order.index(name), 4, 0), (
