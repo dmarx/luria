@@ -353,7 +353,11 @@ def write(out_dir: Path | None = None) -> list[Path]:
 
 def run(out: str = None) -> None:
     """Write the status reports — to the configured dir, or --out elsewhere
-    (e.g. a CI artifact staging dir)."""
+    (e.g. a CI artifact staging dir). Deprecated: a status report is a
+    query view, which mantle lays out from the record's export."""
+    from . import deprecation
+    deprecation.warn("luria reports", "lay the reports out as mantle query views "
+                     "(a `select: sql` passage in views.yaml) from `luria export`")
     for path in write(Path(out) if out else None):
         print(f"wrote {path}")
 

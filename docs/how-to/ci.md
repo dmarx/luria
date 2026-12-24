@@ -14,7 +14,7 @@ The actions' inputs:
 | action | inputs |
 |---|---|
 | `generate` | `concretize`, `resolve`, `views` (default `"true"`), `pip-spec`, `commit-message`, `repair-message`; outputs `sha` |
-| `lint` | `reports-artifact` (default `doc-reports`), `reports-path` (default `docs/reports`), `pip-spec` |
+| `lint` | `reports-artifact` (default empty: no reports), `reports-path` (default `docs/reports`), `pip-spec` |
 | `site` | `quartz-repo`, `quartz-ref`, `node-version`, `pip-spec`; outputs `path` |
 
 [Adopting](../adopting.md#ci) walks through both workflows step by step, including which token the jobs push with and the hazards of other commits on the same branch.
@@ -48,7 +48,7 @@ The first assigns permanent numbers to temporary codes; the second fails if any 
 
 ## Reports
 
-`luria reports` writes the status reports (pending decisions, reference status); `--out DIR` sends them somewhere other than the configured directory, such as an artifact staging directory. The lint action runs it after the lint whether or not the lint passed, and uploads the result as the `reports-artifact`.
+`luria reports` writes the status reports (pending decisions, reference status); `--out DIR` sends them somewhere other than the configured directory, such as an artifact staging directory. Given a `reports-artifact` name, the lint action runs it after the lint whether or not the lint passed, and uploads the result under that name; with none, the default, it runs neither.
 
 ## Fragment collection
 

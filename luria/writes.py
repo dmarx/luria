@@ -25,6 +25,7 @@ from __future__ import annotations
 from pathlib import Path
 
 _generation = 0
+_count = 0
 
 
 def generation() -> int:
@@ -46,10 +47,18 @@ def _is_document(path: Path) -> bool:
     return path.resolve().parent in dirs
 
 
+def count() -> int:
+    """How many files of any kind this process has written or removed. A
+    listing of the corpus, or a fingerprint of its mtimes, keys on this: a
+    file that is no scheme document still moves them."""
+    return _count
+
+
 def wrote(path: Path) -> None:
     """Forget what is cached about `path`, and about the record when `path`
     is one of its documents."""
-    global _generation
+    global _generation, _count
+    _count += 1
     from . import adr_index, config
     # The caches key on the path as their caller spelled it, so both
     # spellings are dropped.

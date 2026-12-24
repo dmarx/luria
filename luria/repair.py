@@ -33,6 +33,18 @@ from . import writes
 def apply(prune_stale: bool | None = None) -> list[Path]:
     """Every mechanical source repair, written: the files that changed.
 
+    One read pass (`read_pass`) around them all: each repair loaded the
+    schemes it needed for itself, 116 scheme loads on one repair of
+    nucleation, and the pass is keyed on the write generation, so a repair
+    still reads what an earlier one wrote."""
+    from . import read_pass
+    with read_pass.one_pass():
+        return _apply(prune_stale)
+
+
+def _apply(prune_stale: bool | None = None) -> list[Path]:
+    """Every mechanical source repair, written: the files that changed.
+
     `prune_stale` adds the one repair that is opt-in (`luria.prune`, #385):
     removing acknowledgement codes that answer for no site, including those
     the default leaves because the citation may have moved. A flag left as
@@ -188,7 +200,10 @@ def retire_aliases(scheme) -> list[Path]:
     if not scheme.alias:
         return []
     done: list[Path] = []
+    changed = aliases_mod.changed_since_commit()
     for number, path in scheme.documents().items():
+        if changed is not None and path.resolve() not in changed:
+            continue
         text = path.read_text(encoding="utf-8")
         meta, _ = adr_index.parse_frontmatter(text)
         now = aliases_mod.render(scheme.alias, meta, scheme, number)

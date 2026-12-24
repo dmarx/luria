@@ -238,15 +238,17 @@ def successor_in(note: str) -> str | None:
     return refs[0].describe()
 
 
-def repair(text: str, scheme=None) -> str | None:
+def repair(text: str, scheme=None, meta: dict | None = None) -> str | None:
     """A document's text brought to the three-field form, or None when it
     is there already: a note riding in `status:` moves to `status_note:`,
     and a Superseded document whose old-form note opens with `by CODE` gets
     `superseded_by:` — the note dropped when it said only that, kept
     verbatim when it said more. Reads the values through YAML rather than
-    by eye, so a quoted multi-line note comes through intact."""
-    from .adr_index import parse_frontmatter
-    meta, _ = parse_frontmatter(text)
+    by eye, so a quoted multi-line note comes through intact. `meta`, when
+    given, is `text`'s frontmatter already parsed, and is only read."""
+    if meta is None:
+        from .adr_index import parse_frontmatter
+        meta, _ = parse_frontmatter(text)
     if not meta:
         return None
     status = of(meta, scheme)
@@ -281,7 +283,10 @@ def populate(scheme) -> list:
     moved = []
     for path in [*scheme.documents().values(), *scheme.temp_documents().values()]:
         text = path.read_text(encoding="utf-8")
-        if (fresh := repair(text, scheme)) is not None:
+        # The parse every reader shares (`adr_index._parsed`), keyed on the
+        # file's stat, not a parse of its own per document per scheme.
+        from .adr_index import _parsed
+        if (fresh := repair(text, scheme, _parsed(path)[0])) is not None:
             writes.write_text(path, fresh)
             moved.append(path)
     return moved

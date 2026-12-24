@@ -257,6 +257,24 @@ def test_a_document_with_no_history_retires_nothing(tmp_path, monkeypatch):
     assert [p.name for p in repair.retire_aliases(scheme())] == []
 
 
+def test_only_a_document_changed_since_the_commit_asks_git_for_its_alias(tmp_path, monkeypatch):
+    """A document whose text is the committed text renders the committed alias,
+    so asking git for it is a subprocess for nothing: 4444 of them on one repair
+    of nucleation, where a branch had changed six."""
+    from luria import repair
+    root = committed_project(tmp_path, monkeypatch)
+    note(root, 41, author="Askell")
+    note(root, 42, author="Ba")
+    _git(root, "add", "-A"); _git(root, "commit", "-qm", "filed")
+    note(root, 41, author="Bai")
+    asked = []
+    real = aliases.previous
+    monkeypatch.setattr(aliases, "previous", lambda path, *a: asked.append(path.name) or real(path, *a))
+    config.reset(); aliases.reset()
+    assert [p.name for p in repair.retire_aliases(scheme())] == ["FXL-041.md"]
+    assert asked == ["FXL-041.md"]
+
+
 def test_no_template_means_no_retirement(tmp_path, monkeypatch):
     from luria import repair
     root = committed_project(tmp_path, monkeypatch, alias="")

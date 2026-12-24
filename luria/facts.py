@@ -474,24 +474,43 @@ def facts(cfg=None, families: Iterable[str] = FAMILIES) -> list[Fact]:
         stamp = (writes.generation(), fingerprint(cfg))
         if _memo["cfg"] is not cfg or _memo["print"] != stamp:
             _memo.update(cfg=cfg, print=stamp, facts={})
-        if wanted not in _memo["facts"]:
+        # Each family once, whatever combination asks: one lint asked twenty
+        # times in a dozen combinations, and computed each family anew for each.
+        families = _memo["facts"]
+        for family in wanted - set(families) - {"citations"}:
             from .timing import timed
-            with timed("facts " + "+".join(f for f in FAMILIES
-                                           if f in wanted)) as t:
-                found = set(document_facts(cfg, wanted))
-                if "schema" in wanted:
-                    found |= set(schema_facts(cfg))
-                if "head" in wanted:
-                    found |= set(head_facts(cfg))
-                _memo["facts"][wanted] = sorted(found)
-                t["note"] = f"{len(found)} facts"
-        held = _memo["facts"][wanted]
+            with timed("facts " + family) as t:
+                if family == "schema":
+                    families[family] = set(schema_facts(cfg))
+                elif family == "head":
+                    families[family] = set(head_facts(cfg))
+                else:
+                    families[family] = set(document_facts(cfg, {family}))
+                t["note"] = f"{len(families[family])} facts"
+        combined = _memo.setdefault("combined", {})
+        if _memo.get("combined_for") is not families:
+            combined.clear()
+            _memo["combined_for"] = families
+        if wanted not in combined:
+            combined[wanted] = sorted(set().union(*(families[f] for f in wanted if f != "citations")))
+        held = combined[wanted]
     if "citations" not in wanted:
         return held
     # Not kept with the rest: they read every scanned file, which the
     # fingerprint above does not stat, and the scan keeps its own cache
     # keyed on exactly those files (`ref_status.scan`).
-    return sorted(set(held) | set(citation_facts(cfg)))
+    from . import read_pass
+    cited = read_pass.shared(("citation_facts", str(cfg.root)), lambda: frozenset(citation_facts(cfg)),
+                             every_write=True)
+    # One list while both halves are the same objects: `logic.derive` keys
+    # on the list's identity, and a fresh one each call solved every program
+    # that reads citations again. Outside a pass `cited` is new each call.
+    with _lock:
+        hit = _memo.setdefault("cited", {}).get(wanted)
+        if hit is None or hit[0] is not held or hit[1] is not cited:
+            hit = (held, cited, sorted(set(held) | cited))
+            _memo["cited"][wanted] = hit
+    return hit[2]
 
 
 def program(found: Iterable[Fact]) -> str:

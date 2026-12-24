@@ -759,3 +759,23 @@ def test_a_scheme_level_statuses_key_says_where_the_vocabulary_goes(
     with pytest.raises(ValueError) as caught:
         config.current()
     assert "fields.status.vocabulary: vp-statuses" in str(caught.value)
+
+
+def test_the_status_repair_reads_the_shared_parse(tmp_path, monkeypatch):
+    """`populate` read every document's frontmatter afresh, once per document
+    per scheme (14,700 parses on nucleation): it reads the parse every
+    reader shares, and still moves a note out of `status:`."""
+    _project(tmp_path, monkeypatch, retiring=True)
+    plain = _value(tmp_path, 1)
+    noted = _value(tmp_path, 2, status="Superseded — by VP-001; and more")
+    scheme = config.current().schemes["VP"]
+    adr_index.load_scheme(scheme)
+    parses = []
+    real = adr_index.parse_frontmatter
+    monkeypatch.setattr(adr_index, "parse_frontmatter",
+                        lambda text: parses.append(1) or real(text))
+    moved = statuses.populate(scheme)
+    assert moved == [noted]
+    assert "status_note:" in noted.read_text()
+    assert parses == [], "no document was parsed again"
+    assert plain.read_text().count("status: Active") == 1

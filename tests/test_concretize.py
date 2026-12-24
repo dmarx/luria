@@ -319,3 +319,18 @@ def test_repair_is_where_the_upgrade_runs(merge_project, capsys):
     assert straggler in repair.apply()
     assert "old spelling" in capsys.readouterr().out
     assert doc_refs.legacy_spellings() == []
+
+
+def test_a_file_with_no_temporary_spelling_is_not_scanned(merge_project, monkeypatch):
+    """Every temporary code is spelled `PREFIX-tmp…`, so a file without
+    `-tmp` in it holds none: its code and fence spans are not computed,
+    for every scheme in turn, to find nothing (a sixth of a repair)."""
+    root, first, _ = merge_project
+    concretize.run()
+    (root / "docs" / "plain.md").write_text("# Plain\n\nNo codes here.\n")
+    scanned = []
+    real = doc_refs._code_span_spans
+    monkeypatch.setattr(doc_refs, "_code_span_spans",
+                        lambda text: scanned.append(text) or real(text))
+    assert doc_refs.upgrade_legacy_spellings() == []
+    assert not any("No codes here" in t for t in scanned)

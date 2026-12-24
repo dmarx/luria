@@ -97,3 +97,73 @@ def test_one_lint_loads_each_scheme_once(project, monkeypatch):
         pass                                # findings are not this test's point
     assert built, "the lint read the scheme"
     assert len(built) == len(set(built)), f"loaded more than once: {built}"
+
+
+# --- the corpus listings, shared until any write ------------------------------
+
+def test_inside_a_pass_the_file_listings_are_read_once(project, monkeypatch):
+    """`doc_files` and `scanned_files` list the corpus, and one lint asked for
+    them 32 and 26 times: inside a pass each is listed once."""
+    from luria import doc_refs, ref_status
+    _doc(project, 1)
+    globbed = []
+    real = type(project).rglob
+    monkeypatch.setattr(type(project), "rglob", lambda self, pat: globbed.append(pat) or real(self, pat))
+    with read_pass.one_pass():
+        first = doc_refs.doc_files()
+        n = len(globbed)
+        assert doc_refs.doc_files() == first and len(globbed) == n
+        assert ref_status.scanned_files() == ref_status.scanned_files()
+        first.append(None)
+        assert None not in doc_refs.doc_files(), "the list is the caller's own"
+
+
+def test_any_write_in_a_pass_lists_the_corpus_again(project):
+    """Repair writes files that are not scheme documents (a README it links),
+    and the corpus fingerprint holds their mtimes: so every write, not only a
+    document's, ends what the listing shared."""
+    from luria import doc_refs, ref_status
+    _doc(project, 1)
+    readme = project / "README.md"
+    readme.write_text("# Readme\n", encoding="utf-8")
+    with read_pass.one_pass():
+        before = ref_status._fingerprint()
+        writes.write_text(readme, "# Readme, longer now\n")
+        assert ref_status._fingerprint() != before
+        new = project / "docs" / "new.md"
+        new.parent.mkdir(exist_ok=True)
+        writes.write_text(new, "# New\n")
+        assert new in doc_refs.doc_files()
+
+
+def test_inside_a_pass_the_facts_with_citations_are_one_list(project):
+    """`derive` keys its in-process memo on the facts list's identity, and the
+    facts with citations were a new list on every call: every program that
+    reads citations was solved again, its whole fact text rebuilt and
+    digested, though nothing had changed."""
+    from luria import facts
+    _doc(project, 1)
+    facts.facts()          # the first ask makes the fact cache, a write
+    with read_pass.one_pass():
+        first = facts.facts()
+        assert facts.facts() is first
+        writes.write_text(project / "README.md", "# Readme\n")
+        assert facts.facts() is not first, "a write ends the sharing"
+
+
+def test_the_frontmatter_checks_parse_no_document_again(project, monkeypatch):
+    """`check_frontmatter` parsed every document itself and `check_form_text`
+    deep-copied every one's frontmatter, though both only read it: they read
+    the parse every reader shares."""
+    from luria import lint
+    _doc(project, 1)
+    adr_index.load_scheme(current().schemes["ADR"])      # parsed once
+    parses = []
+    real = adr_index.parse_frontmatter
+    monkeypatch.setattr(adr_index, "parse_frontmatter",
+                        lambda text: parses.append(1) or real(text))
+    errors: list[str] = []
+    lint.check_frontmatter(errors)
+    lint.check_form_text(errors)
+    assert parses == []
+    assert not [e for e in errors if "ADR-001" in e]

@@ -26,8 +26,8 @@ A reference the reader cannot follow: the code names no document in this record.
 ### ADR-919 — resolves to nothing (4 unmarked sites · 11 other mentions marked deliberate)
 
 - [`luria/doc_refs.py:441`](../../luria/doc_refs.py)
-- [`luria/doc_refs.py:1117`](../../luria/doc_refs.py)
-- [`luria/doc_refs.py:1119`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:1123`](../../luria/doc_refs.py)
+- [`luria/doc_refs.py:1125`](../../luria/doc_refs.py)
 - [`tests/test_documents_cache.py:125`](../../tests/test_documents_cache.py)
 
 ### ADR-000 — resolves to nothing (2 unmarked sites · 4 other mentions marked deliberate)

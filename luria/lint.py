@@ -123,7 +123,8 @@ def check_frontmatter(errors: list[str]) -> None:
             rel = cfg.rel(path)
             text = path.read_text(encoding="utf-8")
             frontmatter_shape.check(errors, rel, text)
-            meta, body = builder.parse_frontmatter(text)
+            # Read only, so the shared parse rather than one of its own.
+            meta, body = builder.read_shared(path)
             if not meta:
                 errors.append(f"{rel}: no YAML frontmatter (see _template.md)")
                 continue
@@ -173,7 +174,7 @@ def check_form_text(errors: list[str]) -> None:
     for scheme in cfg.schemes.values():
         for path in [*scheme.documents().values(),
                      *scheme.temp_documents().values()]:
-            meta, _ = builder.read_document(path)
+            meta, _ = builder.read_shared(path)       # read, never changed
             for key in templates.form_text(scheme, meta or {}):
                 fallback = (" — the index falls back to the title"
                             if key == "summary" else "")
