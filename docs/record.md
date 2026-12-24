@@ -78,6 +78,8 @@ A prefixed code reaches into another project's record, so a citation says whose 
 |---|---|---|---|
 | `SG-DP-001` | strata-g | dmarx/strata-g | main |
 | `LU-DP-001` | luria | dmarx/luria | main |
+| `MA-ADR-001` | mantle | dmarx/mantle | main |
+| `NU-ADR-001` | nucleation | dmarx/nucleation | main |
 | `FX-ADR-001` | fixtures | — | main |
 
 ## Filing something new
