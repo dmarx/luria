@@ -8,6 +8,8 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - ADR: `Deferred`, `Proposed`
 - DP: `Deferred`, `Proposed`
 
+Not covered: SEC — no `undecided` group on their status.
+
 **39 document(s) awaiting a decision.**
 
 ## ADRs

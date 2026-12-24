@@ -204,6 +204,23 @@ schemes:
         many: true
         required: false
     influence: influenced_by
+  SEC:
+    title: Passages
+    blurb: >-
+      A passage of prose a composed file carries, such as a section of
+      CLAUDE.md. A composite passage lists its parts in order; a derived
+      passage names the query whose result follows its body. Their text is
+      read only inside the files that compose them; the index here lists
+      them.
+    dir: record/passages.d
+    fields:
+      status:
+        vocabulary: statuses
+    references:
+      parts:
+        scheme: SEC
+        many: true
+        required: false
 # Files rendered from a template over the record (ADR-130). The
 # bootloader keeps its prose in the template and derives what would drift.
 views:

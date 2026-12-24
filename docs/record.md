@@ -18,6 +18,7 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 |---|---|---|
 | `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` + tag pages |
 | `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) |
+| `SEC-001` | `record/passages.d/` | `record/passages.d/README.md` + tag pages |
 
 ## What each family is
 
@@ -30,6 +31,10 @@ A decision about how the project works, with the alternatives it rejected. It is
 **`DP`** — Design principles
 
 A standing value that decisions cite by number, stated as a claim someone could disagree with. Read as one page.
+
+**`SEC`** — Passages
+
+A passage of prose a composed file carries, such as a section of CLAUDE.md. A composite passage lists its parts in order; a derived passage names the query whose result follows its body. Their text is read only inside the files that compose them; the index here lists them.
 
 ## What an entry must carry
 
@@ -53,6 +58,11 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `in_force` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.in_force) — *a principle the record stands on, listed in the bootloader*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.DP.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*
 - `retired` — any of `Rejected`, `Superseded` (luria.yaml: schemes.DP.fields.status.groups.retired) — *no longer in force — a citation of one is reported unless it also cites the successor*
+
+**`SEC`**
+
+- `parts` — optional, one or more `SEC` codes when present (luria.yaml: schemes.SEC.references.parts)
+- `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SEC.fields.status; vocabulary 'statuses': values)
 
 ## Journals
 
@@ -91,6 +101,7 @@ Every kind this project scaffolds, straight from the dispatch table `luria new` 
 | `luria new --kind devlog --title "…"` — or just `luria new --title "…"`, the default kind | a dated entry in the `devlog` journal |
 | `luria new --kind dp --title "…"` | a document in the `DP` scheme, numbered for you |
 | `luria new --kind migration --title "…"` | a migration spec |
+| `luria new --kind sec --title "…"` | a document in the `SEC` scheme, numbered for you |
 
 ## Settings this project changed
 
