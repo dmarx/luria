@@ -28,8 +28,6 @@ remotes:
 schemes:
   LIT:
     dir: record/literature.d
-    render: index
-    output: docs/literature
 extensions:
   sources:
     network: never
