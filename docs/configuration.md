@@ -549,7 +549,7 @@ like current (DP-15).
 | `name` | `str` | *required* |
 | `scheme` | `str` | *required* |
 | `relation` | `tuple[str, ...]` | *required* |
-| `output` | `Path` | *required* |
+| `output` | `Path \| None` | *required* |
 | `sibling` | `str` | *unset* |
 | `title` | `str` | *unset* |
 | `facet_by` | `tuple[str, ...]` | `('status',)` |
