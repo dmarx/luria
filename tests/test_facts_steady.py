@@ -6,16 +6,21 @@ from __future__ import annotations
 import pytest
 
 from _record import BASE, CLAIM_1, CLAIM_2, write
-from luria import facts, writes
+from luria import adr_index, config, facts, writes
 
 
 @pytest.fixture
-def record(tmp_path, monkeypatch):
+def record(_repo_root, tmp_path, monkeypatch):
+    # After conftest's `_repo_root`, which points the config at this repo:
+    # requested by name, so it cannot run second and undo this one.
     write(tmp_path, "luria.yaml", BASE)
     write(tmp_path, "record/claims.d/CLAIM-001.md", CLAIM_1)
     write(tmp_path, "record/claims.d/CLAIM-002.md", CLAIM_2)
-    monkeypatch.chdir(tmp_path)
-    return tmp_path
+    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
+    config.reset()
+    adr_index.forget_documents()
+    yield tmp_path
+    config.reset()
 
 
 def test_a_steady_block_fingerprints_once(record, monkeypatch):
