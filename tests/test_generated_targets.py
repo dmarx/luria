@@ -1,5 +1,5 @@
 # tests/test_generated_targets.py
-"""`CLAUDE.md`'s "never edit a generated file" list is derived in its
+"""`CLAUDE.md`'s "Generated files" list is derived in its
 template (ADR-130), from what the record's config says it renders. The
 template is then a second derivation of what `luria index` writes, beside
 the generator itself, so this guards the property and not the list (DP-003):
@@ -15,9 +15,9 @@ from luria import adr_index, config, views
 
 def named_paths() -> list[str]:
     text = views.render(config.current().views["bootloader"])
-    section = text.split("**Never edit a generated file.**", 1)[1]
-    section = section.split("\n- **", 1)[0]
-    return re.findall(r"^  - .*: `([^`]+)`$", section, re.MULTILINE)
+    section = text.split("\n## Generated files\n", 1)[1]
+    section = section.split("\n## ", 1)[0]
+    return re.findall(r"^- .*: `([^`]+)`$", section, re.MULTILINE)
 
 
 def test_the_bootloader_names_every_file_the_index_writes():
@@ -40,7 +40,7 @@ def test_paths_and_scheme_render_kinds_reach_a_template():
     view = config.current().views["bootloader"]
     record = views._Record(view.output)
     kinds = {s.prefix: s.render for s in record.schemes()}
-    assert kinds == {"ADR": "index", "DP": "document"}
+    assert kinds == {"ADR": "index", "DP": "document", "SEC": "index"}
     assert record.paths().record == "docs/record.md"
     # Its value pages are views too, one per grouped field (ADR-147).
     assert [v.output for v in record.views()] == [

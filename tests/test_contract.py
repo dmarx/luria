@@ -238,8 +238,13 @@ def test_the_shipped_record_is_clean_through_the_contract():
     record at all."""
     for scheme in config.current().schemes.values():
         declared = [f.name for f in contract.for_scheme(scheme).fields]
-        # Every shipped scheme declares its successor and, where the record
-        # uses it, `influenced_by`; ADR its tag axis too.
+        # Every shipped scheme of decisions and principles declares its
+        # successor and, where the record uses it, `influenced_by`; ADR its
+        # tag axis too. A passage (SEC) is revised in place and declares the
+        # parts it composes instead.
+        if scheme.prefix == "SEC":
+            assert sorted(declared) == ["parts", "status"], declared
+            continue
         assert [f for f in declared if f not in ("superseded_by", "influenced_by")] \
             in (["status"], ["status", "tags"]), (scheme.prefix, declared)
         assert "superseded_by" in declared, (scheme.prefix, declared)

@@ -33,17 +33,8 @@ Orient first:
   a paragraph; re-derived cold it costs a session.
 - **Never edit a generated file.** Anything stamped `GENERATED` is rebuilt
   by `luria index`; edit the sources and rerun it. The README's generated
-  regions are rebuilt too, and so is everything below, derived from this
-  record's configuration:
-  - the Decisions index and its per-value pages: `docs/decisions`
-  - the Design principles document: `docs/design-principles.md`
-  - the Development log books: `docs/devlog`
-  - the `bootloader` view: `CLAUDE.md`
-  - the `adr-tags` view: `docs/decisions/tags/{term}.md`
-  - the `adr-status` view: `docs/decisions/status/{term}.md`
-  - the status reports: `docs/reports`
-  - the record description: `docs/record.md`
-  - the configuration reference: `docs/configuration.md`
+  regions are rebuilt too, and so is every file listed under *Generated
+  files* below.
 - **Never hand-write a link target for a code.** Write the bare code and
   run `luria link --fix`; record prose renders into views in other
   directories, so only the fixer knows the frame a target must resolve
@@ -53,6 +44,22 @@ Orient first:
   One catch is the net working; the same catch twice means the hazard is
   upstream, and the fix is to remove what generates the mistake, not to
   keep thanking the net.
+
+## Generated files
+
+Derived from this record's configuration, so the list cannot miss a file
+luria writes or name one it no longer does:
+
+- the Decisions index and its per-value pages: `docs/decisions`
+- the Design principles document: `docs/design-principles.md`
+- the Passages index: `record/passages.d/README.md`
+- the Development log books: `docs/devlog`
+- the `bootloader` view: `CLAUDE.md`
+- the `adr-tags` view: `docs/decisions/tags/{term}.md`
+- the `adr-status` view: `docs/decisions/status/{term}.md`
+- the status reports: `docs/reports`
+- the record description: `docs/record.md`
+- the configuration reference: `docs/configuration.md`
 
 ## Developing the package
 

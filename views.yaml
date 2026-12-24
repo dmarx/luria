@@ -1,0 +1,24 @@
+# views.yaml
+# This record's publication, read by mantle (mantle's publication decision). `default` is the
+# list view every scheme gets on the site. `files` are the markdown files
+# mantle writes into this repository, and `queries` the named queries their
+# passages ask for. CLAUDE.md is laid out from SEC-001 down its `parts:`.
+default:
+  columns: [code, title, summary, status]
+  sorts: [number, title, status]
+  filters: [status]
+  document:
+    header: [status, date]
+    hide: [version]
+files:
+  bootloader:
+    output: CLAUDE.md
+    layout: composition
+    root: SEC-001
+queries:
+  generated-files:
+    select: generated
+  principles-in-force:
+    select: documents
+    scheme: DP
+    group: in_force
