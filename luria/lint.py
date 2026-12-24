@@ -660,7 +660,7 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "template-drift", "broken-chains", "retired-transclusions",
             "view-drift",
             "one-sided-relations", "derived-relations",
-            "undirected-relations", "divergent-relations",
+            "duplicate-relations", "divergent-relations",
             "unbound-relations", "unbound-lines",
             "unrecorded-relations", "unannotated-relations",
             "unexplained-relations", "bad-annotations",
@@ -984,18 +984,27 @@ def status_sections(quick: bool = False
             f"{len(broken)} succession(s) loop — a step that comes before "
             "itself, so the sequence has no earliest member", broken))
 
-    # A symmetric relation, or a pair declaring no direction, is one fact
-    # written in two places. One place holding it is not a disagreement to
-    # adjudicate, it is a write nobody has made yet — hence the fixer in the
-    # wording. A directed pair is never one-sided: its derived side is
-    # computed, not stored.
+    # A relation declared `complete` is one fact written in two places, so
+    # one place holding it is a write nobody has made yet — hence the fixer
+    # in the wording. Every other relation is stated once (ADR-174), and one
+    # side holding it is the intended shape.
     lopsided = relations.rows()
     if lopsided:
         sections.append((
             "one-sided-relations",
-            f"{len(lopsided)} symmetric or undirected relation(s) are held "
-            "by one side only (`luria link --fix` writes the other)",
+            f"{len(lopsided)} relation(s) declared `complete` are held by one "
+            "side only (`luria link --fix` writes the other)",
             lopsided))
+
+    # An edge stated once but stored on both documents: removing it from
+    # one would leave the other holding it (ADR-174).
+    doubled = relations.duplicate_rows()
+    if doubled:
+        sections.append((
+            "duplicate-relations",
+            f"{len(doubled)} edge(s) stored on both documents where the "
+            "relation is stated once (`luria repair` drops the second copy)",
+            doubled))
 
     # A directed pair stores its primary side alone; an entry written on the
     # derived side is a source repair waiting for `luria repair`, or one it
@@ -1007,15 +1016,6 @@ def status_sections(quick: bool = False
             f"{len(filed)} relation(s) filed on the derived side of a "
             "directed pair (`luria repair` moves them to the primary side)",
             filed))
-
-    # The old shape, still honoured: a pair with no direction stores both
-    # sides. A disclosure, so a project knows the derivation is available.
-    loose_pairs = relations.undirected_rows()
-    if loose_pairs:
-        sections.append((
-            "undirected-relations",
-            f"{len(loose_pairs)} converse pair(s) declare no derived side, so "
-            "both sides are stored (mark one `derived: true`)", loose_pairs))
 
     # One field, several schemes, more than one relation (#423). Opt-in:
     # nothing here unless `lint.divergent_relations` is set.

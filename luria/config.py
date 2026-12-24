@@ -612,6 +612,9 @@ class RegisteredRelation:
     invariant: str = ""
     converse_label: str = ""
     converse_blurb: str = ""
+    # Both sides written and kept in step by `link --fix` (ADR-174); see
+    # `Reference.complete`.
+    complete: bool = False
     # Whether views group documents by the forward field, a page per target,
     # as a reference's own `group` does. What a vocabulary field shared under
     # `fields:` becomes when the vocabulary is promoted to a scheme.
@@ -674,9 +677,18 @@ class Reference:
     and `luria repair` moves an entry written on the derived side to the
     primary side of the other document, or drops it where the primary
     already holds it. Exactly one side of a directed pair may say so, and a
-    self-converse relation never does, since it is both of its own sides. A
-    pair that marks neither keeps storing both sides, completed by
-    `luria link --fix`, and the lint reports it as `undirected-relations`.
+    self-converse relation never does, since it is both of its own sides.
+
+    A pair that marks neither side, and a symmetric relation, is stated once
+    (ADR-174): on whichever document the author wrote it in, read from both
+    by every reader. `luria repair` drops a second copy of an edge stored on
+    both documents, keeping the one in the document whose code sorts first.
+
+    `complete` opts a relation out of that, for a record whose readers open
+    the files themselves: the edge is written on both documents, `luria
+    link --fix` writes the missing side, and a one-sided pair is the
+    `one-sided-relations` finding. A derived side is never stored, so a
+    directed pair cannot be complete.
 
     `many` says the field holds a list of codes rather than one. Without it
     a list was stringified and its first code checked, the rest ignored —
@@ -717,6 +729,10 @@ class Reference:
     converse: str = ""
     # This side of a converse pair is computed, never stored — see above.
     derived: bool = False
+    # This relation is written on both documents and `luria link --fix`
+    # keeps the copies in step (ADR-174). Off by default: an edge is stated
+    # once, and every reader gets its reverse by querying.
+    complete: bool = False
     # The field both ends must hold a value in — see the class docstring.
     # Unset asserts nothing, which is the default because most relations
     # assert no shared field.
@@ -1923,6 +1939,7 @@ def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
                                many=bool(spec.get("many", False)),
                                converse=str(spec.get("converse", "")),
                                derived=_flag(where, spec, "derived"),
+                               complete=_flag(where, spec, "complete"),
                                label=str(spec.get("label", "")),
                                blurb=str(spec.get("blurb", "")),
                                invariant=str(spec.get("invariant", "")).strip(),

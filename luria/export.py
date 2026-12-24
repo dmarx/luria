@@ -24,7 +24,9 @@ read it without a schema lesson:
                      per element, positioned, so `WHERE field = 'tags' AND
                      value = 'record'` is a question SQL can answer
     edges            the typed graph `luria/edges.py` derives — a reference
-                     field, `superseded_by:`, `influenced_by:`
+                     field, `superseded_by:`, `influenced_by:` — each edge
+                     once, as stated; its reverse is `WHERE target = ...`
+                     (ADR-174), never a second row
     citations        every code the lint's scanner counts as a citation, with
                      the file and line it sits on, whether it resolves, and
                      whether a directive excuses it — a suppression is
@@ -84,6 +86,9 @@ CREATE TABLE edges (
     target   TEXT NOT NULL,
     because  TEXT NOT NULL
 );
+-- An edge is stored once, from the side that states it (ADR-174); its
+-- reverse is a lookup by target, so the lookup is indexed.
+CREATE INDEX edges_by_target ON edges(target);
 CREATE TABLE citations (
     path     TEXT NOT NULL,
     line     INTEGER NOT NULL,

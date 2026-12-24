@@ -137,8 +137,10 @@ example, is a converse pair on the new scheme and a chain to draw it:
 schemes:
   AREA:
     references:
-      broader: {scheme: AREA, many: true, required: false, converse: narrower}
-      narrower: {scheme: AREA, many: true, required: false, converse: broader}
+      broader: {scheme: AREA, many: true, required: false, converse: narrower,
+                complete: true}
+      narrower: {scheme: AREA, many: true, required: false, converse: broader,
+                 complete: true}
 chains:
   area-tree:
     scheme: AREA
@@ -154,8 +156,10 @@ $ luria link --fix
 wrote 1 back-reference(s) in 1 file(s)
 ```
 
-`luria link --fix` writes the converse, in the alias spelling:
-`narrower: [AREA-queues]` on AREA-001.
+Because the pair is declared `complete`, `luria link --fix` writes the
+converse, in the alias spelling: `narrower: [AREA-queues]` on AREA-001.
+Without `complete`, the relation is stated once and read from AREA-003
+([ADR-174](../../record/decisions.d/ADR-174.md)); the chain draws the same tree either way.
 List the chain page in `docs/README.md`, as every page in `docs/` must be,
 then `luria index` renders the tree:
 

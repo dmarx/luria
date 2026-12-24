@@ -36,6 +36,7 @@ schemes:
         required: false
         many: true
         converse: supports
+        complete: true
   LIT:
     dir: record/literature.d
     output: docs/literature
@@ -45,6 +46,7 @@ schemes:
         required: false
         many: true
         converse: rests_on
+        complete: true
   CASE:
     dir: record/cases.d
     output: docs/cases
@@ -54,6 +56,7 @@ schemes:
         required: false
         many: true
         converse: rests_on
+        complete: true
   NOTE:
     dir: record/notes.d
     output: docs/notes
@@ -340,10 +343,10 @@ def test_a_grouped_reference_has_a_page_per_target_in_every_scheme(
 PEERS = {"schemes": {
     "CLAIM": {"references": {"peers": {
         "scheme": ["CLAIM", "LIT"], "required": False, "many": True,
-        "converse": "peers"}}},
+        "converse": "peers", "complete": True}}},
     "LIT": {"references": {"peers": {
         "scheme": "CLAIM", "required": False, "many": True,
-        "converse": "peers"}}}}}
+        "converse": "peers", "complete": True}}}}}
 
 
 def test_a_symmetric_pair_held_on_both_sides_is_not_reported(

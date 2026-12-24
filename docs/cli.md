@@ -304,9 +304,20 @@ schemes:
 ```
 
 A relation naming *itself* is what symmetry is, so there is one rule and
-not two. `--fix` writes the side that is missing, in either direction, so
-the author states the relation once on whichever document they were
-holding. One side holding it alone is the `one-sided-relations` finding.
+not two. The author states the relation once, on whichever document they
+were holding, and every reader gets the other reading by querying: the
+site lists it on the far document's page, and `luria export` answers it as
+`WHERE target = ...`. Nothing writes the converse into the other document
+([ADR-174](../record/decisions.d/ADR-174.md)). An edge stored on both documents is the
+`duplicate-relations` finding, and `luria repair` drops the copy in the
+document whose code sorts later.
+
+**Completion is opted into.** A relation declared `complete: true` is
+written on both documents, for a record whose readers open the files
+themselves. `--fix` writes the side that is missing, in either direction,
+and one side holding it alone is the `one-sided-relations` finding. The
+rest of this section is about complete relations. A directed pair with a
+`derived` side cannot be complete, because that side is never stored.
 
 A relation with **no declared converse is left entirely alone** — nothing
 written, nothing reported. Its reverse edge would be a guess, and a guess
@@ -412,6 +423,7 @@ add the narrative and say how many sites are already acknowledged:
 `inert-status` ·
 `legacy-spellings` · `split-codes` · `narrow-titles` · `stale-directives` ·
 `template-drift` · `broken-chains` · `one-sided-relations` ·
+`duplicate-relations` ·
 `unbound-relations` · `unbound-lines` ·
 `unrecorded-relations` · `unannotated-relations` ·
 `unexplained-relations` · `bad-annotations` ·

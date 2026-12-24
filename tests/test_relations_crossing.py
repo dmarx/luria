@@ -33,6 +33,7 @@ schemes:
         required: false
         many: true
         converse: introduces
+        complete: true
   LIT:
     references:
       introduces:
@@ -40,6 +41,7 @@ schemes:
         required: false
         many: true
         converse: introduced_by
+        complete: true
 """
 
 
@@ -117,6 +119,7 @@ def test_it_still_has_to_be_mutual(tmp_path, monkeypatch):
     import yaml as _yaml
     half = _yaml.safe_load(CROSSING)
     half["schemes"]["LIT"]["references"]["introduces"].pop("converse")
+    half["schemes"]["LIT"]["references"]["introduces"].pop("complete")
     _project(tmp_path, monkeypatch, half)
     with pytest.raises(ValueError, match="does not name 'introduced_by' back"):
         config.current()
@@ -185,8 +188,10 @@ def test_same_scheme_pairs_are_unaffected(tmp_path, monkeypatch):
 schemes:
   LIT:
     references:
-      extends: {scheme: LIT, required: false, many: true, converse: extended_by}
-      extended_by: {scheme: LIT, required: false, many: true, converse: extends}
+      extends: {scheme: LIT, required: false, many: true, converse: extended_by,
+                complete: true}
+      extended_by: {scheme: LIT, required: false, many: true, converse: extends,
+                    complete: true}
 """))
     _lit(root, 1, "extends:\n- LIT-002\n")
     _lit(root, 2)

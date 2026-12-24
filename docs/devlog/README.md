@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 04:39 — Edges stated once: completion opt-in, duplicates dropped](2026-12.md#edges-stated-once-completion-opt-in-duplicates-dropped)
 - [24 Dec 02:22 — CLAUDE.md moved from luria to mantle in CI](2026-12.md#claudemd-moved-from-luria-to-mantle-in-ci)
 - [24 Dec 01:51 — CLAUDE.md composed from passages: two guards fired, one gap found](2026-12.md#claudemd-composed-from-passages-two-guards-fired-one-gap-found)
 - [22 Dec 00:41 — The registry upgrade put comments over the wrong keys, because ruamel files a comment under the key before it](2026-12.md#the-registry-upgrade-put-comments-over-the-wrong-keys-because-ruamel-files-a-comment-under-the-key-before-it)
@@ -47,11 +48,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-202 entries across 5 books, newest first.
+203 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 38 | 2026-12-05 | 2026-12-24 |
+| [2026-12](2026-12.md) | 39 | 2026-12-05 | 2026-12-24 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

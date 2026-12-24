@@ -42,16 +42,19 @@ schemes:
         required: false
         many: true
         converse: extended_by
+        complete: true
       extended_by:
         scheme: LIT
         required: false
         many: true
         converse: extends
+        complete: true
       compared_against:
         scheme: LIT
         required: false
         many: true
         converse: compared_against
+        complete: true
 """
 
 UNPAIRED = """
@@ -106,6 +109,7 @@ def test_a_converse_must_name_a_declared_reference(tmp_path, monkeypatch):
                                                scheme: LIT
                                                many: true
                                                converse: extended_by
+                                               complete: true
                                        """)
         config.current()
 
@@ -122,6 +126,7 @@ def test_a_converse_must_be_mutual(tmp_path, monkeypatch):
                                                scheme: LIT
                                                many: true
                                                converse: extended_by
+                                               complete: true
                                              extended_by:
                                                scheme: LIT
                                                many: true
@@ -139,10 +144,12 @@ def test_a_converse_must_point_at_the_same_scheme(tmp_path, monkeypatch):
                                                scheme: LIT
                                                many: true
                                                converse: extended_by
+                                               complete: true
                                              extended_by:
                                                scheme: ADR
                                                many: true
                                                converse: extends
+                                               complete: true
                                        """)
         config.current()
 
@@ -158,9 +165,11 @@ def test_both_sides_of_a_pair_hold_a_list(tmp_path, monkeypatch):
                                                scheme: LIT
                                                many: true
                                                converse: extended_by
+                                               complete: true
                                              extended_by:
                                                scheme: LIT
                                                converse: extends
+                                               complete: true
                                        """)
         config.current()
 
@@ -567,16 +576,19 @@ def grouped(tmp_path, monkeypatch) -> Path:
                                                   required: false
                                                   many: true
                                                   converse: extended_by
+                                                  complete: true
                                                 extended_by:
                                                   scheme: LIT
                                                   required: false
                                                   many: true
                                                   converse: extends
+                                                  complete: true
                                                 compared_against:
                                                   scheme: LIT
                                                   required: false
                                                   many: true
                                                   converse: compared_against
+                                                  complete: true
                                                 note:
                                                   scheme: LIT
                                                   required: false

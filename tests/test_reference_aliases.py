@@ -133,9 +133,9 @@ def test_the_converse_is_written_in_the_readable_spelling(
     text = (root / "luria.yaml").read_text().replace(
         "      broader: {scheme: AREA, many: true, required: false}\n",
         "      broader: {scheme: AREA, many: true, required: false, "
-        "converse: narrower}\n"
+        "converse: narrower, complete: true}\n"
         "      narrower: {scheme: AREA, many: true, required: false, "
-        "converse: broader}\n")
+        "converse: broader, complete: true}\n")
     (root / "luria.yaml").write_text(text)
     config.reset()
     relations.complete(fix=True)

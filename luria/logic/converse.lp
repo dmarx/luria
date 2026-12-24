@@ -8,14 +8,14 @@
 % scheme T. An edge (A, X) runs from a document A of S to a document X of T.
 
 %
-% Only a pair with no derived side: a directed pair that marks one side
-% `derived` stores the other alone, and `luria/logic/normalize.lp` decides
-% what `luria repair` does about it. What is left here is a self-converse
-% relation, which has no derived side, and a pair declaring no direction.
+% Only a pair declared `complete` (ADR-174). Every other pair is stated
+% once, and `luria/logic/normalize.lp` decides what `luria repair` does about
+% a second copy. A complete pair has no derived side: the loader refuses
+% `complete` on a directed pair.
 declared(S, F, B, T) :- ref_converse(S, F, B), ref_target(S, F, T), scheme(T).
-directed(S, F, B, T) :- declared(S, F, B, T), ref_derived(S, F).
-directed(S, F, B, T) :- declared(S, F, B, T), ref_derived(T, B).
-pair(S, F, B, T) :- declared(S, F, B, T), not directed(S, F, B, T).
+complete(S, F, B, T) :- declared(S, F, B, T), ref_complete(S, F).
+complete(S, F, B, T) :- declared(S, F, B, T), ref_complete(T, B).
+pair(S, F, B, T) :- complete(S, F, B, T).
 
 % The two sides as the working tree holds them, and as HEAD did.
 now_f(S, F, B, T, A, X) :- pair(S, F, B, T), ref_value(A, F, X),

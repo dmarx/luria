@@ -267,7 +267,7 @@ also keeps this module from reaching up into ones that depend on it.
 
 ## Reference fields — `schemes.X.references.<field>`
 
-A frontmatter field that holds a code from a named scheme. Declaring the relationship rather than merely requiring the field is what turns one check into four — present, shaped like a code, resolving to a real document, and in force — and what lets `luria link --fix` complete a declared `converse`.
+A frontmatter field that holds a code from a named scheme. Declaring the relationship rather than merely requiring the field is what turns one check into four — present, shaped like a code, resolving to a real document, and in force — and what lets every reader read a declared `converse` from the side that states it.
 
 A frontmatter field that holds a code from a named scheme.
 
@@ -304,9 +304,18 @@ reader gets the derived side from the converse (`relations.edges()`),
 and `luria repair` moves an entry written on the derived side to the
 primary side of the other document, or drops it where the primary
 already holds it. Exactly one side of a directed pair may say so, and a
-self-converse relation never does, since it is both of its own sides. A
-pair that marks neither keeps storing both sides, completed by
-`luria link --fix`, and the lint reports it as `undirected-relations`.
+self-converse relation never does, since it is both of its own sides.
+
+A pair that marks neither side, and a symmetric relation, is stated once
+(ADR-174): on whichever document the author wrote it in, read from both
+by every reader. `luria repair` drops a second copy of an edge stored on
+both documents, keeping the one in the document whose code sorts first.
+
+`complete` opts a relation out of that, for a record whose readers open
+the files themselves: the edge is written on both documents, `luria
+link --fix` writes the missing side, and a one-sided pair is the
+`one-sided-relations` finding. A derived side is never stored, so a
+directed pair cannot be complete.
 
 `many` says the field holds a list of codes rather than one. Without it
 a list was stringified and its first code checked, the rest ignored —
@@ -347,6 +356,7 @@ target is the chain's own scheme.
 | `many` | `bool` | `False` |
 | `converse` | `str` | *unset* |
 | `derived` | `bool` | `False` |
+| `complete` | `bool` | `False` |
 | `invariant` | `str` | *unset* |
 | `label` | `str` | *unset* |
 | `blurb` | `str` | *unset* |
@@ -933,6 +943,7 @@ so everything downstream reads the per-scheme tables it always did.
 | `invariant` | `str` | *unset* |
 | `converse_label` | `str` | *unset* |
 | `converse_blurb` | `str` | *unset* |
+| `complete` | `bool` | `False` |
 | `group` | `bool` | `False` |
 
 ## Shared fields — `fields.<name>` and `schemes.X.use`

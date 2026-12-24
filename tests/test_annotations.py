@@ -228,7 +228,8 @@ def test_a_stated_relation_is_written_into_this_documents_field(
     assert len(s.unrecorded) == 1 and "`ref::extends: LIT-001`" in s.unrecorded[0]
     link_refs.run(fix=True)
     assert meta(b)["extends"] == ["LIT-001"]
-    assert meta(a)["extended_by"] == ["LIT-002"]       # the converse, too
+    # Stated once (ADR-174): the converse is read, not written.
+    assert "extended_by" not in meta(a)
     assert "[LIT-1](LIT-001.md)<!-- ref::extends: LIT-001 -->" in b.read_text()
     s = annotations.survey()
     assert (s.unrecorded, s.bad) == ([], [])
@@ -240,7 +241,8 @@ def test_the_converse_name_states_the_other_direction(tmp_path, monkeypatch):
     b = note(root, 2)
     link_refs.run(fix=True)
     assert meta(a)["extended_by"] == ["LIT-002"]
-    assert meta(b)["extends"] == ["LIT-001"]
+    # The other reading is read from this one, never written (ADR-174).
+    assert "extends" not in meta(b)
 
 
 def test_an_edge_held_by_the_converse_side_is_already_recorded(

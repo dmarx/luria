@@ -97,7 +97,13 @@ A directed pair has a natural home for the fact: the document that depends on th
 
 Everything that reads the relation (chains, invariants, patterns, the site) reads the derived side from the primary one, so nothing is lost by not storing it. You can still write the derived field, for example `extended_by: RFC-009` on the document you happen to have open. `luria repair` moves it as `extends` onto RFC-009, or drops it if RFC-009 already says so. CI runs `luria repair` on every pull request. Until it runs, the lint reports the entry under `derived-relations`. To delete the relation, delete it from the primary side.
 
-Exactly one side of a pair may be `derived`, and a symmetric relation cannot be, since it is both of its own sides. A pair that marks neither keeps the older behaviour ([ADR-084](../../record/decisions.d/ADR-084.md)): both sides stored, `luria link --fix` completing them. The lint lists it under `undirected-relations` until you choose a side.
+Exactly one side of a pair may be `derived`, and a symmetric relation cannot be, since it is both of its own sides.
+
+### Or leave it stated once
+
+A pair that marks neither side, and a symmetric relation, is stated once, on whichever document the author wrote it in ([ADR-174](../../record/decisions.d/ADR-174.md)). Every reader gets the other reading by querying, so nothing is written into the other document. If both documents hold an edge, the lint reports it under `duplicate-relations`, and `luria repair` keeps the copy in the document whose code sorts first. One edit then removes an edge.
+
+If your readers open the files themselves and need to see the relation from both ends, declare `complete: true` on it. `luria link --fix` then writes the missing side, and the lint reports a one-sided pair under `one-sided-relations` until it does. A pair with a `derived` side cannot be complete.
 
 ## 4. Use conditional requirements for state-dependent fields
 
@@ -158,7 +164,7 @@ $ luria relate RFC-003 compared_against RFC-002
 record/rfcs.d/RFC-003.md: compared_against += RFC-002
 ```
 
-It writes the one side you named, and says where the other lives. On a directed pair the derived side is computed, and a relation written into the derived field is moved by `luria repair`. For a symmetric relation, or a pair that declares no direction, `luria lint` reports the pair under `one-sided-relations` until the other side exists, and `luria link --fix` writes it:
+It writes the one side you named, and says where the other lives. On a directed pair the derived side is computed, and a relation written into the derived field is moved by `luria repair`. A symmetric relation, or a pair that declares no direction, is read from the side you wrote, and nothing writes the other. Only a relation declared `complete: true` stores both: `luria lint` reports the pair under `one-sided-relations` until the other side exists, and `luria link --fix` writes it:
 
 ```console
 $ luria link --fix
