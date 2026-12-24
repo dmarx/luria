@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index as builder, config, lint
+from luria import config, lint
 
 CONFIG = """\
 issue_url: https://example.test/issues/{n}
@@ -30,16 +30,12 @@ vocabularies:
 schemes:
   TOPIC:
     dir: record/topics.d
-    output: docs/topics
-    render: index
     alias: TOPIC-{slug}
     fields:
       status: {vocabulary: statuses}
       slug: {unique: true}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     axis: tags
     fields:
       status: {vocabulary: statuses}
@@ -104,21 +100,6 @@ def test_a_source_alone_is_described_by_its_scheme(tmp_path, monkeypatch):
         "Topic", "One per thing an entry can be about.")
 
 
-def test_a_value_page_says_what_its_set_is_from_the_scheme(tmp_path,
-                                                         monkeypatch):
-    root = project(tmp_path, monkeypatch, extra="""\
-views:
-  note-tags:
-    each: NOTE.tags
-    template: luria:scheme-value.md.j2
-    output: docs/notes/tags/{term}.md
-""")
-    _source_only(root)
-    builder.run()
-    page = (root / "docs/notes/tags/ecology.md").read_text()
-    assert "*Topic — One per thing an entry can be about.*" in page
-
-
 def test_the_values_stay_bare_slugs_and_lint_clean(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)
     errors: list[str] = []
@@ -149,28 +130,6 @@ def test_a_term_filed_under_a_temporary_code_counts(tmp_path, monkeypatch):
     config.reset()
     terms = config.current().vocabularies["topics"]
     assert terms["botany"]["code"] == "TOPIC-tmpabcde"
-
-
-def test_the_axis_and_views_render_a_page_per_term(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, extra="""\
-views:
-  topic:
-    each: topics
-    template: record/views.d/topic.md.j2
-    output: docs/topic/{term}.md
-  note-tags:
-    each: NOTE.tags
-    template: luria:scheme-value.md.j2
-    output: docs/notes/tags/{term}.md
-""")
-    tpl = root / "record/views.d/topic.md.j2"
-    tpl.parent.mkdir(parents=True)
-    tpl.write_text("# {{ term }}\n")
-    config.reset()
-    assert sorted(config.current().views) == [
-        "note-tags", "topic/ecology", "topic/endosymbiosis"]
-    out = builder.outputs()
-    assert root / "docs/notes/tags/ecology.md" in out
 
 
 def test_the_fields_read_can_be_named(tmp_path, monkeypatch):

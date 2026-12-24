@@ -1,0 +1,25 @@
+files:
+  lit-index:
+    layout: scheme-index
+    scheme: LIT
+    output: docs/literature/README.md
+  sota-index:
+    layout: scheme-index
+    scheme: SOTA
+    output: docs/practices/README.md
+  lit-tags:
+    layout: value-page
+    each: LIT.tags
+    output: docs/literature/tags/{term}.md
+  lit-status:
+    layout: value-page
+    each: LIT.status
+    output: docs/literature/status/{term}.md
+  sota-tags:
+    layout: value-page
+    each: SOTA.tags
+    output: docs/practices/tags/{term}.md
+  sota-status:
+    layout: value-page
+    each: SOTA.status
+    output: docs/practices/status/{term}.md

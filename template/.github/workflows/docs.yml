@@ -4,10 +4,12 @@
 #
 #   docs-generate  on push to the default branch: repairs the sources
 #                  (reference links, a journal entry's missing `created:`),
-#                  regenerates the derived views (index, tag pages, books,
-#                  README badges) and commits both back as the bot — derived
-#                  documentation is built, not maintained, and a view a human
-#                  has to rebuild by hand will drift.
+#                  regenerates luria's views (the status reports, the record
+#                  description, README badges), then has mantle write what
+#                  views.yaml binds (the index, its value pages, the books;
+#                  LU-ADR-171), and commits all of it back as the bot —
+#                  derived documentation is built, not maintained, and a view
+#                  a human has to rebuild by hand will drift.
 #   docs-lint      on push: gates what a generator cannot decide: unresolved
 #                  references, wikilinks that resolve to nothing, a title
 #                  disagreeing with its heading, stray files in a view
@@ -93,7 +95,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      sha: ${{ steps.generate.outputs.sha }}
+      sha: ${{ steps.publish.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,6 +111,26 @@ jobs:
           # (LU-ADR-049) — only where merges serialize, which this job is.
           # Harmless if no scheme sets `allocate = "merge"`.
           concretize: "true"
+      # The pages over the record — a scheme's index and its value pages, a
+      # journal's books — are mantle's: it writes what views.yaml binds
+      # (LU-ADR-171), from the commit the repair just landed on, and they
+      # are committed the same way, as the bot, where merges serialize.
+      - uses: dmarx/mantle/publish@c38eb48799e4f67ae717c8db4e660a6379a11f65
+        with:
+          mode: write
+      # `add -A`: a new value's first page is a file git has never seen.
+      - id: publish
+        run: |
+          git add -A
+          if git diff --staged --quiet; then
+            echo "sha=${{ steps.generate.outputs.sha }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -qm "docs: publish mantle files [skip ci]"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   docs-lint:
     if: >-

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""A journal: dated entries that persist, rendered into books.
+"""A journal: dated entries that persist, read into books by mantle.
 
 This is a library since `luria new` became the scaffold for every entry kind
-(ADR-036): `luria new` files a journal entry, `luria index` renders the
-books. The standalone module still runs for the odd interactive look:
+(ADR-036): `luria new` files a journal entry, and mantle writes the books
+(a `journal-book` binding in views.yaml; luria ADR-171). The standalone
+module still runs for the odd interactive look:
 
     python -m luria.journal                  # what is filed, which books
 
@@ -37,7 +38,8 @@ writes, and that is a measurement rather than a guess.
 
 Each book carries a generated table of contents, which is what the entry titles
 buy — a listing of what happened, in the file where it happened, that cannot go
-stale.
+stale. luria keeps the model (`book_key`, `books`, which entry lands in which
+book); mantle lays the books out from it, and `luria index` writes none.
 """
 
 from __future__ import annotations
@@ -49,7 +51,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .adr_index import parse_frontmatter, read_document
-from . import slugs
 from .config import Journal, current
 from . import writes
 
@@ -167,152 +168,6 @@ def books(journal: Journal) -> dict[str, list[Entry]]:
     out: dict[str, list[Entry]] = {}
     for entry in entries(journal):
         out.setdefault(book_key(journal, entry.created), []).append(entry)
-    return out
-
-
-BOOK_TEMPLATE = "luria:journal-book.md.j2"
-BOOK_PARTS = "luria:journal-book-parts.md.j2"
-
-
-def _book_template(name: str = BOOK_TEMPLATE):
-    """A shipped book template, in the sandbox every view renders in
-    (ADR-130). Its markup is the only copy: the slug pass below renders the
-    parts' macros rather than restating them (ADR-147)."""
-    from . import views
-    return views.shipped(name)
-
-
-def _label(journal: Journal, filed: list[Entry]) -> str:
-    return filed[0].created.strftime(LABELS[journal.granularity]).lstrip("0")
-
-
-def _entry_context(entry: Entry, slug: str = "") -> dict:
-    return {"anchor": entry.anchor, "slug": slug, "title": entry.title,
-            "stamp": entry.created.strftime("%d %b %H:%M").lstrip("0"),
-            "created": entry.created.strftime("%Y-%m-%d %H:%M:%S"),
-            "tags": list(entry.tags), "body": entry.body}
-
-
-def _sections(journal: Journal, filed: list[Entry]) -> list[str]:
-    """Each entry's section of a book, in order, without the contents list.
-
-    Split out because the contents list has to link headings that this text
-    defines — and a heading's anchor depends on every heading before it, the
-    entry bodies' own included (ADR-100). Rendered by the template's
-    `section` macro, so the markup has one home.
-
-    The `id` the section carries is luria's own durable address for the
-    entry: keyed to the timestamp, which never moves, where a heading's
-    anchor is the publisher's and moves with the wording. `id` rather than
-    `name` because only an `id` is reachable by a single-page router
-    (ADR-099)."""
-    section = _book_template(BOOK_PARTS).module.section
-    return [str(section(_entry_context(entry))) for entry in filed]
-
-
-def entry_anchors(journal: Journal, filed: list[Entry]) -> dict[str, str]:
-    """`{entry.anchor: the heading's slug}` for one book.
-
-    The slug, not the id: a reader copies the link the *page* offers — the
-    one on the heading — and a contents list pointing somewhere else is two
-    addresses for one entry, which is what sent somebody looking for a bug
-    that was not there. Both resolve; only one is what the page shows.
-
-    Computed over the whole book in document order, because that is what a
-    slug depends on. Which is also why this is here rather than in the
-    caller: the answer needs the entry bodies, not just the titles."""
-    head = _heading_text(journal, filed)
-    slugger = slugs.Slugger()
-    for h in slugs.headings(head):
-        slugger.slug(h)
-    out = {}
-    for entry, section in zip(filed, _sections(journal, filed)):
-        for i, h in enumerate(slugs.headings(section)):
-            got = slugger.slug(h)
-            if i == 0:                     # the entry's own `## {title}`
-                out[entry.anchor] = got
-    return out
-
-
-def _heading_text(journal: Journal, filed: list[Entry]) -> str:
-    """The book's own headings, before the first entry."""
-    return str(_book_template(BOOK_PARTS).module.heading(journal.title,
-                                               _label(journal, filed)))
-
-
-def book_context(journal: Journal, filed: list[Entry]) -> dict:
-    """Everything `luria:journal-book.md.j2` reads, and no markup."""
-    anchors = entry_anchors(journal, filed)
-    return {"generated_from": str(journal.rel_dir),
-            "title": journal.title, "label": _label(journal, filed),
-            "count": len(filed),
-            "entries": [_entry_context(e, anchors[e.anchor]) for e in filed]}
-
-
-def render_book(journal: Journal, key: str, filed: list[Entry]) -> str:
-    """One book: the shipped template over `book_context`."""
-    return _book_template().render(book_context(journal, filed))
-
-
-def render_index(journal: Journal, grouped: dict[str, list[Entry]]) -> str:
-    """The journal's front page: the current book's contents inline, then the
-    shelf. Hot on top, cold below — without this, the newest writing sits
-    behind two clicks and the whole journal reads as an archive (ADR-021)."""
-    lines = [f"<!-- GENERATED by `luria index` from {journal.rel_dir}/ — "
-             "edit the entries, not this file. -->", "",
-             f"# {journal.title}", ""]
-    if journal.blurb:
-        lines += [journal.blurb, ""]
-    if not grouped:
-        lines += ["Nothing filed yet.", ""]
-        return "\n".join(lines)
-
-    latest = max(grouped)
-    label = grouped[latest][0].created.strftime(
-        LABELS[journal.granularity]).lstrip("0")
-    lines += [f"## Currently — [{label}]({latest}.md)", ""]
-    anchors = entry_anchors(journal, grouped[latest])
-    for entry in reversed(grouped[latest]):
-        stamp = entry.created.strftime("%d %b %H:%M").lstrip("0")
-        lines.append(f"- [{stamp} — {entry.title}]"
-                     f"({latest}.md#{anchors[entry.anchor]})")
-    lines.append("")
-
-    total = sum(len(v) for v in grouped.values())
-    lines += [f"## All books", "",
-              f"{total} entr{'y' if total == 1 else 'ies'} across "
-              f"{len(grouped)} book{'' if len(grouped) == 1 else 's'}, "
-              "newest first.",
-              "", "| Book | Entries | First | Last |", "|---|--:|---|---|"]
-    for key in sorted(grouped, reverse=True):
-        filed = grouped[key]
-        lines.append(
-            f"| [{key}]({key}.md) | {len(filed)} "
-            f"| {filed[0].created:%Y-%m-%d} | {filed[-1].created:%Y-%m-%d} |")
-    lines.append("")
-    return "\n".join(lines)
-
-
-def outputs_for(journal: Journal) -> dict[Path, str]:
-    """One journal's books plus its index — the unit the parallel renderer
-    runs (ADR-026). A configured-but-unused journal renders nothing: the
-    default config names one, so emitting an empty index would put a
-    `docs/devlog/` into every project that never files an entry."""
-    if not journal.dir.exists():
-        return {}
-    grouped = books(journal)
-    out = {journal.output / "README.md": render_index(journal, grouped)}
-    for key, filed in grouped.items():
-        out[journal.output / f"{key}.md"] = render_book(journal, key, filed)
-    return out
-
-
-def outputs() -> dict[Path, str]:
-    """Every book, plus each journal's index. One place, so the staleness
-    check covers a journal the moment it is configured."""
-    out: dict[Path, str] = {}
-    for journal in current().journals.values():
-        out.update(outputs_for(journal))
     return out
 
 

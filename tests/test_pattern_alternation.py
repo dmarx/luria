@@ -33,7 +33,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       status:
         vocabulary: statuses
@@ -43,7 +42,6 @@ schemes:
       rests_on: {scheme: [CLAIM, LEAD], many: true, required: false}
   LEAD:
     dir: record/leads.d
-    output: docs/leads
     fields:
       status:
         vocabulary: lead-statuses
@@ -51,7 +49,6 @@ schemes:
           retired: {tags: [Dropped]}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
 roles:
   working: [".claude/briefs/*.md"]
 """

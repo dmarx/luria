@@ -20,14 +20,12 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       topic: {vocabulary: topics}
     references:
       premise_of: {scheme: INF, many: true, required: false, converse: premises}
   INF:
     dir: record/inferences.d
-    output: docs/inferences
     references:
       premises: {scheme: CLAIM, many: true, required: false, converse: premise_of}
       concludes: {scheme: CLAIM, required: false}
@@ -37,7 +35,6 @@ chains:
   argument:
     scheme: CLAIM
     relation: follows_from
-    output: docs/arguments.md
     title: Lines of argument
 """
 
@@ -85,27 +82,6 @@ def test_the_line_runs_through_the_inference(tmp_path, monkeypatch):
     assert line.also == {"CLAIM-003": ["CLAIM-002"]}
 
 
-def test_the_page_names_what_each_step_went_through(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    argument(root)
-    page = chains.outputs()[root / "docs/arguments.md"]
-    assert ("  - [CLAIM-003](../record/claims.d/CLAIM-003.md) — The conclusion "
-            "*(Active)* — through [INF-001](../record/inferences.d/INF-001.md)"
-            " — also follows from CLAIM-002\n" in page)
-    assert ("walked from `follows_from` "
-            "(`(b:CLAIM)<-[:concludes]-(i:INF)<-[:premise_of]-(a:CLAIM)`)"
-            in page)
-
-
-def test_a_path_that_stops_partway_draws_no_step_and_no_section(
-        tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    argument(root)
-    page = chains.outputs()[root / "docs/arguments.md"]
-    assert "INF-002" not in page
-    assert "## Open" not in page
-
-
 def test_a_converse_side_statement_draws_the_same_line(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)
     doc(root, "CLAIM", 1, "Premise")
@@ -136,16 +112,3 @@ def test_a_chain_invariant_covers_pattern_steps(tmp_path, monkeypatch):
     assert hit.codes == ("CLAIM-001", "CLAIM-002")
 
 
-def test_fields_and_patterns_share_one_spine(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, {
-        "schemes": {"CLAIM": {"references": {
-            "refines": {"scheme": "CLAIM", "many": True, "required": False}}}},
-        "chains": {"argument": {"relation": ["follows_from", "refines"]}}})
-    doc(root, "CLAIM", 1, "Premise", premise_of=["INF-001"])
-    doc(root, "CLAIM", 2, "Conclusion")
-    doc(root, "CLAIM", 3, "Refined conclusion", refines=["CLAIM-002"])
-    doc(root, "INF", 1, "Step", concludes="CLAIM-002")
-    (line,) = chains.walk()
-    assert line.under == {"CLAIM-002": "CLAIM-001", "CLAIM-003": "CLAIM-002"}
-    page = chains.outputs()[root / "docs/arguments.md"]
-    assert "Refined conclusion *(Active)*\n" in page

@@ -58,8 +58,7 @@ def test_two_consumers_parse_each_document_once(tmp_path, monkeypatch):
     costs no parses, whichever consumer asks."""
     (tmp_path / "luria.yaml").write_text(
         "issue_url: https://example.test/{n}\n"
-        "schemes:\n  ADR:\n    dir: record/decisions.d\n"
-        "    output: docs/decisions\n", encoding="utf-8")
+        "schemes:\n  ADR:\n    dir: record/decisions.d\n", encoding="utf-8")
     d = tmp_path / "record" / "decisions.d"
     d.mkdir(parents=True)
     for n in (1, 2, 3):

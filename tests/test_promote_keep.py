@@ -16,20 +16,8 @@ import yaml
 from luria import config, lint, migrate
 from tests.test_promote_registry import _front, project
 
-VIEW = """\
-views:
-  area:
-    each: area
-    template: record/views.d/area.md.j2
-    output: docs/area/{term}.md
-"""
-
-
-def keeping(tmp_path, monkeypatch, schemes: str = VIEW):
+def keeping(tmp_path, monkeypatch, schemes: str = ""):
     root = project(tmp_path, monkeypatch, schemes=schemes)
-    tpl = root / "record/views.d/area.md.j2"
-    tpl.parent.mkdir(parents=True)
-    tpl.write_text("# {{ term }}\n")
     spec = root / "record/migrations.d/0001-areas.yaml"
     spec.write_text(spec.read_text() + "  keep_values: true\n")
     config.reset()
@@ -48,7 +36,7 @@ def test_the_vocabulary_reads_its_new_documents(tmp_path, monkeypatch):
     assert terms["runtime"] == {"label": "Runtime", "code": "AREA-001"}
 
 
-def test_fields_entries_and_views_are_untouched(tmp_path, monkeypatch):
+def test_fields_and_entries_are_untouched(tmp_path, monkeypatch):
     root = keeping(tmp_path, monkeypatch)
     migrate.run("0001")
     raw = yaml.safe_load((root / "luria.yaml").read_text())
@@ -58,7 +46,6 @@ def test_fields_entries_and_views_are_untouched(tmp_path, monkeypatch):
     assert _front(root / "record/rfcs.d/RFC-001.md")["area"] == [
         "runtime", "storage"]
     config.reset()
-    assert sorted(config.current().views) == ["area/runtime", "area/storage"]
     errors: list[str] = []
     lint.check_contracts(errors)
     assert errors == [], errors

@@ -1,0 +1,13 @@
+files:
+  note-index:
+    layout: scheme-index
+    scheme: NOTE
+    output: docs/notes/README.md
+  note-tags:
+    layout: value-page
+    each: NOTE.tags
+    output: docs/notes/tags/{term}.md
+  note-status:
+    layout: value-page
+    each: NOTE.status
+    output: docs/notes/status/{term}.md

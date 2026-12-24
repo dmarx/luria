@@ -20,7 +20,6 @@ from pathlib import Path
 import pytest
 
 from luria import adr_index, config, contract
-from _value_views import value_pages, with_value_views
 
 
 def write(root: Path, rel: str, text: str) -> Path:
@@ -46,13 +45,11 @@ def project(tmp_path, monkeypatch, extra: str = FOLLOW) -> Path:
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                       fields:
                                         published:
                                           required: true
                                     SOTA:
                                       dir: record/practices.d
-                                      output: docs/practices
                                       references:
                                         source:
                                           scheme: LIT
@@ -343,18 +340,6 @@ def test_the_derived_list_reads_as_values_rather_than_as_none(
                  if f.name == "tags")
     assert field.many
     assert contract.values_of(field, ["optimizers"]) == ["optimizers"]
-
-
-def test_the_tag_pages_of_a_derived_axis_are_written(tmp_path, monkeypatch):
-    """What the scalar reading emptied: a scheme whose axis is derived still
-    gets a page per value."""
-    from luria import vocabularies
-    root = project(tmp_path, monkeypatch, PLURAL)
-    with_value_views(root)
-    paper(root, 1, extra="tags:\n- optimizers\n- stability")
-    practice(root, 1, source=["LIT-001"], paper_code="LIT-001")
-    pages = value_pages(root, "SOTA")
-    assert {p.name for p in pages} == {"optimizers.md", "stability.md"}
 
 
 def test_a_plural_source_read_whole_without_many_is_refused(

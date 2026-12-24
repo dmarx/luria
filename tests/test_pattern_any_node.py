@@ -33,7 +33,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       status:
         vocabulary: statuses
@@ -43,7 +42,6 @@ schemes:
       superseded_by: {scheme: CLAIM, required: false}
   LEAD:
     dir: record/leads.d
-    output: docs/leads
     fields:
       status:
         vocabulary: lead-statuses

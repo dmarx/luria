@@ -32,7 +32,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       status:
         vocabulary: statuses

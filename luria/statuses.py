@@ -328,31 +328,6 @@ def undeclared(scheme, status: str) -> bool:
     return not any(v.field == FIELD for v in scheme.vocabularies)
 
 
-def legend(scheme) -> str:
-    """The declared statuses as a markdown table, or `''` when none are.
-
-    Rendered above the index table rather than behind a stub placeholder, so
-    that adopting the file is enough to make the meaning visible. A legend
-    nobody added a placeholder for is a legend nobody reads, which is the
-    failure this exists to fix.
-    """
-    from . import vocabularies
-    vocab = declared(scheme)
-    if not vocab:
-        return ""
-    rows = []
-    for status, meta in vocab.items():
-        label = vocabularies.label_of(meta, status)
-        blurb = meta.get("blurb", "")
-        # Sentence-case the first letter only; `str.capitalize()` lowercases
-        # everything after it and mangles anything capitalised in the blurb.
-        text = f"{blurb[:1].upper()}{blurb[1:]}" if blurb else ""
-        rows.append(f"| `{status}` | {label} | {text} |")
-    return ("What the status column means in this scheme — the words are "
-            "luria's, the meanings are this project's.\n\n"
-            "| Status | | Means |\n|---|---|---|\n" + "\n".join(rows) + "\n")
-
-
 # Below the floor a uniform status is not evidence of anything: three records
 # that all happen to be in force is a young scheme, not an unused field.
 FLOOR = 10

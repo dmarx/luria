@@ -15,7 +15,7 @@ import sys
 from luria import (ack, adr_index, cli, collect, concretize, export, facts,
                    init, link_refs, lint, migrate, new, relate, release_notes,
                    remotes, repair,
-                   reports, site, upgrade, view_pins, unconcretize)
+                   reports, site, upgrade, unconcretize)
 
 
 def test_every_command_is_registered():
@@ -27,7 +27,7 @@ def test_every_command_is_registered():
         "site": site.run, "export": export.run, "facts": facts.run,
         "init": init.run, "reports": reports.run,
         "collect": collect.run, "config": init.config_run,
-        "upgrade": upgrade.run, "views": view_pins.run,
+        "upgrade": upgrade.run,
         "unconcretize": unconcretize.run,
         "release-notes": release_notes.run,
     }

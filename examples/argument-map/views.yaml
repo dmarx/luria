@@ -1,0 +1,44 @@
+files:
+  claim-index:
+    layout: scheme-index
+    scheme: CLAIM
+    output: docs/claims/README.md
+  inf-index:
+    layout: scheme-index
+    scheme: INF
+    output: docs/inferences/README.md
+  obj-index:
+    layout: scheme-index
+    scheme: OBJ
+    output: docs/objections/README.md
+  argument:
+    layout: chain
+    chain: argument
+    output: docs/argument.md
+  uncontested:
+    layout: chain
+    chain: uncontested
+    output: docs/uncontested.md
+  claim-status:
+    layout: value-page
+    each: CLAIM.status
+    output: docs/claims/status/{term}.md
+  inf-status:
+    layout: value-page
+    each: INF.status
+    output: docs/inferences/status/{term}.md
+  obj-status:
+    layout: value-page
+    each: OBJ.status
+    output: docs/objections/status/{term}.md
+  unfinished:
+    layout: outline
+    patterns:
+    - unfinished
+    output: docs/unfinished.md
+  steps:
+    layout: outline
+    patterns:
+    - steps
+    - disputed
+    output: docs/disputes.md

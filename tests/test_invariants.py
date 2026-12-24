@@ -56,7 +56,6 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     invariant: tags
 """
 
@@ -70,7 +69,6 @@ def project(tmp_path, monkeypatch, extra: str = merged(RELATIONS, CHAIN)) -> Pat
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                   """, extra))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
@@ -288,7 +286,6 @@ ON_RELATION = RELATIONS.replace("""      extends:
 CROSS = ON_RELATION + """
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:
@@ -367,7 +364,6 @@ chains:
   evidence:
     scheme: SOTA
     relation: source
-    output: docs/evidence.md
 """)
     with pytest.raises(ValueError, match="points at LIT rather than SOTA"):
         config.current()
@@ -384,7 +380,6 @@ def test_an_invariant_the_far_scheme_cannot_hold_is_refused(
     project(tmp_path, monkeypatch, RELATIONS + """
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:

@@ -1,0 +1,114 @@
+# luria/rendering_keys.py
+"""The keys that asked luria for a page it no longer writes, and the
+publication binding that writes each page now (ADR-171, removed at parity).
+
+One mapping, read twice: the loader refuses a record that still sets one
+of these keys and names the binding in its message, and `luria upgrade
+publication` writes the same bindings into views.yaml and deletes the
+keys. Two copies would be two answers to "what replaces this key", and the
+upgrade would be the one that drifted (DP-004).
+
+It reads the raw, parsed `luria.yaml`, never a loaded config: the config
+these keys are in is the one the loader now refuses.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+# The templates luria shipped whose pages mantle has a layout for.
+VALUE_TEMPLATE = "luria:scheme-value.md.j2"
+PATTERN_TEMPLATE = "luria:pattern.md.j2"
+
+
+@dataclass(frozen=True)
+class Moved:
+    """One key luria no longer reads: `where` it is, the `name` and
+    `binding` of the views.yaml `files:` entry that writes its page now, or
+    no binding and a `note` when the page has to be moved by hand."""
+    where: str
+    name: str
+    binding: dict | None
+    note: str = ""
+
+
+def _scheme_moves(prefix: str, spec: dict) -> list[Moved]:
+    render = spec.get("render")
+    if render == "document":
+        return []
+    if render is None and "output" not in spec:
+        # An index beside the sources was the default, and it is the one case
+        # no key names: `luria lint` finds its committed page instead.
+        return []
+    where = f"schemes.{prefix}.{'render' if render is not None else 'output'}"
+    view = str(spec.get("output") or spec.get("dir") or "").rstrip("/")
+    if render not in (None, "index"):
+        return [Moved(where, "", None, f"`render: {render}` is no rendering luria knows")]
+    return [Moved(where, f"{prefix.lower()}-index",
+                  {"layout": "scheme-index", "scheme": prefix,
+                   "output": f"{view}/README.md"})]
+
+
+def _view_move(name: str, spec: dict) -> Moved:
+    where = f"views.{name}"
+    template = str(spec.get("template") or "")
+    output = str(spec.get("output") or "")
+    each = str(spec.get("each") or spec.get("field") or "")
+    if template == VALUE_TEMPLATE and "." in each:
+        return Moved(where, name, {"layout": "value-page", "each": each, "output": output})
+    patterns = spec.get("patterns") or ([spec["pattern"]] if spec.get("pattern") else [])
+    if template == PATTERN_TEMPLATE and patterns:
+        return Moved(where, name, {"layout": "outline", "patterns": list(patterns),
+                                   "output": output})
+    return Moved(where, name, None,
+                 f"its template `{template}` is this record's own: write it by hand "
+                 f"as a mantle composition or query")
+
+
+def moves(parsed: dict) -> list[Moved]:
+    """Every key in `parsed` (a luria.yaml, as written) that asks luria for a
+    page, in the order the file declares them."""
+    out: list[Moved] = []
+    for prefix, spec in (parsed.get("schemes") or {}).items():
+        if isinstance(spec, dict):
+            out += _scheme_moves(str(prefix).upper(), spec)
+    for name, spec in (parsed.get("chains") or {}).items():
+        if isinstance(spec, dict) and spec.get("output"):
+            out.append(Moved(f"chains.{name}.output", str(name),
+                             {"layout": "chain", "chain": str(name),
+                              "output": str(spec["output"])}))
+    # A pattern with an `output` had a page, shared by every pattern naming
+    # the same output: one outline binding per page, named for its first.
+    pages: dict[str, list[str]] = {}
+    for name, spec in (parsed.get("patterns") or {}).items():
+        if isinstance(spec, dict) and spec.get("output"):
+            pages.setdefault(str(spec["output"]), []).append(str(name))
+    for output, names in pages.items():
+        for name in names:
+            out.append(Moved(f"patterns.{name}.output", names[0],
+                             {"layout": "outline", "patterns": names, "output": output}))
+    for name, spec in (parsed.get("views") or {}).items():
+        out.append(_view_move(str(name), spec if isinstance(spec, dict) else {}))
+    return out
+
+
+def _inline(binding: dict) -> str:
+    def value(v):
+        return f"[{', '.join(map(str, v))}]" if isinstance(v, list) else str(v)
+    return "{" + ", ".join(f"{k}: {value(v)}" for k, v in binding.items()) + "}"
+
+
+def refusal(found: list[Moved], docs_url: str) -> str:
+    """The loader's message: every key at once, each with what replaces it."""
+    lines = []
+    for m in found:
+        if m.binding is not None:
+            lines.append(f"  - {m.where}: views.yaml `files.{m.name}: {_inline(m.binding)}`")
+        else:
+            lines.append(f"  - {m.where}: {m.note}")
+    return ("luria.yaml: luria writes no views since 3.0; mantle's publication "
+            "(views.yaml) does (ADR-171). These keys ask luria for a page:\n"
+            + "\n".join(lines) + "\n"
+            "`luria upgrade publication` writes each binding into views.yaml and "
+            "deletes the key; what it cannot move it names. How: "
+            f"{docs_url}how-to/publishing.md#upgrade-a-2x-record")

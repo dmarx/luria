@@ -112,7 +112,6 @@ def test_journal_entries_are_exported(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text(
         "issue_url: https://example.test/{n}\n"
         "schemes:\n  ADR:\n    dir: record/decisions.d\n"
-        "    output: docs/decisions\n"
         "journals:\n  devlog:\n    dir: record/devlog.d\n"
         "    output: docs/devlog\n    granularity: month\n",
         encoding="utf-8")

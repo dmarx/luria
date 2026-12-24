@@ -25,13 +25,11 @@ issue_url: https://example.test/issues/{n}
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     references:
       rests_on: {scheme: CLAIM, many: true, required: false}
       answers: {scheme: QUESTION, many: true, required: false}
   QUESTION:
     dir: record/questions.d
-    output: docs/questions
 patterns:
   inverted_premise:
     match: "(c:CLAIM {status: 'Active'})-[:rests_on]->(p:CLAIM {status: 'Proposed'})"

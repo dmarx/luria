@@ -19,14 +19,16 @@ Everything in a Luria record divides into two kinds of file:
   filed under `record/`. A source is cheap to write, trivial to review in a
   PR, and never conflicts with a neighbour, because every contribution is a
   new file.
-- **Views** are written by `luria index`: the decision index and its tag
-  pages, the rendered principles document, journal books, the status
-  reports, the badge counts in the README — and, on demand rather than
-  committed, the SQLite database `luria export` writes for asking the
-  record questions. A view directory holds *only*
-  generated files — `luria lint` fails on a stray hand-written file inside
-  one, and `luria index --check` on the default branch fails on a stale
-  view, so a reader can trust that what they see reflects the sources.
+- **Views** are generated. `luria index` writes the ones that describe the
+  record itself — the rendered principles document, the status reports,
+  the record and configuration references, the badge counts in the README —
+  and mantle's publication (`views.yaml`) writes the pages a reader browses:
+  the decision index and its tag pages, journal books, chain and outline
+  pages ([ADR-171](../record/decisions.d/ADR-171.md)). On demand rather than committed, `luria export` writes
+  the SQLite database for asking the record questions. A view directory
+  holds *only* generated files — the lint fails on a stray hand-written file
+  inside one, and `luria index --check` on the default branch fails on a
+  stale view, so a reader can trust that what they see reflects the sources.
 
 The split is the whole trick. Contributors write into an append-only pile;
 readers get curated, cross-linked pages; and nothing depends on anyone
@@ -45,8 +47,6 @@ default.
 schemes:
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    render: index
 ```
 
 A scheme is a family of documents with **codes**: `RFC-001`, `RFC-002`.
@@ -74,26 +74,22 @@ summary: >-
 
 #### What each render produces
 
-Every scheme declares a `render`. Which one you want is a question about how
-the set is read — [designing a record](modeling.md#index-or-document) is that
+A scheme is read one of two ways — [designing a record](modeling.md#index-or-document) is that
 question. What each one *does*:
 
-| | `render = "index"` | `render = "document"` |
+| | an index (no `render`) | `render = "document"` |
 |---|---|---|
 | the reading | one entry at a time, arrived at by a link | the whole set, in order |
-| `output` means | a **directory** the view renders into | the assembled **file** itself |
-| what is generated | `README.md`, a table of every entry, plus `<field>/<value>.md` per value of each grouped field | one page, every body concatenated |
+| who writes the page | mantle, from a `layout: scheme-index` binding in `views.yaml` | `luria index`, at the scheme's `output` |
+| what is generated | `README.md`, a table of every entry, plus a page per value of each field a `value-page` binding names | one page, every body concatenated |
 | a citation lands on | the entry's own file — `ADR-012.md` | a section anchor — `design-principles.md#dp-3` |
 | the `axis:` vocabulary | orders the index and titles the value pages | unused; an assembled document groups by nothing |
 | `inert-status` | applies | exempt — every principle being in force is the expected state, not a dead field |
 | cited from a remote | `remotes.X.schemes.Y.dir = …` | `document = …`, with an optional `anchor` |
 
-Watch `output`, which means something different in each: `docs/rfcs` for an
-index is a directory that will come to contain `README.md` and `tags/`, while
-`docs/interfaces.md` for a document is the page itself.
-
-Unset, either render puts the view beside its sources — the collocated shape
-a project has before it splits `docs/` from `record/`.
+`output` is a document scheme's key alone: the assembled page itself, such
+as `docs/interfaces.md`. Unset, the page lands beside its sources — the
+collocated shape a project has before it splits `docs/` from `record/`.
 
 ### Journals — dated entries that persist
 
@@ -101,18 +97,17 @@ a project has before it splits `docs/` from `record/`.
 journals:
   devlog:
     dir: record/devlog.d
-    output: docs/devlog
     granularity: month
 ```
 
 A journal entry is filed at `yyyy/mm/dd/hhmmss.md` and is true about the
-day it was written: never revised, and never expected to stay current. `luria index` renders the entries into **books** — one
+day it was written: never revised, and never expected to stay current. mantle's publication renders the entries into **books** — one
 page per year, month, or day, with a contents list — plus an index of all
-books. Because sources persist and every entry is a fresh path, a journal
+books (a `layout: journal-book` binding). Because sources persist and every entry is a fresh path, a journal
 is safe to write into without coordinating with anyone.
 
 A project can run several — a devlog, an incident log, meeting notes — each
-with its own table, granularity and output.
+with its own table, granularity and books.
 
 ### Fragment directories — pieces assembled later
 
@@ -333,13 +328,12 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     title: Lines of work
 ```
 
 Where a reference gives one document its neighbours, a chain answers the
 question no single document holds — *what line of work is this a step in* —
-and renders the sequences on one page. A cycle, or a comparison held on one
+and a `layout: chain` binding renders the sequences on one page. A cycle, or a comparison held on one
 side only, becomes a finding rather than a page that quietly omits it.
 
 Some lines run through documents of another kind: an argument goes claim →
@@ -357,10 +351,10 @@ config loads, and the page names what each step went *through*
 ([ADR-129](../record/decisions.d/ADR-129.md), `examples/argument-map`).
 
 A pattern that is not a line — a thesis nothing objects to, an inference
-with no conclusion yet — takes an `output:` instead, and renders as a page
-of its matches, a view luria supplies ([ADR-132](../record/decisions.d/ADR-132.md)). The page nests its
-matches by shared prefix, each step written as a chain writes one, and
-patterns naming the same `output` merge into one outline.
+with no conclusion yet — renders as a page of its matches, a `layout:
+outline` binding naming the patterns ([ADR-132](../record/decisions.d/ADR-132.md)). The page nests its
+matches by shared prefix, each step written as a chain writes one, and the
+patterns one binding names merge into one outline.
 
 **Tag rules.** A vocabulary says what a value *means*; a group says which of
 them may appear together, because some fields are an axis rather than a pile.
@@ -415,23 +409,21 @@ an absent field as `B` — and is never written into the source. The index
 groups by every such field alike: `status` and `tags` are two instances of
 this shape, not two special cases beside it.
 
-**A value page exists only because a view renders it** ([ADR-147](../record/decisions.d/ADR-147.md)). The index
+**A value page exists only because a binding renders it** ([ADR-147](../record/decisions.d/ADR-147.md)). The index
 names each value with its count; a page listing one value's documents is a
-view, declared per field, from luria's template or your own:
+`value-page` binding in mantle's publication, declared per field:
 
 ```yaml
-views:
+# views.yaml
+files:
   scene-worlds:
-    template: luria:scheme-value.md.j2   # or record/views.d/world.md.j2
+    layout: value-page
     each: SCENE.worlds
     output: docs/scenes/worlds/{term}.md
 ```
 
-Without the view there are no such pages and nothing links to one; with it,
-the index and each document's site page link the value to its page. A
-template of your own gets the page's context (documented in the header of
-`luria:scheme-value.md.j2`) and every view's functions, so it decides what a
-value's page shows.
+Without the binding there are no such pages and nothing links to one; with
+it, the index and each document's site page link the value to its page.
 
 **What a rule says when it fires.** A vocabulary or a tag group can carry an
 `alert` — prose printed after its own violation:

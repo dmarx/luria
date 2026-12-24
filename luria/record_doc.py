@@ -83,8 +83,10 @@ def schemes_rows(cfg) -> list[list[str]]:
     for prefix, s in cfg.schemes.items():
         if s.render == "document":
             view = f"{_rel(cfg, s.output)} (one page, read as a whole)"
+        elif (index := cfg.published_indexes.get(prefix)) is not None:
+            view = f"{_rel(cfg, index)} (an index mantle writes)"
         else:
-            view = f"{_rel(cfg, s.index_path)} + tag pages"
+            view = "—"
         rows.append([f"`{prefix}-001`", _rel(cfg, s.dir, dir=True), view])
     return rows
 
@@ -239,12 +241,11 @@ def context(cfg) -> dict:
 
 
 def render() -> str:
-    """The page: `luria:record.md.j2` over `context`, in the sandbox every
-    view renders in (ADR-130). Not linked: the page is made of example
-    codes, and the codes its prose cites are luria's own."""
-    from . import views
-    return views._environment().get_template(TEMPLATE).render(
-        context(current()))
+    """The page: `luria:record.md.j2` over `context`, in luria's template
+    sandbox (`templating`). Not linked: the page is made of example codes,
+    and the codes its prose cites are luria's own."""
+    from . import templating
+    return templating.shipped(TEMPLATE).render(context(current()))
 
 
 def outputs(out_dir: Path | None = None) -> dict[Path, str]:

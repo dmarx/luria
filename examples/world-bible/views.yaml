@@ -1,0 +1,17 @@
+files:
+  scene-index:
+    layout: scheme-index
+    scheme: SCENE
+    output: docs/scenes/README.md
+  scene-tags:
+    layout: value-page
+    each: SCENE.tags
+    output: docs/scenes/tags/{term}.md
+  scene-worlds:
+    layout: value-page
+    each: SCENE.worlds
+    output: docs/scenes/worlds/{term}.md
+  scene-status:
+    layout: value-page
+    each: SCENE.status
+    output: docs/scenes/status/{term}.md

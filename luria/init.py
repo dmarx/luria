@@ -264,14 +264,17 @@ def _scheme_entry(prefix: str, render: str) -> tuple[dict, str]:
     """One scheme's table and the comment that introduces it."""
     from .statuses import DEFAULT_STATUSES
     slug = _slug(prefix)
-    output = "docs/%s.md" % slug if render == "document" else "docs/%s" % slug
     reading = ("read as a whole, so its entries concatenate into one page"
                if render == "document" else
-               "browsed one at a time, so its view is an index plus tag pages")
+               "browsed one at a time, so mantle's publication indexes it\n"
+               "(views.yaml, LU-ADR-171)")
+    # Only a document scheme names a page here: luria writes it. An index
+    # is mantle's, bound in views.yaml.
+    page = ({"output": "docs/%s.md" % slug, "render": render}
+            if render == "document" else {})
     return {
         "dir": "record/%s.d" % slug,
-        "output": output,
-        "render": render,
+        **page,
         # Every scheme names the same vocabulary rather than getting a copy
         # of it, which is the whole point of the table being central
         # (ADR-098) — and it names it where every other controlled
@@ -501,7 +504,40 @@ def _statuses_yaml(scheme) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _views(cfg: Config) -> str:
+PUBLICATION = "views.yaml"
+
+
+def publication(cfg: Config) -> dict[str, dict]:
+    """The views.yaml `files:` a fresh record starts with: an index for
+    each scheme browsed one at a time, beside its siblings under `docs/`,
+    and a journal's books where the journal says. mantle writes them
+    (LU-ADR-171); luria writes only a `render: document` page."""
+    rel = lambda p: os.path.relpath(p, cfg.root).replace(os.sep, "/")  # noqa: E731
+    files: dict[str, dict] = {}
+    for s in cfg.schemes.values():
+        if s.render == "document":
+            continue
+        where = cfg.docs / s.dir.name.removesuffix(".d")
+        files[f"{s.prefix.lower()}-index"] = {
+            "output": rel(where / "README.md"), "layout": "scheme-index",
+            "scheme": s.prefix}
+    for name, j in cfg.journals.items():
+        files[f"{name}-books"] = {"output": rel(j.output),
+                                  "layout": "journal-book", "journal": name}
+    return files
+
+
+def _publication_text(files: dict[str, dict]) -> str:
+    import yaml
+    head = ("# What mantle writes from this record (LU-ADR-171): each entry under\n"
+            "# `files:` binds a layout to the file (or directory) it writes.\n"
+            "# `mantle publish` writes them; luria checks none of them and\n"
+            "# links a value to its page where one is bound here.\n")
+    return head + yaml.safe_dump({"files": files}, sort_keys=False,
+                                 allow_unicode=True)
+
+
+def _views(cfg: Config, indexes: dict[str, Path]) -> str:
     """The docs index's bullet list — one line per view this record renders,
     derived from the config so the list and the record cannot disagree about
     what exists (the docs-index lint would catch it, but a scaffold that
@@ -510,18 +546,20 @@ def _views(cfg: Config) -> str:
     lines = []
     for s in cfg.schemes.values():
         if s.render == "document":
-            target = s.output if s.output else s.view / "README.md"
+            target = s.output
             if s.prefix == "DP":
                 lines.append(f"- [Design principles]({rel(target)}) — standing "
                              "values, numbered.")
             else:
                 lines.append(f"- [{s.prefix} documents]({rel(target)}) — the "
                              "set, read as one page.")
+        elif (index := indexes.get(s.prefix)) is None:
+            continue
         elif s.prefix == "ADR":
-            lines.append(f"- [Decisions]({rel(s.index_path)}) — choices, with "
+            lines.append(f"- [Decisions]({rel(index)}) — choices, with "
                          "their alternatives.")
         else:
-            lines.append(f"- [{s.prefix} index]({rel(s.index_path)}) — one "
+            lines.append(f"- [{s.prefix} index]({rel(index)}) — one "
                          "entry per document, with status and tags.")
     for j in cfg.journals.values():
         lines.append(f"- [{j.title}]({rel(j.output / 'README.md')}) — the "
@@ -584,8 +622,14 @@ def plan(into: Path, config_arg: str | None = None,
         files[journal.dir / "_template.md"] = _read("record/devlog.d/_template.md")
     for name in cfg.fragments:
         files[into / name / "_template.md"] = _read("record/changelog.d/_template.md")
+    bound = publication(cfg)
+    if bound and not (into / PUBLICATION).exists():
+        files[into / PUBLICATION] = _publication_text(bound)
+    indexes = cfg.published_indexes or {
+        str(b["scheme"]): into / str(b["output"]) for b in bound.values()
+        if b["layout"] == "scheme-index"}
     files[cfg.docs / "README.md"] = _read("docs/README.md").replace(
-        "{views}", _views(cfg))
+        "{views}", _views(cfg, indexes))
     files[into / "CLAUDE.md"] = _claude_md(cfg, into)
     # The file each fragment directory collects into, with the marker the
     # collector inserts at. Without it the first `luria collect` on a fresh

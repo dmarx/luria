@@ -1,0 +1,167 @@
+# luria/publication_upgrade.py
+"""`luria upgrade publication` — move the pages luria wrote to mantle's
+publication (ADR-171, removed at parity).
+
+For each key that asked luria for a page (`rendering_keys.moves`), it
+writes the views.yaml `files:` binding that writes the page now and deletes
+the key from luria.yaml. Two kinds of page no key names, and it finds them
+by the stamp `luria index` left on the committed file:
+
+- a scheme's index beside its sources, which was the default;
+- a journal's books, which `journals.<name>.output` placed.
+
+A binding already in views.yaml for the same output is kept as it is, so a
+second run writes nothing. A page it cannot move (a view over a template of
+the record's own) it names, and leaves its key for a person to move by hand.
+
+Nothing here goes through `config.load()`: the config this repairs is the
+one the loader refuses.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import yaml
+
+from . import writes, yaml_edit
+from .rendering_keys import Moved, moves
+
+PUBLICATION = "views.yaml"
+STAMP = "by `luria index`"
+
+
+def _stamped(path: Path) -> bool:
+    try:
+        return STAMP in path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+def _unkeyed(root: Path, parsed: dict) -> list[Moved]:
+    """The pages luria wrote that no key asked for, found by their stamp."""
+    out = []
+    for prefix, spec in (parsed.get("schemes") or {}).items():
+        spec = spec if isinstance(spec, dict) else {}
+        if "render" in spec or "output" in spec or not spec.get("dir"):
+            continue
+        index = f"{str(spec['dir']).rstrip('/')}/README.md"
+        if _stamped(root / index):
+            out.append(Moved(f"schemes.{str(prefix).upper()}", f"{str(prefix).lower()}-index",
+                             {"layout": "scheme-index", "scheme": str(prefix).upper(),
+                              "output": index}))
+    for name, spec in (parsed.get("journals") or {}).items():
+        output = str((spec or {}).get("output") or "").rstrip("/")
+        if output and _stamped(root / output / "README.md"):
+            out.append(Moved(f"journals.{name}", f"{name}-books",
+                             {"layout": "journal-book", "journal": str(name), "output": output}))
+    return out
+
+
+def _delete(doc, where: str) -> None:
+    """Delete `schemes.P.render`, `chains.N.output` or `views.N` from the
+    round-trip document; a `views:` left empty goes too."""
+    *path, key = where.split(".")
+    parent = yaml_edit.at(doc, tuple(path)) if path else doc
+    if parent is not None and key in parent:
+        del parent[key]
+    if path == ["views"] and not doc.get("views"):
+        del doc["views"]
+
+
+def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
+    """(new luria.yaml, new views.yaml, what moved, what it could not)."""
+    config_text = (root / "luria.yaml").read_text(encoding="utf-8")
+    parsed = yaml.safe_load(config_text) or {}
+    wrapped = "luria" in parsed
+    parsed = parsed.get("luria", parsed)
+    found = moves(parsed)
+    # A scheme whose index was explicit has dropped out of `_unkeyed`
+    # already; one that was the default index beside its sources is there.
+    found += _unkeyed(root, parsed)
+    publication = root / PUBLICATION
+    views_text = publication.read_text(encoding="utf-8") if publication.exists() else ""
+    views = yaml_edit.load(views_text) if views_text.strip() else yaml_edit.load("files: {}\n")
+    files = yaml_edit.ensure(views, ("files",))
+    taken = {str((b or {}).get("output") or ""): n for n, b in files.items()}
+    moved, by_hand = [], []
+    config = yaml_edit.load(config_text)
+    body = config["luria"] if wrapped else config
+    for m in found:
+        if m.binding is None:
+            by_hand.append(m)
+            continue
+        if m.binding["output"] not in taken:
+            name = m.name if m.name not in files else f"{m.name}-page"
+            files[name] = m.binding
+            taken[m.binding["output"]] = name
+        moved.append(m)
+        # The keys that asked for the page go; a page found by its stamp
+        # (`schemes.P`, `journals.N`) was asked for by no key, and a
+        # scheme's `output` is dropped below with every other one.
+        if m.where.endswith(".render") or m.where.startswith(("chains.", "patterns.", "views.")):
+            _delete(body, m.where)
+    # A non-document scheme's `output` named where its index rendered, and
+    # nothing else; with the index bound, the key means nothing.
+    for prefix, spec in (body.get("schemes") or {}).items():
+        if spec is not None and spec.get("render") != "document" and "output" in spec:
+            del spec["output"]
+    return yaml_edit.dump(config), yaml_edit.dump(views), moved, by_hand
+
+
+def bind(root: Path, name: str, binding: dict) -> str:
+    """Add `binding` to views.yaml under `name`, keeping every comment;
+    a binding already writing the same output is kept, and its name
+    returned."""
+    publication = root / PUBLICATION
+    text = publication.read_text(encoding="utf-8") if publication.exists() else ""
+    views = yaml_edit.load(text) if text.strip() else yaml_edit.load("files: {}\n")
+    files = yaml_edit.ensure(views, ("files",))
+    for n, b in files.items():
+        if str((b or {}).get("output") or "") == binding["output"]:
+            return str(n)
+    name = name if name not in files else f"{name}-page"
+    files[name] = binding
+    writes.write_text(publication, yaml_edit.dump(views))
+    return name
+
+
+def _unchanged(root: Path, config_text: str, views_text: str) -> bool:
+    """Whether the plan writes what is already there: every page bound, and
+    no key left asking for one — a second run."""
+    publication = root / PUBLICATION
+    return (config_text == (root / "luria.yaml").read_text(encoding="utf-8")
+            and publication.exists()
+            and views_text == publication.read_text(encoding="utf-8"))
+
+
+def run(root: Path, dry_run: bool = False) -> None:
+    config_text, views_text, moved, by_hand = plan(root)
+    if _unchanged(root, config_text, views_text):
+        moved = []
+    for m in moved:
+        b = m.binding
+        print(f"  {m.where} → views.yaml files: {b['layout']} at {b['output']}")
+    for m in by_hand:
+        print(f"  {m.where}: not moved — {m.note}", file=sys.stderr)
+    if not moved and not by_hand:
+        print("luria upgrade publication: nothing to move — luria.yaml asks luria for no page")
+        return
+    if dry_run:
+        print(f"(dry run: {len(moved)} page(s) would move; nothing written)")
+        return
+    writes.write_text(root / "luria.yaml", config_text)
+    writes.write_text(root / PUBLICATION, views_text)
+    print(f"luria upgrade publication: {len(moved)} page(s) bound in views.yaml"
+          + (f"; {len(by_hand)} to move by hand (above)" if by_hand else "")
+          + ". mantle writes them now: run `mantle publish` (or its action) to write them.")
+
+
+def pending(root: Path) -> bool:
+    """Whether this record still asks luria for a page, by key or by stamp."""
+    try:
+        config_text, views_text, _, by_hand = plan(root)
+        return bool(by_hand) or not _unchanged(root, config_text, views_text)
+    except (OSError, yaml.YAMLError):
+        return False

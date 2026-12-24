@@ -88,17 +88,14 @@ def check_docs_index(errors: list[str]) -> None:
     # index (the decision index, a journal's book list), so the docs index
     # links the entrypoint and the rest indexes itself (ADR-021).
     exempt = ({s.dir for s in cfg.schemes.values()}
-              | {s.view for s in cfg.schemes.values() if s.render == "index"}
-              | {s.vocab_dir(f) for s in cfg.schemes.values()
-                 if s.render == "index" for f in s.grouped_fields}
               | {j.dir for j in cfg.journals.values()}
-              | {j.output for j in cfg.journals.values()}
-              # A view rendered per term (`each:`) owns its pages' directory
-              # as a tag directory is owned: `view_dirs` sweeps its orphans.
-              | {v.output.parent for v in cfg.views.values() if v.each}
-              # So does a file mantle's publication binds once per term
-              # (views.yaml, ADR-171): luria no longer knows the pages, only
-              # where they land.
+              # What mantle's publication writes (views.yaml, ADR-171): a
+              # directory it binds whole (a journal's books), the directory
+              # of a scheme index it binds, and of a file it binds once per
+              # term. luria knows where they land, not what they are.
+              | {p for p in cfg.published if p.suffix != ".md"}
+              | {p.parent for p in cfg.published if p.name == "README.md"}
+              | {p.parent for p in cfg.published_values.values()}
               | {p.parent for p in cfg.published if config_mod.PLACEHOLDER in p.name}
               | {cfg.reports})
     pages = sorted(cfg.docs.glob("*.md"))
@@ -167,7 +164,6 @@ def check_frontmatter(errors: list[str]) -> None:
             # field now, checked in `check_contracts` with every other
             # obligation — one implementation, and a scheme with no axis is
             # not told it is missing one (ADR-098).
-
 
 
 def check_form_text(errors: list[str]) -> None:
@@ -583,7 +579,6 @@ def check_wikilinks(errors: list[str]) -> None:
                               "link — run `luria link --fix`")
 
 
-
 def cite_target_lines() -> list[str]:
     """`cite = "page"` in a record whose pages are not published.
 
@@ -662,8 +657,7 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "hand-written-urls",
             "broken-targets", "remote-drift", "inert-status",
             "legacy-spellings", "split-codes", "narrow-titles", "stale-directives",
-            "template-drift", "broken-chains", "retired-transclusions",
-            "view-drift",
+            "template-drift", "broken-chains",
             "one-sided-relations", "derived-relations",
             "duplicate-relations", "divergent-relations",
             "unbound-relations", "unbound-lines",
@@ -789,17 +783,11 @@ def spent_upgrades() -> list[str]:
 LOOKUP_CLASSES = ("unresolved-codes", "foreign-temp-codes")
 
 
-# The classes that read the rendered views. They are reported by
-# `luria index --verify`, not by the lint, which renders nothing.
-RENDER_CLASSES = ("retired-transclusions", "view-drift")
-
-
 def status_sections(quick: bool = False
                     ) -> list[tuple[str, str, list[str]]]:
     """Every status finding the lint reports, as (class, headline, detail
     lines) — computed once, so the warning path and the `fail_on` path
-    cannot disagree. `quick` stops after the `LOOKUP_CLASSES`. The
-    `RENDER_CLASSES` are `view_checks.render_sections`'."""
+    cannot disagree. `quick` stops after the `LOOKUP_CLASSES`."""
     docs = ref_status.load_docs()
     # `scan()`, not `scan(docs=docs)`, for the reason `reports.reference_status`
     # gives: the same corpus either way, and only the bare call is served
@@ -1177,26 +1165,13 @@ def report_warnings(errors: list[str], quick: bool = False) -> None:
     to be pointed at — so by default every class here is reported and none
     fails the build. A project that wants a class *enforced* names it in
     `lint.fail_on`, and its unacknowledged rows become violations;
-    the acknowledgement directives keep working either way.
-
-    The classes that read the rendered views are not the lint's: they are
-    reported by `luria index --verify` (`view_checks`), through `enforce`."""
+    the acknowledgement directives keep working either way."""
     dials = _dials(errors, quick)
     sections = status_sections(quick=quick)
     # Only for a class this run computed can an absent section mean it is
-    # clear: a quick lint computes the lookup classes, and no lint computes
-    # the rendering's.
-    asked = (set(LOOKUP_CLASSES) if quick
-             else set(failable()) - set(RENDER_CLASSES))
+    # clear: a quick lint computes the lookup classes alone.
+    asked = set(LOOKUP_CLASSES) if quick else set(failable())
     _apply(errors, sections, asked, *dials)
-
-
-def enforce(errors: list[str], sections: list[tuple[str, str, list[str]]],
-            asked: set[str]) -> None:
-    """Apply `fail_on`, `mute` and `baseline` to sections computed outside
-    the lint. The dials themselves are checked by the lint, once, so a
-    misconfigured one is not reported twice."""
-    _apply(errors, sections, asked, *_dials([], quick=True))
 
 
 def _dials(errors: list[str], quick: bool
@@ -1331,8 +1306,8 @@ QUICK_SKIPS = ("every status warning but unresolved-codes and "
 def run(quick: bool = False) -> None:
     """Check the record; exits 1 with one line per violation.
 
-    The lint reads sources and renders nothing: what only the rendered
-    views can show is `luria index --verify`'s (`view_checks`).
+    The lint reads sources and renders nothing: what only luria's own
+    rendered views can show is `luria index --verify`'s (`view_checks`).
 
     `--quick` runs the checks that read one document at a time and the
     one-hop lookups (`LOOKUP_CLASSES`), and skips what reads further
@@ -1372,6 +1347,8 @@ def _findings(quick: bool = False) -> list[str]:
     check_version_history(errors)
     check_bare_refs(errors)
     check_wikilinks(errors)
+    from . import stamps
+    stamps.check(errors)
     report_warnings(errors, quick=quick)
     return errors
 

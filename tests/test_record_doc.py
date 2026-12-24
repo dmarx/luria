@@ -30,7 +30,6 @@ paths:
 schemes:
   RFC:
     dir: spec.d
-    output: documentation/specs
 fragments:
   news.d:
     file: NEWS.md

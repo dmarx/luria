@@ -71,7 +71,7 @@ from .adr_index import escape_cell
 from .config import (FAMILIES, Chain, FieldGroup, Fragment, Journal,
                      NamedPattern, PlainField, Reference, Remote, Role,
                      RemoteScheme, RequiredWhen, RegisteredRelation, FieldUse,
-                     Scheme, Site, TagGroup, View, Vocabulary, VocabularyTable,
+                     Scheme, Site, TagGroup, Vocabulary, VocabularyTable,
                      current)
 from . import writes
 
@@ -105,7 +105,7 @@ repository.
 ## The shape of the file
 
 The tables below are the whole schema. Seven of them — `schemes`,
-`fragments`, `journals`, `remotes`, `chains`, `patterns` and `views` — are
+`fragments`, `journals`, `remotes`, `chains`, `patterns` and `roles` — are
 *families*: you name the
 entries, and the name you choose becomes part of the vocabulary.
 `schemes.RFC` is how a project gets RFCs; `journals.incidents` is how it gets
@@ -134,11 +134,10 @@ it to inherit from.
 | `vocabularies.<name>` | value sets a scheme's fields point at by name | — |
 | `schemes.X` | a referable document family: `ADR`, `RFC`, `SPEC` | yes, keyed by prefix |
 | `fragments.<dir>` | many small files assembled into one document | yes, keyed by directory |
-| `journals.X` | dated entries that persist, rendered into books | yes, keyed by name |
-| `chains.X` | a relation walked transitively, rendered as sequences | yes, keyed by name |
+| `journals.X` | dated entries that persist | yes, keyed by name |
+| `chains.X` | a relation walked transitively | yes, keyed by name |
 | `patterns.X` | a path between documents no single field holds | yes, keyed by name |
 | `roles.X` | files that play a part by where they live, for patterns | yes, keyed by name |
-| `views.X` | a Jinja template rendered over the record into a file | yes, keyed by name |
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
 | `code` | which source files are scanned for stale references | — |
 | `lint` | which warning classes fail, and which are not reported | — |
@@ -268,11 +267,6 @@ PROSE: dict[type, tuple[str, str]] = {
      "follow what they cite, as `(w:working)-[:CITES]->(c:CLAIM)`. A file "
      "is not a document: it has no code and no frontmatter, so a role node "
      "takes no property and leaves only by `CITES`."),
-    View: ("Views — `views.X`",
-     "One entry per Jinja template rendered over the record into a file. "
-     "Every other view is a generator luria ships; a view is one the project "
-     "writes, for any projection of its record the generators do not cover — "
-     "an agent's bootloader, a manuscript, a page of documentation."),
     Remote: ("Remotes — `remotes.X`",
      "One entry per foreign project whose codes this record cites. The `uid` "
      "key is the general case: with a regex and a URL template, a remote need "
@@ -309,7 +303,7 @@ NOT_A_TABLE = ("Config",)
 #: of the page instead of nowhere.
 ORDER = [Scheme, Vocabulary, PlainField, RequiredWhen, Reference, TagGroup,
          FieldGroup, VocabularyTable, Fragment, Journal, Chain,
-         NamedPattern, Role, View, Remote,
+         NamedPattern, Role, Remote,
          RemoteScheme, RegisteredRelation, FieldUse, Site]
 
 
@@ -350,8 +344,7 @@ SECTIONS: list[tuple[str, type, str]] = sections()
 # it, as a row like any other key.
 SECTION_SUBTREES: frozenset[str] = frozenset(
     {"paths", "lint", "repair", "site", "code", "schemes", "chains",
-     "patterns", "roles",
-     "views", "remotes",
+     "patterns", "roles", "remotes",
      "journals", "fragments", "vocabularies", "relations", "fields",
      "extensions"})
 
@@ -541,7 +534,6 @@ FROM_TABLE_NAME: dict[type, set[str]] = {
     Journal: {"name"},           # `journals.devlog` → name "devlog"
     NamedPattern: {"name"},      # `patterns.follows_from` → its name
     Role: {"name"},              # `roles.working` → its name
-    View: {"name"},              # `views.bootloader` → its name
     Remote: {"prefix"},          # …but `Remote.name` IS a key, deliberately
     RemoteScheme: {"prefix"},
 }

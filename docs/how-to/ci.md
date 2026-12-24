@@ -29,7 +29,7 @@ Lint is the check every run makes, on pull requests and on the default branch. I
 
 ## Generated views
 
-Views — the decision index, tag pages, devlog books, reports, the README badges — are written and committed on the default branch only. A branch carries no views of its own and is not checked for them: it carries stale views by design, and `luria lint` reads sources ([ADR-068](../../record/decisions.d/ADR-068.md)).
+Views — the reports and the README badges `luria index` writes, and the decision index, tag pages and devlog books mantle's `publish` action writes after it — are written and committed on the default branch only. A branch carries no views of its own and is not checked for them: it carries stale views by design, and `luria lint` reads sources ([ADR-068](../../record/decisions.d/ADR-068.md)).
 
 So do not run `luria index --check` on pull requests. It runs once, in the generation job on the default branch, right after `luria index`: stale immediately after regenerating means the generator itself is broken. The generate action does exactly that when `views` is `"true"`.
 

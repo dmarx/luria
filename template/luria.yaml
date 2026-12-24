@@ -58,8 +58,6 @@ schemes:
       rejected. It is superseded when the choice changes, and corrected in
       place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
-    output: docs/decisions
-    render: index
     successor: superseded_by
     fields:
       status:

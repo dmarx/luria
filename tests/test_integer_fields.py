@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 from _config import merged
 
-from luria import adr_index, config, contract, views
+from luria import adr_index, config, contract
 
 
 def write(root: Path, rel: str, text: str) -> Path:
@@ -34,7 +34,6 @@ RANK = """
 schemes:
   LEAD:
     dir: record/leads.d
-    output: docs/leads
     fields:
       rank:
         type: integer
@@ -158,27 +157,6 @@ def test_the_record_page_states_the_type_range_and_default(
     assert "whole number" in line
     assert "0" in line and "100" in line
     assert "absent means `50`" in line
-
-
-def test_a_view_reads_the_default_and_can_sort_on_it(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, RANK + """
-views:
-  top:
-    template: record/views.d/top.md.j2
-    output: TOP.md
-""")
-    for n, rank in ((1, "rank: 80\n"), (2, ""), (3, "rank: 5\n")):
-        write(root, f"record/leads.d/LEAD-00{n}.md",
-              f"---\nstatus: Open\ntitle: 'Lead {n}'\ntags:\n- record\n"
-              f"date: '2026-01-01'\n{rank}---\n\n# LEAD-00{n}: Lead {n}\n")
-    write(root, "record/views.d/top.md.j2",
-          "{% for d in docs('LEAD') | sort(attribute='rank') %}"
-          "{{ d.code }}={{ d.rank }};{% endfor %}\n")
-    adr_index.forget_documents()
-    out = views.outputs()[root / "TOP.md"]
-    # The link fixer spells each code as a link; the order is what is tested.
-    plain = re.sub(r"\[([A-Z]+-\d+)\]\([^)]*\)", r"\1", out)
-    assert "LEAD-003=5;LEAD-002=50;LEAD-001=80;" in plain
 
 
 # --- the declaration --------------------------------------------------------

@@ -23,7 +23,6 @@ BASE = """
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     references:
       superseded_by: {scheme: CLAIM, many: true, required: false}
 roles:

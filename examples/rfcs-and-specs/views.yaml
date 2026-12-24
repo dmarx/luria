@@ -1,0 +1,13 @@
+files:
+  rfc-index:
+    layout: scheme-index
+    scheme: RFC
+    output: docs/rfcs/README.md
+  rfc-tags:
+    layout: value-page
+    each: RFC.tags
+    output: docs/rfcs/tags/{term}.md
+  rfc-status:
+    layout: value-page
+    each: RFC.status
+    output: docs/rfcs/status/{term}.md

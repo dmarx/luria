@@ -18,7 +18,6 @@ import pytest
 import yaml
 
 from luria import adr_index as builder, config, lint, migrate
-from _value_views import value_pages, with_value_views
 
 CONFIG = """\
 issue_url: https://example.test/issues/{n}
@@ -39,16 +38,12 @@ fields:
 schemes:
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    render: index
     axis: area
     use: [area]
     fields:
       status: {vocabulary: statuses}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     use:
     - area
     fields:
@@ -120,21 +115,6 @@ def test_documents_using_a_shared_field_are_rewritten(tmp_path, monkeypatch):
         "AREA-runtime", "AREA-storage"]
     assert _front(root / "record/notes.d/NOTE-001.md")["area"] == [
         "AREA-storage"]
-
-
-def test_the_promoted_record_lints_and_keeps_its_views(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    with_value_views(root)
-    migrate.run("0001")
-    config.reset()
-    errors: list[str] = []
-    lint.check_contracts(errors)
-    assert errors == [], errors
-    rfc = config.current().schemes["RFC"]
-    ref = next(r for r in rfc.references if r.field == "area")
-    assert ref.group and ref.scheme == ("AREA",)
-    page = builder.outputs()[root / "docs/rfcs/area/AREA-001.md"]
-    assert "RFC-001" in page
 
 
 def test_other_shared_fields_are_kept(tmp_path, monkeypatch):

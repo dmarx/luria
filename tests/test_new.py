@@ -226,7 +226,6 @@ def test_an_unfilled_summary_is_dropped_not_copied_from_the_form(project):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         """)
     config.reset()
     d = project / "record" / "decisions.d"
@@ -369,7 +368,6 @@ def test_the_heading_follows_the_title_even_when_the_form_disagreed_with_itself(
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         """)
     config.reset()
     d = project / "record" / "decisions.d"

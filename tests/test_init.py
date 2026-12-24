@@ -30,7 +30,6 @@ issue_url: https://github.com/acme/team/issues/{n}
 schemes:
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
     fields:
       status:
         vocabulary: statuses

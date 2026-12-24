@@ -38,9 +38,11 @@ def _project(root: Path, monkeypatch, cite: str | None = None,
     into `docs/design-principles.md`."""
     (root / "record" / "principles.d").mkdir(parents=True, exist_ok=True)
     (root / "docs").mkdir(parents=True, exist_ok=True)
-    output = ("docs/design-principles.md" if render == "document"
-              else "docs/principles")
-    scheme = {"dir": "record/principles.d", "render": render, "output": output}
+    # An index scheme names no page of luria's: its index is mantle's
+    # (views.yaml, ADR-171).
+    scheme = ({"dir": "record/principles.d", "render": "document",
+               "output": "docs/design-principles.md"} if render == "document"
+              else {"dir": "record/principles.d"})
     if cite is not None:
         scheme["cite"] = cite
     (root / "luria.yaml").write_text(merged({"schemes": {"DP": scheme}}))

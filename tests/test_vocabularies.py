@@ -20,7 +20,6 @@ import pytest
 
 from luria import adr_index, config, contract, doc_refs, lint, ref_status, site, site_page, view_checks
 from luria.config import current
-from _value_views import value_pages, with_value_views
 
 
 WORLDS = """\
@@ -63,7 +62,6 @@ def world(tmp_path, monkeypatch, table: dict | None = None,
     fields.setdefault("tags", {"many": True, "closed": False})
     cfg: dict = {"issue_url": "https://example.test/issues/{n}",
                  "schemes": {"SCENE": {"dir": "record/scenes.d",
-                                       "output": "docs/scenes",
                                        "axis": "tags",
                                        "fields": fields}}}
     # The values live in the config now, under the name the field asks for.
@@ -181,31 +179,6 @@ def test_a_field_has_one_declaration(tmp_path, monkeypatch):
         current()
 
 
-def test_the_field_and_its_vocabulary_may_be_named_differently(tmp_path, monkeypatch):
-    """`world:` in the frontmatter, drawn from the `worlds` vocabulary: the
-    field is the author's word, the vocabulary is the shared one's.
-
-    **Pages render under the FIELD's name**, and the finding and the record
-    line use it too. They used to render under the vocabulary's, which made a
-    config detail into a published path — so sharing a vocabulary between two
-    schemes, or renaming one, moved pages and orphaned the old directory.
-
-    inactive-ok: ADR-098 — Proposed, named as the decision that moved
-    this path; the citation is to the reasoning."""
-    root = world(tmp_path, monkeypatch, field="world", table={})
-    with_value_views(root)
-    scene(root, 1, "world: C")
-    scene(root, 2, "world: Z")
-    e, = findings()
-    assert "`world: Z` is not in the `worlds` vocabulary" in e
-    pages = {p.relative_to(root).as_posix() for p in adr_index.outputs()}
-    assert "docs/scenes/world/C.md" in pages
-    line = next(l for l in contract.describe(
-        contract.for_scheme(current().schemes["SCENE"]))
-        if not l.startswith("`tags`"))
-    assert line.startswith("`world` —") and "schemes.SCENE.fields.world" in line
-
-
 # --- the contract ---------------------------------------------------------
 
 def test_describe_names_the_values_the_default_and_both_files(tmp_path, monkeypatch):
@@ -268,98 +241,6 @@ def rendered(root: Path) -> dict[Path, str]:
     return adr_index.outputs()
 
 
-def test_the_index_renders_a_page_per_value_beside_the_tag_pages(tmp_path, monkeypatch):
-    root = world(tmp_path, monkeypatch)
-    with_value_views(root)
-    scene(root, 1, "worlds:\n- A\n- C")
-    scene(root, 2)
-    out = rendered(root)
-    pages = {p.relative_to(root).as_posix() for p in out}
-    assert {"docs/scenes/worlds/A.md", "docs/scenes/worlds/B.md",
-            "docs/scenes/worlds/C.md"} <= pages
-    assert "docs/scenes/tags/record.md" in pages
-
-
-def test_an_absent_field_lists_the_entry_under_the_default(tmp_path, monkeypatch):
-    root = world(tmp_path, monkeypatch)
-    with_value_views(root)
-    scene(root, 1, "worlds:\n- A")
-    scene(root, 2)
-    out = rendered(root)
-    b = out[root / "docs/scenes/worlds/B.md"]
-    a = out[root / "docs/scenes/worlds/A.md"]
-    assert "SCENE-002" in b and "SCENE-001" not in b
-    assert "SCENE-001" in a and "SCENE-002" not in a
-    assert "the default" in b.lower()
-
-
-def test_the_index_links_every_value_and_says_which_is_the_default(tmp_path, monkeypatch):
-    root = world(tmp_path, monkeypatch)
-    with_value_views(root)
-    scene(root, 1, "worlds:\n- A")
-    index = rendered(root)[root / "docs/scenes/README.md"]
-    assert "(worlds/A.md)" in index and "(worlds/B.md)" in index
-    assert "The unbroken line" in index
-    assert "default" in index
-
-
-def test_value_pages_are_generated_views_nobody_has_to_link(tmp_path, monkeypatch):
-    """Owned by the generator like the tag pages: a stale one is an orphan,
-    and the docs index is not asked to list them one by one."""
-    root = world(tmp_path, monkeypatch)
-    scene(root, 1, "worlds:\n- A")
-    adr_index.run()
-    assert root / "docs/scenes/worlds" in adr_index.view_dirs()
-    errors: list[str] = []
-    lint.check_docs_index(errors)
-    view_checks.check_view_dirs(errors)
-    assert errors == [], errors
-    write(root, "docs/scenes/worlds/Z.md", "# stale\n")
-    errors = []
-    view_checks.check_view_dirs(errors)
-    assert any("Z.md" in e for e in errors), errors
-
-
-def test_a_value_page_is_generated_by_the_reference_machinery_too(tmp_path, monkeypatch):
-    """`is_generated` has to agree with `view_dirs`, and for a long time it
-    did not.
-
-    Two definitions of "the generator owns this file" existed side by side.
-    `view_dirs()` listed the vocabulary directory, so the orphan lint and the
-    docs index both knew — the test above. `Config.is_generated` did not, so
-    the *reference* machinery treated the same page as hand-written prose:
-    `doc_refs.doc_files()` filters on it, and `ref_status.scanned_files()`
-    filters on that.
-
-    Three things followed, in rising order of damage. `luria link --fix` would
-    rewrite a page the next build overwrites. A citation inside one could not
-    be excused, because an `inactive-ok:` comment written into a generated file
-    is erased. And `luria index` stopped converging: the reports render in the
-    same parallel pass as the vocabulary pages, so the report read the
-    *previous* run's copy of a page it should never have opened, and a second
-    index produced a different report than the first.
-
-    Only a *retired* document made it visible — one whose citation the report
-    would flag — so it was present from the day vocabularies shipped and found
-    about 26 hours later, by an example that happened to retire one."""
-    root = world(tmp_path, monkeypatch)
-    with_value_views(root)
-    scene(root, 1, "worlds:\n- A")
-    adr_index.run()
-
-    page = root / "docs/scenes/worlds/A.md"
-    assert page.exists(), "no vocabulary page rendered; the assertions below prove nothing"
-
-    cfg = current()
-    assert page.parent in adr_index.view_dirs()
-    assert cfg.is_generated(page), (
-        "the vocabulary page is a view by one definition and prose by the "
-        "other; the reference machinery reads the second"
-    )
-    assert page not in doc_refs.doc_files()
-    assert page not in ref_status.scanned_files()
-
-
 def test_indexing_twice_leaves_the_reports_unchanged(tmp_path, monkeypatch):
     """The convergence this bug actually broke, asserted end to end.
 
@@ -395,7 +276,9 @@ def test_indexing_twice_leaves_the_reports_unchanged(tmp_path, monkeypatch):
 
 def test_the_site_properties_show_the_written_values_not_the_default(tmp_path, monkeypatch):
     root = world(tmp_path, monkeypatch)
-    with_value_views(root)
+    write(root, "views.yaml", "files:\n  worlds:\n    layout: value-page\n"
+          "    each: SCENE.worlds\n    output: docs/scenes/worlds/{term}.md\n")
+    config.reset()
     path = scene(root, 1, "worlds:\n- A\n- C")
     props, _ = site_page.properties({"status": "Active", "worlds": ["A", "C"]},
                                     path)
@@ -417,8 +300,6 @@ luria:
   schemes:
     ADR:
       dir: record/decisions.d
-      output: docs/decisions
-      render: index
       fields:
         status:
           vocabulary: adr-statuses
@@ -446,8 +327,6 @@ luria:
   schemes:
     ADR:
       dir: record/decisions.d
-      output: docs/decisions
-      render: index
       fields:
         status:
           vocabulary: adr-statuses

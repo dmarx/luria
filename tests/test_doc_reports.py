@@ -207,6 +207,6 @@ def test_index_check_is_the_one_staleness_verdict(tmp_path, monkeypatch):
     assert not index_stale and not errors, errors
 
     # A hand-edited view is stale to `--check` and not the lint's question.
-    (tmp_path / "docs" / "decisions" / "README.md").write_text("hand-edited\n")
+    (tmp_path / "docs" / "record.md").write_text("hand-edited\n")
     index_stale, errors = verdicts()
     assert index_stale and errors == []

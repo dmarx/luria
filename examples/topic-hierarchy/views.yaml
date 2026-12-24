@@ -1,0 +1,21 @@
+files:
+  topic-index:
+    layout: scheme-index
+    scheme: TOPIC
+    output: docs/topics/README.md
+  note-index:
+    layout: scheme-index
+    scheme: NOTE
+    output: docs/notes/README.md
+  topic-status:
+    layout: value-page
+    each: TOPIC.status
+    output: docs/topics/status/{term}.md
+  note-status:
+    layout: value-page
+    each: NOTE.status
+    output: docs/notes/status/{term}.md
+  note-tags:
+    layout: value-page
+    each: NOTE.tags
+    output: docs/notes/tags/{term}.md

@@ -9,20 +9,19 @@ shape the project decides.
   topic is a new document.
 - **The hierarchy is a reference.** `broader` places a topic under one or
   more others (astronomy sits under both natural sciences and physics).
-- **A topic's page exists because a view renders it.** The view
-  `note-tags` (`each: NOTE.tags`) renders NOTE's per-value pages
-  (`docs/notes/tags/<topic>.md`) from `record/views.d/topic.md.j2`, in
-  place of luria's `luria:scheme-value.md.j2` (ADR-147). Without the view
-  there would be no topic pages and no links to them. The template gets the
-  page's context and every view's function, and reads the term's own
-  document (`doc(target)`) for its subtopics (`inbound(..., "broader")`).
+- **A topic's page is mantle's.** `views.yaml` binds NOTE's per-value pages
+  (`note-tags`, a `value-page` over `NOTE.tags`) at
+  `docs/notes/tags/<topic>.md`, and mantle writes one per topic (luria
+  ADR-171). Without the binding there would be no topic pages and no links
+  to them.
 
-The template decides when to list and when to collapse. A topic with up to
-five notes lists them; one with more collapses them behind their count, as
-ecology's six do. A topic with up to two subtopics lists them; natural
-sciences, with three, collapses them.
+Until luria 3.0 this page was the record's own Jinja template, which also
+listed a topic's subtopics and collapsed a long list behind its count.
+luria no longer renders templates, and mantle's value page has neither
+yet: the subtopics are the TOPIC document's inbound `broader` links, on its
+own page.
 
 ```
-LURIA_ROOT=$PWD luria index
 LURIA_ROOT=$PWD luria lint
+mantle publish --root .   # writes the index and the topic pages
 ```

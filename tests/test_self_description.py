@@ -18,7 +18,6 @@ from pathlib import Path
 
 from luria import config, contract, record_doc, vocabularies
 from luria.adr_index import load_scheme
-from _value_views import value_pages, with_value_views
 
 BASE = """
 issue_url: https://example.test/issues/{n}
@@ -29,7 +28,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -148,7 +146,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -161,31 +158,6 @@ def test_a_vocabulary_blurb_reaches_the_contract_line(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, VOCAB)
     assert line_for("tags").endswith(
         "— *the primary axis, in the order the index shows them*")
-
-
-def test_a_vocabulary_describes_itself_above_its_values(tmp_path, monkeypatch):
-    """The set's purpose, on the page of one of its members — so a reader
-    who lands on `alpha` learns what axis they are standing on."""
-    root = project(tmp_path, monkeypatch, VOCAB)
-    with_value_views(root)
-    scheme = config.current().schemes["LIT"]
-    pages = value_pages(root, "LIT")
-    page = next(t for p, t in pages.items() if p.name == "alpha.md")
-    assert "*Topics — the primary axis, in the order the index shows them*" in page
-    # and the value's own blurb still follows it
-    assert "**Alpha** — the first one." in page
-
-
-def test_a_vocabulary_without_a_blurb_renders_as_before(tmp_path, monkeypatch):
-    """The absence case, asserted directly: nothing is added, not even an
-    empty separator."""
-    root = project(tmp_path, monkeypatch)
-    with_value_views(root)
-    scheme = config.current().schemes["LIT"]
-    page = next(t for p, t in value_pages(root, "LIT").items()
-                if p.name == "alpha.md")
-    assert "*" not in page.split("**Alpha**")[0].split("# LITs")[1]
-    assert "—" not in line_for("tags").split("(luria.yaml")[1]
 
 
 # --- the other three carriers ----------------------------------------------
@@ -262,7 +234,6 @@ chains:
   lineage:
     scheme: LIT
     relation: extends
-    output: docs/lineage.md
     title: Lines of work
     blurb: what each paper builds on, walked transitively
 """)
@@ -299,7 +270,6 @@ def test_one_description_reaches_every_scheme_that_names_it(tmp_path, monkeypatc
     ADR-098 moved the values themselves to fix."""
     project(tmp_path, monkeypatch, VOCAB + """  SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:
@@ -340,7 +310,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -349,7 +318,6 @@ schemes:
         closed: true
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:

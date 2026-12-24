@@ -27,7 +27,6 @@ vocabularies:
 schemes:
   LEAD:
     dir: record/leads.d
-    output: docs/leads
     successor: superseded_by
     fields:
       status:
@@ -50,7 +49,6 @@ vocabularies:
 schemes:
   LEAD:
     dir: record/leads.d
-    output: docs/leads
     successor: superseded_by
     fields:
       status:

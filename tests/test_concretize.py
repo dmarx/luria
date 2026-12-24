@@ -18,14 +18,13 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, concretize, config, doc_refs, lint, new, repair
+from luria import concretize, config, doc_refs, lint, new, repair
 
 TOML = """
 issue_url: https://example.test/issues/{n}
 schemes:
   ADR:
     dir: record/decisions.d
-    output: docs/decisions
     allocate: merge
 """
 
@@ -83,14 +82,9 @@ def test_a_minted_code_can_never_be_read_as_a_number(merge_project):
 
 
 def test_temp_documents_are_first_class_on_the_branch(merge_project):
-    """Indexed, linted, and their citations demanded and linkable — the whole
-    point is that a branch can write against the document it just filed."""
+    """Linted, and their citations demanded and linkable — the whole point
+    is that a branch can write against the document it just filed."""
     root, first, second = merge_project
-    adr_index.run()
-
-    index = (root / "docs" / "decisions" / "README.md").read_text()
-    assert first.stem in index and second.stem in index
-
     errors = lint_errors()
     assert any(f"{first.stem} is not a link" in e for e in errors), \
         "a bare temp reference is demanded like any other"
@@ -105,7 +99,6 @@ def test_concretize_assigns_renames_rewrites_and_aliases(merge_project):
     a, b = first.stem, second.stem
     doc_refs_fixed = doc_refs.linkify(second.read_text(), second)[0]
     second.write_text(doc_refs_fixed)
-    adr_index.run()
 
     concretize.run()
 
@@ -125,13 +118,6 @@ def test_concretize_assigns_renames_rewrites_and_aliases(merge_project):
 
     # The temporary code is recorded as an alias on its own document only.
     assert re.search(rf"^formerly:\n- {a}$", t_first, flags=re.MULTILINE)
-
-    # The views are not rendered by concretizing: the index
-    # still lists the temporary codes until `luria index` runs.
-    index = root / "docs" / "decisions" / "README.md"
-    assert a in index.read_text()
-    adr_index.run()
-    assert "ADR-001" in index.read_text() and a not in index.read_text()
 
 
 def test_an_aliased_code_resolves_forever(merge_project):

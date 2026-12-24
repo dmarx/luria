@@ -23,8 +23,7 @@ from luria import config, lint
 def project(tmp_path, monkeypatch, prefix: str) -> Path:
     (tmp_path / "luria.yaml").write_text(merged(
         "issue_url: https://example.test/issues/{n}\n",
-        {"schemes": {prefix: {"dir": f"record/{prefix.lower()}.d",
-                              "output": f"docs/{prefix.lower()}"}}}))
+        {"schemes": {prefix: {"dir": f"record/{prefix.lower()}.d"}}}))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
     return tmp_path

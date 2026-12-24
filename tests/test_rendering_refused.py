@@ -1,0 +1,106 @@
+# tests/test_rendering_refused.py
+"""luria writes no scheme index, value page, chain page, journal book or
+declared view: mantle's publication does (ADR-171, removed at parity). A
+record that still asks luria for one is refused at load, with the binding
+that writes it now, rather than left with a page nothing writes (DP-001,
+DP-015)."""
+
+from __future__ import annotations
+
+import pytest
+
+from luria import config
+
+SCHEME = """
+schemes:
+  CLAIM:
+    dir: record/claims.d
+"""
+
+
+def load(tmp_path, text: str):
+    (tmp_path / "luria.yaml").write_text(text, encoding="utf-8")
+    config.reset()
+    try:
+        return config.load(tmp_path)
+    finally:
+        config.reset()
+
+
+def refusal(tmp_path, text: str) -> str:
+    with pytest.raises(ValueError) as caught:
+        load(tmp_path, text)
+    return str(caught.value)
+
+
+def test_a_record_that_asks_for_no_rendering_loads(tmp_path):
+    cfg = load(tmp_path, SCHEME)
+    assert cfg.schemes["CLAIM"].render == ""
+
+
+def test_render_index_is_refused_with_its_binding(tmp_path):
+    said = refusal(tmp_path, SCHEME + "    output: docs/claims\n    render: index\n")
+    assert "schemes.CLAIM.render" in said
+    assert "layout: scheme-index" in said and "docs/claims/README.md" in said
+    assert "luria upgrade publication" in said
+
+
+def test_an_index_schemes_output_is_refused_too(tmp_path):
+    """`render` was `index` by default, so `output` alone asked for one."""
+    said = refusal(tmp_path, SCHEME + "    output: docs/claims\n")
+    assert "schemes.CLAIM.output" in said and "layout: scheme-index" in said
+
+
+def test_render_document_still_loads(tmp_path):
+    cfg = load(tmp_path, SCHEME + "    output: docs/claims.md\n    render: document\n")
+    assert cfg.schemes["CLAIM"].render == "document"
+
+
+def test_a_chain_page_is_refused_with_its_binding(tmp_path):
+    said = refusal(tmp_path, SCHEME + """    references:
+      extends: {scheme: CLAIM, many: true}
+chains:
+  lineage:
+    scheme: CLAIM
+    relation: extends
+    output: docs/lineage.md
+""")
+    assert "chains.lineage.output" in said
+    assert "layout: chain" in said and "docs/lineage.md" in said
+
+
+def test_declared_views_are_refused_with_their_bindings(tmp_path):
+    said = refusal(tmp_path, SCHEME + """views:
+  claim-status:
+    template: luria:scheme-value.md.j2
+    each: CLAIM.status
+    output: docs/claims/status/{term}.md
+  custom:
+    template: record/views.d/custom.md.j2
+    output: docs/custom.md
+""")
+    assert "views.claim-status" in said and "layout: value-page" in said
+    assert "views.custom" in said and "by hand" in said
+
+
+def test_every_refusal_is_named_in_one_message(tmp_path):
+    said = refusal(tmp_path, SCHEME + "    output: docs/claims\nviews:\n  x:\n"
+                   "    template: luria:scheme-value.md.j2\n    each: CLAIM.tags\n"
+                   "    output: docs/claims/tags/{term}.md\n")
+    assert "schemes.CLAIM.output" in said and "views.x" in said
+
+
+def test_a_pattern_page_is_refused_with_its_outline(tmp_path):
+    """Patterns sharing an output shared one page: one outline binding."""
+    said = refusal(tmp_path, SCHEME + """    references:
+      extends: {scheme: CLAIM, many: true}
+patterns:
+  first:
+    match: "(a:CLAIM)-[:extends]->(b:CLAIM)"
+    output: docs/outline.md
+  second:
+    match: "(a:CLAIM)<-[:extends]-(b:CLAIM)"
+    output: docs/outline.md
+""")
+    assert "patterns.first.output" in said and "patterns.second.output" in said
+    assert "files.first: {layout: outline, patterns: [first, second], output: docs/outline.md}" in said

@@ -9,7 +9,7 @@ Given an `RFC` scheme (for example from `luria init --schemes RFC`) whose table 
 ```yaml
 schemes:
   RFC:
-    # dir, output, fields … as scaffolded
+    # dir, fields … as scaffolded
     references:
       extends:
         scheme: RFC
@@ -25,8 +25,18 @@ chains:
   lineage:
     scheme: RFC
     relation: extends
-    output: docs/lineage.md
     title: RFC lineage
+```
+
+and bind its page in mantle's publication:
+
+```yaml
+# views.yaml
+files:
+  lineage:
+    layout: chain
+    chain: lineage
+    output: docs/lineage.md
 ```
 
 `docs/lineage.md` is a new page in `docs/`, and every page there must be listed in the docs index, so add a line for it to `docs/README.md`:
@@ -43,6 +53,7 @@ record/rfcs.d/RFC-001.md
 $ luria new rfc --title "Next" --tags record --extends RFC-001
 record/rfcs.d/RFC-002.md
 $ luria index
+$ mantle publish
 $ luria lint
 ```
 
@@ -111,33 +122,19 @@ Cross-scheme shared-field constraints belong on the reference invariant, not on 
 
 ## Publishing
 
-Chain output is generated.
-
-A chain's `output:` is optional. Without it, luria still walks the chain
-and checks it (cycles, invariants), but writes no page. mantle's publication
-can write the page instead, with the same lines and order:
-
-```yaml
-# views.yaml
-files:
-  lineage:
-    layout: chain
-    chain: lineage
-    output: docs/lineage.md
-```
-
-luria leaves a file that a publication writes alone ([ADR-175](../../record/decisions.d/ADR-175.md)), so a chain
-can name its `output:` in both places while a record moves the page to
-mantle. Patterns' outline pages bind the same way, with `layout: outline`
-and `patterns: [...]`. One difference from luria's page: mantle writes a
-step that is in a loop flat, and says so.
+Chain output is generated, and mantle generates it: luria walks the chain
+and checks it (cycles, invariants) and writes no page
+([ADR-171](../../record/decisions.d/ADR-171.md)). The `layout: chain` binding above is the page, with luria's
+lines and order. Patterns' outline pages bind the same way, with
+`layout: outline` and `patterns: [...]`. mantle writes a step that is in a
+loop flat, and says so.
 
 Treat it exactly like other projections:
 
 ```text
 source relations
       ↓
-chain renderer
+mantle's chain layout
       ↓
 published line
 ```

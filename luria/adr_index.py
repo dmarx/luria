@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`luria index` — render every scheme's view from its fragments.
+"""`luria index` — render luria's own views.
 
     luria index            # write the views
     luria index --check    # exit 1 if any of them is stale
@@ -11,30 +11,20 @@ and it *drifts*, because the row duplicates data the document already owns — i
 the corpus this was extracted from, 45 of 155 rows disagreed with their own
 decision's status (ADR-004).
 
-So the view is generated. Each document carries YAML frontmatter, and a scheme
-declares how its documents are rendered (ADR-012):
-
-  render = "index"      the browsable shape — a table plus per-value pages
-      docs/decisions/README.md        stub prose + category lists + the table
-      docs/decisions/<field>/<v>.md   one page per value of each grouped
-                                      field, the scheme's `axis:` first
-      (sources in record/decisions.d/ — the view directory holds only what
-       this generator wrote, which is what lets the lint call anything else
-       in it an error, ADR-021)
+So the view is generated. Since 3.0 luria writes only the views that are
+its own, and mantle's publication (views.yaml) writes every page over the
+record — a scheme's index and its per-value pages, a chain or a pattern's
+page, a journal's books (ADR-171). What is left here:
 
   render = "document"   the read-as-a-whole shape — bodies concatenated
       docs/design-principles.md       stub prose + every principle in order
 
-Adding a document means adding ONE file. Adding a *tag* means using it in one;
-`tags.yaml` only supplies ordering and a blurb, so an unlisted tag still renders.
+and the status reports, the record description and the configuration
+reference. Adding a document means adding ONE file.
 
-`--check` is what makes idempotency enforceable: `luria lint` runs it, so a stale
-view is a lint failure rather than a silent divergence — which only works because
-a generated view's sources persist, unlike a collected one's (ADR-012).
-
-The stub/placeholder shape is borrowed from dmarx/bench-warmers, which solved
-the same problem for a brainstorming repo: prose lives in a `.stub`, the
-generator substitutes `{placeholders}`, and tags get their own generated pages.
+`--check` is what makes idempotency enforceable: a stale view is a failure
+rather than a silent divergence — which only works because a generated
+view's sources persist, unlike a collected one's (ADR-012).
 """
 
 from __future__ import annotations
@@ -50,7 +40,7 @@ from pathlib import Path
 
 import yaml
 
-from . import derive, referents, vocabularies
+from . import derive, referents
 from .config import current
 from . import read_pass, writes
 
@@ -111,17 +101,6 @@ DEFAULT_DOCUMENT_STUB = """# {title}
 {principles}
 """
 
-# Same rule as DEFAULT_DOCUMENT_STUB above, found the same way: the heading
-# names the scheme, because a project that hasn't written a stub for its RFC
-# index should not get a page titled after this package's decisions.
-DEFAULT_STUB = """# {title}
-
-<!-- GENERATED below this line by `luria index` — edit README.stub instead. -->
-
-{categories}
-
-{table}
-"""
 
 # A markdown link with a *relative* target: not an anchor, not root-relative,
 # not a URL scheme. Those are the only ones a change of output directory moves.
@@ -154,14 +133,6 @@ def _normalize(target: str) -> str:
     is `/` on every platform that renders the view."""
     path, sep, fragment = target.partition("#")
     return (posixpath.normpath(path) if path else path) + sep + fragment
-
-
-def prefix_for(scheme, out_dir: Path) -> str:
-    """The rebase prefix for text authored in `scheme.dir`, rendered into
-    `out_dir`. "" when they are the same place — the collocated layout — so
-    the old output is byte-identical where nothing moved."""
-    rel = os.path.relpath(scheme.dir, out_dir)
-    return "" if rel == "." else rel + "/"
 
 
 def parse_frontmatter(text: str) -> tuple[dict, str]:
@@ -430,30 +401,6 @@ def _read_scheme(scheme) -> list[Adr]:
     return docs + temps
 
 
-def render_index(adrs: list[Adr], scheme=None) -> str:
-    scheme = scheme or current().schemes["ADR"]
-    prefix = prefix_for(scheme, scheme.view)
-    table = TABLE_HEAD + "\n".join(a.row(prefix) for a in adrs) + "\n"
-    # A declared status vocabulary explains the column it sits above. Rendered
-    # here rather than behind a stub placeholder: adopting `statuses.yaml`
-    # should be enough to make the meaning visible, and a legend that needs a
-    # second edit to appear is one that does not.
-    from . import statuses
-    if declared := statuses.legend(scheme):
-        table = declared + "\n" + table
-    stub = scheme.stub
-    prose = (stub.read_text(encoding="utf-8") if stub.exists()
-             else DEFAULT_STUB.replace(
-                 "{title}", "Architecture decision records"
-                 if scheme.prefix == "ADR" else f"{scheme.prefix} documents"))
-    # Every grouped field, the axis first, from the one renderer that knows
-    # how a vocabulary looks — automatic for the same reason the status
-    # legend is (ADR-098).
-    from . import vocabularies
-    return (prose.replace("{categories}", vocabularies.index_blocks(scheme, adrs))
-                 .replace("{table}", table))
-
-
 def render_document(scheme, docs: list[Adr]) -> str:
     """Every document's body, in number order, as one page.
 
@@ -525,20 +472,10 @@ def view_dirs(nested: bool = True) -> list[Path]:
     because its view directory also holds the sources."""
     cfg = current()
     dirs: list[Path] = []
-    for s in cfg.schemes.values():
-        if s.render != "index":
-            continue
-        dirs += [s.vocab_dir(f) for f in s.grouped_fields]
-        if s.view != s.dir:
-            dirs.append(s.view)
-    dirs += [j.output for j in cfg.journals.values()]
     # The status reports are views like any other (#35) — a hand-written file
     # in their directory would read as generated, and a report from a retired
     # filename would linger as truth.
     dirs.append(cfg.reports)
-    # A view rendered per term owns the directory its pages land in: a page
-    # whose term was retired would otherwise linger as truth.
-    dirs += sorted({v.output.parent for v in cfg.views.values() if v.each})
     # Same reasoning as `outputs`: an orphan in a nested record's view
     # directory is an orphan in this project.
     if nested:
@@ -593,18 +530,14 @@ def ignored(paths: list[Path]) -> set[Path]:
 
 
 def _render_scheme(scheme) -> dict[Path, str]:
-    if scheme.render == "document":
-        docs = load_scheme(scheme)
-        return {scheme.output: render_document(scheme, docs)} if scheme.output else {}
-    # A page per value is a view's, rendered with the views (ADR-147). An
-    # index mantle writes is not rendered only to be dropped (ADR-171).
-    if scheme.index_path in current().published:
-        return {}
-    return {scheme.index_path: render_index(load_scheme(scheme), scheme)}
+    """A `render: document` scheme's page; every other scheme's views are
+    mantle's publication's (ADR-171)."""
+    if scheme.render == "document" and scheme.output:
+        return {scheme.output: render_document(scheme, load_scheme(scheme))}
+    return {}
 
 
-def outputs(nested: bool = True,
-            skip_broken_views: bool = False) -> dict[Path, str]:
+def outputs(nested: bool = True) -> dict[Path, str]:
     """Every generated view, across every scheme — one place, so the lint's
     staleness check covers a new scheme the moment it is configured.
 
@@ -612,21 +545,13 @@ def outputs(nested: bool = True,
     pure function of the tree, so they run as parallel units. `pmap` returns
     in input order, which is what keeps the merged dict — and therefore the
     staleness diff — deterministic."""
-    from . import chains, config_doc, journal, record_doc, reports, views
+    from . import config_doc, record_doc, reports
     from .parallel import pmap
     cfg = current()
     units = [lambda s=s: _render_scheme(s) for s in cfg.schemes.values()]
-    units += [lambda j=j: journal.outputs_for(j) for j in cfg.journals.values()]
     # The status reports render with everything else (#35), so the badges have
     # a committed page to land on and a stale report is a lint failure.
     units += [reports.outputs]
-    # Sequences walked from a relation the schemes declare (#171). Empty for
-    # a project that declares no chains, which is every project by default.
-    units += [chains.outputs]
-    # A project's own templates over the record (ADR-130). The lint
-    # asks for the broken ones to be skipped, because it reports them itself
-    # and every other view still has to be checked.
-    units += [lambda: views.outputs(skip_broken=skip_broken_views)]
     # The record description is a projection of *this* config's values, so
     # naming a new scheme rewrites it on the next build.
     units += [record_doc.outputs]
@@ -657,8 +582,7 @@ def outputs(nested: bool = True,
         from .config import rooted
         for record in cfg.nested_records():
             with rooted(record):
-                out.update(outputs(nested=False,
-                                   skip_broken_views=skip_broken_views))
+                out.update(outputs(nested=False))
     return out
 
 
@@ -720,14 +644,14 @@ def staleness(rendered: dict[Path, str] | None = None) -> Staleness:
 
 
 def run(check: bool = False, verify: bool = False) -> None:
-    """Regenerate every view — the decision index and tag pages, the
-    principles document, the devlog books, the status reports, the README
-    badges — and nothing else: sources are `luria repair`'s. --check exits 1
+    """Regenerate luria's own views — a `render: document` page, the status
+    reports, the record description, the configuration reference, the README
+    badges — and nothing else: every other page is mantle's publication's
+    (ADR-171); sources are `luria repair`'s. --check exits 1
     if any view is stale instead of writing. --verify renders every view in
     memory, writes nothing, and reports what only the rendering can show:
-    a template that fails, a hand-written file in a view directory, a
-    fragment link that reaches nothing, and the status classes the
-    rendering finds (`view_checks`)."""
+    a hand-written file in a view directory and a fragment link that
+    reaches nothing (`view_checks`)."""
     if verify:
         from . import view_checks
         view_checks.run()

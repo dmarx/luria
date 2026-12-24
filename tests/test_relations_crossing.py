@@ -26,7 +26,6 @@ CROSSING = """
 schemes:
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     references:
       introduced_by:
         scheme: LIT
@@ -53,7 +52,6 @@ issue_url: https://example.test/issues/{n}
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
 """, extra))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
@@ -91,7 +89,6 @@ def test_the_converse_must_point_back_at_the_declaring_scheme(
 schemes:
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     references:
       introduced_by: {scheme: LIT, required: false, many: true, converse: introduces}
   LIT:

@@ -1,15 +1,12 @@
 # luria/view_checks.py
-"""What only the rendered views can show: `luria index --verify`.
+"""What only luria's rendered views can show: `luria index --verify`.
 
 Rendering and linting are independent (ADR-166). The lint reads
-sources and renders nothing; this renders every view and report in memory,
-writes nothing, and reports what the rendering found:
-
-- violations (exit 1): a template that does not render, a hand-written file
-  in a view directory, and a fragment link that reaches nothing;
-- the `RENDER_CLASSES` (`lint.RENDER_CLASSES`), status warnings under the
-  same `fail_on`, `mute` and `baseline` dials as the lint's: a template
-  transcluding a retired document, and a pinned view that drifted.
+sources and renders nothing; this renders luria's own views (the reports,
+the record description, a `render: document` page) in memory, writes
+nothing, and reports as violations (exit 1) a hand-written file in a view
+directory and a fragment link that reaches nothing. What mantle's
+publication writes is mantle's to check (ADR-171).
 
 On a branch the generate action runs it with no view written; on the
 default branch it runs after the views are.
@@ -24,18 +21,14 @@ from .config import current
 
 
 def run() -> None:
-    """Render every view in memory and report what the rendering found;
-    exits 1 with one line per violation."""
-    from . import lint
+    """Render luria's own views in memory and report what the rendering
+    found; exits 1 with one line per violation."""
     from .read_pass import one_pass
     errors: list[str] = []
     with one_pass():
-        rendered = adr_index.outputs(skip_broken_views=True)
-        check_views(errors, rendered)
+        rendered = adr_index.outputs()
         check_view_dirs(errors, rendered)
         check_anchors(errors, rendered)
-        lint.enforce(errors, render_sections(rendered),
-                     set(lint.RENDER_CLASSES))
     if errors:
         print(f"luria: {len(errors)} violation(s) in the rendered views",
               file=sys.stderr)
@@ -43,45 +36,6 @@ def run() -> None:
             print(f"  {e}", file=sys.stderr)
         raise SystemExit(1)
     print(f"luria index: {len(rendered)} file(s) render clean")
-
-
-def render_sections(rendered: dict[Path, str] | None = None
-                    ) -> list[tuple[str, str, list[str]]]:
-    """The status classes the rendering finds, as (class, headline, rows)."""
-    sections: list[tuple[str, str, list[str]]] = []
-    # A view carrying a retired document's text into its output
-    # (ADR-130). The citation scan cannot see it: the output is
-    # generated, so it is excluded and nobody could annotate it there. The
-    # render knows which template line read what, so the site is that line.
-    from . import view_reads
-    transcluded = view_reads.retired_rows(rendered)
-    if transcluded:
-        sections.append((
-            "retired-transclusions",
-            f"{len(transcluded)} template site(s) transclude a retired "
-            "document into a view (`inactive-ok:` in a template comment at "
-            "the site acknowledges it)", transcluded))
-
-    # A pinned view whose pin no longer holds (ADR-130): the record
-    # moved under a published output, or the output was edited by hand.
-    from . import view_pins
-    drifted = view_pins.drift_rows()
-    if drifted:
-        sections.append((
-            "view-drift",
-            f"{len(drifted)} pinned view(s) no longer match what was "
-            "endorsed", drifted))
-
-    return sections
-
-
-def check_views(errors: list[str],
-                rendered: dict[Path, str] | None = None) -> None:
-    """A template that does not render (ADR-130). Views are rendered
-    on the default branch only, so without this a typo in a code, a field
-    or a template's syntax would merge clean and fail the job after it."""
-    from . import views
-    errors.extend(views.errors(rendered))
 
 
 def check_view_dirs(errors: list[str],

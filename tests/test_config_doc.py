@@ -81,12 +81,11 @@ def test_keys_luria_fills_itself_are_not_labelled_required():
 
 
 def test_defaults_are_the_schema_not_this_repos_config():
-    """`output` is unset for a scheme you add, whatever this repo sets for its
-    own ADRs. Reading the shipped `luria.yaml` here would document a default
-    that does not exist."""
+    """`output` is unset for a scheme you add, whatever a repo sets for its
+    own schemes. Reading the shipped `luria.yaml` here would document a
+    default that does not exist."""
     scheme = dict((name, default) for name, _, default in config_doc.rows(Scheme))
     assert scheme["output"] == "*unset*"
-    assert current().schemes["ADR"].output is not None, "precondition"
 
 
 def test_indented_examples_become_fenced_blocks():

@@ -1,0 +1,25 @@
+files:
+  adr-index:
+    layout: scheme-index
+    scheme: ADR
+    output: docs/decisions/README.md
+  adr-tags:
+    layout: value-page
+    each: ADR.tags
+    output: docs/decisions/tags/{term}.md
+  adr-status:
+    layout: value-page
+    each: ADR.status
+    output: docs/decisions/status/{term}.md
+  devlog-books:
+    layout: journal-book
+    journal: devlog
+    output: docs/devlog
+  incidents-books:
+    layout: journal-book
+    journal: incidents
+    output: docs/incidents
+  meetings-books:
+    layout: journal-book
+    journal: meetings
+    output: docs/meetings

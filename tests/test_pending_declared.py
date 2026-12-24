@@ -35,7 +35,6 @@ BASE = STATUSES + """
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       status:
         vocabulary: statuses
@@ -43,7 +42,6 @@ schemes:
           open: {tags: [Proposed]}
   LEAD:
     dir: record/leads.d
-    output: docs/leads
     fields:
       status:
         vocabulary: lead-statuses
@@ -51,7 +49,6 @@ schemes:
           open: {tags: [Open, Parked]}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
     fields:
       status:
         vocabulary: statuses

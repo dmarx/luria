@@ -32,7 +32,6 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     title: Lines of work
 """
 
@@ -64,7 +63,6 @@ def project(tmp_path, monkeypatch, extra: str = merged(RELATIONS, CHAIN)) -> Pat
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                   """, extra))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
@@ -203,7 +201,6 @@ def test_no_sibling_relation_declared_means_no_symmetry_finding(
                                                         lineage:
                                                           scheme: LIT
                                                           relation: extends
-                                                          output: docs/lineage.md
                                                       """))
     note(root, 1, "One design")
     note(root, 2, "The other", compared_against=["LIT-001"])
@@ -211,48 +208,6 @@ def test_no_sibling_relation_declared_means_no_symmetry_finding(
 
 
 # --- the view ---------------------------------------------------------------
-
-def test_the_page_is_generated_and_stamped(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert page.startswith("<!-- GENERATED")
-    assert "Lines of work" in page
-    assert "The original" in page and "The replacement" in page
-
-
-def test_the_page_shows_status_so_a_retired_step_reads_as_one(
-        tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original", status="Superseded")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "Superseded" in page
-
-
-def test_every_rendered_target_resolves(tmp_path, monkeypatch):
-    """The first version linked into the scheme's *view* directory, which for
-    an index-rendered scheme holds a README and tag pages and never a page
-    per document — so every link on the page resolved to nothing, and no
-    fixture noticed until a real corpus did."""
-    import re
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    targets = re.findall(r"\]\(([^)]+)\)", page)
-    assert targets
-    for target in targets:
-        assert (root / "docs" / target).resolve().exists(), target
-
-
-def test_a_project_declaring_no_chains_renders_nothing(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, RELATIONS)
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    assert chains.outputs() == {}
-    assert chains.rows() == []
 
 
 def test_an_undeclared_relation_is_a_config_error(tmp_path, monkeypatch):
@@ -264,7 +219,6 @@ def test_an_undeclared_relation_is_a_config_error(tmp_path, monkeypatch):
                                          lineage:
                                            scheme: LIT
                                            relation: extends
-                                           output: docs/lineage.md
                                        """)
         config.current()
 
@@ -277,7 +231,6 @@ def test_a_chain_over_an_undeclared_scheme_is_a_config_error(
                                                      lineage:
                                                        scheme: NOPE
                                                        relation: extends
-                                                       output: docs/lineage.md
                                                    """))
         config.current()
 
@@ -291,37 +244,6 @@ def test_the_class_is_promotable_and_wired(tmp_path, monkeypatch):
     assert "broken-chains" in {n for n, _, _ in lint.status_sections()}
 
 
-def test_the_page_is_part_of_the_generated_views(tmp_path, monkeypatch):
-    """`luria index --check` has to compare it, or a stale chain page ships
-    looking current."""
-    from luria import adr_index
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    assert root / "docs/lineage.md" in adr_index.outputs()
-
-
-def test_only_the_status_value_is_rendered(tmp_path, monkeypatch):
-    """`status`, `superseded_by` and `status_note` are three fields, and the
-    composed display form is one reading of them. This page wants the value:
-    the successor is the next line, and the note is the argument this view
-    leaves on the document. Rendering the composed form also dragged a link
-    authored in the source's frame onto a page that renders elsewhere."""
-    import re
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original")
-    write(root, "record/literature.d/LIT-002.md",
-          "---\nstatus: 'Superseded'\nsuperseded_by:\n- LIT-001\n"
-          "status_note: 'The original was replaced; [LIT-001](LIT-001.md) says why'\n"
-          "title: 'The replacement'\ntags:\n- record\ndate: '2026-01-01'\n"
-          "extends:\n- LIT-001\n---\n\n# LIT-002: The replacement\n\nBody.\n")
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "*(Superseded)*" in page
-    assert "The original was replaced" not in page, "the note is not this view's"
-    for target in re.findall(r"\]\(([^)]+)\)", page):
-        assert (root / "docs" / target).resolve().exists(), target
-
-
 def test_the_page_is_not_a_citing_site(tmp_path, monkeypatch):
     """A chain's job is to show the line *including* its retired steps, so
     scanning it would report every superseded document in every chain — at a
@@ -329,6 +251,9 @@ def test_the_page_is_not_a_citing_site(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)
     note(root, 1, "The original")
     note(root, 2, "The replacement", extends=["LIT-001"])
+    write(root, "views.yaml", "files:\n  lineage:\n    layout: chain\n"
+          "    chain: lineage\n    output: docs/lineage.md\n")
+    config.reset()
     assert config.current().is_generated(root / "docs/lineage.md")
 
 
@@ -373,7 +298,6 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     title: Lines of work
     facet_by:
     - status
@@ -412,33 +336,6 @@ def _note(root, number, title, *, consensus=None, **kw):
     return path
 
 
-def test_a_step_shows_each_named_field(tmp_path, monkeypatch):
-    root = _showing(tmp_path, monkeypatch)
-    _note(root, 1, "The trunk", consensus="converged")
-    _note(root, 2, "The fork", consensus="contested", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "converged" in page and "contested" in page
-
-
-def test_the_default_is_shown_like_any_other_value(tmp_path, monkeypatch):
-    """ADR-076: a field with a default is never absent, so a step that says
-    nothing still has a value, and hiding it would make the page disagree
-    with the record."""
-    root = _showing(tmp_path, monkeypatch)
-    _note(root, 1, "The trunk")
-    _note(root, 2, "The fork", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert page.count("unassessed") == 2
-
-
-def test_nothing_declared_renders_status_alone(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "*(Active)*" in page
-
-
 def test_showing_a_field_the_scheme_does_not_declare_is_a_config_error(
         tmp_path, monkeypatch):
     """Same reason a chain over an undeclared relation is: it would render
@@ -448,51 +345,13 @@ def test_showing_a_field_the_scheme_does_not_declare_is_a_config_error(
         config.current()
 
 
-def test_facet_by_names_every_axis_including_status(
-        tmp_path, monkeypatch):
-    """`status` has no privileged place on this page.
-
-    It rendered implicitly before, with `facet_by` naming "the other one" —
-    which made the chain the last thing still treating `status` as a
-    built-in axis after #181 made it a declared vocabulary like any other.
-    The chain names what it shows; `status` is in that list or it is not."""
-    root = project(tmp_path, monkeypatch, merged(RELATIONS, VOCAB, """
-                                                              chains:
-                                                                lineage:
-                                                                  scheme: LIT
-                                                                  relation: extends
-                                                                  output: docs/lineage.md
-                                                                  facet_by:
-                                                                  - consensus
-                                                              """))
-    write(root, "record/literature.d/consensus.yaml",
-          "unassessed:\n  label: Not judged\ncontested:\n  label: In dispute\n")
-    config.reset()
-    _note(root, 1, "The trunk", consensus="contested")
-    _note(root, 2, "The fork", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "contested" in page
-    assert "Active" not in page, page
-
-
-def test_facet_by_defaults_to_status_alone(tmp_path, monkeypatch):
-    """So a chain that says nothing renders what it always rendered."""
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    assert config.current().chains["lineage"].facet_by == ("status",)
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "*(Active)*" in page
-
-
 def test_a_scalar_facet_by_still_reads(tmp_path, monkeypatch):
     """One field is a list of one, written the shorter way."""
-    root = project(tmp_path, monkeypatch, merged(RELATIONS, """
+    project(tmp_path, monkeypatch, merged(RELATIONS, """
                                                       chains:
                                                         lineage:
                                                           scheme: LIT
                                                           relation: extends
-                                                          output: docs/lineage.md
                                                           facet_by: status
                                                       """))
     config.reset()
@@ -506,7 +365,6 @@ def test_a_facet_naming_nothing_is_refused(tmp_path, monkeypatch):
                                                      lineage:
                                                        scheme: LIT
                                                        relation: extends
-                                                       output: docs/lineage.md
                                                        facet_by:
                                                        - status
                                                        - nowhere
@@ -546,19 +404,6 @@ def test_a_child_follows_its_parent_not_its_parent_s_sibling(
     line, = chains.walk()
     order = [d.code for d in line.spine]
     assert order.index("LIT-004") == order.index("LIT-002") + 1, order
-
-
-def test_a_second_parent_is_named_rather_than_dropped(tmp_path, monkeypatch):
-    """A node renders under one parent. The other edge is true and must not
-    vanish from the page just because the layout is a tree."""
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "Root A")
-    note(root, 9, "Root B")
-    note(root, 3, "Child of both", extends=["LIT-001", "LIT-009"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "LIT-009" in page
-    under = [ln for ln in page.splitlines() if "LIT-003" in ln]
-    assert under and "also extends" in under[0].lower(), under
 
 
 # --- a spine of more than one relation (#211) --------------------------------
@@ -605,7 +450,6 @@ chains:
     relation:
     - extends
     - corrects
-    output: docs/lineage.md
     title: Lines of work
 """
 
@@ -621,29 +465,12 @@ def test_a_spine_of_two_relations_is_one_line(tmp_path, monkeypatch):
                                                 "LIT-003"]
 
 
-def test_a_second_spine_relation_nests_like_the_first(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, merged(SIGNED, SIGNED_CHAIN))
-    note(root, 1, "Origin")
-    note(root, 2, "Fixes it", corrects=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert page.index("LIT-001") < page.index("LIT-002")
-    assert "  - [LIT-002]" in page
-
-
 def test_a_scalar_relation_still_reads(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch)          # relation = "extends"
     note(root, 1, "Origin")
     note(root, 2, "Builds on it", extends=["LIT-001"])
     lines = chains.lines_of(config.current().chains["lineage"])
     assert [d.code for d in lines[0].spine] == ["LIT-001", "LIT-002"]
-
-
-def test_the_header_names_every_spine_relation(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, merged(SIGNED, SIGNED_CHAIN))
-    note(root, 1, "Origin")
-    note(root, 2, "Fixes it", corrects=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "`extends:`" in page and "`corrects:`" in page
 
 
 def test_a_spine_relation_the_scheme_does_not_declare_is_refused(
@@ -655,7 +482,6 @@ def test_a_spine_relation_the_scheme_does_not_declare_is_refused(
                                                 relation:
                                                 - extends
                                                 - supersedes
-                                                output: docs/lineage.md
                                             """))
     with pytest.raises(ValueError, match="supersedes"):
         config.current()
@@ -697,66 +523,8 @@ chains:
     relation: extends
     sibling: compared_against
     invariant: tags
-    output: docs/lineage.md
     title: Lines of work
 """
-
-
-def test_lines_group_under_the_invariant_they_share(tmp_path, monkeypatch):
-    """A chain that declares what its members hold in common can say so on
-    the page: the value is the heading, and the lines that share it sit
-    under it."""
-    root = project(tmp_path, monkeypatch, extra=merged(RELATIONS, GROUPED))
-    note(root, 1, "Optimizer root", tags=("training-optimization",))
-    note(root, 2, "Optimizer step", tags=("training-optimization",),
-         extends=["LIT-001"])
-    note(root, 3, "Data root", tags=("data-pipeline",))
-    note(root, 4, "Data step", tags=("data-pipeline",), extends=["LIT-003"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "## data-pipeline" in page
-    assert "## training-optimization" in page
-    # The lines drop a level so the invariant can own the `##`.
-    assert "### From Optimizer root" in page
-    assert "### From Data root" in page
-    # Sections are ordered so the page reads the same way twice.
-    assert page.index("## data-pipeline") < page.index("## training-optimization")
-
-
-def test_a_line_sharing_two_values_is_listed_under_both(tmp_path, monkeypatch):
-    """The invariant is what the line is about, and a line can be about two
-    things. Listing it once would make the second heading a lie by omission."""
-    root = project(tmp_path, monkeypatch, extra=merged(RELATIONS, GROUPED))
-    note(root, 1, "Both root", tags=("training-optimization", "data-pipeline"))
-    note(root, 2, "Both step", tags=("training-optimization", "data-pipeline"),
-         extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert page.count("### From Both root") == 2
-    assert "## data-pipeline" in page and "## training-optimization" in page
-
-
-def test_a_line_sharing_nothing_gets_its_own_section(tmp_path, monkeypatch):
-    """The unbound case is a report, not a failure (see invariants.py) — so
-    it belongs on the page rather than only in the lint, where the reader
-    meets the line itself."""
-    root = project(tmp_path, monkeypatch, extra=merged(RELATIONS, GROUPED))
-    note(root, 1, "One subject", tags=("training-optimization",))
-    note(root, 2, "Another subject", tags=("data-pipeline",),
-         extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "## Sharing no `tags`" in page
-    assert "### From One subject" in page
-
-
-def test_without_a_declared_invariant_the_page_is_ungrouped(tmp_path,
-                                                            monkeypatch):
-    """Grouping is opt-in through the same key that opts into the check. A
-    project that declares no invariant gets exactly the page it had."""
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    page = chains.outputs()[root / "docs/lineage.md"]
-    assert "## From The original" in page
-    assert "### From" not in page
 
 
 # --- naming a second parent by the relation that holds it ---------------------
@@ -777,41 +545,6 @@ def _line_of(page: str, code: str) -> str:
     return next(ln for ln in page.splitlines() if f"[{code}]" in ln)
 
 
-def test_a_second_parent_is_named_by_the_relation_that_holds_it(
-        tmp_path, monkeypatch):
-    root = _signed(tmp_path, monkeypatch)
-    note(root, 1, "Root A")
-    note(root, 9, "Root B")
-    note(root, 3, "Builds on A, corrects B",
-         extends=["LIT-001"], corrects=["LIT-009"])
-    line = _line_of(chains.outputs()[root / "docs/lineage.md"], "LIT-003")
-    assert "also corrects LIT-009" in line, line
-    assert "also extends" not in line, line
-
-
-def test_a_declared_label_names_the_relation(tmp_path, monkeypatch):
-    """`label` is what a view calls a relation (#254); the chain page is a
-    view."""
-    root = _signed(tmp_path, monkeypatch, {"corrects": "Shows wrong"})
-    note(root, 1, "Root A")
-    note(root, 9, "Root B")
-    note(root, 3, "Builds on A, corrects B",
-         extends=["LIT-001"], corrects=["LIT-009"])
-    line = _line_of(chains.outputs()[root / "docs/lineage.md"], "LIT-003")
-    assert "also shows wrong LIT-009" in line, line
-
-
-def test_extra_parents_by_two_relations_are_each_named(tmp_path, monkeypatch):
-    root = _signed(tmp_path, monkeypatch)
-    note(root, 1, "Root A")
-    note(root, 2, "Root B")
-    note(root, 9, "Root C")
-    note(root, 3, "Three parents",
-         extends=["LIT-001", "LIT-002"], corrects=["LIT-009"])
-    line = _line_of(chains.outputs()[root / "docs/lineage.md"], "LIT-003")
-    assert "also extends" in line and "also corrects LIT-009" in line, line
-
-
 # --- a chain whose page mantle writes (ADR-171) -------------------------------
 
 NO_OUTPUT = """
@@ -822,20 +555,6 @@ chains:
     sibling: compared_against
     title: Lines of work
 """
-
-
-def test_a_chain_needs_no_page_to_mean_something(tmp_path, monkeypatch):
-    """A chain with no `output` is still walked and still checked: what it means is luria's, and where its page
-    goes is a publication's (views.yaml `files:`)."""
-    root = project(tmp_path, monkeypatch, merged(RELATIONS, NO_OUTPUT))
-    note(root, 1, "The original")
-    note(root, 2, "The replacement", extends=["LIT-001"])
-    note(root, 3, "Loops", extends=["LIT-004"])
-    note(root, 4, "Back", extends=["LIT-003"])
-    assert config.current().chains["lineage"].output is None
-    assert [d.code for d in chains.walk()[0].spine] == ["LIT-001", "LIT-002"]
-    assert chains.outputs() == {}
-    assert any("makes a cycle" in r for r in chains.rows())
 
 
 def test_a_chain_page_the_publication_writes_is_not_scanned(tmp_path, monkeypatch):

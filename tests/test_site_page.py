@@ -48,13 +48,14 @@ def test_properties_carry_status_date_and_lineage():
 
 def test_every_issue_in_the_field_is_read():
     """`issue: '#21, #23'` is a shape this record actually uses."""
-    props, _ = site_page.properties({"issue": "#21, #23"}, current().index)
+    props, _ = site_page.properties({"issue": "#21, #23"},
+                                    current().docs / "README.md")
     assert [("issues/21" in v, "issues/23" in v) for v in props["Issue"]] == [
         (True, False), (False, True)]
 
 
 def test_no_facts_no_properties():
-    assert site_page.properties({}, current().index) == ({}, [])
+    assert site_page.properties({}, current().docs / "README.md") == ({}, [])
 
 
 def test_version_appears_only_when_it_is_not_one():

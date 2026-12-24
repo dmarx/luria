@@ -120,14 +120,14 @@ DEFAULTS: dict = {
         # Every relation the default scheme has is written here, where a
         # reader of the configuration reference can see it — none is
         # supplied by the code (the ADR on explicit relations).
-        "ADR": {"dir": "record/decisions.d", "output": "docs/decisions",
+        "ADR": {"dir": "record/decisions.d",
                 "title": "Decisions",
                 "blurb": ("A decision about how the project works, with the "
                           "alternatives it rejected. It is superseded when "
                           "the choice changes, and corrected in place, with "
                           "its version bumped, when only a reason was "
                           "wrong."),
-                "render": "index", "successor": "superseded_by",
+                "successor": "superseded_by",
                 "influence": "influenced_by",
                 "references": {
                     "superseded_by": {
@@ -150,7 +150,6 @@ DEFAULTS: dict = {
     "roles": {},
     # Jinja templates rendered over the record into any file (ADR-130).
     # Empty for a project whose every view is one luria already generates.
-    "views": {},
     # Other projects whose records this one cites, keyed by a short prefix. A
     # reference then composes: `LU-ADR-013` is that remote's decision 13
     # (ADR-016).
@@ -976,20 +975,15 @@ class Scheme:
     # Unlike `formerly:`, the fixer leaves a rendered alias alone — the point
     # is to keep it written.
     alias: str = ""
-    # How this scheme's generated view is built. "index" is a table of links
-    # plus per-tag pages — right when the documents are browsed and read one at
-    # a time. "document" concatenates the bodies into one page — right when the
-    # set is read as a whole, which is what a principles doc is (ADR-012).
-    render: str = "index"
-    # Where the generated view lands. For `render = "document"` this is the
-    # assembled page itself; for `render = "index"` it is the directory the
-    # index and its tag pages render into. Unset means the view renders beside
-    # the sources — the collocated shape every project had before the
-    # read/write boundary existed (ADR-021), kept so adoption never starts
-    # with a move. Omission genuinely unsets it for every scheme, the shipped
-    # `ADR` included: a declared `schemes` family replaces the defaults
-    # rather than merging into them (ADR-047), so there is nothing left to
-    # inherit the key from.
+    # How luria renders this scheme, if it does: "document" concatenates the
+    # bodies into one page — right when the set is read as a whole, which is
+    # what a principles doc is (ADR-012). Unset, luria renders nothing: an
+    # index of the documents and a page per value are mantle's (views.yaml,
+    # ADR-171), and `render: index` is refused (`rendering_keys`).
+    render: str = ""
+    # Where a `render: document` scheme's page lands. No other scheme names
+    # one: where its index goes is a views.yaml binding (ADR-171), and an
+    # `output` on it is refused (`rendering_keys`).
     output: Path | None = None
     # Where a CITATION of one of this scheme's codes points. Only a
     # `render = "document"` scheme has the choice: its sources have two
@@ -1118,15 +1112,6 @@ class Scheme:
     uniform_share: float = 1.0
 
     @property
-    def view(self) -> Path:
-        """The directory an index-rendered scheme's view lives in."""
-        return self.output or self.dir
-
-    @property
-    def index_path(self) -> Path:
-        return self.view / "README.md"
-
-    @property
     def grouped_fields(self) -> tuple[str, ...]:
         """Every field whose values a view groups by, axis first.
 
@@ -1143,24 +1128,6 @@ class Scheme:
         named += [r.field for r in self.references
                   if r.group and r.field != self.axis]
         return tuple(([self.axis] if self.axis else []) + named)
-
-    @property
-    def tag_dir(self) -> Path:
-        """Where the axis's per-value pages render. `<view>/<axis>/`, so a
-        scheme whose axis is `tags` keeps the path it has always had."""
-        return self.view / (self.axis or "tags")
-
-    def vocab_dir(self, field: str) -> Path:
-        """Where a grouped field's per-value pages render — the axis's among
-        them, since it is a declared field like any other (ADR-098).
-
-        Keyed on the FIELD, not on the vocabulary's name: a name is a config
-        detail and a published path is not, so sharing a vocabulary between
-        two schemes — or renaming one — must not move anybody's pages
-        (ADR-098). Two schemes naming one vocabulary still render their
-        own pages, under their own views.
-        """
-        return self.view / field
 
     # The stub and the tag metadata are *authored*, so they live with the
     # sources — the view directory holds only what the generator wrote, which
@@ -1876,7 +1843,7 @@ def _cite(prefix: str, spec: dict) -> str:
     a request that cannot be honoured — there is no assembled document to
     anchor into — and quietly resolving to the page anyway would answer a
     question the project did not ask (DP-1)."""
-    render = str(spec.get("render", "index"))
+    render = str(spec.get("render", ""))
     # Unset resolves to the scheme's EXISTING behaviour, so adding this key
     # changes nothing for a project that does not set it.
     value = str(spec.get("cite") or ("view" if render == "document" else "page"))
@@ -2254,71 +2221,6 @@ def _fragment(spec) -> Fragment:
 
 
 @dataclass(frozen=True)
-class View:
-    """A Jinja template rendered over the record into a file (ADR-130).
-
-        views:
-          bootloader:
-            template: record/views.d/CLAUDE.md.j2
-            output: CLAUDE.md
-
-    `luria index` renders it with every other view, and `--check` reports it
-    stale like any other. The template reads the record through `doc`,
-    `docs`, `schemes` and `vocabulary`, writes codes bare, and composes with
-    Jinja's own `include`, `import` and `extends`, resolved from the project
-    root. The output passes through the link fixer in its own frame, so no
-    template spells a link target. See `luria/views.py`."""
-    name: str
-    # The Jinja source, relative to the project root. Keep it out of every
-    # directory the link fixer scans: a code inside an expression would be
-    # rewritten into a link. Or `luria:NAME`, one of luria's own.
-    template: Path | str
-    # Where the rendered text lands: any path in the repository, a root file
-    # such as `CLAUDE.md` included. A markdown output is stamped as generated.
-    output: Path
-    # Whether the output stops moving once endorsed (ADR-130). A pinned
-    # view is rendered and its reads hashed by `luria views --pin NAME`,
-    # into `views.lock.json`; after that `luria index` leaves the committed
-    # output alone, and `luria lint` reports `view-drift` when what the view
-    # read has changed since. For an output that is published: a submitted
-    # paper, a released document.
-    pin: bool = False
-    # For a view luria supplies: the values its template reads, and the
-    # config key that asked for it (`patterns.NAME`).
-    context: dict = dcfield(default_factory=dict, compare=False, hash=False)
-    origin: str = ""
-    # A vocabulary to render the template once per term of: one output per
-    # term, its file name spelling the term as `{term}`, the template reading
-    # the term as `term` (`.value`, `.label`, `.blurb`). Each is a view of its
-    # own, named `NAME/VALUE`, pinned and reported by that name. The
-    # directory the pages land in is the generator's, so a page whose term
-    # is gone is an orphan, as a retired tag's page is.
-    #
-    # Or `SCHEME.field`, a field the scheme's index groups by: one page per
-    # value the index lists, the template reading the value's page context
-    # (`luria:scheme-value.md.j2` documents it). A value page exists only
-    # because a view like this renders it (ADR-147). The values are the
-    # documents', so they are expanded when the record is read, not here:
-    # the view stays one entry, its output keeping `{term}`.
-    each: str = ""
-    # The term one expanded view renders: set by the expansion, not written.
-    _term: str = ""
-
-    @property
-    def where(self) -> str:
-        return self.origin or f"views.{self.name}"
-
-    @property
-    def field(self) -> tuple[str, str] | None:
-        """`(prefix, field)` for a view rendered per value of a scheme's
-        grouped field; None for any other."""
-        if "." not in self.each:
-            return None
-        prefix, field = self.each.split(".", 1)
-        return prefix, field
-
-
-@dataclass(frozen=True)
 class DivergenceAck:
     """One field's entry under `lint.divergent_relations`: why its
     declarations differ, and, when scoped, which converses are meant.
@@ -2430,134 +2332,6 @@ def _repair(raw: dict) -> dict[str, bool]:
 
 
 PLACEHOLDER = "{term}"
-
-
-def _each(where: str, spec: dict, vocabularies: dict,
-          schemes: dict | None = None) -> list[str] | None:
-    """The terms a view renders once per, `[]` for a view of one output, or
-    None for one rendered per value of a scheme's grouped field, whose
-    values are only known once the documents are read.
-
-    Every way of half-writing it is refused, because each renders something
-    that looks like a page: `each` without the placeholder writes every term
-    over one file, and the placeholder without `each` writes one file
-    literally named `{term}` (DP-15)."""
-    vocabulary = str(spec.get("each") or "").strip()
-    output = str(spec["output"])
-    if not vocabulary:
-        if PLACEHOLDER in output:
-            raise ValueError(f"{where}: `output` spells {PLACEHOLDER} but the "
-                             "view names no vocabulary in `each` to fill it")
-        return []
-    if PLACEHOLDER not in Path(output).name:
-        raise ValueError(
-            f"{where}: `each` needs {PLACEHOLDER} in the output's file name"
-            + (", not its directory, so the directory is the generator's"
-               if PLACEHOLDER in output else
-               ", or every term renders into the same file"))
-    if "." in vocabulary:
-        return _each_field(where, vocabulary, spec, schemes or {})
-    if vocabulary not in vocabularies:
-        raise ValueError(f"{where}: `each: {vocabulary}` names no vocabulary "
-                         f"(vocabularies: "
-                         f"{', '.join(sorted(vocabularies)) or 'none'})")
-    terms = [str(t) for t in vocabularies[vocabulary]]
-    for term in terms:
-        if (not term or term.startswith(".") or "/" in term
-                or "\\" in term):
-            raise ValueError(f"{where}: the term `{term}` of `{vocabulary}` "
-                             "is no file name, so it has no page to render")
-    return terms
-
-
-def _each_field(where: str, each: str, spec: dict, schemes: dict) -> None:
-    """`each: SCHEME.field`, checked: an index-rendered scheme, a field
-    its index groups by. A pinned one is refused: its pages come and go
-    with the values, so there is no fixed set to endorse."""
-    prefix, field = each.split(".", 1)
-    scheme = schemes.get(prefix)
-    if scheme is None or scheme.render != "index":
-        raise ValueError(f"{where}: `each: {each}` names no scheme whose "
-                         f"index groups by a field (schemes: "
-                         f"{', '.join(sorted(p for p, s in schemes.items() if s.render == 'index')) or 'none'})")
-    if field not in scheme.grouped_fields:
-        raise ValueError(f"{where}: `each: {each}`: {prefix}'s index does not "
-                         f"group by `{field}` (it groups by "
-                         f"{', '.join(scheme.grouped_fields) or 'nothing'})")
-    if spec.get("pin"):
-        raise ValueError(f"{where}: a view per value of {each} cannot be "
-                         "pinned: its pages come and go with the values")
-    return None
-
-
-def _views(raw: dict, root: Path,
-           patterns: dict | None = None,
-           vocabularies: dict | None = None,
-           schemes: dict | None = None) -> dict[str, View]:
-    """Every declared view. Both paths are required: a view without a
-    template renders nothing, and a view without an output renders it
-    nowhere — either looks exactly like a view that is current (DP-15)."""
-    out: dict[str, View] = {}
-    for name, spec in raw.items():
-        spec = spec or {}
-        where = f"luria.yaml: views.{name}"
-        for key in ("template", "output"):
-            if not str(spec.get(key) or "").strip():
-                raise ValueError(f"{where}: no `{key}` — a view needs the "
-                                 "template it renders and the file it "
-                                 "renders into")
-        if unknown := sorted(set(spec) - {"template", "output", "pin",
-                                          "each"}):
-            raise ValueError(f"{where}: unknown key(s) {', '.join(unknown)} "
-                             "(a view takes `template`, `output`, `pin` and "
-                             "`each`)")
-        if not isinstance(spec.get("pin", False), bool):
-            raise ValueError(f"{where}: `pin` is true or false")
-        terms = _each(where, spec, vocabularies or {}, schemes)
-        output = str(spec["output"])
-        if terms is None:
-            template = str(spec["template"])
-            out[str(name)] = View(
-                name=str(name),
-                template=(template if template.startswith("luria:")
-                          else root / template),
-                output=root / output, each=str(spec["each"]).strip())
-            continue
-        for term in terms or [""]:
-            view = View(name=f"{name}/{term}" if terms else str(name),
-                        template=root / str(spec["template"]),
-                        output=root / output.replace(PLACEHOLDER, term),
-                        pin=bool(spec.get("pin", False)),
-                        each=str(spec.get("each") or "").strip(),
-                        _term=term)
-            if view.template.resolve() == view.output.resolve():
-                raise ValueError(f"{where}: `output` is the template itself, "
-                                 "so the first render would overwrite its "
-                                 "source")
-            out[view.name] = view
-    # A pattern's page is a view luria supplies (#373), one per output
-    # however many patterns share it.
-    for group in pages(patterns or {}).values():
-        first = group[0]
-
-        def chosen(key, default):
-            return next((getattr(p, key) for p in group if key in p._set),
-                        default)
-        key = f"patterns.{first.name}"
-        names = [f"patterns.{p.name}" for p in group]
-        origin = (" and ".join(names) if len(names) < 3
-                  else ", ".join(names[:-1]) + " and " + names[-1])
-        out[key] = View(key, "luria:pattern.md.j2", first.output,
-                        origin=origin, context={
-                            "patterns": [
-                                {"name": p.name, "source": p.match,
-                                 "columns": p.parsed.named} for p in group],
-                            "layout": first.layout,
-                            "facet_by": chosen("facet_by", ("status",)),
-                            "blurb": chosen("blurb", ""),
-                            "title": chosen("title", "") or first.name.replace(
-                                "_", " ").capitalize()})
-    return out
 
 
 # The hop a pattern writes for a prose citation (`-[:CITES]->`). Spelled
@@ -2749,39 +2523,10 @@ class NamedPattern:
     `any`, takes either. Whether a finding may be waved through for good is
     a property of the check, so it is declared beside it (ADR-167).
 
-    **A pattern as a page.** `output: docs/unopposed.md` (and an optional
-    `title:`) renders every match there, acknowledged or not. It is a view
-    luria supplies (ADR-130), a list and never a finding; a pattern may have
-    a page, a class, or both.
-
-    The page is an outline. A match is the path of its named nodes in
-    pattern order, and matches merge where they share a prefix: each node
-    renders once under its parent as a chain step does,
-    `- [CODE](link) — title *(facets)*`, siblings and roots in code order.
-    `facet_by` names what a step shows beside its title, `[status]` unless
-    set; each facet is a field some scheme of the named nodes can hold, and
-    a node whose scheme cannot hold one omits it. `layout: table` gives one
-    row per match and one column per named node instead, for pairs that
-    nesting would not help.
-
-    **Patterns may share a page.** Several naming one `output` render one
-    outline of all their matches, merged by position — the n-th named node
-    of each is the n-th column, whatever its variable is called — so a
-    pattern that is a prefix of a longer one lists what the longer one
-    misses:
-
-        patterns:
-          bare: (c:CLAIM)<-[:concludes]-(g:ARG)
-          undercut: (c:CLAIM)<-[:concludes]-(g:ARG)<-[:undercuts]-(u:CLAIM)
-
-    With `output: docs/dialectic.md` on both, every argument sits under its
-    conclusion, undercut or not, and each undercutter under the argument.
-    Tables sharing a page are listed one after another, each with its own
-    columns. They share one `layout`; `title`, `blurb` and `facet_by` are
-    set on any one of them (or the same on several), and the page is titled
-    after the first pattern when none sets one. An outline is as deep as
-    its longest pattern: a reply to a reply to a reply, unbounded, is a
-    transitive walk, which is a chain's."""
+    **A pattern as a page.** mantle writes a pattern's matches as a page
+    (an `outline` binding in views.yaml, luria ADR-171); `title:`,
+    `layout:` (`outline`, or `table`) and `facet_by:` say how it lays them
+    out, and are declared here, beside the pattern they describe."""
     name: str
     match: str
     blurb: str = ""
@@ -2789,7 +2534,6 @@ class NamedPattern:
     # `acknowledgement: dated`: only a `pattern-ok` with `until <date>`
     # answers for a match.
     dated: bool = False
-    output: Path | None = None
     title: str = ""
     # How the page arranges its matches: `outline` nests them by shared
     # prefix, `table` lists one row per match.
@@ -2817,7 +2561,6 @@ class Chain:
             scheme: LIT
             relation: extends
             sibling: compared_against
-            output: docs/lineage.md
             title: Lines of work
     `relation` takes one field or several — `["extends", "corrects"]` — and
     several are walked as one spine (#211). That is not a convenience: a
@@ -2844,9 +2587,6 @@ class Chain:
     # as `relation = "extends"`, which is why the key stays singular: it
     # names the concept, not the count. `facet_by` takes either shape too.
     relation: tuple[str, ...]
-    # Where luria writes the chain's page, or None when it writes none and a
-    # publication binding says where mantle does (ADR-171).
-    output: Path | None
     sibling: str = ""
     title: str = ""
     # A second field to show beside each step's status (#173). A record can
@@ -3006,7 +2746,6 @@ class Config:
     remotes: dict[str, Remote]
     journals: dict[str, Journal]
     chains: dict[str, Chain]
-    views: dict[str, "View"]
     patterns: dict[str, NamedPattern]
     roles: dict[str, Role]
     stale_days: int
@@ -3071,6 +2810,9 @@ class Config:
     # them, and links a value to its page where mantle writes one.
     published: dict[Path, str] = dcfield(default_factory=dict)
     published_values: dict[tuple[str, str], Path] = dcfield(default_factory=dict)
+    # A scheme-index binding's page, by the scheme it indexes: where the
+    # scheme's `README.stub` is read as prose, so where its links resolve.
+    published_indexes: dict[str, Path] = dcfield(default_factory=dict)
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
     def nested_records(self) -> list[Path]:
@@ -3098,23 +2840,20 @@ class Config:
     def publishes(self, path: Path) -> bool:
         """Whether mantle's publication writes `path`: a file it binds, or
         one under a directory it binds (a journal's books), which it owns
-        whole and sweeps itself (ADR-171)."""
-        return path in self.published or any(d in self.published for d in path.parents)
-
-    def value_view(self, prefix: str, field: str) -> "View | None":
-        """The view that renders a page per value of this scheme's field,
-        if one does: a value page exists only because a view renders it
-        (ADR-147)."""
-        return next((v for v in self.views.values()
-                     if v.field == (prefix, field)), None)
+        whole and sweeps itself, or a page of a binding written once per
+        value (ADR-171)."""
+        import fnmatch
+        return (path in self.published
+                or any(d in self.published for d in path.parents)
+                or any(path.parent == p.parent and fnmatch.fnmatchcase(
+                           path.name, p.name.replace(PLACEHOLDER, "*"))
+                       for p in self.published_values.values()))
 
     def value_page(self, prefix: str, field: str, value: str) -> Path | None:
-        """Where a value's page renders, or None when neither a view nor
-        mantle's publication writes the field's values — so nothing links to
-        a page that is not there."""
-        view = self.value_view(prefix, field)
-        pattern = (view.output if view is not None
-                   else self.published_values.get((prefix, field)))
+        """Where a value's page is, or None when mantle's publication writes
+        no page per value of the field — so nothing links to a page that is
+        not there (ADR-171)."""
+        pattern = self.published_values.get((prefix, field))
         return (None if pattern is None else
                 pattern.with_name(pattern.name.replace(PLACEHOLDER, str(value))))
 
@@ -3124,31 +2863,6 @@ class Config:
         found = {p.relative_to(self.root).as_posix() for p in self.nested_records()}
         return [pat for pat in self.include_records
                 if not any(fnmatch.fnmatch(rel, pat) for rel in found)]
-
-    def _index_scheme(self):
-        return next((s for s in self.schemes.values() if s.render == "index"),
-                    None)
-
-    @property
-    def index(self) -> Path:
-        s = self._index_scheme()
-        return s.index_path if s else self.decisions / "README.md"
-
-    @property
-    def stub(self) -> Path:
-        s = self._index_scheme()
-        return s.stub if s else self.decisions / "README.stub"
-
-    @property
-    def tags(self) -> dict[str, dict]:
-        """The index scheme's tag vocabulary."""
-        s = self._index_scheme()
-        return s.tags if s else {}
-
-    @property
-    def tag_dir(self) -> Path:
-        s = self._index_scheme()
-        return s.tag_dir if s else self.decisions / "tags"
 
     @property
     def config_doc(self) -> Path:
@@ -3221,20 +2935,6 @@ class Config:
         # reasons: a hand-written "how our record works" drifts, and the page
         # is made of example codes.
         files.add(self.record_doc)
-        # A chain page (#171). Generated for the usual reason, and excluded
-        # here for a sharper one: its whole job is to show a line *including*
-        # its retired steps, so scanning it would report every superseded
-        # document in every chain as an unacknowledged citation — at a site
-        # the reader must not edit, in a file the next build overwrites.
-        files.update(c.output for c in self.chains.values())
-        # A view's output (ADR-130), for the chain page's reason: a
-        # code in it was put there by a template, so a finding sited in the
-        # output names a line nobody can annotate. What a view reads is
-        # checked at the template line instead (`view_reads`).
-        # A view rendered per term or per value owns its pages' directory,
-        # as `adr_index.view_dirs` and the lint's exemptions already say.
-        files.update(v.output for v in self.views.values() if not v.each)
-        dirs.update(v.output.parent for v in self.views.values() if v.each)
         for s in self.schemes.values():
             # The index, and a page per value of every field it groups by —
             # the axis's among them, on the same template and in the same
@@ -3249,9 +2949,6 @@ class Config:
             # Worse, the page is written in the same pass that renders the
             # report, so the report saw the *previous* run's copy and
             # `luria index` stopped converging.
-            if s.render == "index":
-                files.add(s.index_path)
-                dirs.update(s.vocab_dir(f) for f in s.grouped_fields)
             files.add(s.output)
         dirs.update(j.output for j in self.journals.values())
         # What mantle's publication writes is generated as much as what
@@ -3360,12 +3057,13 @@ class Config:
         for i, scheme in enumerate(self.schemes.values()):
             if scheme.render == "document" and scheme.output:
                 sources.setdefault(scheme.dir, (i, scheme.output.parent))
-            # An index scheme's stub is authored beside the sources but IS the
-            # view's prose, so its links resolve from where the index renders.
-            # The documents themselves resolve from where they sit — they are
-            # read in place, arrived at by link (ADR-021).
-            if scheme.render == "index":
-                stubs.setdefault(scheme.stub, (i, scheme.view))
+            # An indexed scheme's stub is authored beside the sources but IS
+            # the index's prose, so its links resolve from where mantle's
+            # publication writes the index (ADR-171). The documents
+            # themselves resolve from where they sit — they are read in
+            # place, arrived at by link (ADR-021).
+            if (index := self.published_indexes.get(scheme.prefix)) is not None:
+                stubs.setdefault(scheme.stub, (i, index.parent))
         return fragments, sources, stubs
 
     def rel(self, path: Path) -> str:
@@ -3401,7 +3099,7 @@ class Config:
 # The tables whose entries a project names, as opposed to the settings tables
 # whose keys Luria names. The distinction decides the merge rule (ADR-047).
 FAMILIES = ("schemes", "fragments", "journals", "remotes", "chains",
-            "patterns", "roles", "views")
+            "patterns", "roles")
 
 
 class ConfigError(ValueError):
@@ -3443,6 +3141,7 @@ def _load(root: Path | None, text: str | None,
           scaffolding: bool) -> Config:
     root = root or find_root()
     raw = DEFAULTS
+    parsed: dict = {}
     config_file = root / CONFIG_NAME
     if text is None:
         text = _STAND_IN.get(Path(root).resolve())
@@ -3458,6 +3157,12 @@ def _load(root: Path | None, text: str | None,
         for family in FAMILIES:
             if family in parsed:
                 raw[family] = parsed[family]
+
+    # A key that asks luria for a page it no longer writes is refused before
+    # anything reads it, with the binding that writes the page now (ADR-171).
+    from . import rendering_keys
+    if found := rendering_keys.moves(parsed):
+        raise ValueError(rendering_keys.refusal(found, DOCS_URL))
 
     # The relation registry and shared fields become per-scheme tables
     # here, before anything reads a scheme (#423).
@@ -3533,8 +3238,6 @@ def _load(root: Path | None, text: str | None,
         patterns=(patterns := _patterns(raw.get("patterns") or {},
                                         schemes, root, roles)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
-        views=_views(raw.get("views") or {}, root, patterns,
-                     vocabularies, schemes),
         stale_days=int(raw.get("stale_days", 90)),
         pending=_pending(raw.get("pending"), schemes),
         user_agent=str(raw.get("user_agent")
@@ -3574,13 +3277,14 @@ def _publication(root: Path) -> dict:
     hand-maintained projection of views.yaml (DP-003)."""
     path = root / PUBLICATION
     if not path.is_file():
-        return {"published": {}, "published_values": {}}
+        return {"published": {}, "published_values": {}, "published_indexes": {}}
     files = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("files") or {}
     if not isinstance(files, dict):
         raise ValueError(f"{PUBLICATION}: `files` is a mapping of binding names to files, "
                          f"not {type(files).__name__}")
     published: dict[Path, str] = {}
     values: dict[tuple[str, str], Path] = {}
+    indexes: dict[str, Path] = {}
     for name, spec in files.items():
         output = str((spec or {}).get("output") or "")
         if not output:
@@ -3591,7 +3295,10 @@ def _publication(root: Path) -> dict:
             values[(prefix.upper(), field)] = root / output
         else:
             published[root / output] = str(name)
-    return {"published": published, "published_values": values}
+            if spec.get("layout") == "scheme-index" and spec.get("scheme"):
+                indexes.setdefault(str(spec["scheme"]).upper(), root / output)
+    return {"published": published, "published_values": values,
+            "published_indexes": indexes}
 
 
 def nameable(scheme) -> set[str]:
@@ -3627,14 +3334,14 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
     for name, spec in raw.items():
         name = str(name)
         table = spec if isinstance(spec, dict) else {"match": spec}
-        if unknown := set(table) - {"match", "blurb", "report", "output",
+        if unknown := set(table) - {"match", "blurb", "report",
                                     "title", "layout", "facet_by",
                                     "acknowledgement"}:
             raise ValueError(
                 f"luria.yaml: patterns.{name}: {', '.join(sorted(unknown))} "
                 f"is not a key — a pattern is its `match:`, an optional "
-                f"`blurb:`, `report:`, `acknowledgement:`, `output:`, "
-                f"`title:`, `layout:` and `facet_by:`")
+                f"`blurb:`, `report:`, `acknowledgement:`, and how mantle "
+                f"lays its page out: `title:`, `layout:` and `facet_by:`")
         report = table.get("report", False)
         if not isinstance(report, bool):
             raise ValueError(
@@ -3664,29 +3371,15 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
         source = str(table.get("match") or "")
         parsed = resolve_groups(parse(name, source), schemes,
                                 f"luria.yaml: patterns.{name}: ")
-        output = root / str(table["output"]) if table.get("output") else None
         title = str(table.get("title") or "").strip()
         where = f"luria.yaml: patterns.{name}: "
-        if title and output is None:
-            raise ValueError(where + "`title` names a page, and there is no "
-                             "`output` for it to head")
-        if output is not None and not parsed.named:
-            raise ValueError(where + "names no node, so a page of its matches "
-                             "would have no columns — name one, as in "
-                             "`(c:CLAIM)`")
         layout = str(table.get("layout") or "outline")
-        if "layout" in table and output is None:
-            raise ValueError(where + "`layout` arranges a page, and there is "
-                             "no `output` for it to arrange")
         if layout not in LAYOUTS:
             raise ValueError(where + f"`layout` is {layout!r} — it is "
                              "`outline` (the default) or `table`")
         facets = table.get("facet_by", ("status",))
         facet_by = tuple(str(f) for f in (
             [facets] if isinstance(facets, str) else facets or ()))
-        if "facet_by" in table and output is None:
-            raise ValueError(where + "`facet_by` annotates a page's steps, "
-                             "and there is no `output` for it to annotate")
         if "facet_by" in table and layout == "table":
             raise ValueError(where + "`facet_by` annotates an outline's "
                              "steps, and a `layout: table` page has none — "
@@ -3694,58 +3387,16 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
         out[name] = NamedPattern(name=name, match=source.strip(),
                                  blurb=str(table.get("blurb", "")).strip(),
                                  report=report, dated=ack == "dated",
-                                 output=output, title=title,
+                                 title=title,
                                  layout=layout, facet_by=facet_by,
                                  _set=frozenset(table), _parsed=parsed)
     if out:
         from . import consistency
         consistency.check_patterns(out, schemes, roles or {})
-        _shared_pages(out, root)
     return out
 
 
 LAYOUTS = ("outline", "table")
-
-
-def pages(patterns: dict) -> dict[Path, list[NamedPattern]]:
-    """The patterns with a page, by the page they render to, in the order
-    they are declared. Several may share one: their matches merge into one
-    outline (or one page of tables), headed by one title."""
-    out: dict[Path, list[NamedPattern]] = {}
-    for p in patterns.values():
-        if p.output is not None:
-            out.setdefault(Path(os.path.normpath(p.output)), []).append(p)
-    return out
-
-
-def _shared_pages(patterns: dict, root: Path) -> None:
-    """Refuse patterns sharing a page that disagree about it. The layout is
-    the page's shape, so every pattern on it has one; `title`, `blurb` and
-    `facet_by` are the page's too, so at most one value is set among them,
-    which the first pattern setting it supplies."""
-    for path, group in pages(patterns).items():
-        rel = Path(os.path.relpath(path, root)).as_posix()
-        first = group[0]
-        for p in group[1:]:
-            if p.layout != first.layout:
-                raise ValueError(
-                    f"luria.yaml: patterns.{p.name}: `layout` is {p.layout}, "
-                    f"and patterns.{first.name} renders to {rel} as "
-                    f"{'an' if first.layout == 'outline' else 'a'} "
-                    f"{first.layout} — patterns sharing an output share one "
-                    f"page, so they share its layout")
-        for key in ("title", "blurb", "facet_by"):
-            setting = [p for p in group if key in p._set]
-            for p in setting[1:]:
-                mine, theirs = getattr(p, key), getattr(setting[0], key)
-                if mine != theirs:
-                    shown = (lambda v: repr(list(v)) if isinstance(v, tuple)
-                             else repr(v))
-                    raise ValueError(
-                        f"luria.yaml: patterns.{p.name}: `{key}` is "
-                        f"{shown(mine)}, and patterns.{setting[0].name} gives "
-                        f"{rel} the {key} {shown(theirs)} — set it on one of "
-                        f"them")
 
 
 def _reliance(raw, schemes: dict) -> tuple[str, ...]:
@@ -3795,7 +3446,6 @@ def _chains(raw: dict, schemes: dict, root: Path,
                     "facet_by": listed(spec.get("facet_by", ("status",))),
                     "relation": listed(spec.get("relation", "")),
                     "sibling": str(spec.get("sibling", "")),
-                    "output": spec.get("output"),
                     "invariant": str(spec.get("invariant", ""))}
              for name, spec in raw.items()}
     from . import consistency
@@ -3803,9 +3453,6 @@ def _chains(raw: dict, schemes: dict, root: Path,
     return {name: Chain(name=name, scheme=s["scheme"],
                         relation=s["relation"],
                         sibling=s["sibling"],
-                        # Optional since ADR-171: a chain means what it
-                        # walks, and a publication may write its page.
-                        output=root / str(s["output"]) if s["output"] else None,
                         facet_by=s["facet_by"],
                         invariant=s["invariant"],
                         blurb=str(raw[name].get("blurb", "")).strip(),
@@ -3814,35 +3461,27 @@ def _chains(raw: dict, schemes: dict, root: Path,
 
 
 def claims(cfg: "Config") -> list[tuple[Path, str, str]]:
-    """(path, owner, key) for every path a renderer writes that is known
-    from the configuration alone. A field view's pages are known only once
-    the documents are read, so `views.expand` checks them against this."""
+    """(path, owner, key) for every path a renderer of luria's writes: a
+    `render: document` scheme's page, the reports, the record description
+    and the configuration reference."""
     from . import reports
     claimed = []                                    # (path, owner, key)
     for prefix, s in cfg.schemes.items():
         key = f"schemes.{prefix}"
-        claimed += [(p, key, key) for p in (s.output, s.render == "index"
-                                            and s.index_path) if p]
+        claimed += [(s.output, key, key)] if s.output else []
     claimed += [(cfg.reports / n, f"the status report {n}", "paths.reports")
                 for n in reports.NAMES]
     claimed.append((cfg.record_doc, "the record description", "paths.docs"))
     if cfg.owns_schema:
         claimed.append((cfg.config_doc, "the configuration reference",
                         "paths.docs"))
-    claimed += [(c.output, f"chains.{c.name}", f"chains.{c.name}")
-                for c in cfg.chains.values() if c.output is not None]
-    # A pattern page names every pattern sharing it as its owner, and the
-    # first as the key to fix.
-    claimed += [(v.output, v.where, v.name if v.origin else v.where)
-                for v in cfg.views.values() if not v.field]
     return claimed
 
 
 def _check_rendered(cfg: "Config") -> None:
     """Refuse two renderers writing one path, naming both: whichever wins
     looks exactly like a correct page (DP-15). Every renderer is gathered
-    here, so none is checked against only some of the others; a field
-    view's pages are checked when they are expanded (`views.expand`)."""
+    here, so none is checked against only some of the others."""
     taken: dict[Path, str] = {}
     for path, owner, key in claims(cfg):
         path = Path(os.path.normpath(path))
@@ -4221,7 +3860,7 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             axis=axis,
             successor=str(spec.get("successor", "") or ""),
             influence=str(spec.get("influence", "") or ""),
-            render=spec.get("render", "index"),
+            render=spec.get("render", ""),
             output=root / spec["output"] if spec.get("output") else None,
             allocate=spec.get("allocate", "filing"),
             cite=_cite(prefix, spec),

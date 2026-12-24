@@ -24,8 +24,7 @@ def project(tmp_path, monkeypatch, fields: dict | None = None,
     # Retiring a duplicate into its survivor is the remedy these tests
     # exercise, so the scheme declares retirement (the ADR on explicit
     # relations).
-    fxl: dict = {"dir": "record/fixtures.d", "output": "docs/fixtures",
-                 **successor("FXL")}
+    fxl: dict = {"dir": "record/fixtures.d", **successor("FXL")}
     if fields:
         fxl["fields"] = fields
     if field_groups:
@@ -266,7 +265,6 @@ def test_unique_on_a_vocabulary_field_is_refused(tmp_path, monkeypatch):
         {"issue_url": "https://example.test/issues/{n}",
          "vocabularies": {"colours": {"red": {}, "blue": {}}},
          "schemes": {"FXL": {"dir": "record/fixtures.d",
-                             "output": "docs/fixtures",
                              "fields": {"colour": {"vocabulary": "colours",
                                                    "unique": True}}}}}))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))

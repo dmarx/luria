@@ -31,8 +31,6 @@ issue_url: https://github.com/acme/bible/issues/{n}
 schemes:
   SCENE:
     dir: record/scenes.d
-    output: docs/scenes
-    render: index
     references:
       follows:
         scheme: SCENE
@@ -71,17 +69,4 @@ schemes:
     successor: superseded_by
 site:
   title: World bible
-views:
-  scene-tags:
-    template: luria:scheme-value.md.j2
-    each: SCENE.tags
-    output: docs/scenes/tags/{term}.md
-  scene-worlds:
-    template: luria:scheme-value.md.j2
-    each: SCENE.worlds
-    output: docs/scenes/worlds/{term}.md
-  scene-status:
-    template: luria:scheme-value.md.j2
-    each: SCENE.status
-    output: docs/scenes/status/{term}.md
 pending: undecided

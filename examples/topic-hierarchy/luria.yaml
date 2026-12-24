@@ -18,8 +18,6 @@ schemes:
     title: Topics
     blurb: one document per topic, placed under its broader topics
     dir: record/topics.d
-    output: docs/topics
-    render: index
     alias: TOPIC-{slug}
     fields:
       status:
@@ -36,8 +34,6 @@ schemes:
     title: Notes
     blurb: what was read or thought, tagged with its topics
     dir: record/notes.d
-    output: docs/notes
-    render: index
     axis: tags
     fields:
       status:
@@ -46,20 +42,3 @@ schemes:
         vocabulary: topics
         many: true
         required: true
-# A value's page exists only because a view renders it (ADR-147). Each
-# topic's page (`docs/notes/tags/<topic>.md`) is this project's template
-# rather than luria's own: it decides when a list is short enough to show
-# and when to collapse it.
-views:
-  topic-status:
-    template: luria:scheme-value.md.j2
-    each: TOPIC.status
-    output: docs/topics/status/{term}.md
-  note-tags:
-    template: record/views.d/topic.md.j2
-    each: NOTE.tags
-    output: docs/notes/tags/{term}.md
-  note-status:
-    template: luria:scheme-value.md.j2
-    each: NOTE.status
-    output: docs/notes/status/{term}.md

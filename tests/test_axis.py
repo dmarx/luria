@@ -20,7 +20,6 @@ from pathlib import Path
 import pytest
 
 from luria import adr_index as builder, config, lint
-from _value_views import value_pages, with_value_views
 
 BASE = """
 issue_url: https://example.test/issues/{n}
@@ -35,8 +34,6 @@ vocabularies:
 schemes:
   SCENE:
     dir: record/scenes.d
-    output: docs/scenes
-    render: index
 %s
 """
 
@@ -92,26 +89,6 @@ def test_the_same_value_on_a_closed_field_is_a_finding(tmp_path, monkeypatch):
 
 
 # --- the axis is named, not assumed ---------------------------------------
-
-def test_a_scheme_may_head_its_index_with_a_field_that_is_not_tags(
-        tmp_path, monkeypatch):
-    """The payoff. A world-bible's axis is `worlds`, and nothing in the code
-    has an opinion about which word that is: the pages land under the
-    field's own name, and the index groups by it."""
-    root = project(tmp_path, monkeypatch, """    axis: worlds
-    fields:
-      worlds:
-        vocabulary: worlds
-        many: true
-        closed: false
-""", front="worlds:\n- A\n")
-    with_value_views(root)
-    scheme = config.current().schemes["SCENE"]
-    assert scheme.axis == "worlds" and scheme.tags_vocab == "worlds"
-    assert scheme.tag_dir == root / "docs" / "scenes" / "worlds"
-    out = builder.outputs()
-    assert (root / "docs/scenes/worlds/A.md") in out
-    assert "The unbroken line" in out[root / "docs/scenes/README.md"]
 
 
 def test_a_scheme_with_no_axis_renders_no_categories(tmp_path, monkeypatch):
@@ -213,49 +190,6 @@ BOTH = """    axis: tags
 """
 
 
-def test_the_axis_heads_the_index_whatever_order_the_fields_are_in(
-        tmp_path, monkeypatch):
-    """`fields:` is written in whatever order reads best, which is not an
-    answer about which taxonomy comes first."""
-    root = project(tmp_path, monkeypatch, BOTH,
-                   front="tags:\n- record\nworlds:\n- A\n")
-    with_value_views(root)
-    index = builder.outputs()[root / "docs/scenes/README.md"]
-    assert index.index("(tags/record.md)") < index.index("**By worlds:**")
-
-
-def test_both_kinds_of_page_come_off_one_template(tmp_path, monkeypatch):
-    """The axis's page and another field's differ in the field they name and
-    nothing else — where they used to differ in the heading, the blurb, and
-    which module wrote them."""
-    root = project(tmp_path, monkeypatch, BOTH,
-                   front="tags:\n- record\nworlds:\n- A\n")
-    with_value_views(root)
-    out = builder.outputs()
-    tag = out[root / "docs/scenes/tags/record.md"]
-    world = out[root / "docs/scenes/worlds/A.md"]
-    assert "# SCENEs with `tags` `record`" in tag
-    assert "# SCENEs with `worlds` `A`" in world
-    for page in (tag, world):
-        assert "1 of 1 SCENE documents." in page
-        assert "Back to the [full index](../README.md)." in page
-    assert "**Record** — how the anthology stores things." in tag
-    assert "**The unbroken line**." in world
-
-
-def test_an_open_fields_undeclared_value_gets_a_row_and_a_page(
-        tmp_path, monkeypatch):
-    """It always did on the axis and never did anywhere else, because the two
-    renderers answered this differently. One walk, one answer — and `closed`
-    is what decides it."""
-    root = project(tmp_path, monkeypatch, BOTH,
-                   front="tags:\n- homemade\nworlds:\n- A\n")
-    with_value_views(root)
-    out = builder.outputs()
-    assert (root / "docs/scenes/tags/homemade.md") in out
-    assert "(tags/homemade.md)" in out[root / "docs/scenes/README.md"]
-
-
 def test_a_closed_fields_unknown_value_gets_neither(tmp_path, monkeypatch):
     """Publishing a page for it would be publishing the mistake — the lint
     is already reporting the value."""
@@ -268,28 +202,10 @@ def test_a_closed_fields_unknown_value_gets_neither(tmp_path, monkeypatch):
     assert any("Z" in e for e in errors), errors
 
 
-def test_a_declared_value_nobody_uses_still_has_a_row_and_a_page(
-        tmp_path, monkeypatch):
-    """The vocabulary says the value exists, and `(0)` is the useful thing to
-    know about it. The row carries no colon, because there is no list of
-    documents to introduce."""
-    root = project(tmp_path, monkeypatch, BOTH,
-                   front="tags:\n- record\nworlds:\n- A\n")
-    with_value_views(root)
-    out = builder.outputs()
-    assert (root / "docs/scenes/worlds/B.md") in out
-    index = out[root / "docs/scenes/README.md"]
-    assert "**By worlds:**" in index and "(worlds/B.md) (0)" in index
-
-
 def test_grouped_fields_is_the_one_answer(tmp_path, monkeypatch):
-    """Three places need it — which directories the generator owns, which
-    are exempt from the docs index, and which paths are generated — and a
-    fourth disagreeing with them is how a page becomes an orphan."""
+    """The fields a scheme groups by, read once: the lint's vocabulary
+    checks and mantle's value pages both ask here."""
     project(tmp_path, monkeypatch, BOTH, front="tags:\n- record\n")
     scheme = config.current().schemes["SCENE"]
     assert scheme.grouped_fields[0] == "tags"
     assert set(scheme.grouped_fields) == {"tags", "worlds"}
-    assert scheme.tag_dir == scheme.vocab_dir("tags")
-    assert set(builder.view_dirs()) >= {scheme.vocab_dir(f)
-                                        for f in scheme.grouped_fields}

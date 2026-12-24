@@ -22,7 +22,6 @@ issue_url: https://example.test/issues/{n}
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     references:
       rests_on: {scheme: CLAIM, many: true, required: false}
 patterns:

@@ -19,8 +19,6 @@ issue_url: https://example.test/{n}
 schemes:
   ARG:
     dir: record/arguments.d
-    output: docs/arguments
-    render: index
     axis: tags
     fields:
       tags:

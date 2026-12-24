@@ -35,8 +35,7 @@ def _project(root: Path, monkeypatch, uniform_share: float | None = None,
              retires_on: str | None = None, retiring: bool = False) -> None:
     (root / "record" / "values.d").mkdir(parents=True, exist_ok=True)
     (root / "docs").mkdir(parents=True, exist_ok=True)
-    vp: dict = {"dir": "record/values.d", "render": "index",
-                "output": "docs/values"}
+    vp: dict = {"dir": "record/values.d"}
     # Retirement is declared, never supplied (the ADR on explicit
     # relations): a test that retires documents asks for the roles and the
     # reference they point at.
@@ -110,7 +109,6 @@ def test_declaring_nothing_checks_nothing(tmp_path, monkeypatch):
     errors: list[str] = []
     lint.check_frontmatter(errors)
     assert len(errors) == 5 and all("unchecked" in e for e in errors), errors
-    assert statuses.legend(_scheme()) == ""
 
 
 def test_a_declared_vocabulary_is_the_vocabulary(tmp_path, monkeypatch):
@@ -178,25 +176,6 @@ def test_a_scheme_declaring_no_vocabulary_checks_no_word(
     errors: list[str] = []
     lint.check_frontmatter(errors)
     assert any("unchecked" in e for e in errors), errors
-
-
-def test_the_meaning_reaches_the_generated_index(tmp_path, monkeypatch):
-    """The point of the feature. A template comment is read once, by whoever
-    mints a record; the index is read by everyone else, and until now its
-    status column was five bare words with no way to learn what they meant
-    here."""
-    _project(tmp_path, monkeypatch)
-    _declare(tmp_path,
-             "Active:\n  label: Asserted\n  blurb: the record asserts this\n"
-             "Rejected:\n  label: Defeated\n"
-             "  blurb: the corpus contains it and it is wrong\n")
-    _value(tmp_path, 1, "Active")
-    scheme = _scheme()
-    page = adr_index.render_index(adr_index.load_scheme(scheme), scheme)
-    assert "Asserted" in page and "The record asserts this" in page
-    assert "Defeated" in page, "a declared status renders even when unused"
-    assert page.index("| Status |") < page.index("| # | Title |"), \
-        "the legend explains the column, so it belongs above the table"
 
 
 def test_undeclared_means_nothing_is_checking_it(
@@ -642,8 +621,6 @@ def test_the_successor_is_only_what_the_scheme_declares(tmp_path, monkeypatch):
         schemes:
           VP:
             dir: record/values.d
-            render: index
-            output: docs/values
             references:
               superseded_by:
                 scheme: VP
@@ -750,12 +727,13 @@ def test_a_spent_upgrade_says_it_can_be_deleted(tmp_path, monkeypatch):
     told — it cannot delete luria's code (#331). An optional upgrade is no
     version boundary, so it is never spent."""
     from luria import upgrade
-    assert lint.spent_upgrades() == []          # relation-registry: optional
+    # relation-registry is optional, so never spent.
+    assert not any("relation-registry" in r for r in lint.spent_upgrades())
     work = {"left": True}
     monkeypatch.setitem(upgrade.SUNSET, "demo", upgrade.Upgrade(
         summary="a boundary", sunset="4.0.0",
         pending=lambda root: work["left"]))
-    assert lint.spent_upgrades() == []
+    assert not any("demo" in r for r in lint.spent_upgrades())
     work["left"] = False
     rows = lint.spent_upgrades()
     assert any("demo" in r and "remove it at 4.0.0" in r for r in rows), rows
