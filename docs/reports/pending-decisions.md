@@ -55,7 +55,7 @@ Not covered: SEC — no `undecided` group on their status.
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
-| 2026-12-20 | Proposed | [ADR-tmpplzsg](../../record/decisions.d/ADR-tmpplzsg.md) | 2 | An edge is stated once; its reverse is presented, never stored |
+| 2026-12-20 | Proposed | [ADR-174](../../record/decisions.d/ADR-174.md) | 2 | An edge is stated once; its reverse is presented, never stored |
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
 | 2026-12-24 | Proposed | [ADR-171](../../record/decisions.d/ADR-171.md) | 3 | luria renders no views: views and their publication are mantle's |
 | 2026-12-24 | Proposed | [ADR-172](../../record/decisions.d/ADR-172.md) | 2 | Prose a composed output carries is held in addressed record entries, and the output is a view that selects and orders them |
