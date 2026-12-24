@@ -98,9 +98,12 @@ to the HTML pages its site builds, and both publishers read the same view.
    manuscript are compositions of addressed entries ([ADR-tmplopy6](ADR-tmplopy6.md)). The
    prose moves out of templates and into the record, so no free-prose file
    needs a renderer of luria's own.
-5. **Links in sources are wikilinks** ([ADR-tmpxgw5d](ADR-tmpxgw5d.md)), and a markdown link
-   target is something a publisher writes. With no rendering frame left in
-   luria, that is the only rule that holds.
+5. **A source's references are luria's to standardize; their targets on a
+   surface are the publisher's** ([ADR-tmpxgw5d](ADR-tmpxgw5d.md)). A source may write a
+   reference as a markdown link, relative to the source file itself, or as
+   a wikilink. `luria link --to` converts between the two, and mantle
+   resolves either for each surface it writes. With no rendering frame left
+   in luria, the source file is the only frame it can link from.
 
 ## Alternatives considered
 
