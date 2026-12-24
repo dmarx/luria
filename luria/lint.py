@@ -96,6 +96,10 @@ def check_docs_index(errors: list[str]) -> None:
               # A view rendered per term (`each:`) owns its pages' directory
               # as a tag directory is owned: `view_dirs` sweeps its orphans.
               | {v.output.parent for v in cfg.views.values() if v.each}
+              # So does a file mantle's publication binds once per term
+              # (views.yaml, ADR-171): luria no longer knows the pages, only
+              # where they land.
+              | {p.parent for p in cfg.published if config_mod.PLACEHOLDER in p.name}
               | {cfg.reports})
     pages = sorted(cfg.docs.glob("*.md"))
     for sub in sorted(p for p in cfg.docs.iterdir() if p.is_dir()):
