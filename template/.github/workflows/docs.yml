@@ -115,7 +115,7 @@ jobs:
       # journal's books — are mantle's: it writes what views.yaml binds
       # (LU-ADR-171), from the commit the repair just landed on, and they
       # are committed the same way, as the bot, where merges serialize.
-      - uses: dmarx/mantle/publish@c38eb48799e4f67ae717c8db4e660a6379a11f65
+      - uses: dmarx/mantle/publish@83f4b5f82e2d0f94f74d93f355c936288fc05671
         with:
           mode: write
       # `add -A`: a new value's first page is a file git has never seen.
