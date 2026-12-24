@@ -551,13 +551,13 @@ def view_dirs(nested: bool = True) -> list[Path]:
 
 def orphans(rendered: dict[Path, str]) -> list[Path]:
     """Files in a view directory that nothing wrote. A file mantle's
-    publication writes is mantle's, and so is a directory of its value pages:
-    it sweeps its own (ADR-171)."""
+    publication writes is mantle's, and so is a directory of its value pages
+    or one it binds whole: it sweeps its own (ADR-171)."""
     cfg = current()
     theirs = {p.parent for p in cfg.published_values.values()}
     return [p for d in view_dirs() if d.is_dir() and d not in theirs
             for p in sorted(d.glob("*.md"))
-            if p not in rendered and p not in cfg.published]
+            if p not in rendered and not cfg.publishes(p)]
 
 
 def ignored(paths: list[Path]) -> set[Path]:
@@ -642,7 +642,7 @@ def outputs(nested: bool = True,
         out.update(rendered)
     # A file mantle's publication writes is not luria's to write as well
     # (ADR-171), whichever generator would have rendered it.
-    out = {p: text for p, text in out.items() if p not in cfg.published}
+    out = {p: text for p, text in out.items() if not cfg.publishes(p)}
     # A nested record's views are this project's views too (ADR-078): rendered
     # here so `run` writes them and `staleness` compares them, with no second
     # implementation of either. Rendered under the CHILD's config, which is the

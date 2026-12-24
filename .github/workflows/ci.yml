@@ -76,13 +76,14 @@ jobs:
           pip-spec: -e .
           # Concretize only where merges serialize (ADR-049).
           concretize: "true"
-      # CLAUDE.md, the decision index and its pages per tag and per status
-      # are not luria's views: mantle writes them (views.yaml `files`, CLAUDE.md
+      # CLAUDE.md, the decision index and its pages per tag and per status,
+      # the passages index and the devlog's books are not luria's views:
+      # mantle writes them (views.yaml `files`, CLAUDE.md
       # composed from the SEC passages), from the commit the views just landed
       # on, and it is committed the same way, as the bot, where merges
       # serialize. Pinned to a mantle commit, so a change there reaches this
       # record by a pull request here.
-      - uses: dmarx/mantle/publish@458ba9d21dce80a5a86524a5eb1c7b3006942fc2
+      - uses: dmarx/mantle/publish@776970e4895be8906530805b3b001ab35efc4849
         with:
           mode: write
       # `add -A`, as the generate action stages: a new value's first page is
@@ -155,7 +156,7 @@ jobs:
       # composes (a part that resolves to nothing, a query views.yaml does
       # not define) fails here, not on main. Nothing is committed: like
       # luria's views, the files are written on main only.
-      - uses: dmarx/mantle/publish@458ba9d21dce80a5a86524a5eb1c7b3006942fc2
+      - uses: dmarx/mantle/publish@776970e4895be8906530805b3b001ab35efc4849
         with:
           mode: write
 

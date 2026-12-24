@@ -3066,7 +3066,7 @@ class Config:
     # migration loads a stand-in that is not on disk.
     source_digest: str = ""
     # The files mantle's publication binds (views.yaml `files:`, ADR-171):
-    # each file's path to its binding, and a value-page binding's pages by
+    # each file's (or directory's) path to its binding, and a value-page binding's pages by
     # the field they enumerate. luria writes, checks and sweeps none of
     # them, and links a value to its page where mantle writes one.
     published: dict[Path, str] = dcfield(default_factory=dict)
@@ -3094,6 +3094,12 @@ class Config:
                 if path.is_dir() and (path / CONFIG_NAME).exists():
                     out.append(path)
         return out
+
+    def publishes(self, path: Path) -> bool:
+        """Whether mantle's publication writes `path`: a file it binds, or
+        one under a directory it binds (a journal's books), which it owns
+        whole and sweeps itself (ADR-171)."""
+        return path in self.published or any(d in self.published for d in path.parents)
 
     def value_view(self, prefix: str, field: str) -> "View | None":
         """The view that renders a page per value of this scheme's field,
@@ -3251,7 +3257,9 @@ class Config:
         # What mantle's publication writes is generated as much as what
         # luria wrote in its place (ADR-175): a chain page lists every
         # retired step of its line, and a value page names retired values.
-        files.update(self.published)
+        # A binding whose output is no file (a journal's books) is a directory.
+        files.update(p for p in self.published if p.suffix == ".md")
+        dirs.update(p for p in self.published if p.suffix != ".md")
         dirs.update(p.parent for p in self.published_values.values())
         # An unset output is None, which no path equals.
         return frozenset(files - {None}), frozenset(dirs - {None})

@@ -3,8 +3,9 @@
 # list view every scheme gets on the site. `files` are the markdown files
 # mantle writes into this repository, and `queries` the named queries their
 # passages ask for. CLAUDE.md is laid out from SEC-001 down its `parts:`;
-# the decision index and its pages per tag and per status are the pages
-# `luria index` wrote before mantle did (luria ADR-171). luria reads where
+# the decision index and its pages per tag and per status, the passages
+# index and the devlog's books are the pages `luria index` wrote before
+# mantle did (luria ADR-171). luria reads where
 # these files land and leaves them to mantle.
 default:
   columns: [code, title, summary, status]
@@ -30,6 +31,14 @@ files:
     output: docs/decisions/status/{term}.md
     layout: value-page
     each: ADR.status
+  passages-index:
+    output: record/passages.d/README.md
+    layout: scheme-index
+    scheme: SEC
+  devlog-books:
+    output: docs/devlog
+    layout: journal-book
+    journal: devlog
 queries:
   generated-files:
     select: generated
