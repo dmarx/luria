@@ -561,8 +561,6 @@ def test_an_orphan_in_a_nested_view_directory_is_an_orphan(tmp_path, monkeypatch
         schemes:
           MEMO:
             dir: record/memos.d
-            output: docs/memos
-            render: index
         """)
     (place / "record" / "memos.d" / "MEMO-001.md").write_text(
         "---\nstatus: Active\ntitle: 'One'\nversion: 1\ntags: [x]\n"
@@ -621,8 +619,6 @@ def test_a_view_the_branch_has_not_regenerated_is_still_published(
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
-            render: index
             axis: tags
             fields:
               status: {vocabulary: statuses}

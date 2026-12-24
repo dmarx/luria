@@ -26,7 +26,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       status:
         vocabulary: statuses
@@ -40,7 +39,6 @@ schemes:
       see_also: {scheme: CLAIM, many: true, required: false}
   TERM:
     dir: record/terms.d
-    output: docs/terms
     successor: superseded_by
     references:
       superseded_by: {scheme: TERM, many: true, required: false}

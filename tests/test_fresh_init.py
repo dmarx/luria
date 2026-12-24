@@ -48,7 +48,6 @@ schemes:
   RFC:
     title: Requests for comment
     dir: record/rfcs.d
-    output: docs/rfcs
     fields:
       status:
         vocabulary: rfc-status

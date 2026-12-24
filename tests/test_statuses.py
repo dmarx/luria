@@ -642,8 +642,6 @@ def test_the_successor_is_only_what_the_scheme_declares(tmp_path, monkeypatch):
         schemes:
           VP:
             dir: record/values.d
-            render: index
-            output: docs/values
             references:
               superseded_by:
                 scheme: VP

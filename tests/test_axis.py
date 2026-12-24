@@ -35,8 +35,6 @@ vocabularies:
 schemes:
   SCENE:
     dir: record/scenes.d
-    output: docs/scenes
-    render: index
 %s
 """
 

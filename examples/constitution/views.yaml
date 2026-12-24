@@ -1,0 +1,33 @@
+files:
+  practice-index:
+    layout: scheme-index
+    scheme: PRACTICE
+    output: docs/practices/README.md
+  boundary-index:
+    layout: scheme-index
+    scheme: BOUNDARY
+    output: docs/boundaries/README.md
+  practice-tags:
+    layout: value-page
+    each: PRACTICE.tags
+    output: docs/practices/tags/{term}.md
+  practice-surface:
+    layout: value-page
+    each: PRACTICE.surface
+    output: docs/practices/surface/{term}.md
+  practice-status:
+    layout: value-page
+    each: PRACTICE.status
+    output: docs/practices/status/{term}.md
+  boundary-tags:
+    layout: value-page
+    each: BOUNDARY.tags
+    output: docs/boundaries/tags/{term}.md
+  boundary-status:
+    layout: value-page
+    each: BOUNDARY.status
+    output: docs/boundaries/status/{term}.md
+  sessions-books:
+    layout: journal-book
+    journal: sessions
+    output: docs/sessions

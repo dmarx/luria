@@ -51,6 +51,16 @@ class Upgrade:
 
 
 SUNSET = {
+    "publication": Upgrade(
+        summary="bind in views.yaml each page luria wrote and no longer does "
+                "(a scheme index, a value page, a chain or pattern page, a "
+                "journal's books), and delete the keys that asked for them "
+                "(ADR-171)",
+        sunset="when every record luria knows of loads on 3.x: luria's own "
+               "examples, nucleation (luria#487) and mantle's record.",
+        pending=lambda root: __import__("luria.publication_upgrade",
+                                        fromlist=["pending"]).pending(root),
+    ),
     "relation-registry": Upgrade(
         summary="declare each relation once under `relations:`, and each "
                 "repeated field once under `fields:`, from the per-scheme "
@@ -91,6 +101,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
             f"branch for `yaml`, `statuses`, `explicit-relations`, "
             f"`value-views`, `retired-citations`, `retired-premises` and "
             f"`declared-meanings`: pip install 'luria @ git+https://github.com/dmarx/luria@2.2.x'")
+    if name == "publication":
+        from . import publication_upgrade
+        return publication_upgrade.run(where, dry_run)
     if name == "relation-registry":
         from . import registry_migrate
         return registry_migrate.run(where, dry_run)

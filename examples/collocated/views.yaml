@@ -1,0 +1,13 @@
+files:
+  adr-tags:
+    layout: value-page
+    each: ADR.tags
+    output: decisions/tags/{term}.md
+  adr-status:
+    layout: value-page
+    each: ADR.status
+    output: decisions/status/{term}.md
+  adr-index:
+    layout: scheme-index
+    scheme: ADR
+    output: decisions/README.md

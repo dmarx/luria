@@ -19,7 +19,6 @@ issue_url: https://example.test/issues/{n}
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     references:
       rests_on:
         scheme: [CLAIM, LIT]
@@ -34,7 +33,6 @@ schemes:
         converse: rests_on
   LIT:
     dir: record/literature.d
-    output: docs/literature
     references:
       supports:
         scheme: CLAIM
@@ -45,7 +43,6 @@ chains:
   argument:
     scheme: CLAIM
     relation: supports
-    output: docs/argument.md
 """
 
 

@@ -14,7 +14,6 @@ paths:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     title: Literature
 remotes:
   ARXIV:

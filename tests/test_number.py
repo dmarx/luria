@@ -32,7 +32,6 @@ issue_url: https://example.test/issues/{n}
 schemes:
   FXL:
     dir: record/fixtures.d
-    output: docs/fixtures
 """, {"schemes": {"FXL": {"allocate": allocate}}}))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()

@@ -39,16 +39,12 @@ fields:
 schemes:
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    render: index
     axis: area
     use: [area]
     fields:
       status: {vocabulary: statuses}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     use:
     - area
     fields:

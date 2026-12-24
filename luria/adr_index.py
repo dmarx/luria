@@ -605,16 +605,13 @@ def outputs(nested: bool = True,
     pure function of the tree, so they run as parallel units. `pmap` returns
     in input order, which is what keeps the merged dict — and therefore the
     staleness diff — deterministic."""
-    from . import chains, config_doc, record_doc, reports, views
+    from . import config_doc, record_doc, reports, views
     from .parallel import pmap
     cfg = current()
     units = [lambda s=s: _render_scheme(s) for s in cfg.schemes.values()]
     # The status reports render with everything else (#35), so the badges have
     # a committed page to land on and a stale report is a lint failure.
     units += [reports.outputs]
-    # Sequences walked from a relation the schemes declare (#171). Empty for
-    # a project that declares no chains, which is every project by default.
-    units += [chains.outputs]
     # A project's own templates over the record (ADR-130). The lint
     # asks for the broken ones to be skipped, because it reports them itself
     # and every other view still has to be checked.

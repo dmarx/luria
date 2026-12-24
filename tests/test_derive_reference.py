@@ -46,13 +46,11 @@ def project(tmp_path, monkeypatch, extra: str = FOLLOW) -> Path:
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                       fields:
                                         published:
                                           required: true
                                     SOTA:
                                       dir: record/practices.d
-                                      output: docs/practices
                                       references:
                                         source:
                                           scheme: LIT

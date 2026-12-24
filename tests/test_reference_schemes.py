@@ -29,7 +29,6 @@ issue_url: https://example.test/issues/{n}
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     references:
       rests_on:
         scheme: [LIT, CASE]
@@ -39,7 +38,6 @@ schemes:
         complete: true
   LIT:
     dir: record/literature.d
-    output: docs/literature
     references:
       supports:
         scheme: CLAIM
@@ -49,7 +47,6 @@ schemes:
         complete: true
   CASE:
     dir: record/cases.d
-    output: docs/cases
     references:
       supports:
         scheme: CLAIM
@@ -59,7 +56,6 @@ schemes:
         complete: true
   NOTE:
     dir: record/notes.d
-    output: docs/notes
 """
 
 DIRS = {"CLAIM": "claims.d", "LIT": "literature.d", "CASE": "cases.d",

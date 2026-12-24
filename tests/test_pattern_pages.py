@@ -19,13 +19,11 @@ issue_url: https://example.test/issues/{n}
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     references:
       premise_of: {scheme: INF, many: true, required: false, converse: premises}
       objects_to: {scheme: CLAIM, many: true, required: false}
   INF:
     dir: record/inferences.d
-    output: docs/inferences
     references:
       premises: {scheme: CLAIM, many: true, required: false, converse: premise_of}
       concludes: {scheme: CLAIM, required: false}

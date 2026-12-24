@@ -24,7 +24,6 @@ vocabularies:
 schemes:
   Q:
     dir: record/q.d
-    output: docs/q
     fields:
       status: {vocabulary: asks}
 """
@@ -71,7 +70,6 @@ schemes:
           other: {tags: [Waiting]}
   R:
     dir: record/r.d
-    output: docs/r
     fields:
       status:
         groups:

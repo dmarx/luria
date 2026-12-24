@@ -68,7 +68,6 @@ def project(tmp_path, monkeypatch, extra: str = STATED) -> Path:
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                   """, extra))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()

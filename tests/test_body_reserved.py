@@ -16,8 +16,6 @@ vocabularies:
 schemes:
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     fields:
       status: {vocabulary: statuses}
 """

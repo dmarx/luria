@@ -21,7 +21,6 @@ CONFIG = """
 schemes:
   DISTINCTION:
     dir: record/distinctions.d
-    output: docs/distinctions
 """
 
 

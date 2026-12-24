@@ -28,7 +28,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       status: {vocabulary: st, groups: {retired: {tags: [Superseded]}}}
     references:
@@ -36,14 +35,12 @@ schemes:
       grounds: {scheme: CASE, many: true, required: false}
   THEORY:
     dir: record/theories.d
-    output: docs/theories
     fields:
       status: {vocabulary: st, groups: {retired: {tags: [Superseded]}}}
     references:
       presupposes: {scheme: THEORY, many: true, required: false}
   CASE:
     dir: record/cases.d
-    output: docs/cases
     fields:
       status: {vocabulary: st, groups: {retired: {tags: [Superseded]}}}
 """

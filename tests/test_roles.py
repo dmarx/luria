@@ -24,7 +24,6 @@ code:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
 """
 
 ROLES = """

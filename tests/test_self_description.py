@@ -29,7 +29,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -148,7 +147,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -262,7 +260,6 @@ chains:
   lineage:
     scheme: LIT
     relation: extends
-    output: docs/lineage.md
     title: Lines of work
     blurb: what each paper builds on, walked transitively
 """)
@@ -340,7 +337,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -349,7 +345,6 @@ schemes:
         closed: true
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:

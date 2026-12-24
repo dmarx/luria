@@ -20,14 +20,12 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       role: {vocabulary: roles}
     references:
       undercuts: {scheme: ARG, many: true, required: false}
   ARG:
     dir: record/args.d
-    output: docs/args
     references:
       concludes: {scheme: CLAIM, required: false}
 """

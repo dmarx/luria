@@ -22,25 +22,21 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       kind: {vocabulary: kinds}
     references:
       premise_of: {scheme: INF, many: true, required: false, converse: premises}
   INF:
     dir: record/inferences.d
-    output: docs/inferences
     references:
       premises: {scheme: CLAIM, many: true, required: false, converse: premise_of}
       concludes: {scheme: CLAIM, required: false}
   OBJ:
     dir: record/objections.d
-    output: docs/objections
     references:
       challenges: {scheme: [CLAIM, INF], required: false}
   LIT:
     dir: record/literature.d
-    output: docs/literature
     references:
       extends: {scheme: LIT, many: true, required: false}
       cites: {scheme: CLAIM, many: true, required: false}

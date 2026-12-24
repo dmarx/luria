@@ -17,8 +17,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
-    render: index
     fields:
       status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: in force — what a citation should normally point at}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
     references:
@@ -29,8 +27,6 @@ schemes:
         converse: premises
   INF:
     dir: record/inferences.d
-    output: docs/inferences
-    render: index
     fields:
       status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: in force — what a citation should normally point at}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
     references:
@@ -44,8 +40,6 @@ schemes:
         required: false
   OBJ:
     dir: record/objections.d
-    output: docs/objections
-    render: index
     fields:
       status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: in force — what a citation should normally point at}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
     references:
@@ -91,30 +85,15 @@ chains:
   argument:
     scheme: CLAIM
     relation: follows_from
-    output: docs/argument.md
     title: Lines of argument
     blurb: Every step, challenged or not.
   uncontested:
     scheme: CLAIM
     relation: stands_on
-    output: docs/uncontested.md
     title: Uncontested lines
     blurb: Only the steps no objection challenges.
 site:
   title: Argument map
-views:
-  claim-status:
-    template: luria:scheme-value.md.j2
-    each: CLAIM.status
-    output: docs/claims/status/{term}.md
-  inf-status:
-    template: luria:scheme-value.md.j2
-    each: INF.status
-    output: docs/inferences/status/{term}.md
-  obj-status:
-    template: luria:scheme-value.md.j2
-    each: OBJ.status
-    output: docs/objections/status/{term}.md
 roles:
   scanned:
     scanned: true

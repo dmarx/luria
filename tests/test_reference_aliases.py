@@ -27,8 +27,6 @@ vocabularies:
 schemes:
   AREA:
     dir: record/areas.d
-    output: docs/areas
-    render: index
     alias: "AREA-{slug}"
     fields:
       status: {vocabulary: statuses}
@@ -37,8 +35,6 @@ schemes:
       broader: {scheme: AREA, many: true, required: false}
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    render: index
     fields:
       status: {vocabulary: statuses}
     references:

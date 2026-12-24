@@ -25,7 +25,6 @@ issue_url: https://example.test/issues/{n}
 schemes:
   ADR:
     dir: record/decisions.d
-    output: docs/decisions
     allocate: merge
 """
 

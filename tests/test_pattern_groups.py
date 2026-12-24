@@ -31,7 +31,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     fields:
       status:
         vocabulary: statuses
@@ -46,7 +45,6 @@ schemes:
       rests_on: {scheme: CLAIM, many: true, required: false}
   INF:
     dir: record/inferences.d
-    output: docs/inferences
 """
 
 

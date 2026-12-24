@@ -30,8 +30,6 @@ vocabularies:
 schemes:
   TOPIC:
     dir: record/topics.d
-    output: docs/topics
-    render: index
     fields:
       status: {vocabulary: statuses}
       slug: {unique: true}
@@ -39,8 +37,6 @@ schemes:
       broader: {scheme: TOPIC, many: true, required: false}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     fields:
       status: {vocabulary: statuses}
       tags: {vocabulary: topics, many: true}

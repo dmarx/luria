@@ -32,7 +32,6 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     title: Lines of work
 """
 
@@ -64,7 +63,6 @@ def project(tmp_path, monkeypatch, extra: str = merged(RELATIONS, CHAIN)) -> Pat
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                   """, extra))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
@@ -203,7 +201,6 @@ def test_no_sibling_relation_declared_means_no_symmetry_finding(
                                                         lineage:
                                                           scheme: LIT
                                                           relation: extends
-                                                          output: docs/lineage.md
                                                       """))
     note(root, 1, "One design")
     note(root, 2, "The other", compared_against=["LIT-001"])
@@ -264,7 +261,6 @@ def test_an_undeclared_relation_is_a_config_error(tmp_path, monkeypatch):
                                          lineage:
                                            scheme: LIT
                                            relation: extends
-                                           output: docs/lineage.md
                                        """)
         config.current()
 
@@ -277,7 +273,6 @@ def test_a_chain_over_an_undeclared_scheme_is_a_config_error(
                                                      lineage:
                                                        scheme: NOPE
                                                        relation: extends
-                                                       output: docs/lineage.md
                                                    """))
         config.current()
 
@@ -373,7 +368,6 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     title: Lines of work
     facet_by:
     - status
@@ -461,7 +455,6 @@ def test_facet_by_names_every_axis_including_status(
                                                                 lineage:
                                                                   scheme: LIT
                                                                   relation: extends
-                                                                  output: docs/lineage.md
                                                                   facet_by:
                                                                   - consensus
                                                               """))
@@ -492,7 +485,6 @@ def test_a_scalar_facet_by_still_reads(tmp_path, monkeypatch):
                                                         lineage:
                                                           scheme: LIT
                                                           relation: extends
-                                                          output: docs/lineage.md
                                                           facet_by: status
                                                       """))
     config.reset()
@@ -506,7 +498,6 @@ def test_a_facet_naming_nothing_is_refused(tmp_path, monkeypatch):
                                                      lineage:
                                                        scheme: LIT
                                                        relation: extends
-                                                       output: docs/lineage.md
                                                        facet_by:
                                                        - status
                                                        - nowhere
@@ -605,7 +596,6 @@ chains:
     relation:
     - extends
     - corrects
-    output: docs/lineage.md
     title: Lines of work
 """
 
@@ -655,7 +645,6 @@ def test_a_spine_relation_the_scheme_does_not_declare_is_refused(
                                                 relation:
                                                 - extends
                                                 - supersedes
-                                                output: docs/lineage.md
                                             """))
     with pytest.raises(ValueError, match="supersedes"):
         config.current()
@@ -697,7 +686,6 @@ chains:
     relation: extends
     sibling: compared_against
     invariant: tags
-    output: docs/lineage.md
     title: Lines of work
 """
 

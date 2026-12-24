@@ -38,8 +38,6 @@ def _project(root: Path, monkeypatch) -> None:
         schemes:
           NT:
             dir: record/notes.d
-            render: index
-            output: docs/notes
         journals:
           log:
             dir: record/log.d

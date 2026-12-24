@@ -417,8 +417,6 @@ luria:
   schemes:
     ADR:
       dir: record/decisions.d
-      output: docs/decisions
-      render: index
       fields:
         status:
           vocabulary: adr-statuses
@@ -446,8 +444,6 @@ luria:
   schemes:
     ADR:
       dir: record/decisions.d
-      output: docs/decisions
-      render: index
       fields:
         status:
           vocabulary: adr-statuses

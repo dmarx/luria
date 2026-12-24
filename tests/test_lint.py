@@ -259,7 +259,6 @@ def test_a_hand_written_file_in_a_view_dir_is_a_violation(project):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         """)
     config.reset()
     from tests import _scheme
@@ -288,7 +287,6 @@ def test_a_stale_view_is_not_the_lint_s_question(project):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         """)
     config.reset()
     from tests import _scheme
@@ -310,7 +308,6 @@ def test_a_view_the_generator_no_longer_writes_is_not_a_stray(project):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         """)
     config.reset()
     from tests import _scheme
@@ -482,7 +479,6 @@ def formed_project(project, template_summary: str) -> None:
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         """)
     config.reset()
     d = project / "record" / "decisions.d"

@@ -291,7 +291,6 @@ def test_split_scheme_rows_link_into_the_source_tree(project, monkeypatch):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
             axis: tags
             fields:
               tags:
@@ -320,7 +319,6 @@ def test_stub_lives_with_the_sources_and_renders_in_the_view(project):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         """)
     config.reset()
     from tests import _scheme
@@ -340,7 +338,6 @@ def test_orphans_reports_strays_in_every_view_dir(project):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
         journals:
           devlog:
             dir: record/devlog.d
@@ -466,8 +463,6 @@ def _rfc_project(tmp_path, monkeypatch):
         schemes:
           RFC:
             dir: record/rfcs.d
-            output: docs/rfcs
-            render: index
             axis: tags
             fields:
               tags:

@@ -26,14 +26,10 @@ vocabularies:
 schemes:
   AREA:
     dir: record/areas.d
-    output: docs/areas
-    render: index
     fields:
       status: {vocabulary: statuses}
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    render: index
     fields:
       status: {vocabulary: statuses}
     references:

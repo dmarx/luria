@@ -38,7 +38,6 @@ vocabularies:
 schemes:
   CLAIM:
     dir: record/claims.d
-    output: docs/claims
     axis: tags
     fields:
       tags:

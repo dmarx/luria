@@ -30,16 +30,12 @@ vocabularies:
 schemes:
   TOPIC:
     dir: record/topics.d
-    output: docs/topics
-    render: index
     alias: TOPIC-{slug}
     fields:
       status: {vocabulary: statuses}
       slug: {unique: true}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     axis: tags
     fields:
       status: {vocabulary: statuses}

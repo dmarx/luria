@@ -34,7 +34,6 @@ RANK = """
 schemes:
   LEAD:
     dir: record/leads.d
-    output: docs/leads
     fields:
       rank:
         type: integer

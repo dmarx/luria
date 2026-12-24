@@ -120,14 +120,14 @@ DEFAULTS: dict = {
         # Every relation the default scheme has is written here, where a
         # reader of the configuration reference can see it — none is
         # supplied by the code (the ADR on explicit relations).
-        "ADR": {"dir": "record/decisions.d", "output": "docs/decisions",
+        "ADR": {"dir": "record/decisions.d",
                 "title": "Decisions",
                 "blurb": ("A decision about how the project works, with the "
                           "alternatives it rejected. It is superseded when "
                           "the choice changes, and corrected in place, with "
                           "its version bumped, when only a reason was "
                           "wrong."),
-                "render": "index", "successor": "superseded_by",
+                "successor": "superseded_by",
                 "influence": "influenced_by",
                 "references": {
                     "superseded_by": {
@@ -976,11 +976,12 @@ class Scheme:
     # Unlike `formerly:`, the fixer leaves a rendered alias alone — the point
     # is to keep it written.
     alias: str = ""
-    # How this scheme's generated view is built. "index" is a table of links
-    # plus per-tag pages — right when the documents are browsed and read one at
-    # a time. "document" concatenates the bodies into one page — right when the
-    # set is read as a whole, which is what a principles doc is (ADR-012).
-    render: str = "index"
+    # How luria renders this scheme, if it does: "document" concatenates the
+    # bodies into one page — right when the set is read as a whole, which is
+    # what a principles doc is (ADR-012). Unset, luria renders nothing: an
+    # index of the documents and a page per value are mantle's (views.yaml,
+    # ADR-171), and `render: index` is refused (`rendering_keys`).
+    render: str = ""
     # Where the generated view lands. For `render = "document"` this is the
     # assembled page itself; for `render = "index"` it is the directory the
     # index and its tag pages render into. Unset means the view renders beside
@@ -1876,7 +1877,7 @@ def _cite(prefix: str, spec: dict) -> str:
     a request that cannot be honoured — there is no assembled document to
     anchor into — and quietly resolving to the page anyway would answer a
     question the project did not ask (DP-1)."""
-    render = str(spec.get("render", "index"))
+    render = str(spec.get("render", ""))
     # Unset resolves to the scheme's EXISTING behaviour, so adding this key
     # changes nothing for a project that does not set it.
     value = str(spec.get("cite") or ("view" if render == "document" else "page"))
@@ -3443,6 +3444,7 @@ def _load(root: Path | None, text: str | None,
           scaffolding: bool) -> Config:
     root = root or find_root()
     raw = DEFAULTS
+    parsed: dict = {}
     config_file = root / CONFIG_NAME
     if text is None:
         text = _STAND_IN.get(Path(root).resolve())
@@ -3458,6 +3460,12 @@ def _load(root: Path | None, text: str | None,
         for family in FAMILIES:
             if family in parsed:
                 raw[family] = parsed[family]
+
+    # A key that asks luria for a page it no longer writes is refused before
+    # anything reads it, with the binding that writes the page now (ADR-171).
+    from . import rendering_keys
+    if found := rendering_keys.moves(parsed):
+        raise ValueError(rendering_keys.refusal(found, DOCS_URL))
 
     # The relation registry and shared fields become per-scheme tables
     # here, before anything reads a scheme (#423).
@@ -4221,7 +4229,7 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             axis=axis,
             successor=str(spec.get("successor", "") or ""),
             influence=str(spec.get("influence", "") or ""),
-            render=spec.get("render", "index"),
+            render=spec.get("render", ""),
             output=root / spec["output"] if spec.get("output") else None,
             allocate=spec.get("allocate", "filing"),
             cite=_cite(prefix, spec),

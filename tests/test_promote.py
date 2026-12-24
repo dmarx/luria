@@ -36,8 +36,6 @@ schemes:
   # Proposals, one per change.
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    render: index
     axis: area
     fields:
       status: {vocabulary: statuses}
@@ -46,8 +44,6 @@ schemes:
         many: true
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     fields:
       status: {vocabulary: statuses}
       area:
