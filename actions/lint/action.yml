@@ -24,8 +24,12 @@ inputs:
       install for callers that installed it already.
     default: luria
   reports-artifact:
-    description: Artifact name for the status reports; empty string skips the upload.
-    default: doc-reports
+    description: >-
+      Artifact name for the status reports, regenerated and uploaded under
+      it. Empty, the default, skips both: a disclosure is opted into
+      (LU-DP-010), and the reports are to become query views a publication
+      lays out (mantle), not a second rendering in every lint.
+    default: ""
   reports-path:
     description: Where `luria reports` writes — your luria.toml's `reports` path.
     default: docs/reports
@@ -66,8 +70,9 @@ runs:
     # artifact regenerates them fresh: on a branch there is no committed copy
     # for this tree, and on the default branch the fresh one is the one to
     # read. always() keeps them available when the lint failed, when they are
-    # most wanted.
-    - if: ${{ always() }}
+    # most wanted. Only when an artifact is asked for: on nucleation they
+    # took a minute of every lint, for an upload nobody read.
+    - if: ${{ always() && inputs.reports-artifact != '' }}
       shell: bash
       run: luria reports
     - if: ${{ always() && inputs.reports-artifact != '' }}

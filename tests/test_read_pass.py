@@ -97,3 +97,40 @@ def test_one_lint_loads_each_scheme_once(project, monkeypatch):
         pass                                # findings are not this test's point
     assert built, "the lint read the scheme"
     assert len(built) == len(set(built)), f"loaded more than once: {built}"
+
+
+# --- the corpus listings, shared until any write ------------------------------
+
+def test_inside_a_pass_the_file_listings_are_read_once(project, monkeypatch):
+    """`doc_files` and `scanned_files` list the corpus, and one lint asked for
+    them 32 and 26 times: inside a pass each is listed once."""
+    from luria import doc_refs, ref_status
+    _doc(project, 1)
+    globbed = []
+    real = type(project).rglob
+    monkeypatch.setattr(type(project), "rglob", lambda self, pat: globbed.append(pat) or real(self, pat))
+    with read_pass.one_pass():
+        first = doc_refs.doc_files()
+        n = len(globbed)
+        assert doc_refs.doc_files() == first and len(globbed) == n
+        assert ref_status.scanned_files() == ref_status.scanned_files()
+        first.append(None)
+        assert None not in doc_refs.doc_files(), "the list is the caller's own"
+
+
+def test_any_write_in_a_pass_lists_the_corpus_again(project):
+    """Repair writes files that are not scheme documents (a README it links),
+    and the corpus fingerprint holds their mtimes: so every write, not only a
+    document's, ends what the listing shared."""
+    from luria import doc_refs, ref_status
+    _doc(project, 1)
+    readme = project / "README.md"
+    readme.write_text("# Readme\n", encoding="utf-8")
+    with read_pass.one_pass():
+        before = ref_status._fingerprint()
+        writes.write_text(readme, "# Readme, longer now\n")
+        assert ref_status._fingerprint() != before
+        new = project / "docs" / "new.md"
+        new.parent.mkdir(exist_ok=True)
+        writes.write_text(new, "# New\n")
+        assert new in doc_refs.doc_files()

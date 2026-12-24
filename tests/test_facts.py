@@ -229,7 +229,9 @@ def test_threads_asking_at_once_build_the_facts_once(tmp_path, monkeypatch):
         t.start()
     for t in threads:
         t.join()
-    assert len(builds) == 1
+    # One build per family `document_facts` makes (documents, values, graph),
+    # not one per thread.
+    assert len(builds) == 3
 
 
 def test_a_program_reads_only_the_families_it_names(tmp_path, monkeypatch):
@@ -272,3 +274,20 @@ def test_a_machine_without_git_reads_as_no_repository(tmp_path, monkeypatch):
     assert by(facts(), "head_value") == set()
     assert ("CLAIM", "rests_on", "CLAIM-001", "LIT-001") in \
         logic.derive("relations")["held"]
+
+
+def test_each_family_is_computed_once_whatever_combination_asks(tmp_path, monkeypatch):
+    """One lint asked for the facts twenty times in a dozen combinations, and
+    each new combination computed every family in it again: a family is now
+    computed once, and a combination is the union of its families."""
+    from luria import facts as facts_mod
+    root = project(tmp_path, monkeypatch)
+    doc(root, "CLAIM-001")
+    asked = []
+    real = facts_mod.document_facts
+    monkeypatch.setattr(facts_mod, "document_facts",
+                        lambda cfg, fams: asked.append(frozenset(fams)) or real(cfg, fams))
+    both = facts(families=("documents", "values"))
+    assert facts(families=("documents",)) == [f for f in both if f.predicate != "value"]
+    assert facts(families=("values", "documents")) == both
+    assert sorted(asked, key=sorted) == [frozenset({"documents"}), frozenset({"values"})]

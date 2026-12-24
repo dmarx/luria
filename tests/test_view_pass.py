@@ -111,4 +111,6 @@ def test_a_steady_block_still_sees_this_process_write(record, monkeypatch):
         path = record / "record/claims.d/CLAIM-002.md"
         writes.write_text(path, path.read_text() + "\nMore.\n")
         facts.facts()
-    assert len(built) == 2
+    # Each build reads the documents once per family (documents, values,
+    # graph): two builds, not three.
+    assert len(built) == 2 * 3
