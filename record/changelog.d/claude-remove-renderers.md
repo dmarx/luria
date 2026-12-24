@@ -1,6 +1,6 @@
 ### Breaking
 
-- luria writes no page that mantle's publication can write (ADR-171): a
+- luria writes no page that mantle's publication can write ([ADR-171](record/decisions.d/ADR-171.md)): a
   scheme's index and its value pages, journal books, chain pages, pattern
   outlines and declared views. `luria.yaml` keys that asked for one are
   refused by name, each with the `views.yaml` binding that replaces it:

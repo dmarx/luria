@@ -91,7 +91,7 @@ It writes each binding into `views.yaml` and deletes the key from
 `luria.yaml`; a page it cannot map to one of mantle's layouts (a declared
 view on a custom template) it names instead, for you to bind by hand. A
 rerun reports nothing to move. Then add mantle's `publish` action after
-`luria index` in the generate job, as the [init template's docs
-workflow](../../luria/template/.github/workflows/docs.yml) does, and run
+`luria index` in the generate job, as the docs workflow `luria init`
+scaffolds does, and run
 `luria lint`: a page still stamped as written by `luria index` that nothing
 binds is reported, so none is left behind as an orphan nobody regenerates.
