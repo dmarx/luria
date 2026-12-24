@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 20:03 — Removing luria's renderers at parity](2026-12.md#removing-lurias-renderers-at-parity)
 - [24 Dec 19:10 — The devlog books and the passages index move to mantle](2026-12.md#the-devlog-books-and-the-passages-index-move-to-mantle)
 - [24 Dec 19:09 — Repair and lint stop rereading the record](2026-12.md#repair-and-lint-stop-rereading-the-record)
 - [24 Dec 07:39 — A chain's page may be mantle's: output optional, published files unscanned](2026-12.md#a-chains-page-may-be-mantles-output-optional-published-files-unscanned)
@@ -52,11 +53,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-207 entries across 5 books, newest first.
+208 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 43 | 2026-12-05 | 2026-12-24 |
+| [2026-12](2026-12.md) | 44 | 2026-12-05 | 2026-12-24 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

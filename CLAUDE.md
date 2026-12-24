@@ -52,10 +52,7 @@ Derived from this record's configuration and its publication
 (`views.yaml`), so the list cannot miss a file luria or mantle writes, or
 name one they no longer do:
 
-- the Decisions index and its per-value pages: `docs/decisions`
 - the Design principles document: `docs/design-principles.md`
-- the Passages index: `record/passages.d/README.md`
-- the Development log books: `docs/devlog`
 - the `bootloader` file mantle writes: `CLAUDE.md`
 - the `adr-index` file mantle writes: `docs/decisions/README.md`
 - the `adr-tags` file mantle writes: `docs/decisions/tags/{term}.md`
