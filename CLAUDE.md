@@ -56,9 +56,10 @@ name one they no longer do:
 - the Design principles document: `docs/design-principles.md`
 - the Passages index: `record/passages.d/README.md`
 - the Development log books: `docs/devlog`
-- the `adr-tags` view: `docs/decisions/tags/{term}.md`
-- the `adr-status` view: `docs/decisions/status/{term}.md`
 - the `bootloader` file mantle writes: `CLAUDE.md`
+- the `adr-index` file mantle writes: `docs/decisions/README.md`
+- the `adr-tags` file mantle writes: `docs/decisions/tags/{term}.md`
+- the `adr-status` file mantle writes: `docs/decisions/status/{term}.md`
 - the status reports: `docs/reports`
 - the record description: `docs/record.md`
 - the configuration reference: `docs/configuration.md`
