@@ -561,7 +561,9 @@ would re-create the collision the temporary codes exist to avoid.
 `--check` exits non-zero while any temporary code is pending.
 
 The rewrite also reaches `luria.yaml`, whose comments and blurbs cite
-decisions too.
+decisions too. It renders no view: a job that wants the views to show the
+new codes runs `luria index` after it, as the generate action does with
+`views: "true"`.
 
 ## luria unconcretize
 
