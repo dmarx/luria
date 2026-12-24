@@ -230,18 +230,19 @@ key for that run: `--noprune_stale` turns it off.
 luria index [--check | --verify]
 ```
 
-Renders every generated view from the sources: scheme indexes and tag
-pages (or the single concatenated page for `render = "document"` schemes),
-journal books, the status reports, the record and configuration reference
-pages, and the README badge region. Also deletes orphaned files from view
-directories. Writes views only; the sources are `luria repair`'s.
+Renders the views luria writes itself from the sources: the single
+concatenated page of a `render: document` scheme, the status reports, the
+record and configuration reference pages, and the README badge region.
+Also deletes orphaned files from the reports directory. Writes views only;
+the sources are `luria repair`'s.
 
-A file that mantle's publication binds (`views.yaml` `files:`) is mantle's
-to write, so `luria index` leaves it alone ([ADR-171](../record/decisions.d/ADR-171.md)). It doesn't write
-the file, `--check` doesn't report it stale, and it isn't swept as an
-orphan. A value-page binding's directory is swept by mantle instead. luria
-reads only where each binding's file lands, and a value's page there is
-linked as a luria view's would be.
+Every other page — a scheme's index and its pages per value, journal
+books, chain pages, pattern outlines, composed files — is mantle's
+publication's (`views.yaml` `files:`), written by `mantle publish`
+([ADR-171](../record/decisions.d/ADR-171.md)). `luria index` doesn't write such a file, `--check` doesn't
+report it stale, and it isn't swept as an orphan; mantle sweeps a
+value-page binding's directory. luria reads only where each binding's file
+lands, so a value's page there is linked from the record.
 
 `--check` writes nothing and exits non-zero if any committed view differs
 from what would be generated, a file sits in a view directory the generator
@@ -251,22 +252,18 @@ right after it regenerates. `luria lint` asks no staleness question, so it
 runs on a branch as it is. (Views listed in `.gitignore` are exempt: an
 uncommitted view cannot be stale.)
 
-`--verify` renders every view in memory, writes nothing, and reports what
-only the rendering can show. Rendering and linting are independent:
+`--verify` renders luria's views in memory, writes nothing, and reports
+what only the rendering can show. Rendering and linting are independent:
 `luria lint` reads sources and renders nothing, so these are checked here.
 Violations (exit 1):
 
-- a template that does not render;
-- a hand-written file in a view directory ([ADR-021](../record/decisions.d/ADR-021.md));
-- a fragment link that reaches no heading and no `id`, or only an
-  `<a name=>` a published site cannot scroll to.
+- a hand-written file in the reports directory ([ADR-021](../record/decisions.d/ADR-021.md));
+- a fragment link in a view luria writes that reaches no heading and no
+  `id`, or only an `<a name=>` a published site cannot scroll to.
 
-Two status classes, under the same `lint.fail_on`, `lint.mute` and
-`lint.baseline` as the lint's: `retired-transclusions`, a template
-carrying a retired document's text into a view, and `view-drift`, a pinned
-view that no longer matches what was endorsed. The generate action runs
-`--verify` by default (`verify: "true"`): on a branch with no view
-written, and on the default branch after the views are.
+The generate action runs `--verify` by default (`verify: "true"`): on a
+branch with no view written, and on the default branch after the views
+are. mantle's pages are mantle's to check.
 
 ## luria link
 

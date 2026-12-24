@@ -117,8 +117,9 @@ What changed:
 
   `required` is written out because the defaults differ: a reference is
   required unless it says otherwise. `group: true`, or the field being the
-  scheme's `axis` as here, keeps the views: each term gets a page listing
-  the RFCs that cite it, at `docs/rfcs/area/AREA-001.md`.
+  scheme's `axis` as here, keeps the field grouped: a `value-page` binding
+  in `views.yaml` gives each term a page listing the RFCs that cite it, such
+  as `docs/rfcs/area/AREA-001.md`.
 - The documents hold each term's alias: `area: [AREA-runtime, AREA-queues]`.
   That is a typed reference the lint checks, and it still reads as the value
   did. Only that frontmatter field is rewritten; prose is never swept for a

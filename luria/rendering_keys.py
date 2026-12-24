@@ -111,4 +111,4 @@ def refusal(found: list[Moved], docs_url: str) -> str:
             + "\n".join(lines) + "\n"
             "`luria upgrade publication` writes each binding into views.yaml and "
             "deletes the key; what it cannot move it names. How: "
-            f"{docs_url}how-to/publication.md")
+            f"{docs_url}how-to/publishing.md#upgrade-a-2x-record")

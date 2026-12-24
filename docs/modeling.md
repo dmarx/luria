@@ -60,8 +60,9 @@ principles work this way: there are nine of them, they argue with each other,
 and reading the fourth without the third is worse than not reading either.
 
 If no — people arrive at one entry by following a link, and never read the
-set — that is `render = "index"`. The entries stay separate files and the view
-is a table of them plus a page per tag. Decisions work this way: there are
+set — that is an index, a scheme with no `render`. The entries stay separate
+files and the view is a table of them plus a page per tag, which mantle's
+publication writes. Decisions work this way: there are
 sixty, nobody reads them end to end, and you get to one because something
 cited it.
 

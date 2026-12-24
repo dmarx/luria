@@ -88,13 +88,12 @@ inputs:
     default: "true"
   verify:
     description: >-
-      "true" runs `luria index --verify` after the views step: every view
-      rendered in memory, nothing written, and what only the rendering can
-      show reported — a template that fails, a hand-written file in a view
-      directory, a fragment link that reaches nothing, a retired document
-      transcluded, a pinned view that drifted (LU-ADR-166). The lint
+      "true" runs `luria index --verify` after the views step: luria's own
+      views rendered in memory, nothing written, and what only the
+      rendering can show reported — a hand-written file in the reports
+      directory, a fragment link that reaches nothing (LU-ADR-166). The lint
       renders nothing, so on a pull request this is where those are checked.
-      "false" skips it.
+      mantle's pages are mantle's to check (LU-ADR-171). "false" skips it.
     default: "true"
   commit-message:
     description: >-

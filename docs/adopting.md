@@ -39,7 +39,7 @@ express. A GitLab or self-hosted project writes its own workflow and loses
 nothing else.
 
 **What is most likely to change?** The two things this record is least settled
-about: how a scheme's view is named (`render = "index" | "document"` describes
+about: how a scheme's view is named (`render = "document"` or none describes
 output where the choice is about reading), and the migration machinery, which
 has run on real records only a handful of times. Both are recorded as
 decisions rather than as intentions, so a change to either arrives as a
