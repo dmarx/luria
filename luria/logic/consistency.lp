@@ -76,7 +76,6 @@ walk_pattern_ends(N, K, P) :- chain_walks(N, K, P), pattern(P),
                               chain_scheme(N, S), scheme(S),
                               not pat_ends(P, S, S).
 walk_pattern_still(N, K, P) :- chain_walks(N, K, P), pat_hops(P, 0).
-output_missing(N) :- chain_scheme(N, S), scheme(S), not chain_output(N).
 chain_invariant_unheld(N, I) :- chain_invariant(N, I), chain_scheme(N, S),
                                 scheme(S), not nameable(S, I).
 
@@ -155,7 +154,6 @@ pattern_facet_unheld(P, X) :- pat_facet(P, X), not pattern_facet_held(P, X).
 #show walk_leaves/3.
 #show walk_pattern_ends/3.
 #show walk_pattern_still/3.
-#show output_missing/1.
 #show pattern_label_unknown/3.
 #show pattern_hop_undeclared/3.
 #show pattern_hop_misses/3.

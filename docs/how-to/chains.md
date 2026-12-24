@@ -105,7 +105,6 @@ A chain:
 - names an existing scheme,
 - walks declared reference fields,
 - stays within that scheme,
-- requires an output,
 - names only declared facet/invariant fields.
 
 Cross-scheme shared-field constraints belong on the reference invariant, not on a chain ([ADR-106](../../record/decisions.d/ADR-106.md)).
@@ -113,6 +112,25 @@ Cross-scheme shared-field constraints belong on the reference invariant, not on 
 ## Publishing
 
 Chain output is generated.
+
+A chain's `output:` is optional. Without it, luria still walks the chain
+and checks it (cycles, invariants), but writes no page. mantle's publication
+can write the page instead, with the same lines and order:
+
+```yaml
+# views.yaml
+files:
+  lineage:
+    layout: chain
+    chain: lineage
+    output: docs/lineage.md
+```
+
+luria leaves a file that a publication writes alone ([ADR-175](../../record/decisions.d/ADR-175.md)), so a chain
+can name its `output:` in both places while a record moves the page to
+mantle. Patterns' outline pages bind the same way, with `layout: outline`
+and `patterns: [...]`. One difference from luria's page: mantle writes a
+step that is in a loop flat, and says so.
 
 Treat it exactly like other projections:
 
