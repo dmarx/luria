@@ -134,3 +134,18 @@ def test_any_write_in_a_pass_lists_the_corpus_again(project):
         new.parent.mkdir(exist_ok=True)
         writes.write_text(new, "# New\n")
         assert new in doc_refs.doc_files()
+
+
+def test_inside_a_pass_the_facts_with_citations_are_one_list(project):
+    """`derive` keys its in-process memo on the facts list's identity, and the
+    facts with citations were a new list on every call: every program that
+    reads citations was solved again, its whole fact text rebuilt and
+    digested, though nothing had changed."""
+    from luria import facts
+    _doc(project, 1)
+    facts.facts()          # the first ask makes the fact cache, a write
+    with read_pass.one_pass():
+        first = facts.facts()
+        assert facts.facts() is first
+        writes.write_text(project / "README.md", "# Readme\n")
+        assert facts.facts() is not first, "a write ends the sharing"

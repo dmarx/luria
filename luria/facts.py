@@ -502,7 +502,15 @@ def facts(cfg=None, families: Iterable[str] = FAMILIES) -> list[Fact]:
     from . import read_pass
     cited = read_pass.shared(("citation_facts", str(cfg.root)), lambda: frozenset(citation_facts(cfg)),
                              every_write=True)
-    return sorted(set(held) | cited)
+    # One list while both halves are the same objects: `logic.derive` keys
+    # on the list's identity, and a fresh one each call solved every program
+    # that reads citations again. Outside a pass `cited` is new each call.
+    with _lock:
+        hit = _memo.setdefault("cited", {}).get(wanted)
+        if hit is None or hit[0] is not held or hit[1] is not cited:
+            hit = (held, cited, sorted(set(held) | cited))
+            _memo["cited"][wanted] = hit
+    return hit[2]
 
 
 def program(found: Iterable[Fact]) -> str:

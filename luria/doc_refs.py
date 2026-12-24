@@ -904,6 +904,10 @@ def upgrade_legacy_spellings() -> list[Path]:
             continue
         seen.add(path)
         text = path.read_text(encoding="utf-8")
+        # Every temporary spelling is `PREFIX-tmp…` (`Scheme.temp_pattern`),
+        # so a file without one holds none, and its spans are not computed.
+        if "-tmp" not in text:
+            continue
         keep = (_fence_spans(text) + _code_span_spans(text)
                 + [m.span() for m in
                    re.finditer(r"^formerly:(?:\n- .*)*", text, re.MULTILINE)])
@@ -964,6 +968,8 @@ def legacy_spellings() -> list[str]:
             continue
         seen.add(path)
         text = path.read_text(encoding="utf-8")
+        if "-tmp" not in text:          # no temporary spelling at all
+            continue
         # The `formerly:` block is where an old spelling is SUPPOSED to
         # persist — it is the alias record, not a citation.
         formerly = [m.span() for m in
