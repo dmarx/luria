@@ -5,6 +5,70 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 2.4.0 — 2026-12-24
+
+### Breaking
+
+- An edge is stated once ([ADR-174](record/decisions.d/ADR-174.md)). `luria link --fix` no longer writes a
+  relation's converse into the other document, and a symmetric or
+  undirected pair held on one side only is no longer a finding. Every
+  reader gets the reverse by querying: luria's own checks through the
+  relations solve, `luria export` as `WHERE target = ...`, mantle's site on
+  the far document's page. A record that wants raw files to show both sides
+  declares `complete: true` on the relation, and completion and the
+  `one-sided-relations` finding then work as before. A directed pair with a
+  `derived` side cannot be complete.
+- The `undirected-relations` class is gone. A `fail_on`, `mute` or
+  `baseline` that names it is reported as naming no class.
+
+- `luria concretize` no longer runs `luria index` when it finishes, so it rewrites sources only. A job that relied on it to refresh the generated views must run `luria index` afterwards. luria's generate action already does this when `views: "true"`. The hidden render was why a record whose CI had stopped rendering views still had them rewritten every time a code was numbered.
+
+### Added
+
+- `duplicate-relations`: an edge stored on both documents of a relation
+  stated once. `luria repair` drops the copy in the document whose code
+  sorts later, so removing an edge takes one edit. On nucleation this finds
+  753 second copies, and the edges every reader sees are unchanged after
+  the repair.
+- `luria export` indexes `edges.target`, so reading an edge backwards is a
+  lookup.
+
+### Changed
+
+- mantle writes this repository's CLAUDE.md, not luria. The `bootloader`
+  view and `record/views.d/CLAUDE.md.j2` are gone. CI's `docs-generate` job
+  runs mantle's `publish` action (pinned to a mantle commit) after `luria
+  index` and commits the file as the bot. `docs-check` lays it out on a
+  pull request, so a passage tree that no longer composes fails there. The
+  file's stamp now names `mantle publish` and its root passage.
+
+### Changed
+
+- This repository's CLAUDE.md is composed from passages. Its prose moved
+  out of `record/views.d/CLAUDE.md.j2` into a new `SEC` scheme
+  (`record/passages.d/`): `SEC-001` is the root, and its `parts:` give the
+  sections in order. A passage that names a `query` (`generated-files`,
+  `principles-in-force`) is followed by that derived list. The template
+  now only lays the passages out. The generated-files list became a section
+  of its own, and it names the Passages index too.
+- A `views.yaml` at the root is this record's publication for mantle
+  (mantle's publication decision): its `files.bootloader` composes CLAUDE.md from `SEC-001`,
+  and mantle's `scripts/publish.mjs --parity` writes it identically below the
+  stamp (dmarx/mantle#63). luria still writes the file.
+
+### Changed
+
+- `body` is reserved for a document's prose. A scheme declaring a `body` field or reference is refused, and a document writing `body:` in its frontmatter fails `luria lint`.
+
+### Changed
+
+- The upgrades 3.0 deleted run from luria's `2.2.x` branch, not from a
+  PyPI release. The branch is 2.2.0 plus the `retired-citations` fix that
+  keeps its own config write. PyPI's 2.2.2 was built from `main` and has
+  none of these upgrades. The refusal message, `docs/cli.md` and the
+  declared-meanings how-to give the install line:
+  `pip install 'luria @ git+https://github.com/dmarx/luria@2.2.x'`.
+
 ## 2.2.2 — 2026-12-22
 
 ### Fixed
