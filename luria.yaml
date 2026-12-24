@@ -221,17 +221,8 @@ schemes:
         scheme: SEC
         many: true
         required: false
-# Files rendered from a template over the record (ADR-130). CLAUDE.md is
-# no longer one: mantle writes it from the SEC passages (views.yaml).
-views:
-  adr-tags:
-    template: luria:scheme-value.md.j2
-    each: ADR.tags
-    output: docs/decisions/tags/{term}.md
-  adr-status:
-    template: luria:scheme-value.md.j2
-    each: ADR.status
-    output: docs/decisions/status/{term}.md
+# No views (ADR-130): CLAUDE.md, the decision index and its pages per tag
+# and per status are mantle's, bound in views.yaml (ADR-171).
 remotes:
   SG:
     name: strata-g

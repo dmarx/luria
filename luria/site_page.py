@@ -204,13 +204,13 @@ def _edges(outbound, inbound, scheme, links: Links,
 def _value_page(edge) -> Path | None:
     """The page that lists the documents holding this edge's target in
     this field, when a view renders one per value of the source scheme's
-    field (ADR-147): a grouped reference's page is the target's code, a
-    sourced vocabulary's the term the target is (ADR-156). None when no
-    view renders the field's values."""
+    field (ADR-147), or mantle's publication writes one (ADR-171): a grouped
+    reference's page is the target's code, a sourced vocabulary's the term
+    the target is (ADR-156). None when nothing writes the field's values."""
     from .contract import local_scheme
     prefix = local_scheme(edge.source)
     scheme = current().schemes.get(prefix) if prefix else None
-    if scheme is None or current().value_view(prefix, edge.relation) is None:
+    if scheme is None or current().value_page(prefix, edge.relation, "") is None:
         return None
     vocab = next((v for v in scheme.vocabularies
                   if v.field == edge.relation), None)

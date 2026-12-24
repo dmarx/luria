@@ -236,6 +236,13 @@ journal books, the status reports, the record and configuration reference
 pages, and the README badge region. Also deletes orphaned files from view
 directories. Writes views only; the sources are `luria repair`'s.
 
+A file that mantle's publication binds (`views.yaml` `files:`) is mantle's
+to write, so `luria index` leaves it alone ([ADR-171](../record/decisions.d/ADR-171.md)). It doesn't write
+the file, `--check` doesn't report it stale, and it isn't swept as an
+orphan. A value-page binding's directory is swept by mantle instead. luria
+reads only where each binding's file lands, and a value's page there is
+linked as a luria view's would be.
+
 `--check` writes nothing and exits non-zero if any committed view differs
 from what would be generated, a file sits in a view directory the generator
 never wrote, or the README's generated region has drifted — the one

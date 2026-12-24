@@ -55,6 +55,17 @@ def test_paths_and_scheme_render_kinds_reach_a_template():
     kinds = {s.prefix: s.render for s in record.schemes()}
     assert kinds == {"ADR": "index", "DP": "document", "SEC": "index"}
     assert record.paths().record == "docs/record.md"
-    # Its value pages are views too, one per grouped field (ADR-147).
-    assert [v.output for v in record.views()] == [
-        "docs/decisions/tags/{term}.md", "docs/decisions/status/{term}.md"]
+    # Its value pages and its index are mantle's now (views.yaml, ADR-171):
+    # luria renders no view of this record.
+    assert record.views() == []
+
+
+def test_the_decision_index_and_its_value_pages_are_mantles():
+    """luria reads where mantle's publication writes them, and so writes none of them itself."""
+    cfg = config.current()
+    assert cfg.published[cfg.root / "docs/decisions/README.md"] == "adr-index"
+    assert set(cfg.published_values) == {("ADR", "tags"), ("ADR", "status")}
+    written = adr_index.outputs(nested=False)
+    assert cfg.root / "docs/decisions/README.md" not in written
+    assert not any(p.parent.name in ("tags", "status") and p.parent.parent == cfg.root / "docs/decisions"
+                   for p in written)
