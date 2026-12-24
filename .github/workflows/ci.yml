@@ -62,7 +62,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      sha: ${{ steps.generate.outputs.sha }}
+      sha: ${{ steps.publish.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,6 +76,25 @@ jobs:
           pip-spec: -e .
           # Concretize only where merges serialize (ADR-049).
           concretize: "true"
+      # CLAUDE.md is not luria's view: mantle composes it from the SEC
+      # passages (views.yaml `files`), from the commit the views just landed
+      # on, and it is committed the same way, as the bot, where merges
+      # serialize. Pinned to a mantle commit, so a change there reaches this
+      # record by a pull request here.
+      - uses: dmarx/mantle/publish@540fe80db5d2abc86fff989b730259237c4e5bbb
+        with:
+          mode: write
+      - id: publish
+        run: |
+          if git diff --quiet; then
+            echo "sha=${{ steps.generate.outputs.sha }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -qam "docs: publish mantle files [skip ci]"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # `needs:` + the sha output is the load-bearing handoff: a push made with
   # GITHUB_TOKEN does not retrigger workflows, so a lint reading any other
@@ -128,6 +147,13 @@ jobs:
       - uses: ./actions/lint
         with:
           pip-spec: ""
+      # Lays out the files mantle writes, so a passage tree that no longer
+      # composes (a part that resolves to nothing, a query views.yaml does
+      # not define) fails here, not on main. Nothing is committed: like
+      # luria's views, the files are written on main only.
+      - uses: dmarx/mantle/publish@540fe80db5d2abc86fff989b730259237c4e5bbb
+        with:
+          mode: write
 
   test:
     if: github.event_name != 'schedule' && github.event_name != 'release'
