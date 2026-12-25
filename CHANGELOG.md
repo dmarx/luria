@@ -5,6 +5,171 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 3.0.0 — 2026-12-25
+
+### Breaking
+
+- `luria index` fills no README regions: the `luria:badges` count, the
+  `luria:citation` BibTeX entry and (already) `luria:site`. The modules
+  behind them (`luria.badges`, `luria.citation`, `luria.readme`) are
+  removed. A README that still holds a marked region keeps its text, and
+  each `luria index` names the region; delete its two markers, or make the
+  README a document mantle writes ([ADR-179](record/decisions.d/ADR-179.md)).
+- `luria index --check` no longer reads the README.
+
+- `luria site` is removed, with `actions/site` and the Quartz vault they
+  built. mantle's site action publishes the record instead. Its `luria`
+  input is the luria to export the record with (`luria>=3` in the template).
+- `site:` in `luria.yaml` is refused by name. `luria upgrade publication`
+  deletes it and moves `site.title` to `views.yaml` `title`. It names what
+  has no place in mantle's site: branding, `exclude`, `page_title` and
+  `social_cards`.
+- The lint findings that read `site:` are removed: `unlinked-site`, and the
+  warning that `site.exclude` withheld pages a `cite: page` scheme's
+  citations resolve to. A `fail_on`, `baseline` or `mute` naming
+  `unlinked-site` must drop it.
+- `luria index` fills no README `luria:site` region. A README that still
+  has one is told so on each run.
+
+- luria writes no status reports, and `luria reports` is gone ([ADR-171](record/decisions.d/ADR-171.md)).
+  Pending decisions is now a mantle composition the record lays out: a
+  passage, a `views.yaml` binding named `pending-decisions`, and SQL over
+  mantle's `groups` and `citations` tables. `docs/how-to/publishing.md`
+  gives the recipe. The reference-status and unbound-lineage reports are
+  dropped, because `luria lint` already prints their rows, each with its
+  sites. `paths.reports` is refused by name, and `luria upgrade publication`
+  deletes it. The lint action's `reports-artifact` and `reports-path`
+  inputs are removed.
+
+- luria writes no page that mantle's publication can write ([ADR-171](record/decisions.d/ADR-171.md)): a
+  scheme's index and its value pages, journal books, chain pages, pattern
+  outlines and declared views. `luria.yaml` keys that asked for one are
+  refused by name, each with the `views.yaml` binding that replaces it:
+  - a scheme's `output` or `render: index`;
+  - `views:`;
+  - a journal's or chain's `output`;
+  - a pattern's `output`.
+
+  `luria upgrade publication` writes the bindings and deletes the keys
+  ([how-to](../../docs/how-to/publishing.md#upgrade-a-2x-record)). Run mantle's
+  `publish` action after `luria index` to write the pages.
+- `luria views` is removed, and so are the status classes
+  `retired-transclusions` and `view-drift`. A `lint.fail_on` naming either
+  is a lint violation, as any unknown class is.
+- `luria index --verify` checks only the views luria still writes: a
+  hand-written file in the reports directory and a fragment link that
+  reaches nothing. mantle's pages are mantle's to check.
+- A record's site pages no longer list the views a document is "Rendered
+  into".
+
+- The `lint` action writes and uploads the status reports only when
+  `reports-artifact` names an artifact, and names none by default: a
+  disclosure is opted into ([DP-010](record/principles.d/DP-010.md)). On nucleation the reports were a
+  minute of every lint, for an artifact nobody read. A workflow that wants
+  them passes `reports-artifact: doc-reports`, the old default.
+
+### Fixed
+
+- `luria upgrade publication` deletes the status reports luria 2.x wrote (`reference-status.md`, `pending-decisions.md`, `unbound-lineage.md`), at `paths.reports` or, with no key, at the default `docs/reports/`. A report `views.yaml` binds is kept for mantle to overwrite. Before, a record that never set `paths.reports` kept its 2.x reports, and the lint scanned them as hand-written prose.
+- `luria lint` reports a 2.x status report left on disk. The reports carried an italic stamp line, not the comment every other page luria wrote carried, so the check for pages luria no longer writes missed them.
+
+### Fixed
+
+- The site's build stamp names the luria that exported the record, not
+  `0.1.dev1`. mantle's site action, pinned here, now fetches a shallow
+  checkout's tags before installing luria from it.
+
+### Documentation
+
+- The README is a document of luria's own record ([DOC-031](record/docs.d/DOC-031.md)). Its "needs
+  decision" badge is a mantle query.
+- luria's site, as mantle builds it, opens on the docs map and keeps the
+  docs apart from the record.
+
+### Added
+
+- A page stamped by `mantle publish` that no views.yaml binding writes any
+  more is a violation, as a page stamped by `luria index` that luria no
+  longer writes already is. For example, a document whose `path:` moved
+  leaves its old page behind.
+- A views.yaml `documents` binding counts as mantle's publication: luria
+  reads each of its scheme's documents' `path:` (or the binding's `field`),
+  treats those files as generated, and does not scan them.
+
+### Documentation
+
+- luria's documentation pages are documents of its own record:
+  `record/docs.d/DOC-NNN.md`, written by mantle to the files under `docs/`
+  that readers already use. Edit the DOC, not the page.
+
+### Changed
+
+- The README badge links the page `views.yaml` binds as
+  `pending-decisions`, and shows the count alone when nothing is bound.
+
+### Changed
+
+- luria's CI and the `luria init` docs workflow pin mantle's `publish`
+  action at `454c4768`. That mantle exports a pattern's `facet_by` values
+  without a luria page for the pattern, so an outline that views.yaml binds
+  keeps each row's facets on luria 3.0 (dmarx/mantle#87).
+
+### Fixed
+
+- `luria upgrade publication` keeps a comment written under a key it
+  deletes. ruamel holds such a comment on the key above it, so deleting
+  `render:` used to delete the note about the key that follows.
+- The lint no longer reports a page of a per-term composition binding
+  (`each: briefs`, output `docs/briefs/{term}.md`) as a page nobody writes.
+  It already knew a value page's `{term}`; now it knows a term's.
+
+### Changed
+
+- luria's CI and the `luria init` docs workflow pin mantle's `publish`
+  action to a commit on mantle's main (`83f4b5f8`). The old pin named a
+  copy of the same change on a session branch, which would stop resolving
+  once that branch is deleted. The code the action runs is identical.
+
+### Added
+
+- The lint reports a markdown file stamped as written by `luria index` that
+  luria no longer writes and no binding names, so an upgrade leaves no
+  orphan nobody regenerates.
+- `luria init` writes `views.yaml`, binding the index of each scheme it
+  scaffolds and the books of each journal, and its docs workflow runs
+  mantle's `publish` action after `luria index`. `luria promote` binds the
+  index of the scheme it creates.
+
+### Changed
+
+- `luria.views` is now a thin shim over the config, kept only so that the
+  mantle luria pins can still read what luria writes.
+
+### Fixed
+
+- A file under a directory mantle's publication binds whole (a
+  `journal-book` binding's `output`) is mantle's: `luria index` no longer
+  writes, reports stale, or sweeps a journal book mantle writes. Before, a
+  directory binding covered only its own path, so luria rendered the books
+  beside mantle and would have swept the ones it did not render.
+
+### Added
+
+- `luria reports` says once per run that it is deprecated: a status report
+  is to be a query view mantle lays out from `luria export` ([ADR-171](record/decisions.d/ADR-171.md)). It
+  still writes the reports.
+
+### Changed
+
+- `luria repair` and `luria lint` read less, with the same output. On
+  nucleation, warm, repair fell from 67s to 41s and lint from 164s to 90s
+  (see the devlog entry for the measurements). Within one run, the corpus
+  listings, its stat fingerprint, the parse of each document and each fact
+  family are read once and shared until something is written. Repair asks
+  git for a document's former alias only when the document changed since
+  the commit, and skips a file with no temporary spelling when it upgrades
+  legacy spellings.
+
 ## 2.5.1 — 2026-12-24
 
 ### Fixed
