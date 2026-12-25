@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# pattern-ok-file: retired-citations ADR-130 — the machinery this code came from, cited as history
 """What *this* project's record is made of, rendered from its own config.
 
     luria index                 # → <docs>/record.md, with every other view
