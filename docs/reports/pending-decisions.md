@@ -17,11 +17,11 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**40 documents awaiting a decision.**
+**38 documents awaiting a decision.**
 
 ## ADRs
 
-39 of the 40.
+37 of the 38.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
@@ -39,8 +39,6 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 15 | Every generated view is a template luria ships, rendered by one view engine |
-| 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 11 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
 | 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
 | 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
 | 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 2 | luria export writes the record as a LadybugDB graph |
@@ -67,7 +65,7 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 
 ## DPs
 
-1 of the 40.
+1 of the 38.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
