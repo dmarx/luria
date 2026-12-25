@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, config, doc_refs, lint, site, statuses, view_checks
+from luria import adr_index, config, doc_refs, lint, statuses, view_checks
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 NAMES = ["rfcs-and-specs", "collocated", "many-journals", "external-citations",
@@ -62,39 +62,6 @@ def lint_errors() -> list[str]:
     lint.check_bare_refs(errors)
     lint.check_wikilinks(errors)
     return errors
-
-
-def assert_published(report, name: str) -> None:
-    """A staging run that published something, and placed all of it.
-
-    Both halves, in order. A vault with no pages places nothing by definition,
-    so `unplaced == []` from an empty run reads exactly like a clean one — the
-    assertion has to prove it measured before it is allowed to conclude."""
-    assert report.pages > 0, (
-        f"{name} staged {report.pages} pages, so 'no unplaced references' below "
-        "is true for the boring reason and proves nothing about the record"
-    )
-    assert report.unplaced == [], (
-        f"{name} publishes {report.pages} pages carrying "
-        f"{len(report.unplaced)} link(s) to nothing a reader can open:\n  "
-        + "\n  ".join(sorted(report.unplaced))
-    )
-    # And the quieter failure. A link the site *can* place, at the repository,
-    # is a working link in the parent record — it is how luria's own site
-    # reaches its workflows and its licence. In an example it is a mistake by
-    # construction: an example is a standalone record with no repository, so
-    # `source_url` resolves against dmarx/luria and the reader lands on a path
-    # that does not exist there. It is also where the real bug landed —
-    # constitution cited `../values.d/VALUE-001.md`, a file that exists, lints
-    # clean, and is never published because a document scheme renders its
-    # sources into one page. `unplaced` stayed empty throughout; only this
-    # count moved.
-    assert report.to_source == 0, (
-        f"{name} sends {report.to_source} link(s) out to the repository. In an "
-        "example that means a target the site had no page for — most likely a "
-        "document-scheme source cited by filename instead of by its anchor in "
-        "the assembled view. `luria link --fix` spells the right one."
-    )
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -535,33 +502,6 @@ def test_a_document_may_be_superseded_across_schemes(example):
         "the practices index retires PRACTICE-004 without naming what replaced "
         "it, so the cross-scheme edge exists only in the source"
     )
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_every_example_stages_its_own_site(example, tmp_path, name):
-    """Each example is a whole record, so each publishes as its own site.
-
-    The root `luria.yaml` excludes `examples/**` from *this project's* site,
-    and that reads like the examples cannot be published. It is the opposite
-    claim: they are excluded because each is a separate record, and the parent
-    config cannot stage a child's. `Config.link_base` is the reason — the
-    parent has no VALUE, SCENE or LIT scheme, so an example's document-scheme
-    sources come back with `link_base == path.parent` and `publishable()`
-    cannot tell a source from a view. It would publish both, and half of the
-    views it published would be whatever a contributor's working tree happened
-    to hold, since none of them is committed.
-
-    Pointing `LURIA_ROOT` at the example instead is all it takes. Asserted per
-    example rather than described once, because the interesting number is
-    what staging counts. `luria lint` checks that a relative target exists *on
-    disk*; it has no opinion about whether the file it names is ever published.
-    Constitution's four VALUE citations pointed at `../values.d/VALUE-00N.md` —
-    present, lint-clean, and never a page, because a document scheme renders
-    its sources into one assembled view. Staging is the only check that reads
-    them as links a reader would try to follow.
-    """
-    example(name)
-    assert_published(site.stage(tmp_path / "vault", config.current()), name)
 
 
 def test_every_active_document_accounts_for_something_in_the_source(example):

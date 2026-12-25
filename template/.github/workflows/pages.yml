@@ -1,10 +1,10 @@
 # Publish the record as a browsable site on GitHub Pages (LU-ADR-042).
 #
-# `luria site` stages every page the record publishes — the decisions, the
-# principles document, the devlog books, the reports — with paths preserved,
-# so the relative links `luria link --fix` already wrote keep resolving. The
-# composite action builds that vault with a pinned Quartz, which gives the
-# citations a graph and backlinks without anyone maintaining either.
+# mantle's site action builds the record into a static site that queries it
+# in the browser: its lists, its documents with their citations both ways,
+# its graph and search, from the views views.yaml declares. luria builds no
+# site since 3.0. The action exports the record with the luria named in
+# `luria`, so the site is read by the luria the record runs.
 #
 # The site is built from the committed views, so it builds after the job
 # that commits them: `workflow_run` fires when the Docs workflow completes on
@@ -19,8 +19,8 @@
 # not enabled" while `build` stays green.
 #
 # Delete this file if you would rather not publish. Nothing else depends on
-# it — `luria site` is a build step, and the record it reads is the record
-# every other command reads.
+# it: the site is a build step, and the record it reads is the record every
+# other command reads.
 name: Pages
 
 on:
@@ -28,17 +28,7 @@ on:
     workflows: [Docs]
     types: [completed]
     branches: [main]
-  # A weekly timed build: the `site-perf` artifact and job summary say where
-  # the build spends its time and what the site weighs. Delete the schedule
-  # to opt out; `timings` on a manual run does the same once.
-  schedule:
-    - cron: "23 4 * * 3"
   workflow_dispatch:
-    inputs:
-      timings:
-        description: Time the build and upload the site-perf report
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -57,11 +47,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - id: site
-        # Pin a released tag once you depend on this in anger.
-        uses: dmarx/luria/actions/site@main
+      - uses: actions/setup-node@v4
         with:
-          timings: ${{ (github.event_name == 'schedule' || inputs.timings) && 'true' || 'false' }}
+          node-version: "22"
+      - id: site
+        # mantle's commit, the same one the Docs workflow publishes with.
+        uses: dmarx/mantle@d8d4c1771671d0eb60b2de74268ddc50cb7b1098
+        with:
+          luria: luria>=3
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ steps.site.outputs.path }}

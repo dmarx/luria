@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, config, contract, doc_refs, lint, ref_status, site, site_page, view_checks
+from luria import adr_index, config, contract, doc_refs, lint, ref_status, view_checks
 from luria.config import current
 
 
@@ -239,88 +239,3 @@ def test_effective_values_apply_the_default_without_touching_the_source(tmp_path
 
 def rendered(root: Path) -> dict[Path, str]:
     return adr_index.outputs()
-
-
-
-
-# --- rendered on the site ----------------------------------------------
-
-def test_the_site_properties_show_the_written_values_not_the_default(tmp_path, monkeypatch):
-    root = world(tmp_path, monkeypatch)
-    write(root, "views.yaml", "files:\n  worlds:\n    layout: value-page\n"
-          "    each: SCENE.worlds\n    output: docs/scenes/worlds/{term}.md\n")
-    config.reset()
-    path = scene(root, 1, "worlds:\n- A\n- C")
-    props, _ = site_page.properties({"status": "Active", "worlds": ["A", "C"]},
-                                    path)
-    assert props["Worlds"] == ["[[docs/scenes/worlds/A|A]]",
-                               "[[docs/scenes/worlds/C|C]]"]
-    quiet, _ = site_page.properties({"status": "Active"}, scene(root, 2))
-    assert "Worlds" not in quiet
-
-
-def test_a_status_backed_by_a_vocabulary_is_named_once(tmp_path, monkeypatch):
-    """`status:` became an ordinary declared vocabulary (#181), and the
-    record line renders it twice for it: once through `statuses.display`,
-    which is the only path that can say `Superseded — by X`, and again
-    through the generic vocabulary loop that now sees it like any other.
-    One field, one bit."""
-    write(tmp_path, "luria.yaml", """
-luria:
-  issue_url: https://example.test/issues/{n}
-  schemes:
-    ADR:
-      dir: record/decisions.d
-      fields:
-        status:
-          vocabulary: adr-statuses
-  vocabularies:
-    adr-statuses:
-      Active:
-        label: In force
-      Superseded:
-        label: Replaced
-""")
-    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
-    config.reset()
-    where = current().schemes["ADR"].dir / "ADR-001.md"
-    props, _ = site_page.properties({"status": "Active"}, where)
-    assert list(props) == ["Status"]
-
-
-def test_a_superseded_status_still_reads_its_successor(tmp_path, monkeypatch):
-    """The reason the dedicated path wins over the generic one: the generic
-    loop renders the bare word, and only `statuses.display` composes the
-    successor the status note carries."""
-    write(tmp_path, "luria.yaml", """
-luria:
-  issue_url: https://example.test/issues/{n}
-  schemes:
-    ADR:
-      dir: record/decisions.d
-      fields:
-        status:
-          vocabulary: adr-statuses
-      successor: superseded_by
-      references:
-        superseded_by:
-          scheme: ADR
-          many: true
-          required: false
-  vocabularies:
-    adr-statuses:
-      Active:
-        label: In force
-      Superseded:
-        label: Replaced
-""")
-    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
-    config.reset()
-    where = current().schemes["ADR"].dir / "ADR-001.md"
-    props, _ = site_page.properties(
-        {"status": "Superseded", "superseded_by": ["ADR-002"]}, where)
-    assert list(props) == ["Status"]
-    line = props["Status"]
-    # The successor survives; how its code is spelled is the resolver's,
-    # and this fixture has no ADR-002 file for it to point at.
-    assert "Superseded — by" in line and "ADR-002" in line

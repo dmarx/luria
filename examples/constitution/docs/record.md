@@ -97,7 +97,6 @@ Everything not listed here is at Luria's default.
 | `patterns.retired-citations` | *3 keys set* | *unset* |
 | `roles.scanned` | *2 keys set* | *unset* |
 | `pending` | `undecided` | *empty* |
-| `site.title` | `A constitution as a record` | *empty* |
 | `vocabularies.value-statuses` | *5 keys set* | *unset* |
 | `vocabularies.practice-tags` | *6 keys set* | *unset* |
 | `vocabularies.boundary-tags` | *3 keys set* | *unset* |

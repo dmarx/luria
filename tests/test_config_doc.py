@@ -13,7 +13,7 @@ import pytest
 
 from luria import config as config_mod
 from luria import config_doc
-from luria.config import Fragment, Journal, Remote, RemoteScheme, Scheme, Site, current
+from luria.config import Fragment, Journal, Remote, RemoteScheme, Scheme, current
 
 
 #: Read off the module, not listed here — the same reason the rows are.
@@ -32,7 +32,7 @@ def test_every_public_field_of_every_config_dataclass_has_a_row(cls):
     """The guarantee, stated once per schema class.
 
     Not "the fields I listed appear" — *every* field, read from the class at
-    render time. Add one to `Site` and this test starts covering it with no
+    render time. Add one to `Scheme` and this test starts covering it with no
     edit here, which is the same mechanism that puts it on the page."""
     text = config_doc.render()
     for name, _, _ in config_doc.rows(cls):
@@ -69,15 +69,11 @@ def test_union_types_do_not_break_the_table():
 
 
 def test_keys_luria_fills_itself_are_not_labelled_required():
-    """A prefix comes from the table's name; a site title derives from
-    `issue_url`. Calling either "required" sends a reader looking for a key
+    """A prefix comes from the table's name. Calling it "required" sends a reader looking for a key
     to write that does not exist."""
     scheme = dict((name, default) for name, _, default in config_doc.rows(Scheme))
     assert scheme["prefix"] == "*the table's own name*"
     assert scheme["dir"] == "*required*"
-
-    site = dict((name, default) for name, _, default in config_doc.rows(Site))
-    assert site["title"] == "*derived from `issue_url`*"
 
 
 def test_defaults_are_the_schema_not_this_repos_config():

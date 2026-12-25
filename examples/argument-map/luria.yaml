@@ -89,8 +89,6 @@ chains:
     relation: stands_on
     title: Uncontested lines
     blurb: Only the steps no objection challenges.
-site:
-  title: Argument map
 roles:
   scanned:
     scanned: true

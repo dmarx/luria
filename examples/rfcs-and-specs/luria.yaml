@@ -70,6 +70,4 @@ schemes:
         forbidden_when:
           status:
           - Active
-site:
-  title: RFCs and specs
 pending: undecided

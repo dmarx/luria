@@ -6,10 +6,10 @@ CI should enforce only guarantees the record has intentionally adopted.
 
 ## What ships
 
-`luria init` scaffolds two workflows, built on three composite actions published from the Luria repository:
+`luria init` scaffolds two workflows, built on two composite actions published from the Luria repository and mantle's:
 
 - `.github/workflows/docs.yml` — on push to the default branch, `dmarx/luria/actions/generate` (with `concretize: "true"`) then `dmarx/luria/actions/lint` on the SHA it produced; on a pull request, one job running generate with `views: "false"` and then lint; and a weekly or manually dispatched `luria collect --commit`.
-- `.github/workflows/pages.yml` — `dmarx/luria/actions/site` builds the site after the Docs workflow completes on the default branch, and deploys it to GitHub Pages (see [publishing](publishing.md)).
+- `.github/workflows/pages.yml` — mantle's site action (`dmarx/mantle`, with `luria: luria>=3`) builds the site after the Docs workflow completes on the default branch, and deploys it to GitHub Pages (see [publishing](publishing.md)).
 
 The actions' inputs:
 
@@ -17,7 +17,6 @@ The actions' inputs:
 |---|---|
 | `generate` | `concretize`, `resolve`, `views` (default `"true"`), `pip-spec`, `commit-message`, `repair-message`; outputs `sha` |
 | `lint` | `pip-spec`, `cache`, `quick` |
-| `site` | `quartz-repo`, `quartz-ref`, `node-version`, `pip-spec`; outputs `path` |
 
 [Adopting](../adopting.md#ci) walks through both workflows step by step, including which token the jobs push with and the hazards of other commits on the same branch.
 

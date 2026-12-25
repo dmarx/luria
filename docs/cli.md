@@ -23,7 +23,6 @@ One binary, `luria`, dispatching to plain functions. Every command takes
 | [`luria unconcretize`](#luria-unconcretize) | give a document's number back, as a temporary code |
 | [`luria remotes`](#luria-remotes) | inspect and verify foreign references |
 | [`luria migrate`](#luria-migrate) | execute a rename/move spec |
-| [`luria site`](#luria-site) | stage the record as a publishable site |
 | [`luria export`](#luria-export) | write the record as a SQLite database, for querying |
 | [`luria upgrade`](#luria-upgrade) | carry a record across a version boundary |
 
@@ -48,9 +47,7 @@ renders them. A fresh record, after `luria index`, lints with no findings.
   `{n}` yourself or let init place it. **Left out, it is inferred from the
   `origin` remote** — `git@github.com:acme/widgets.git` becomes
   `https://github.com/acme/widgets/issues/{n}`, and init says so as it goes.
-  That one value also gives `site` its title, its Pages URL and the
-  base a link falls back to, so a repository with a remote needs no
-  configuration at all. GitHub and GitLab are recognised; any other host
+  A repository with a remote needs no further configuration. GitHub and GitLab are recognised; any other host
   infers nothing, because a wrong issue URL renders a broken link on every
   entry that carries an issue.
 - `--schemes` and `--journals` add families to the shipped shape, for a
@@ -432,7 +429,7 @@ lays out ([pending decisions](how-to/publishing.md#pending-decisions)):
 `unrecorded-relations` · `unannotated-relations` ·
 `unexplained-relations` · `bad-annotations` ·
 `spent-upgrades` · `pending-documents` · `unlinted-files` ·
-`workflow-temp-codes` · `unlinked-site` · `undescribed-schemes` ·
+`workflow-temp-codes` · `undescribed-schemes` ·
 `load-bearing`
 
 plus the classes of any [extension](#extensions) the record names, and
@@ -685,24 +682,6 @@ old code. `--dry-run`
 prints the full plan. `--commit` commits the sweep and appends the commit
 to `.git-blame-ignore-revs`, so blame reads through the rename. The spec
 itself is never swept: its mapping is the durable memory of the old names.
-
-## luria site
-
-```
-luria site [--out build/site]
-```
-
-Stages the record as a [Quartz](https://quartz.jzhao.xyz/) vault: every
-publishable page at its repository path (so all relative links keep
-working), every page titled (`CODE: title` for a scheme document), the
-record's facts (status · version · issue · influenced by · the typed edges
-in and out of it) written into the staged frontmatter as properties Quartz
-renders, codes registered as aliases,
-README as the landing page, links to unpublished files redirected to the
-repository, and the theme/branding from `site` rendered into
-Quartz config. The published site gets search, backlinks, and a local
-graph per page. The `actions/site` composite action builds the staged
-vault with a pinned Quartz for GitHub Pages — see [adopting](adopting.md).
 
 ## luria export
 

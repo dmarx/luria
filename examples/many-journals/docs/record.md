@@ -74,5 +74,4 @@ Everything not listed here is at Luria's default.
 |---|---|---|
 | `issue_url` | `https://github.com/acme/platform/issues/{n}` | *empty* |
 | `pending` | `undecided` | *empty* |
-| `site.title` | `Many journals` | *empty* |
 | `vocabularies.adr-statuses` | *5 keys set* | *unset* |

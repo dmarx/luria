@@ -9,7 +9,7 @@ which describes the record *it* configured; this page is the schema, and the
 schema is not theirs to maintain.
 
 Luria's capability surface *is* `luria.yaml`: a scheme, a fragment directory, a
-journal, a remote and the site are five composable primitives, and the ADR /
+journal and a remote are composable primitives, and the ADR /
 DP / changelog / devlog record this package ships is one instantiation of them
 rather than a fixed set of parts. That was true long before this module
 existed and was documented nowhere a reader arrives at in time — the prose
@@ -20,7 +20,7 @@ Writing that page by hand would have made it the second copy of a schema that
 changes — exactly the hand-maintained projection DP-3 says will drift. So it
 is generated, and the load-bearing property is this: **the key tables come
 from `dataclasses.fields()`, not from a list kept here.** Add a field to
-`Site` and it appears in the reference on the next `luria index`; leave it
+`Scheme` and it appears in the reference on the next `luria index`; leave it
 undocumented and the row still appears, with its type and default, because
 the row was never something anyone had to remember to write.
 
@@ -71,7 +71,7 @@ from .adr_index import escape_cell
 from .config import (FAMILIES, Chain, FieldGroup, Fragment, Journal,
                      NamedPattern, PlainField, Reference, Remote, Role,
                      RemoteScheme, RequiredWhen, RegisteredRelation, FieldUse,
-                     Scheme, Site, TagGroup, Vocabulary, VocabularyTable,
+                     Scheme, TagGroup, Vocabulary, VocabularyTable,
                      current)
 from . import writes
 
@@ -118,7 +118,7 @@ made of RFCs, specs and a meeting log is the same engine with different
 tables.
 
 Two merge rules follow from that split (ADR-047). A *settings* table —
-`paths`, `code`, `lint`, `site` — merges per key: setting `docs` does not
+`paths`, `code`, `lint` — merges per key: setting `docs` does not
 clear `reports`. A *family* table is **replaced whole the moment you declare
 it**: a project that writes `schemes.RFC` and nothing else has
 exactly one scheme, and the shipped `ADR` is simply absent. Declare a family
@@ -141,7 +141,6 @@ it to inherit from.
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
 | `code` | which source files are scanned for stale references | — |
 | `lint` | which warning classes fail, and which are not reported | — |
-| `site` | publishing the record as a browsable site | — |
 """
 
 FOOTER = """
@@ -284,10 +283,6 @@ PROSE: dict[type, tuple[str, str]] = {
      "relation-registry` writes this table from one."),
     FieldUse: ("Shared fields — `fields.<name>` and `schemes.X.use`",
      "A field table declared once, for any scheme to take by name."),
-    Site: ("The site — `site`",
-     "Publishing the record as a browsable vault. Every key derives from "
-     "`issue_url` for a GitHub project, so the conventional case needs no "
-     "table at all."),
 }
 
 #: The one dataclass in `config.py` that is not a table in `luria.yaml`:
@@ -304,7 +299,7 @@ NOT_A_TABLE = ("Config",)
 ORDER = [Scheme, Vocabulary, PlainField, RequiredWhen, Reference, TagGroup,
          FieldGroup, VocabularyTable, Fragment, Journal, Chain,
          NamedPattern, Role, Remote,
-         RemoteScheme, RegisteredRelation, FieldUse, Site]
+         RemoteScheme, RegisteredRelation, FieldUse]
 
 
 def tables() -> list[type]:
@@ -343,7 +338,7 @@ SECTIONS: list[tuple[str, type, str]] = sections()
 # whose default is a dict is a free-form mapping and belongs in the table above
 # it, as a row like any other key.
 SECTION_SUBTREES: frozenset[str] = frozenset(
-    {"paths", "lint", "repair", "site", "code", "schemes", "chains",
+    {"paths", "lint", "repair", "code", "schemes", "chains",
      "patterns", "roles", "remotes",
      "journals", "fragments", "vocabularies", "relations", "fields",
      "extensions"})
@@ -359,8 +354,7 @@ PLAIN: list[tuple[str, str, str, dict[str, str]]] = [
     ("Top level — `luria`", "", "", {
         "issue_url": "A template for issue links, with `{n}` for the number. "
                      "Writing it also tells Luria which GitHub repository "
-                     "this is, which is where every `site` default "
-                     "comes from. Unset, issue numbers stay bare rather than "
+                     "this is. Unset, issue numbers stay bare rather than "
                      "linking somewhere wrong.",
         "stale_days": "How long a document may sit undecided before "
                       "`luria lint`'s pending summary calls it out.",
@@ -534,16 +528,13 @@ FROM_TABLE_NAME: dict[type, set[str]] = {
     Remote: {"prefix"},          # …but `Remote.name` IS a key, deliberately
     RemoteScheme: {"prefix"},
 }
-DERIVED: dict[type, set[str]] = {
-    Site: {"title", "base_url", "source_url"},   # …off `issue_url` (DP-3)
-}
 
 
 def rows(cls: type) -> list[tuple[str, str, str]]:
     """(key, type, default) for every public field of a config dataclass.
 
     The whole point of the module: this reads the schema rather than a list,
-    so a field added to `Site` cannot be silently missing from the reference.
+    so a field added to `Scheme` cannot be silently missing from the reference.
 
     The default shown is the *dataclass's* — the answer to "what do I get if I
     omit this key?", which is the question a reference is asked. What the
@@ -562,8 +553,6 @@ def rows(cls: type) -> list[tuple[str, str, str]]:
             shown = dataclasses.MISSING
         if f.name in FROM_TABLE_NAME.get(cls, ()):
             label = "*the table's own name*"
-        elif f.name in DERIVED.get(cls, ()):
-            label = "*derived from `issue_url`*"
         else:
             label = _render_default(shown)
         out.append((f.name, str(f.type), label))

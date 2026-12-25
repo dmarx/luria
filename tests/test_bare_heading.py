@@ -8,7 +8,7 @@ was never part of that property, but the comparison stripped only a
 Everything else that reads the H1 has to accept the bare form too, or the
 lint would pass a heading the rest of luria mishandles."""
 
-from luria import adr_index, lint, site_page
+from luria import adr_index, lint
 
 
 def _errors(title: str, body: str) -> list[str]:
@@ -53,8 +53,3 @@ def test_an_assembled_document_demotes_a_bare_heading_too():
         "## 3. A thing\n\nText.")
 
 
-def test_the_site_drops_a_bare_heading_the_title_repeats():
-    body = "# A thing\n\nText.\n"
-    assert site_page.without_title(body, "ADR-001: A thing") == "Text.\n"
-    assert site_page.without_title("# Other\n\nText.\n", "ADR-001: A thing") == (
-        "# Other\n\nText.\n")

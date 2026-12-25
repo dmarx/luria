@@ -113,3 +113,10 @@ def test_paths_reports_is_refused_with_what_replaces_each_report(tmp_path):
     assert "paths.reports" in said
     assert "pending-decisions" in said and "composition" in said
     assert "luria lint" in said
+
+
+def test_site_is_refused_with_mantle_s_site_in_its_place(tmp_path):
+    """luria builds no site since 3.0, so `site:` asks for what nothing does."""
+    said = refusal(tmp_path, SCHEME + "site:\n  title: Widgets\n")
+    assert "- site: luria builds no site since 3.0" in said
+    assert "mantle's site action" in said and "views.yaml `title`" in said

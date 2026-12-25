@@ -67,6 +67,4 @@ schemes:
         closed: false
     axis: tags
     successor: superseded_by
-site:
-  title: World bible
 pending: undecided

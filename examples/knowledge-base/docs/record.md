@@ -83,7 +83,6 @@ Everything not listed here is at Luria's default.
 |---|---|---|
 | `issue_url` | `https://github.com/acme/anthology/issues/{n}` | *empty* |
 | `pending` | `undecided` | *empty* |
-| `site.title` | `Knowledge base` | *empty* |
 | `vocabularies.lit-tags` | *3 keys set* | *unset* |
 | `vocabularies.lit-statuses` | *3 keys set* | *unset* |
 | `vocabularies.sota-statuses` | *3 keys set* | *unset* |

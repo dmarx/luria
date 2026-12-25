@@ -178,8 +178,6 @@ journals:
     granularity: month
     title: Session log
     blurb: 'What happened in a conversation, written by the participant with the worse memory of it. Entries persist: a dated observation stays true even after the practice it describes is superseded.'
-site:
-  title: A constitution as a record
 roles:
   scanned:
     scanned: true

@@ -169,12 +169,12 @@ def filing_rows(cfg) -> list[list[str]]:
 
 
 def _flatten(prefix: str, value, depth: int) -> list[tuple[str, object]]:
-    """`{"site": {"theme": {...}}}` as `site.theme`, and no deeper.
+    """`{"lint": {"baseline": {...}}}` as `lint.baseline`, and no deeper.
 
     `depth` stops at a settings table's own keys, which is where a *decision*
-    lives. A theme is one choice with twenty-four colours in it; flattening all
-    the way turns one changed setting into twenty-four rows and buries the
-    other five."""
+    lives. A baseline is one choice with an entry per class in it; flattening
+    all the way turns one changed setting into a row per class and buries the
+    others."""
     if isinstance(value, dict) and depth > 0:
         out: list[tuple[str, object]] = []
         for k, v in value.items():

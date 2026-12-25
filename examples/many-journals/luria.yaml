@@ -28,8 +28,6 @@ journals:
     output: docs/meetings
     granularity: day
     title: Meeting notes
-site:
-  title: Many journals
 schemes:
   ADR:
     dir: record/decisions.d

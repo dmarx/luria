@@ -20,32 +20,27 @@ composed file such as CLAUDE.md. Each is a binding under `views.yaml`
 report it stale, or sweep it ([ADR-171](../../record/decisions.d/ADR-171.md)). `luria init` writes a `views.yaml`
 binding the index of each scheme it scaffolds and the books of each journal.
 
-It does not stage the site, export the database, or collect fragments. Those are separate commands — `luria site`, `luria export` and `luria collect` — each run on its own.
+It does not build the site, export the database, or collect fragments. Those are separate: mantle's site action, `luria export` and `luria collect`.
 
-## Stage a published site
+## Publish the site
 
-```console
-$ luria site
-```
+luria builds no site since 3.0. mantle's site action builds the record into a static site that queries it in the browser. The site has the record's lists, its documents with their citations both ways, a graph and search, all from the views `views.yaml` declares.
 
-Luria stages the record as a [Quartz](https://quartz.jzhao.xyz/) vault — `content/`, `quartz.config.yaml`, `custom.scss` and `static/` — under `build/site/` (`--out DIR` puts it elsewhere). Staging is not building: the vault is input for Quartz. To build it by hand, lay it over a Quartz checkout the way the site action below does (`content/` replacing Quartz's own, `quartz.config.yaml` at the root, `custom.scss` into `quartz/styles/`, `static/` merged into `quartz/static/`), then run `npm ci` and `npx quartz build` there.
+In CI, the scaffolded `.github/workflows/pages.yml` does it for you. It runs `dmarx/mantle` (the site action, pinned to the commit the Docs workflow publishes with) after the Docs workflow completes on the default branch, so it builds from the views that job just committed. The workflow's deploy job publishes the result to GitHub Pages, which must be enabled in the repository settings with "GitHub Actions" as the source. The action's `luria` input is a pip spec for the luria to export the record with, so the site is read by the luria the record runs. [Adopting](../adopting.md#pagesyml--publish-the-site) has the details.
 
-In CI, the scaffolded `.github/workflows/pages.yml` does it for you: the `dmarx/luria/actions/site` action stages the vault and builds it with a pinned Quartz, and the workflow's deploy job publishes the result to GitHub Pages. It runs after the Docs workflow completes on the default branch, so it builds from the views that job just committed. Pages must be enabled in the repository settings with "GitHub Actions" as the source. [Adopting](../adopting.md#pagesyml--publish-the-site) has the details.
-
-The governing design preserves repository-relative link semantics and distinguishes source files from the views they render into ([ADR-042](../../record/decisions.d/ADR-042.md)).
-
-## Configure whether the record is published
-
-The `site` table controls publishing, title/base/source URLs, exclusions, and optional branding; the [configuration reference](../configuration.md) lists its keys.
-
-A record can opt out of web publication while remaining fully governed in its repository:
+Two `views.yaml` keys shape the site:
 
 ```yaml
-site:
-  publish: false
+title: Widgets          # the site's name; the repository's name without it
+docs:
+  scheme: DOC           # a scheme whose documents are the docs
+  home: DOC-001         # the page the site opens on
+  source_url: https://github.com/acme/widgets/blob/HEAD/
 ```
 
-`publish: false` changes what the lint expects, not what `luria site` does: the lint stops reporting that the README never links the site (`unlinked-site`), and stops warning when `site.exclude` withholds pages that citations resolve to. `luria site` still stages a vault if you run it; not publishing means not running the Pages workflow.
+With `docs`, the site has two parts, Docs and Record. It opens on the home document, and a docs page reads as a page, without the record's facts. A link to a file the site does not publish opens at `source_url`.
+
+Not publishing means not running the Pages workflow: delete `pages.yml`.
 
 ## Export for analytical querying
 
@@ -139,7 +134,11 @@ $ luria upgrade publication
 
 It writes each binding into `views.yaml` and deletes the key from
 `luria.yaml`; a page it cannot map to one of mantle's layouts (a declared
-view on a custom template) it names instead, for you to bind by hand. A
+view on a custom template) it names instead, for you to bind by hand.
+It also deletes `site:`, the table `luria site` (the Quartz vault luria 2.x
+staged) read: its `title` moves to `views.yaml` `title`, and the rest has no
+place in mantle's site, so it is named as left. That is branding (`icon`,
+`logo`, `theme`), `exclude`, `page_title` and `social_cards`. A
 rerun reports nothing to move. Then add mantle's `publish` action after
 `luria index` in the generate job, as the docs workflow `luria init`
 scaffolds does, and run

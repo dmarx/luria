@@ -26,7 +26,7 @@ made of RFCs, specs and a meeting log is the same engine with different
 tables.
 
 Two merge rules follow from that split (ADR-047). A *settings* table —
-`paths`, `code`, `lint`, `site` — merges per key: setting `docs` does not
+`paths`, `code`, `lint` — merges per key: setting `docs` does not
 clear `reports`. A *family* table is **replaced whole the moment you declare
 it**: a project that writes `schemes.RFC` and nothing else has
 exactly one scheme, and the shipped `ADR` is simply absent. Declare a family
@@ -49,18 +49,17 @@ it to inherit from.
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
 | `code` | which source files are scanned for stale references | — |
 | `lint` | which warning classes fail, and which are not reported | — |
-| `site` | publishing the record as a browsable site | — |
 
 ## Top level — `luria`
 
 | key | default | what it does |
 |---|---|---|
-| `issue_url` | *unset* | A template for issue links, with `{n}` for the number. Writing it also tells Luria which GitHub repository this is, which is where every `site` default comes from. Unset, issue numbers stay bare rather than linking somewhere wrong. |
+| `issue_url` | *unset* | A template for issue links, with `{n}` for the number. Writing it also tells Luria which GitHub repository this is. Unset, issue numbers stay bare rather than linking somewhere wrong. |
 | `stale_days` | `90` | How long a document may sit undecided before `luria lint`'s pending summary calls it out. |
 | `pending` | *unset* | The status group that marks a document undecided, for the README badge, `luria lint`'s pending summary and `luria new`: each scheme declaring a group by this name on its `status` field is covered, in its own words. A name no scheme declares is refused. Unset, no status marks a document undecided: luria knows no word that means undecided (ADR-167). A pending-decisions page is the publication's to lay out (ADR-171). |
 | `reliance` | *unset* | The reference fields that carry dependence — `[rests_on, grounds, uses]` — each one a reference some scheme declares. A document depends on another when one of these fields names it, read from either side as a pattern's hop is. Set, the pending-documents report counts each undecided document's transitive dependents and ranks by that count (age breaks ties). A check on retired premises is a reported pattern over these fields (docs/how-to/declared-meanings.md). Unset, the report is age-first. |
 | `load_bearing` | *unset* | The number of transitive dependents at which an undecided document is reported as `load-bearing`. Requires `reliance`; unset, the class never fires. |
-| `user_agent` | `"luria/0.1.dev1"` | What Luria announces when it opens a socket — the identifier check and remote discovery both send it. The default is `luria/<version>`: honest about the software, the way `curl/8.0` is, and carrying no contact, because a URL or mailbox in a shipped default would route every user's traffic to whoever maintains Luria. Add your own contact here if you want the treatment some hosts reserve for callers who identify themselves — CrossRef's polite pool wants a real address — since that address belongs to your record rather than to Luria. |
+| `user_agent` | `"luria/2.5.1.dev1"` | What Luria announces when it opens a socket — the identifier check and remote discovery both send it. The default is `luria/<version>`: honest about the software, the way `curl/8.0` is, and carrying no contact, because a URL or mailbox in a shipped default would route every user's traffic to whoever maintains Luria. Add your own contact here if you want the treatment some hosts reserve for callers who identify themselves — CrossRef's polite pool wants a real address — since that address belongs to your record rather than to Luria. |
 | `include_records` | *unset* | Globs naming further records inside this repository — `examples/*` — each read with its own `luria.yaml` and linted in the same run. What makes a worked example a thing CI exercises rather than a directory of prose nobody runs. |
 
 ## Paths — `paths`
@@ -906,64 +905,6 @@ field `fields:` does not define is refused.
 | key | type | default |
 |---|---|---|
 | `use` | `tuple[str, ...]` | *unset* |
-
-## The site — `site`
-
-Publishing the record as a browsable vault. Every key derives from `issue_url` for a GitHub project, so the conventional case needs no table at all.
-
-How the record publishes as a browsable site (ADR-042).
-
-```yaml
-site:
-  title: Luria
-  base_url: dmarx.github.io/luria
-  source_url: https://github.com/dmarx/luria/blob/HEAD
-  exclude:
-  - template/**
-```
-
-Only `exclude` is genuinely per-project: the rest default off `issue_url`,
-because a project that told Luria where its issues live has already told
-it which GitHub repository it is (DP-3 — derive the projection).
-
-`source_url` is where a link lands when its target is a repository file
-the site does not publish: a workflow, a template, the licence. Empty
-means "leave those links alone", and `luria site` says how many it left.
-
-The branding keys are the project's own artwork, cited by path:
-
-```yaml
-site:
-  icon: assets/brand/icon.svg     # favicon, any square image
-  logo: assets/brand/lockup.svg   # shown in place of the title
-  logo_dark: assets/brand/lockup-inverted.svg   # optional
-```
-
-```yaml
-site:
-  theme:
-    light:
-      light: "#f4f1e8"          # any of Quartz's colour names
-```
-
-`logo_dark` is only needed when the artwork can't invert itself. A logo
-whose SVG exposes a `--luria-ink` custom property — the convention this
-project's own kit uses — is re-inked to the theme automatically, and one
-that doesn't is used as it is in both modes.
-
-| key | type | default |
-|---|---|---|
-| `title` | `str` | *derived from `issue_url`* |
-| `base_url` | `str` | *derived from `issue_url`* |
-| `source_url` | `str` | *derived from `issue_url`* |
-| `exclude` | `tuple[str, ...]` | *unset* |
-| `publish` | `bool` | `True` |
-| `icon` | `Path \| None` | *unset* |
-| `logo` | `Path \| None` | *unset* |
-| `logo_dark` | `Path \| None` | *unset* |
-| `theme` | `dict` | *unset* |
-| `page_title` | `str` | `"{code}: {title}"` |
-| `social_cards` | `bool` | `True` |
 
 ## `DivergenceAck`
 

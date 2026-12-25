@@ -1,6 +1,8 @@
-# Luria publishes its own record (ADR-009, ADR-042), using the same composite
-# action adopters get — referenced by local path so a change to the action is
-# exercised by the pull request that makes it (ADR-029).
+# Luria publishes its own record (ADR-009, ADR-042) with mantle's site
+# action, the one adopters get (ADR-171): luria builds no site since 3.0. The
+# action exports the record with this checkout's own luria (`luria: -e .`),
+# so the site is read by the luria that wrote it, not by mantle's pin. The
+# pin is mantle's commit, the same one CI's publish step uses.
 #
 # The site is built from the committed views, so it builds after the job that
 # commits them: `workflow_run` fires when the CI workflow completes on the
@@ -15,13 +17,6 @@
 # can publish is the right one (the same reasoning as the PyPI split in
 # publish.yml).
 #
-# Once a week the same build runs timed (`timings` on actions/site): luria's
-# phase timings, a stamped verbose Quartz log, and an inventory of what was
-# built, uploaded as the `site-perf` artifact and written to the job summary.
-# The record grows every week, so a build's cost is a series, not a fact; the
-# schedule keeps one sample a week without making every publish carry a log
-# the size of the site. `workflow_dispatch` takes the same switch on demand.
-#
 # One repository setting is required and cannot live here: Settings → Pages →
 # Source must be "GitHub Actions". Until it is, `deploy` fails with "Pages is
 # not enabled" while `build` stays green.
@@ -32,14 +27,7 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
-  schedule:
-    - cron: "23 4 * * 3"
   workflow_dispatch:
-    inputs:
-      timings:
-        description: Time the build and upload the site-perf report
-        type: boolean
-        default: false
 
 # A published page is the whole repository's markdown rendered; nothing in the
 # build needs to write anything back.
@@ -60,11 +48,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - id: site
-        uses: ./actions/site
+      - uses: actions/setup-node@v4
         with:
-          pip-spec: -e .
-          timings: ${{ (github.event_name == 'schedule' || inputs.timings) && 'true' || 'false' }}
+          node-version: "22"
+      - id: site
+        uses: dmarx/mantle@d8d4c1771671d0eb60b2de74268ddc50cb7b1098
+        with:
+          luria: -e .
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ steps.site.outputs.path }}

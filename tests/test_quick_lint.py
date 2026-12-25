@@ -51,7 +51,7 @@ def test_quick_renders_nothing(project, monkeypatch):
 
 def test_quick_computes_only_the_lookup_classes(project, monkeypatch):
     _doc(project, 1)
-    for name in ("unlinked_site", "undescribed_schemes", "cite_target_lines",
+    for name in ("undescribed_schemes",
                  "workflow_temp_code_lines"):
         _refuse(monkeypatch, lint, name)
     names = {n for n, _, _ in lint.status_sections(quick=True)}
