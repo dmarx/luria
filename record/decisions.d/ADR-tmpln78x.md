@@ -31,7 +31,7 @@ parity. `luria site` was the last: it staged the record as a Quartz vault
 with `actions/site`. mantle's site already serves the record's lists,
 documents, edges, graph and search. Its one gap was the docs: it could not
 serve markdown that is not a record document. That gap closed when the
-docs became a scheme ([ADR-tmpagb93](ADR-tmpagb93.md)) and mantle's site gained a Docs part.
+docs became a scheme ([ADR-177](ADR-177.md)) and mantle's site gained a Docs part.
 
 Three things kept `luria site` from simply being deleted:
 
