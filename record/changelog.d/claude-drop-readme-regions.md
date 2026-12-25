@@ -5,5 +5,5 @@
   behind them (`luria.badges`, `luria.citation`, `luria.readme`) are
   removed. A README that still holds a marked region keeps its text, and
   each `luria index` names the region; delete its two markers, or make the
-  README a document mantle writes ([ADR-tmppzclh](record/decisions.d/ADR-tmppzclh.md)).
+  README a document mantle writes ([ADR-179](record/decisions.d/ADR-179.md)).
 - `luria index --check` no longer reads the README.
