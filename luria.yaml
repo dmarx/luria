@@ -218,6 +218,28 @@ schemes:
         scheme: SEC
         many: true
         required: false
+  DOC:
+    title: Documentation
+    blurb: >-
+      A page of the project's documentation: the README, a tutorial, a
+      how-to, a concept. Each is written by mantle to the file its `path`
+      names, which is where readers have always found it; this is its
+      source.
+    dir: record/docs.d
+    fields:
+      status:
+        vocabulary: statuses
+      path:
+        required: true
+        unique: true
+        label: Published at
+        blurb: >-
+          The file mantle writes this page to, relative to the repository's
+          root (views.yaml `files.docs`).
+    # A page is retired by deleting it, not by a status: git keeps what it
+    # said (DP-017), and a removed page is a link the lint reports.
+    uniform_ok: >-
+      Documentation is current or gone; nothing cites a page for its standing.
 # No views (ADR-130): CLAUDE.md, the decision index and its pages per tag
 # and per status are mantle's, bound in views.yaml (ADR-171).
 remotes:

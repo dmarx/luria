@@ -245,6 +245,11 @@ def test_the_shipped_record_is_clean_through_the_contract():
         if scheme.prefix == "SEC":
             assert sorted(declared) == ["parts", "status"], declared
             continue
+        # A documentation page (DOC) is revised in place and names the file
+        # mantle writes it to.
+        if scheme.prefix == "DOC":
+            assert sorted(declared) == ["path", "status"], declared
+            continue
         assert [f for f in declared if f not in ("superseded_by", "influenced_by")] \
             in (["status"], ["status", "tags"]), (scheme.prefix, declared)
         assert "superseded_by" in declared, (scheme.prefix, declared)

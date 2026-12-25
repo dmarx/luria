@@ -77,7 +77,11 @@ def test_historical_records_are_out_of_scope():
     it produces permanent, unactionable rows."""
     scanned = set(ref_status.scanned_files())
     assert REPO / "CHANGELOG.md" not in scanned
-    assert REPO / "docs" / "project-memory.md" in scanned
+    # docs/project-memory.md is written from its DOC source (views.yaml
+    # `files.docs`): the source is scanned, as any document is, and the
+    # written page is not, as no generated page is.
+    assert REPO / "record" / "docs.d" / "DOC-026.md" in scanned
+    assert REPO / "docs" / "project-memory.md" not in scanned
     assert REPO / "README.md" in scanned
 
 

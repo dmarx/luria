@@ -173,3 +173,17 @@ def test_a_link_to_what_mantle_will_write_resolves(record):
     config.reset()
     flagged, _ = link_targets.broken([record / "docs/README.md"])
     assert [f.split(": ", 1)[1].split(" ")[0] for f in flagged] == ["nothing/README.md"]
+
+
+def test_a_documents_binding_publishes_each_document_where_it_says(record):
+    """`documents`: each of the scheme's documents names its own file (`path:`, or the
+    binding's `field`), so those are mantle's, and a document naming none is no file."""
+    write(record, "views.yaml", "files:\n  docs:\n    layout: documents\n    scheme: CLAIM\n")
+    for name, extra in (("CLAIM-001.md", "path: docs/a.md\n"), ("CLAIM-002.md", "")):
+        text = (record / "record/claims.d" / name).read_text()
+        write(record, f"record/claims.d/{name}", text.replace("---\n", f"---\n{extra}", 1))
+    config.reset()
+    assert config.current().published == {record / "docs/a.md": "docs"}
+    write(record, "views.yaml", "files:\n  docs:\n    layout: documents\n    scheme: CLAIM\n    field: file\n")
+    config.reset()
+    assert config.current().published == {}

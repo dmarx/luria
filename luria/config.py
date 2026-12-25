@@ -3250,7 +3250,7 @@ def _load(root: Path | None, text: str | None,
         site=_site(raw, root),
         source_digest=hashlib.blake2b((text or "").encode("utf-8"),
                                       digest_size=16).hexdigest(),
-        **_publication(root),
+        **_publication(root, schemes),
         _raw=raw,
     )
     _check_rendered(cfg)
@@ -3261,7 +3261,22 @@ def _load(root: Path | None, text: str | None,
 PUBLICATION = "views.yaml"
 
 
-def _publication(root: Path) -> dict:
+def _placed(root: Path, scheme, field: str) -> list[Path]:
+    """The files a `documents` binding writes `scheme`'s documents to: each
+    document's own `field` (mantle's documents.js decides the rest, and
+    refuses what it cannot write)."""
+    out = []
+    for doc in sorted(scheme.dir.glob("*.md")) if scheme.dir.is_dir() else ():
+        text = doc.read_text(encoding="utf-8")
+        end = text.find("\n---\n", 3) if text.startswith("---\n") else -1
+        meta = yaml.safe_load(text[4:end]) if end != -1 else None
+        value = meta.get(field) if isinstance(meta, dict) else None
+        if isinstance(value, str) and value:
+            out.append(root / value)
+    return out
+
+
+def _publication(root: Path, schemes: dict | None = None) -> dict:
     """Which files mantle's publication writes, read from its `files:` only.
 
     luria does not interpret the publication: what a binding lays out is
@@ -3269,7 +3284,9 @@ def _publication(root: Path) -> dict:
     `luria index` does not write a second copy of it, report mantle's copy
     stale, or sweep it out of a view directory as an orphan (ADR-171). The
     alternative, naming the same paths again in luria.yaml, is a
-    hand-maintained projection of views.yaml (DP-003)."""
+    hand-maintained projection of views.yaml (DP-003). A `documents` binding
+    names no file of its own: each of its scheme's documents names where it
+    is written (`path:`, or the binding's `field`), so those are read here."""
     path = root / PUBLICATION
     if not path.is_file():
         return {"published": {}, "published_values": {}, "published_indexes": {}}
@@ -3281,6 +3298,11 @@ def _publication(root: Path) -> dict:
     values: dict[tuple[str, str], Path] = {}
     indexes: dict[str, Path] = {}
     for name, spec in files.items():
+        if (spec or {}).get("layout") == "documents":
+            scheme = (schemes or {}).get(str(spec.get("scheme") or "").upper())
+            if scheme is not None:
+                published.update((p, str(name)) for p in _placed(root, scheme, str(spec.get("field") or "path")))
+            continue
         output = str((spec or {}).get("output") or "")
         if not output:
             continue

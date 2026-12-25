@@ -42,6 +42,9 @@ files:
   # What luria's pending-decisions report said, laid out from the export
   # (ADR-171): every document whose status is in its scheme's `undecided`
   # group, by scheme, oldest first, with what cites it.
+  docs:
+    layout: documents
+    scheme: DOC
   pending-decisions:
     output: docs/reports/pending-decisions.md
     layout: composition
