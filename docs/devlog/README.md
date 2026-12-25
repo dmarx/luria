@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [25 Dec 02:58 — The docs move into the record, and come back out byte for byte](2026-12.md#the-docs-move-into-the-record-and-come-back-out-byte-for-byte)
 - [25 Dec 02:27 — Pending decisions as a composition, and two reports that were already the lint](2026-12.md#pending-decisions-as-a-composition-and-two-reports-that-were-already-the-lint)
 - [25 Dec 01:08 — Nucleation upgraded on luria 3.0, dry run](2026-12.md#nucleation-upgraded-on-luria-30-dry-run)
 - [24 Dec 20:03 — Removing luria's renderers at parity](2026-12.md#removing-lurias-renderers-at-parity)
@@ -55,11 +56,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-210 entries across 5 books, newest first.
+211 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 46 | 2026-12-05 | 2026-12-25 |
+| [2026-12](2026-12.md) | 47 | 2026-12-05 | 2026-12-25 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

@@ -59,6 +59,7 @@ name one they no longer do:
 - the `adr-status` file mantle writes: `docs/decisions/status/{term}.md`
 - the `passages-index` file mantle writes: `record/passages.d/README.md`
 - the `devlog-books` file mantle writes: `docs/devlog`
+- the DOC documents mantle writes (`docs`), each to the file its `path` names
 - the `pending-decisions` file mantle writes: `docs/reports/pending-decisions.md`
 - the record description: `docs/record.md`
 - the configuration reference: `docs/configuration.md`
