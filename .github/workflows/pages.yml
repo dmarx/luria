@@ -1,4 +1,4 @@
-# Luria publishes its own record (ADR-009, ADR-042) with mantle's site
+# Luria publishes its own record (ADR-009, ADR-178) with mantle's site
 # action, the one adopters get (ADR-171): luria builds no site since 3.0. The
 # action exports the record with this checkout's own luria (`luria: -e .`),
 # so the site is read by the luria that wrote it, not by mantle's pin. The

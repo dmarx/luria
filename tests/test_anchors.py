@@ -86,7 +86,7 @@ def test_the_fixer_rewrites_the_anchor_it_named(project, monkeypatch):
 
 def test_a_stale_committed_view_is_not_a_finding(project, monkeypatch):
     """The regression CI found. A branch carries the DEFAULT branch's copies
-    of every view and deliberately does not update them (ADR-018), so a
+    of every view and deliberately does not update them (ADR-068), so a
     check that read them failed every pull request touching an anchor and
     named a repair the author was not allowed to make. The question is about
     this source tree: what will the views it renders contain?"""

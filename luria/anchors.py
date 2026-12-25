@@ -96,7 +96,7 @@ def scan(documents: dict[Path, str], generated=None, base=None) -> list[Finding]
     Content rather than paths, and this is the whole of what CI taught this
     check. Read from disk, it reports the COMMITTED views — and a branch
     carries the default branch's copies of those and is forbidden to update
-    them (ADR-018), so the check failed every pull request that touched an
+    them (ADR-068), so the check failed every pull request that touched an
     anchor and named a repair the author was not allowed to make. Handed the
     render instead, it asks the question that is actually about this source
     tree: will the views this record produces contain a fragment nothing can
@@ -174,7 +174,7 @@ def documents(rendered: dict[Path, str] | None = None) -> dict[Path, str]:
     The motivating case is a journal index linking into a journal book, and
     both are generated, so sources alone cannot see it. The committed copies
     cannot be used either: on a branch they are the default branch's, which
-    this record deliberately does not update there (ADR-018)."""
+    this record deliberately does not update there (ADR-068)."""
     from . import doc_refs
     from .adr_index import outputs
     out: dict[Path, str] = {}

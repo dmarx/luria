@@ -60,18 +60,18 @@ def test_quick_computes_only_the_lookup_classes(project, monkeypatch):
 
 def test_quick_reports_a_code_that_resolves_to_nothing(project, capsys):
     _doc(project, 1)
-    (project / "docs" / "notes.md").write_text("See ADR-042.\n", encoding="utf-8")
+    (project / "docs" / "notes.md").write_text("See ADR-171.\n", encoding="utf-8")
     try:
         lint.run(quick=True)
     except SystemExit:
         pass
     err = capsys.readouterr().err
-    assert "resolve to no document" in err and "ADR-042" in err
+    assert "resolve to no document" in err and "ADR-171" in err
 
 
 def test_quick_enforces_a_lookup_class_in_fail_on(project, capsys):
     _doc(project, 1)
-    (project / "docs" / "notes.md").write_text("See ADR-042.\n", encoding="utf-8")
+    (project / "docs" / "notes.md").write_text("See ADR-171.\n", encoding="utf-8")
     import textwrap
     cfg = project / "luria.yaml"
     cfg.write_text(textwrap.dedent(cfg.read_text())

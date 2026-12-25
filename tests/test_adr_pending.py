@@ -86,8 +86,7 @@ def test_report_never_fails_the_build():
 
 def test_every_scheme_is_covered(project):
     """A `Proposed` principle is an open question exactly as a decision is, and
-    a report covering one scheme goes blind the day a second is configured
-    (ADR-018)."""
+    a report covering one scheme goes blind the day a second is configured."""
     from _scheme import decision
     (project / "luria.yaml").write_text(
         """

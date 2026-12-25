@@ -117,7 +117,7 @@ def pending() -> list[Pending]:
 
     Not just decisions. A `Proposed` principle is an open question in exactly
     the same way, and a report that covered one scheme would go quietly blind
-    the day a project configured a second (ADR-018)."""
+    the day a project configured a second."""
     cited = ref_status.scan().cited
     counted = bool(current().reliance)
     if counted:
