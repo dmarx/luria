@@ -17,7 +17,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from luria import adr_index, anchors, lint, ref_status, reports, view_checks  # noqa: E402
+from luria import adr_index, anchors, lint, ref_status, view_checks  # noqa: E402
 
 
 def _doc(root: Path, number: int, body: str = "Body.") -> Path:
@@ -108,26 +108,11 @@ def test_anchors_documents_still_renders_when_given_nothing(project):
     assert out == anchors.documents(adr_index.outputs())
 
 
-# ── the scan each record's reports took twice ─────────────────────────────
+# ── naming the default docs is the default scan ───────────────────────────
 #
-# `reference_status` read `docs = ref_status.load_docs()` and then asked for
-# `scan(docs=docs)` — which is precisely what `scan()` computes when handed
-# nothing. Restating the default meant the call could not be served from the
-# corpus-scan cache, so every record scanned itself once for its reference
-# status and again for its pending-decisions table.
+# `scan(docs=ref_status.load_docs())` is what `scan()` computes when handed
+# nothing, so it must be served from the same corpus-scan cache.
 
-def test_rendering_a_records_reports_scans_its_corpus_once(project, monkeypatch):
-    _doc(project, 1)
-    ref_status.forget_scan()
-
-    calls = []
-    real = ref_status._scan
-    monkeypatch.setattr(ref_status, "_scan",
-                        lambda f, d: calls.append(1) or real(f, d))
-
-    reports.outputs()
-    assert len(calls) == 1, \
-        f"one corpus, one scan — not {len(calls)}"
 
 
 def test_passing_the_default_docs_is_the_same_scan(project):

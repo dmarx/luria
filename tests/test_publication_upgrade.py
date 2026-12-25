@@ -63,3 +63,15 @@ def test_a_second_run_changes_nothing(tmp_path, capsys):
     publication_upgrade.run(root)
     assert ((root / "luria.yaml").read_text(), (root / "views.yaml").read_text()) == first
     assert "nothing to move" in capsys.readouterr().out
+
+
+def test_paths_reports_goes_and_says_what_replaces_it(tmp_path, capsys):
+    """Nothing to bind: the record writes its own composition (the how-to),
+    so the key goes and the upgrade says so."""
+    root = record(tmp_path, CONFIG + "paths:\n  docs: docs\n  reports: docs/reports\n")
+    config, _, _, by_hand = publication_upgrade.plan(root)
+    assert yaml.safe_load(config)["paths"] == {"docs": "docs"}
+    assert [m.where for m in by_hand] == ["paths.reports"]
+    publication_upgrade.run(root)
+    assert "reports" not in (root / "luria.yaml").read_text()
+    assert "paths.reports" in capsys.readouterr().err

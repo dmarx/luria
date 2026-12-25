@@ -39,14 +39,6 @@ def test_verify_writes_nothing(tmp_path, monkeypatch, capsys):
     assert not (tmp_path / "docs" / "record.md").exists()
 
 
-def test_verify_fails_a_hand_written_file_in_a_view_directory(
-        tmp_path, monkeypatch, capsys):
-    _record(tmp_path, monkeypatch)
-    write(tmp_path, "docs/reports/notes.md", "# Notes\n\nWritten by hand.\n")
-    with pytest.raises(SystemExit):
-        adr_index.run(verify=True)
-    assert "docs/reports/notes.md: not something the generator wrote" in \
-        capsys.readouterr().err
 
 
 def test_verify_fails_a_fragment_link_that_reaches_nothing(

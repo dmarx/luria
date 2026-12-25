@@ -543,42 +543,6 @@ def test_a_nested_record_is_regenerated_by_the_parents_index(tmp_path, monkeypat
     )
 
 
-def test_an_orphan_in_a_nested_view_directory_is_an_orphan(tmp_path, monkeypatch):
-    """`view_dirs` reaches into nested records for the same reason `outputs`
-    does: a stale page left in a child's view directory reads as generated,
-    and the parent is the only thing running the check.
-
-    The child's reports directory, because luria owns that *directory* — a
-    document scheme owns one file, and a stray beside it is somebody's prose,
-    not an orphan."""
-    root = parent(tmp_path, monkeypatch)
-    place = root / "sub" / "beta"
-    (place / "record" / "memos.d").mkdir(parents=True)
-    (place / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/beta/issues/{n}
-        schemes:
-          MEMO:
-            dir: record/memos.d
-        """)
-    (place / "record" / "memos.d" / "MEMO-001.md").write_text(
-        "---\nstatus: Active\ntitle: 'One'\nversion: 1\ntags: [x]\n"
-        "date: '2026-01-01'\n---\n\n# MEMO-001: One\n\nBody.\n")
-    (place / "README.md").write_text("# beta\n\nA nested record.\n")
-    with rooted(place):
-        adr_index.run()
-    config.reset()
-
-    assert not adr_index.staleness().orphaned, (
-        "already orphaned before the stray was planted; the assertion below "
-        "would pass for the wrong reason"
-    )
-    stray = place / "docs" / "reports" / "ZZZ.md"
-    stray.write_text("# stray\n")
-    config.reset()
-    assert any(p.name == "ZZZ.md" for p in adr_index.staleness().orphaned), (
-        "an unrendered file in a nested record's view directory went unreported"
-    )
 
 
 def test_staging_leaves_no_unresolved_wikilink():

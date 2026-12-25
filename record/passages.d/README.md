@@ -2,7 +2,7 @@
 
 <!-- GENERATED below this line by `luria index` — edit README.stub instead. -->
 
-**By status:** Active (5) · Proposed (0) · Deferred (0) · Superseded (0) · Rejected (0)
+**By status:** Active (6) · Proposed (0) · Deferred (0) · Superseded (0) · Rejected (0)
 
 What the status column means in this scheme — the words are luria's, the meanings are this project's.
 
@@ -21,4 +21,5 @@ What the status column means in this scheme — the words are luria's, the meani
 | [SEC-003](SEC-003.md) | Generated files |  | Active |
 | [SEC-004](SEC-004.md) | Developing the package |  | Active |
 | [SEC-005](SEC-005.md) | Principles in force |  | Active |
+| [SEC-006](SEC-006.md) | Documents awaiting a decision |  | Active |
 

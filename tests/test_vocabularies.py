@@ -241,35 +241,6 @@ def rendered(root: Path) -> dict[Path, str]:
     return adr_index.outputs()
 
 
-def test_indexing_twice_leaves_the_reports_unchanged(tmp_path, monkeypatch):
-    """The convergence this bug actually broke, asserted end to end.
-
-    A `Superseded` scene is still a member of its world, so the world page
-    cites a retired document. While that page was scannable the reference
-    report gained a finding on the second run that the first had not seen —
-    `luria index` was not idempotent, and idempotence is the whole basis of
-    the staleness check.
-
-    The positive control is the first assertion: a run that renders no report
-    would satisfy "unchanged" trivially."""
-    root = world(tmp_path, monkeypatch)
-    scene(root, 1, "worlds:\n- A")
-    write(root, "record/scenes.d/SCENE-002.md", "\n".join([
-        "---", "status: Superseded by SCENE-001", "title: 'Scene 2'",
-        "tags:", "- record", "date: '2026-01-01'", "worlds:", "- A", "---", "",
-        "# SCENE-002: Scene 2", "", "Body citing SCENE-001.",
-    ]) + "\n")
-    adr_index.run()
-
-    report = root / "docs/reports/reference-status.md"
-    assert report.exists(), "no reference report rendered; 'unchanged' would be vacuous"
-    before = report.read_text()
-
-    adr_index.run()
-    assert report.read_text() == before, (
-        "a second `luria index` changed the reference report, so the views are "
-        "not a pure function of the sources and staleness cannot be detected"
-    )
 
 
 # --- rendered on the site ----------------------------------------------

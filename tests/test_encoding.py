@@ -82,11 +82,11 @@ def test_a_generated_view_is_utf_8_whatever_the_console_is(tmp_path):
     assert run("index").returncode == 0, "index crashed under an ASCII locale"
     assert run("lint").returncode == 0
 
-    report = tmp_path / "docs" / "reports" / "reference-status.md"
-    assert report.exists()
+    view = tmp_path / "docs" / "record.md"
+    assert view.exists()
     # Decodes as UTF-8 — and contains something ASCII could not have written.
-    text = report.read_text(encoding="utf-8")
-    assert "✅" in text
+    text = view.read_text(encoding="utf-8")
+    assert "—" in text
 
 
 def test_the_console_degrades_rather_than_raising(tmp_path):

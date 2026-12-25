@@ -72,7 +72,8 @@ class _Record:
         return []                       # nor a declared view
 
     def paths(self) -> PathsInfo:
-        return PathsInfo(self.cfg.rel(self.cfg.docs), self.cfg.rel(self.cfg.reports),
+        return PathsInfo(self.cfg.rel(self.cfg.docs), "",  # luria 3.0 writes no reports
+                        
                          self.cfg.rel(self.cfg.record_doc), self.cfg.rel(self.cfg.config_doc))
 
     def journals(self) -> list[JournalInfo]:

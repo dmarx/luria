@@ -18,7 +18,7 @@ that's wrong.
 - **Run `luria --help`** for what the CLI does today; every command takes
   `--help`.
 - [This project's docs](docs/README.md) — the generated views: the decision
-  record, the principles, the devlog books, the status reports.
+  record, the principles, the devlog books.
 - [Project memory: how a repo thinks](https://github.com/dmarx/luria/blob/main/docs/project-memory.md)
   — the doctrine behind the layout: the four layers, what files where, how
   the record is revised.

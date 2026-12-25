@@ -60,14 +60,15 @@ def _unkeyed(root: Path, parsed: dict) -> list[Moved]:
 
 
 def _delete(doc, where: str) -> None:
-    """Delete `schemes.P.render`, `chains.N.output` or `views.N` from the
-    round-trip document; a `views:` left empty goes too."""
+    """Delete `schemes.P.render`, `chains.N.output`, `views.N` or
+    `paths.reports` from the round-trip document; a `views:` or `paths:`
+    left empty goes too."""
     *path, key = where.split(".")
     parent = yaml_edit.at(doc, tuple(path)) if path else doc
     if parent is not None and key in parent:
         yaml_edit.delete(parent, key)
-    if path == ["views"] and not doc.get("views"):
-        yaml_edit.delete(doc, "views")
+    if path in (["views"], ["paths"]) and not doc.get(path[0]):
+        yaml_edit.delete(doc, path[0])
 
 
 def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
@@ -91,6 +92,8 @@ def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
     for m in found:
         if m.binding is None:
             by_hand.append(m)
+            if m.drop:
+                _delete(body, m.where)
             continue
         if m.binding["output"] not in taken:
             name = m.name if m.name not in files else f"{m.name}-page"

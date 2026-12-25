@@ -127,8 +127,7 @@ to hit.
    `luria index`, commits any diff as `github-actions[bot]` with a
    `[skip ci]` message, pushes, and outputs the resulting SHA.
 2. **Then `dmarx/luria/actions/lint`** checks out that SHA, runs
-   `luria lint`, and writes and uploads the status reports whether or not
-   the lint passed. The generate/lint split matters here: a checking job
+   `luria lint`. The generate/lint split matters here: a checking job
    that regenerated in place would be comparing its own output against
    itself. Generation commits; the check reads the commit.
 3. **On a pull request, one job** checks out the head branch and runs the

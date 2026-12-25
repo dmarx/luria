@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from luria import deprecation, reports  # noqa: E402
+from luria import deprecation  # noqa: E402
 
 
 def test_a_deprecation_is_said_once_per_run(capsys):
@@ -17,11 +17,3 @@ def test_a_deprecation_is_said_once_per_run(capsys):
     assert err.count("deprecated") == 1
     assert "luria thing" in err and "mantle's other thing" in err
 
-
-def test_luria_reports_still_writes_and_names_its_replacement(project, tmp_path, capsys):
-    deprecation.reset()
-    reports.run(out=str(tmp_path / "out"))
-    captured = capsys.readouterr()
-    assert "wrote" in captured.out
-    assert "luria reports" in captured.err and "mantle" in captured.err
-    assert any((tmp_path / "out").iterdir())

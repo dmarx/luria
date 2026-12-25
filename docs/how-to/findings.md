@@ -106,7 +106,7 @@ lint:
     - narrow-titles
 ```
 
-Muting removes the class from what `luria lint` prints; `luria reports` still carries the full accounting.
+Muting removes the class from what `luria lint` prints; the record itself is unchanged.
 
 Prefer acknowledgement or baseline when the condition is meaningful but currently accepted.
 

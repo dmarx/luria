@@ -49,8 +49,14 @@ def test_a_page_under_a_directory_mantle_writes_is_not_reported(project):
 
 def test_luria_s_own_views_are_not_reported(project):
     write(project, "docs/record.md", "# The record\n\n" + STAMP)
-    write(project, "docs/reports/pending-decisions.md", STAMP)
     assert found(project) == []
+
+
+def test_a_status_report_luria_wrote_is_reported(project):
+    """luria writes no status report since 3.0 (ADR-171): a 2.x copy left
+    committed reads as current and nothing rewrites it (DP-015)."""
+    write(project, "docs/reports/reference-status.md", STAMP)
+    assert [f.split(":")[0] for f in found(project)] == ["docs/reports/reference-status.md"]
 
 
 def test_a_file_that_only_mentions_the_stamp_is_not_reported(project):

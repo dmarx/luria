@@ -30,6 +30,16 @@ class Moved:
     name: str
     binding: dict | None
     note: str = ""
+    # A key with nothing to bind that means nothing now: the upgrade deletes
+    # it and says what to do instead (`paths.reports`).
+    drop: bool = False
+
+
+# What replaces `paths.reports`: luria wrote three reports there until 3.0.
+REPORTS_NOTE = ("luria writes no status reports since 3.0. Lay pending "
+                "decisions out as a mantle composition bound as "
+                "`files.pending-decisions` (how-to/publishing.md#pending-decisions); "
+                "the reference status and unbound lineage are `luria lint`'s rows")
 
 
 def _scheme_moves(prefix: str, spec: dict) -> list[Moved]:
@@ -89,6 +99,8 @@ def moves(parsed: dict) -> list[Moved]:
                              {"layout": "outline", "patterns": names, "output": output}))
     for name, spec in (parsed.get("views") or {}).items():
         out.append(_view_move(str(name), spec if isinstance(spec, dict) else {}))
+    if isinstance(parsed.get("paths"), dict) and "reports" in parsed["paths"]:
+        out.append(Moved("paths.reports", "pending-decisions", None, REPORTS_NOTE, drop=True))
     return out
 
 

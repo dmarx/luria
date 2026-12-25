@@ -31,9 +31,8 @@
                         command under it is temporary and says what has to
                         be true before it is deleted
 
-Three more exist for CI, which is their only regular caller:
+Two more exist for CI, which is their only regular caller:
 
-    luria reports       write the status reports as markdown, for an artifact
     luria collect       assemble fragment directories into their views;
                         --version and --at make a release's section
     luria release-notes print a version's changelog section for its
@@ -56,7 +55,7 @@ import fire
 
 from . import (ack, adr_index, collect, concretize, export, facts, init,
                link_refs, lint, migrate, new, relate, release_notes, remotes,
-               repair, reports, site, unconcretize, upgrade)
+               repair, site, unconcretize, upgrade)
 
 COMMANDS = {
     "lint": lint.run,
@@ -75,7 +74,6 @@ COMMANDS = {
     "facts": facts.run,
     "init": init.run,
     "config": init.config_run,
-    "reports": reports.run,
     "collect": collect.run,
     "release-notes": release_notes.run,
     "upgrade": upgrade.run,
@@ -85,7 +83,6 @@ COMMANDS = {
 # workflow needs them — `collect` even mildly misfires locally, consuming
 # fragments a reviewer was meant to see on the branch.
 CI_COMMANDS = {
-    "reports": ("luria.reports", "write the status reports as markdown"),
     "collect": ("luria.collect", "assemble fragments into their views"),
     "release-notes": ("luria.release_notes",
                       "print a version's changelog section"),

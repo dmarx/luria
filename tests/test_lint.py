@@ -248,31 +248,6 @@ def generated_errors(project) -> list[str]:
     return found
 
 
-def test_a_hand_written_file_in_a_view_dir_is_a_violation(project):
-    """The payoff of the read/write boundary: "don't hand-edit" is a checkable
-    property, and its failure polarity points the right way — the stray file
-    fails the build rather than quietly surviving beside the views."""
-    from luria import config
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/issues/{n}
-        schemes:
-          ADR:
-            dir: record/decisions.d
-        """)
-    config.reset()
-    from tests import _scheme
-    _scheme.decision(project, 1, "Active")
-    from luria import adr_index as builder
-    for path, text in builder.outputs().items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-    assert generated_errors(project) == []
-
-    (project / "docs" / "reports" / "notes.md").write_text("# Stray\n")
-    errors = generated_errors(project)
-    assert len(errors) == 1
-    assert "notes.md" in errors[0] and "generator" in errors[0]
 
 
 def test_a_stale_view_is_not_the_lint_s_question(project):

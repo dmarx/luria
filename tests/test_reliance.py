@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from _config import merged
-from luria import adr_pending, config, lint, reliance, reports
+from luria import adr_pending, config, lint, reliance
 
 BASE = """
 issue_url: https://example.test/issues/{n}
@@ -110,10 +110,9 @@ def test_unset_reliance_counts_nothing_and_keeps_the_old_order(
     assert all(r.dependents is None for r in rows)
     table = adr_pending.table(rows, dt.date(2026, 8, 1), 90)
     assert "relied" not in table[0]
-    assert "Relied on" not in reports.pending_decisions()
 
 
-# ── the pending report ─────────────────────────────────────────────────────
+# ── the pending table ──────────────────────────────────────────────────────
 
 def test_the_pending_report_ranks_by_dependents(tmp_path, monkeypatch):
     root = project(tmp_path, monkeypatch, RELIANCE)
@@ -126,10 +125,6 @@ def test_the_pending_report_ranks_by_dependents(tmp_path, monkeypatch):
     assert "CLAIM-001       3" in table[1]
     assert "most relied on CLAIM-001 (3 dependent(s))" in adr_pending.headline(
         rows, dt.date(2026, 8, 1), 90)
-    page = reports.pending_decisions()
-    assert "| Relied on |" in page
-    assert "CLAIM-001.md) | 3 |" in page
-    assert "`rests_on`, `uses`" in page
 
 
 def test_age_breaks_a_tie_in_dependents(tmp_path, monkeypatch):

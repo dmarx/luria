@@ -23,16 +23,6 @@ inputs:
       pip requirement spec used to install luria. Empty string skips the
       install for callers that installed it already.
     default: luria
-  reports-artifact:
-    description: >-
-      Artifact name for the status reports, regenerated and uploaded under
-      it. Empty, the default, skips both: a disclosure is opted into
-      (LU-DP-010), and the reports are to become query views a publication
-      lays out (mantle), not a second rendering in every lint.
-    default: ""
-  reports-path:
-    description: Where `luria reports` writes — your luria.toml's `reports` path.
-    default: docs/reports
   cache:
     description: >-
       "true" restores luria's per-file fact cache (`.luria`, relative to
@@ -66,21 +56,6 @@ runs:
         restore-keys: luria-facts-${{ runner.os }}-
     - shell: bash
       run: luria lint ${{ inputs.quick == 'true' && '--quick' || '' }}
-    # The reports are committed views written by `luria index` (#35), but the
-    # artifact regenerates them fresh: on a branch there is no committed copy
-    # for this tree, and on the default branch the fresh one is the one to
-    # read. always() keeps them available when the lint failed, when they are
-    # most wanted. Only when an artifact is asked for: on nucleation they
-    # took a minute of every lint, for an upload nobody read.
-    - if: ${{ always() && inputs.reports-artifact != '' }}
-      shell: bash
-      run: luria reports
-    - if: ${{ always() && inputs.reports-artifact != '' }}
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ inputs.reports-artifact }}
-        path: ${{ inputs.reports-path }}/
-        if-no-files-found: warn
     # Saved under a key no other step or run uses: two saves under one key
     # collide, and the generate and lint actions often share a job.
     - if: ${{ always() && inputs.cache == 'true' }}

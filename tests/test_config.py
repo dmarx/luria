@@ -1,6 +1,6 @@
 """The two merge rules, split by what a table is (ADR-047).
 
-A settings table merges per key — setting `docs` must not clear `reports`. A
+A settings table merges per key — setting `docs` must not clear `decisions`. A
 family table is replaced whole when declared — its entries are named by the
 project, and "you get the ones you wrote" is the only reading under which a
 family can shrink. Every case here parses config text directly through
@@ -48,7 +48,7 @@ def test_settings_tables_still_merge_per_key(tmp_path):
                                 docs: documentation
                               """)
     assert cfg.docs == tmp_path / "documentation"
-    assert cfg.reports == tmp_path / "docs" / "reports", "reports kept default"
+    assert cfg.decisions == tmp_path / "record" / "decisions.d", "decisions kept default"
 
 
 def test_declaring_journals_does_not_touch_schemes(tmp_path):
