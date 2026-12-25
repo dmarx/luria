@@ -63,8 +63,8 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
-| 2026-12-25 | Proposed | [ADR-tmp3sdqa](../../record/decisions.d/ADR-tmp3sdqa.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
-| 2026-12-25 | Proposed | [ADR-tmpagb93](../../record/decisions.d/ADR-tmpagb93.md) | 0 | The documentation is a scheme of the record, and mantle writes its pages |
+| 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
+| 2026-12-25 | Proposed | [ADR-177](../../record/decisions.d/ADR-177.md) | 0 | The documentation is a scheme of the record, and mantle writes its pages |
 
 ## DPs
 
@@ -74,4 +74,4 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 |---|---|---|---|---|
 | 2026-09-29 | Proposed | [DP-018](../../record/principles.d/DP-018.md) | 7 | Make mutable premises explicit dependencies |
 
-**Cited nowhere at all** (13): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-tmp3sdqa](../../record/decisions.d/ADR-tmp3sdqa.md), [ADR-tmpagb93](../../record/decisions.d/ADR-tmpagb93.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (13): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md), [ADR-177](../../record/decisions.d/ADR-177.md) — these are the cheapest to close, since nothing depends on the answer.
