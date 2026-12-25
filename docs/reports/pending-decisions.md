@@ -17,11 +17,11 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**41 documents awaiting a decision.**
+**42 documents awaiting a decision.**
 
 ## ADRs
 
-40 of the 41.
+41 of the 42.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
-| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 18 | Every generated view is a template luria ships, rendered by one view engine |
+| 2026-11-26 | Proposed | [ADR-147](../../record/decisions.d/ADR-147.md) | 15 | Every generated view is a template luria ships, rendered by one view engine |
 | 2026-11-26 | Proposed | [ADR-149](../../record/decisions.d/ADR-149.md) | 11 | Views render in the visitor's browser from the graph, and are not committed as markdown by default |
 | 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
 | 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
@@ -49,7 +49,7 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | A template reads relations from either side, as every other reader does |
 | 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | A plain field can be typed as a whole number, with a default and a range |
 | 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
-| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 9 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
+| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 8 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
 | 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 4 | A site page counts the backlinks a value's page lists, and links to it |
 | 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
 | 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | A code split across a line at its hyphen is rejoined by the repair |
@@ -65,13 +65,14 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
 | 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
 | 2026-12-25 | Proposed | [ADR-177](../../record/decisions.d/ADR-177.md) | 0 | The documentation is a scheme of the record, and mantle writes its pages |
+| 2026-12-25 | Proposed | [ADR-tmpln78x](../../record/decisions.d/ADR-tmpln78x.md) | 0 | luria builds no site; mantle's site action publishes the record |
 
 ## DPs
 
-1 of the 41.
+1 of the 42.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
 | 2026-09-29 | Proposed | [DP-018](../../record/principles.d/DP-018.md) | 7 | Make mutable premises explicit dependencies |
 
-**Cited nowhere at all** (13): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md), [ADR-177](../../record/decisions.d/ADR-177.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (14): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md), [ADR-177](../../record/decisions.d/ADR-177.md), [ADR-tmpln78x](../../record/decisions.d/ADR-tmpln78x.md) — these are the cheapest to close, since nothing depends on the answer.
