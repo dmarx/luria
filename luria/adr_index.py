@@ -582,20 +582,15 @@ def outputs(nested: bool = True) -> dict[Path, str]:
 class Staleness:
     """Everything the staleness check has to say about the tree.
 
-    Three kinds, kept apart because each wants a different sentence: a view
-    that differs from what the generator would write, a file sitting in a view
-    directory the generator never wrote, and a README whose badge counts have
-    drifted."""
+    Two kinds, kept apart because each wants a different sentence: a view
+    that differs from what the generator would write, and a file sitting in a
+    view directory the generator never wrote."""
     stale: list[Path]
     orphaned: list[Path]
-    # The README, when either of its generated regions has drifted — the badge
-    # counts or the citation entry. One field because it is one file and one
-    # remedy; the message names which region.
-    readme: Path | None
 
     @property
     def all(self) -> list[Path]:
-        return self.stale + self.orphaned + ([self.readme] if self.readme else [])
+        return self.stale + self.orphaned
 
     @property
     def any(self) -> bool:
@@ -615,30 +610,23 @@ def staleness(rendered: dict[Path, str] | None = None) -> Staleness:
 
     A view the project gitignores is excluded from all three kinds. There is
     no committed copy to compare against — see `ignored`."""
-    from . import badges as badges_mod
-    from . import citation as citation_mod
     rendered = outputs() if rendered is None else rendered
     loose = orphans(rendered)
     skip = ignored(list(rendered) + loose)
-    readme = badges_mod.readme()
-    drifted = False
-    if readme.exists() and readme not in skip:
-        text = readme.read_text(encoding="utf-8")
-        drifted = ((badges_mod.OPEN in text and badges_mod.rewrite(text) != text)
-                   or (citation_mod.OPEN in text
-                       and citation_mod.rewrite(text) != text))
     return Staleness(
         stale=[p for p, text in rendered.items()
                if p not in skip and (not p.exists() or p.read_text(encoding="utf-8") != text)],
         orphaned=[p for p in loose if p not in skip],
-        readme=readme if drifted else None,
     )
 
 
+# The opening marker of a README region luria filled until 3.0.
+REGION = re.compile(r"<!-- luria:([a-z]+) -->")
+
+
 def run(check: bool = False, verify: bool = False) -> None:
-    """Regenerate luria's own views — a `render: document` page, the status
-    reports, the record description, the configuration reference, the README
-    badges — and nothing else: every other page is mantle's publication's
+    """Regenerate luria's own views — a `render: document` page, the record
+    description and the configuration reference — and nothing else: every other page is mantle's publication's
     (ADR-171); sources are `luria repair`'s. --check exits 1
     if any view is stale instead of writing. --verify renders every view in
     memory, writes nothing, and reports what only the rendering can show:
@@ -688,29 +676,17 @@ def run(check: bool = False, verify: bool = False) -> None:
         counted += ", plus " + ", ".join(
             sorted(r.relative_to(cfg.root).as_posix() for r in nested))
     print(f"Wrote {len(rendered)} file(s) from {counted}.")
-    # The README's badge counts are derived from the same frontmatter, so they
-    # are regenerated here rather than by a command someone has to remember
-    # (ADR-018). A project with no badge region is left alone.
-    from . import badges, citation, readme as readme_mod
-    path = readme_mod.path()
-    if path.exists():
-        before = path.read_text(encoding="utf-8")
-        text = before
-        if readme_mod.has(text, "badges"):
-            text = badges.rewrite(text)
-        if readme_mod.has(text, "citation"):
-            text = citation.rewrite(text)
-        # luria filled a `site` region with where `luria site` published the
-        # record until 3.0, which builds no site (mantle's action does). The
-        # region is left as it stands, and said so rather than gone stale
-        # in silence (DP-1).
-        if readme_mod.has(text, "site"):
-            print("README.md: luria fills no `luria:site` region since 3.0 — it "
-                  "builds no site; mantle's does. Keep the line the region holds "
-                  "and delete its two markers.")
-        if text != before:
-            writes.write_text(path, text)
-
+    # luria filled marked regions of the README until 3.0: the badge counts,
+    # a BibTeX entry from CITATION.cff, and where `luria site` published the
+    # record. It fills none now (the README is a page mantle writes, like any
+    # other), so a region still marked is said so on every run rather than
+    # left to go stale in silence (DP-1).
+    readme = cfg.root / "README.md"
+    if readme.exists():
+        for name in sorted(set(REGION.findall(readme.read_text(encoding="utf-8")))):
+            print(f"README.md: luria fills no `luria:{name}` region since 3.0. "
+                  "Keep what it holds as prose, or write the README with mantle, "
+                  "and delete the region's two markers.")
 
 if __name__ == "__main__":
     import fire

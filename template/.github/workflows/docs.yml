@@ -5,7 +5,7 @@
 #   docs-generate  on push to the default branch: repairs the sources
 #                  (reference links, a journal entry's missing `created:`),
 #                  regenerates luria's views (the record description,
-#                  README badges), then has mantle write what
+#                  the configuration reference), then has mantle write what
 #                  views.yaml binds (the index, its value pages, the books;
 #                  LU-ADR-171), and commits all of it back as the bot —
 #                  derived documentation is built, not maintained, and a view

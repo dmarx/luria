@@ -15,7 +15,7 @@ import pytest
 
 from _scheme import decision
 
-from luria import badges, ci, lint
+from luria import ci, lint
 
 
 @pytest.fixture(autouse=True)
@@ -113,15 +113,3 @@ def test_the_staleness_check_carries_the_ci_remedy(monkeypatch, project, capsys)
     assert "generation job" in err
 
 
-def test_bare_badges_says_it_only_printed(capsys, monkeypatch, project):
-    """Bare `python -m luria.badges` exits 0 having written nothing. Printing
-    the markdown is legitimate; looking like a write is not (DP-1). The
-    `luria badges` command itself is retired (ADR-030), so only the module
-    entry point can reach this."""
-    decision(project, 1, "Active")
-    assert badges.run() is None
-
-    out, err = capsys.readouterr()
-    assert badges.OPEN in out, "the markdown still goes to stdout"
-    assert "printed only" in err
-    assert "printed only" not in out, "stdout stays clean for redirection"
