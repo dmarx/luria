@@ -1,4 +1,5 @@
 # luria/pattern_rules.py
+# pattern-ok-file: retired-citations ADR-130 — the machinery this code came from, cited as history
 """A parsed path pattern, lowered to clingo rules over the record's facts.
 
 The translation is mechanical, which is why a pattern can be the notation
