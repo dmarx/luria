@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Report ADRs still awaiting a decision, oldest first (ADR-035).
 
-This is a library: `luria lint` prints its headline as a warning and
-`luria reports` writes the full table as markdown (ADR-030). The standalone
-console report survives for the odd interactive dig:
+This is a library: `luria lint` prints its headline as a warning, and a
+record's publication may lay the full table out as a page (ADR-171). The
+standalone console report is the table without one:
 
     python -m luria.adr_pending                     # the table
     python -m luria.adr_pending --stale-days 30     # a tighter "overdue" line

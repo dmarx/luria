@@ -104,3 +104,12 @@ patterns:
 """)
     assert "patterns.first.output" in said and "patterns.second.output" in said
     assert "files.first: {layout: outline, patterns: [first, second], output: docs/outline.md}" in said
+
+
+def test_paths_reports_is_refused_with_what_replaces_each_report(tmp_path):
+    """luria writes no status report since 3.0: pending decisions is a
+    composition the record lays out, the other two are the lint's rows."""
+    said = refusal(tmp_path, SCHEME + "paths:\n  reports: docs/reports\n")
+    assert "paths.reports" in said
+    assert "pending-decisions" in said and "composition" in said
+    assert "luria lint" in said

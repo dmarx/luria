@@ -74,7 +74,7 @@ Wrote 9 file(s) from 0 ADRs, 6 DPs, 0 devlog entries.
 ```
 
 `luria index` renders every generated view: the decision index and tag
-pages, the principles document, journal books, the status reports, and the
+pages, the principles document, journal books, and the
 badge region in your README (add `<!-- luria:badges -->` /
 `<!-- /luria:badges -->` markers where you want the badges). Run it after
 any change to the record; CI will hold you to it — a stale committed view
@@ -137,8 +137,8 @@ statuses from the declared vocabulary, no stale or orphaned generated
 files, every code linked, every wikilink expanded, every docs page listed
 in the docs index. It also *reports* (without failing) the judgement-call
 findings — retired documents still cited, codes that resolve to nothing —
-which land in `docs/reports/` and can be promoted to failures per class
-with `lint.fail_on`.
+each with its sites, and any class can be promoted to a failure with
+`lint.fail_on`.
 
 ## 5. Break it on purpose
 
@@ -198,8 +198,7 @@ actions:
 
 - **docs.yml** — on every push and PR: regenerate the views and push the
   diff (`dmarx/luria/actions/generate`), then lint the result
-  (`dmarx/luria/actions/lint`) and upload the status reports as an
-  artifact. A weekly scheduled run calls `luria collect --commit` to
+  (`dmarx/luria/actions/lint`). A weekly scheduled run calls `luria collect --commit` to
   assemble changelog fragments.
 - **pages.yml** — build the record into a static site
   (`dmarx/luria/actions/site`) and deploy it to GitHub Pages. See

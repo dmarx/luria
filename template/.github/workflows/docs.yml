@@ -4,8 +4,8 @@
 #
 #   docs-generate  on push to the default branch: repairs the sources
 #                  (reference links, a journal entry's missing `created:`),
-#                  regenerates luria's views (the status reports, the record
-#                  description, README badges), then has mantle write what
+#                  regenerates luria's views (the record description,
+#                  README badges), then has mantle write what
 #                  views.yaml binds (the index, its value pages, the books;
 #                  LU-ADR-171), and commits all of it back as the bot —
 #                  derived documentation is built, not maintained, and a view
@@ -115,7 +115,7 @@ jobs:
       # journal's books — are mantle's: it writes what views.yaml binds
       # (LU-ADR-171), from the commit the repair just landed on, and they
       # are committed the same way, as the bot, where merges serialize.
-      - uses: dmarx/mantle/publish@454c476800d9bca5d2e56874b805b8714d61a01e
+      - uses: dmarx/mantle/publish@e43ae67e96d041708996f05b8ce93a0490ec5dc7
         with:
           mode: write
       # `add -A`: a new value's first page is a file git has never seen.

@@ -115,3 +115,23 @@ def test_rewriting_twice_changes_nothing(project):
     decision(project, 1, "Proposed")
     once = badges.rewrite(f"{badges.OPEN}\n{badges.CLOSE}\n")
     assert badges.rewrite(once) == once
+
+
+def test_the_badge_lands_on_the_page_the_publication_binds(project):
+    """luria writes no report since 3.0 (ADR-171): the badge links the page
+    views.yaml binds as `pending-decisions`, wherever it puts it."""
+    (project / "views.yaml").write_text(
+        "files:\n  pending-decisions:\n    output: docs/open.md\n"
+        "    layout: composition\n    root: SEC-001\n")
+    config.reset()
+    assert badges.report_link(badges.PENDING_BINDING) == "docs/open.md"
+    assert "](docs/open.md)" in badges._inner()
+
+
+def test_with_no_page_bound_the_badge_is_the_number_alone(project):
+    """A link to a page nothing writes would be a dead link on the front
+    page; the count alone is still true."""
+    config.reset()
+    assert badges.report_link(badges.PENDING_BINDING) is None
+    inner = badges._inner()
+    assert inner.startswith("![needs decision: ") and not inner.startswith("[")

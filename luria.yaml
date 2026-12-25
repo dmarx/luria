@@ -42,7 +42,6 @@ paths:
   docs: docs
   decisions: record/decisions.d
   design_principles: docs/design-principles.md
-  reports: docs/reports
 fragments:
   record/changelog.d:
     file: CHANGELOG.md

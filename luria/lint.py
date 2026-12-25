@@ -48,7 +48,7 @@ retired premises are, is the record's to say, as reported patterns
 used to build in). Naming another project's LU-ADR-013 is often right, so no warning is
 an error unless the project says so:
 a class named in `lint.fail_on` is promoted to a failure. Either way
-`luria reports` writes the full detail as markdown, and a `pattern-ok:` /
+a `pattern-ok:` /
 `unresolved-ok:` / `url-ok:` / `target-ok:` comment acknowledges a deliberate
 one so only the unconsidered ones stay listed — acknowledged rows never fail.
 
@@ -96,8 +96,7 @@ def check_docs_index(errors: list[str]) -> None:
               | {p for p in cfg.published if p.suffix != ".md"}
               | {p.parent for p in cfg.published if p.name == "README.md"}
               | {p.parent for p in cfg.published_values.values()}
-              | {p.parent for p in cfg.published if config_mod.PLACEHOLDER in p.name}
-              | {cfg.reports})
+              | {p.parent for p in cfg.published if config_mod.PLACEHOLDER in p.name})
     pages = sorted(cfg.docs.glob("*.md"))
     for sub in sorted(p for p in cfg.docs.iterdir() if p.is_dir()):
         if sub not in exempt:
@@ -676,9 +675,8 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
 # `fail_on` already lets a project make any class fatal and defaults to making
 # none of them so, and a tool that decides for a project which of its own
 # findings it is allowed to stop reading is asserting an authority it has not
-# earned. The cost is that a project can hide something it should not, and
-# `luria reports` still renders the full accounting either way — muting
-# changes what the command prints, not what the record says.
+# earned. The cost is that a project can hide something it should not;
+# muting changes what the command prints, not what the record says.
 MUTABLE = FAILABLE + ("acknowledged-uniformity",)
 
 # Every class name luria itself emits. A pattern declared `report: true` is a
@@ -789,9 +787,8 @@ def status_sections(quick: bool = False
     lines) — computed once, so the warning path and the `fail_on` path
     cannot disagree. `quick` stops after the `LOOKUP_CLASSES`."""
     docs = ref_status.load_docs()
-    # `scan()`, not `scan(docs=docs)`, for the reason `reports.reference_status`
-    # gives: the same corpus either way, and only the bare call is served
-    # from the cache the report render has already filled.
+    # `scan()`, not `scan(docs=docs)`: the same corpus either way, and only
+    # the bare call is served from the corpus-scan cache.
     result = ref_status.scan()
     sections: list[tuple[str, str, list[str]]] = []
 
@@ -866,7 +863,7 @@ def status_sections(quick: bool = False
         sections.append((
             "unlinted-files",
             f"{len(result.unlinted)} file(s) opt out of reference checking "
-            "(`unlinted-file:` — listed in the reference report)",
+            "(`unlinted-file:`)",
             [str(current().rel(p)) for p in sorted(result.unlinted)]))
 
     # A hand-written URL where one would be constructed is legitimate — and
@@ -1054,7 +1051,7 @@ def status_sections(quick: bool = False
             "unbound-relations",
             f"{len(unbound_edges)} relation(s) assert an invariant neither "
             "end holds — either the field is missing a value that is true, "
-            "or the relation is wrong (`luria reports` for the table)",
+            "or the relation is wrong",
             unbound_edges))
     if unbound_paths:
         sections.append((
@@ -1100,8 +1097,8 @@ def status_sections(quick: bool = False
         sections.append((
             "load-bearing",
             f"{len(heavy)} undecided document(s) with at least "
-            f"{current().load_bearing} transitive dependents (`luria reports` "
-            "ranks the rest)", heavy))
+            f"{current().load_bearing} transitive dependents "
+            "(`python -m luria.adr_pending` ranks the rest)", heavy))
 
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
@@ -1121,13 +1118,14 @@ def status_sections(quick: bool = False
             f"{len(gone)} acknowledgement(s) have expired", gone))
 
     # One line, not the table: the point is that the number is never zero
-    # silently. `luria reports` ranks them by age and citation count.
+    # silently. `python -m luria.adr_pending` ranks them by age and citation
+    # count.
     rows = pending_rows
     if rows:
         sections.append((
             "pending-documents",
             adr_pending.headline(rows, dt.date.today(), current().stale_days)
-            + " (`luria reports` for the table)", []))
+            + " (`python -m luria.adr_pending` for the table)", []))
     return sections
 
 

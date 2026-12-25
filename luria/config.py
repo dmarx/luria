@@ -101,9 +101,6 @@ DEFAULTS: dict = {
         "docs": "docs",
         "decisions": "record/decisions.d",
         "design_principles": "docs/design-principles.md",
-        # Committed with the other views rather than left in a build dir, so a
-        # README badge has somewhere real to point (#35).
-        "reports": "docs/reports",
     },
     "fragments": {
         "record/changelog.d": "CHANGELOG.md",
@@ -2738,7 +2735,6 @@ class Config:
     docs: Path
     decisions: Path
     design_principles: Path
-    reports: Path
     fragments: dict[str, Fragment]      # fragment dir name → how it assembles
     code_globs: tuple[str, ...]
     historical: frozenset[Path]
@@ -2919,12 +2915,11 @@ class Config:
         file in the record and each ask used to compare the path against
         every view and every vocabulary directory in turn.
 
-        The status reports count too (#35): they *list* retired and dangling
-        codes, so scanning them would report the report — every flagged code
-        would gain a citation site inside the page that flags it, and the
-        view could never converge."""
+        A page the publication writes counts too: a report such as pending
+        decisions *lists* codes, so scanning it would count the report as a
+        citation of everything it lists, and the page could never converge."""
         files: set[Path] = set()
-        dirs: set[Path] = {self.reports}
+        dirs: set[Path] = set()
         # The configuration reference (`luria index` renders it from this
         # module's own dataclasses). Generated for the usual reason — a
         # hand-written copy of a schema drifts — and flagged here for a second
@@ -2981,7 +2976,7 @@ class Config:
     def is_historical(self, path: Path) -> bool:
         """A dated record: true about the day it was written, and never
         updated to stay true. Scanning one for stale references produces
-        permanent, unactionable rows, so the status report skips it.
+        permanent, unactionable rows, so the reference scan skips it.
 
         Three shapes qualify: a file listed in `code.historical`, an
         uncollected fragment (it is about to *become* one), and anything in a
@@ -3184,7 +3179,6 @@ def _load(root: Path | None, text: str | None,
         docs=root / paths["docs"],
         decisions=root / paths["decisions"],
         design_principles=root / paths["design_principles"],
-        reports=root / paths["reports"],
         fragments={k: _fragment(v) for k, v in raw["fragments"].items()},
         code_globs=tuple(raw["code"]["globs"]),
         historical=frozenset(root / p for p in raw["code"]["historical"]),
@@ -3463,15 +3457,12 @@ def _chains(raw: dict, schemes: dict, root: Path,
 
 def claims(cfg: "Config") -> list[tuple[Path, str, str]]:
     """(path, owner, key) for every path a renderer of luria's writes: a
-    `render: document` scheme's page, the reports, the record description
-    and the configuration reference."""
-    from . import reports
+    `render: document` scheme's page, the record description and the
+    configuration reference."""
     claimed = []                                    # (path, owner, key)
     for prefix, s in cfg.schemes.items():
         key = f"schemes.{prefix}"
         claimed += [(s.output, key, key)] if s.output else []
-    claimed += [(cfg.reports / n, f"the status report {n}", "paths.reports")
-                for n in reports.NAMES]
     claimed.append((cfg.record_doc, "the record description", "paths.docs"))
     if cfg.owns_schema:
         claimed.append((cfg.config_doc, "the configuration reference",

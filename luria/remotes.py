@@ -669,10 +669,10 @@ def run(refresh: bool = False, check: bool = False,
                   f"repository is not readable anonymously, so {evidence}")
         if absent:
             # Not a network result: the lockfile was read from the remote, so
-            # its silence is a finding. `luria reports` lists these too, and
-            # `unresolved-ok:` is where a deliberate one is acknowledged.
+            # its silence is a finding, and `unresolved-ok:` is where a
+            # deliberate one is acknowledged.
             print(f"remotes: {len(absent)} name no document in their remote "
-                  "(see `luria reports`)")
+                  "(acknowledge a deliberate one with `unresolved-ok:`)")
         print(f"remotes: {len(broken)} reference(s) did not answer 200"
               if broken else "remotes: nothing verifiable is broken",
               file=sys.stderr if broken else sys.stdout)

@@ -20,8 +20,8 @@ Everything in a Luria record divides into two kinds of file:
   PR, and never conflicts with a neighbour, because every contribution is a
   new file.
 - **Views** are generated. `luria index` writes the ones that describe the
-  record itself — the rendered principles document, the status reports,
-  the record and configuration references, the badge counts in the README —
+  record itself — the rendered principles document, the record and
+  configuration references, the badge counts in the README —
   and mantle's publication (`views.yaml`) writes the pages a reader browses:
   the decision index and its tag pages, journal books, chain and outline
   pages ([ADR-171](../record/decisions.d/ADR-171.md)). On demand rather than committed, `luria export` writes
@@ -498,8 +498,7 @@ honest:
   `closes`, …) so that prose like `principle #2` is not mistaken for a
   ticket.
 - **Citations of retired documents are surfaced.** A reference to a
-  document that is not in force appears in the
-  [reference-status report](reports/reference-status.md) until a human
+  document that is not in force is a `luria lint` finding until a human
   either fixes the text or vouches for the citation with an
   [acknowledgement directive](directives.md) at the citing site.
 - **Codes that resolve to nothing are surfaced** the same way. A typo, a
@@ -541,21 +540,22 @@ mechanisms keep revision honest:
   reads through the rename. The spec stays in the repository afterward: its
   mapping *is* the memory of the old names.
 
-## The status reports
+## Pending decisions
 
-Some questions cannot fail a build because they need judgement. Those
-render as committed report pages under `docs/reports/`:
-
-- [Pending decisions](reports/pending-decisions.md) — every `Proposed` or
-  `Deferred` document, with age and citation count. An old proposal nothing
-  cites is a stalled idea worth closing; an old proposal many files cite is
-  a decision the codebase already made and never wrote down.
-- [Reference status](reports/reference-status.md) — citations of retired
-  documents, codes that resolve to nothing, and the acknowledgements that
-  keep either quiet on purpose.
+Some questions cannot fail a build because they need judgement. The
+[pending decisions](reports/pending-decisions.md) page lists every document
+whose status is in its scheme's `undecided` group, with its age and
+citation count. An old proposal nothing cites is a stalled idea worth
+closing; an old proposal many files cite is a decision the codebase already
+made and never wrote down. It is a composition of this record's own
+passage and SQL, laid out by mantle
+([publishing](how-to/publishing.md#pending-decisions)); the citations and
+lines that need a human eye are `luria lint`'s warnings, each with its
+sites.
 
 The README badge region (`luria index` maintains it between
-`<!-- luria:badges -->` markers) summarises both counts at a glance.
+`<!-- luria:badges -->` markers) shows the count at a glance, and links the
+page when the publication binds one as `pending-decisions`.
 
 ## Where to go next
 

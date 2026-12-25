@@ -297,31 +297,6 @@ def test_stub_lives_with_the_sources_and_links_from_the_index(project):
     assert config.current().link_base(stub) == project / "docs" / "decisions"
 
 
-def test_orphans_reports_strays_in_every_view_dir(project):
-    from luria import config
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/issues/{n}
-        schemes:
-          ADR:
-            dir: record/decisions.d
-        journals:
-          devlog:
-            dir: record/devlog.d
-            output: docs/devlog
-        """)
-    config.reset()
-    from tests import _scheme
-    _scheme.decision(project, 1, "Active")
-    rendered = builder.outputs()
-    for path, text in rendered.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-    assert builder.orphans(rendered) == []
-
-    stray = project / "docs" / "reports" / "notes.md"
-    stray.write_text("# Handwritten\n")
-    assert builder.orphans(rendered) == [stray]
 
 
 def test_a_collocated_view_dir_is_not_policed(project):

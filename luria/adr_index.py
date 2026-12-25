@@ -19,8 +19,7 @@ page, a journal's books (ADR-171). What is left here:
   render = "document"   the read-as-a-whole shape — bodies concatenated
       docs/design-principles.md       stub prose + every principle in order
 
-and the status reports, the record description and the configuration
-reference. Adding a document means adding ONE file.
+and the record description and the configuration reference. Adding a document means adding ONE file.
 
 `--check` is what makes idempotency enforceable: a stale view is a failure
 rather than a silent divergence — which only works because a generated
@@ -472,10 +471,6 @@ def view_dirs(nested: bool = True) -> list[Path]:
     because its view directory also holds the sources."""
     cfg = current()
     dirs: list[Path] = []
-    # The status reports are views like any other (#35) — a hand-written file
-    # in their directory would read as generated, and a report from a retired
-    # filename would linger as truth.
-    dirs.append(cfg.reports)
     # Same reasoning as `outputs`: an orphan in a nested record's view
     # directory is an orphan in this project.
     if nested:
@@ -501,7 +496,7 @@ def ignored(paths: list[Path]) -> set[Path]:
     """The subset of `paths` that git is configured to ignore.
 
     A generated view the project has gitignored is one it has decided not to
-    keep — `paths.reports = "build/doc-reports"` behind a CI artifact
+    keep — a page behind a CI artifact
     upload is the shape that exists in the wild. The staleness check has
     nothing to compare against there: a fresh clone never has the file, so
     *missing* reads as *stale*, and the remedy the failure prints — regenerate
@@ -545,13 +540,10 @@ def outputs(nested: bool = True) -> dict[Path, str]:
     pure function of the tree, so they run as parallel units. `pmap` returns
     in input order, which is what keeps the merged dict — and therefore the
     staleness diff — deterministic."""
-    from . import config_doc, record_doc, reports
+    from . import config_doc, record_doc
     from .parallel import pmap
     cfg = current()
     units = [lambda s=s: _render_scheme(s) for s in cfg.schemes.values()]
-    # The status reports render with everything else (#35), so the badges have
-    # a committed page to land on and a stale report is a lint failure.
-    units += [reports.outputs]
     # The record description is a projection of *this* config's values, so
     # naming a new scheme rewrites it on the next build.
     units += [record_doc.outputs]

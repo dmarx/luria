@@ -142,7 +142,7 @@ Four kinds of table in `luria.yaml`, and none of their names is in the code:
   into books. An entry records what was observed when, so it does not go
   stale when doctrine changes later: journals and their books, uncollected
   fragments, and files listed in `code.historical` are exempt from the
-  reference-status report ([ADR-020](../record/decisions.d/ADR-020.md)).
+  reference scan ([ADR-020](../record/decisions.d/ADR-020.md)).
 - **Fragment directories** — pieces written now and assembled later, which is
   how a changelog stops being a file every branch has to touch.
 - **Remotes** — another namespace, cited by prefix. `LU-ADR-013` is another

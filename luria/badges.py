@@ -60,26 +60,37 @@ def counts() -> int:
     return len(adr_pending.pending())
 
 
-def badge(label: str, value: int, target: str) -> str:
+def badge(label: str, value: int, target: str | None) -> str:
     colour = GOOD if value == 0 else ATTENTION
     text = f"{label.replace(' ', '%20')}-{value}-{colour}"
-    return f"[![{label}: {value}](https://img.shields.io/badge/{text})]({target})"
+    image = f"![{label}: {value}](https://img.shields.io/badge/{text})"
+    return f"[{image}]({target})" if target else image
 
 
-def report_link(filename: str) -> str:
-    """Where a badge points: the report that explains its number (#35).
+# The views.yaml `files:` binding whose page explains the count. luria
+# writes no report since 3.0 (ADR-171); a record that binds one under this
+# name gets a badge that lands on it, and one that binds none gets the
+# number alone rather than a link to a page nothing writes.
+PENDING_BINDING = "pending-decisions"
 
-    Read from config rather than restated — a default that spells out a
-    configured path is a projection, and projections drift
-    ([DP-3](../docs/design-principles.md#dp-3)); the predecessor of this
-    function proved it, the moment the index moved."""
-    return current().rel(current().reports / filename)
+
+def report_link(binding: str) -> str | None:
+    """Where a badge points: the page the publication binds as `binding`
+    (#35), relative to the README, or None when it binds none.
+
+    Read from the publication rather than restated — a default that spells
+    out a configured path is a projection, and projections drift
+    ([DP-3](../docs/design-principles.md#dp-3))."""
+    cfg = current()
+    for path, name in cfg.published.items():
+        if name == binding:
+            return cfg.rel(path)
+    return None
 
 
 def _inner() -> str:
     """The badges themselves, without the markers around them."""
-    return badge("needs decision", counts(),
-                 report_link("pending-decisions.md"))
+    return badge("needs decision", counts(), report_link(PENDING_BINDING))
 
 
 def region() -> str:

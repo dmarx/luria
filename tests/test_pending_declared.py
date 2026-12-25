@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from _config import merged
-from luria import adr_pending, config, reports
+from luria import adr_pending, config
 
 STATUSES = """
 vocabularies:
@@ -120,22 +120,4 @@ def test_a_group_no_scheme_declares_is_refused(tmp_path, monkeypatch):
     assert "no scheme declares a group `undecided` on `status`" in message
 
 
-def test_the_page_says_what_it_covers_in_the_records_words(
-        tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, "pending: open\n")
-    filed(root)
-    page = reports.pending_decisions()
-    assert "`Proposed` and `Deferred` both describe" not in page
-    assert "CLAIM: `Proposed`" in page
-    assert "LEAD: `Open`, `Parked`" in page
-    assert "Not covered: NOTE" in page
 
-
-def test_the_undeclared_page_says_it_selects_nothing(tmp_path, monkeypatch):
-    """An empty report and a record with nothing pending would read alike,
-    so the undeclared page says why it is empty (DP-015)."""
-    root = project(tmp_path, monkeypatch)
-    filed(root)
-    page = reports.pending_decisions()
-    assert "declares no `pending:` group" in page
-    assert "selects nothing" in page

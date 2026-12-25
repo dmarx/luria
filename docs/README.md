@@ -118,8 +118,8 @@ Luria's own memory, kept with the tool it ships:
   page, anchored for citation.
 - [Development log](devlog/README.md) — the narrative: root causes, failed
   approaches, and the traps the next person would otherwise rediscover.
-- Status reports — [pending decisions](reports/pending-decisions.md) and
-  [reference status](reports/reference-status.md): what awaits a human eye.
+- [Pending decisions](reports/pending-decisions.md) — what awaits a human
+  eye.
 
 ## Contributing to the documentation
 

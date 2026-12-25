@@ -2,7 +2,7 @@
 """The corpus-scan cache under `ref_status.scan` (#265).
 
 One `luria lint` calls `scan()` 36 times, and 18 of those pass no arguments at
-all — identical full-corpus scans, fanned out through `reports.outputs` and
+all — identical full-corpus scans, fanned out through the status reports and
 `adr_pending.pending`, each one re-reading and re-regexing every file in the
 record.
 

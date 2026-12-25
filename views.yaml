@@ -39,7 +39,75 @@ files:
     output: docs/devlog
     layout: journal-book
     journal: devlog
+  # What luria's pending-decisions report said, laid out from the export
+  # (ADR-171): every document whose status is in its scheme's `undecided`
+  # group, by scheme, oldest first, with what cites it.
+  pending-decisions:
+    output: docs/reports/pending-decisions.md
+    layout: composition
+    root: SEC-006
+tables:
+  pending: >-
+    SELECT d.code, d.scheme, d.status, d.title, d.date,
+           (SELECT count(*) FROM citations c WHERE c.code = d.code AND c.resolves = 1) AS cites
+    FROM docs d JOIN groups g ON g.scheme = d.scheme AND g.field = 'status'
+         AND g.name = 'undecided' AND g.value = d.status
 queries:
+  pending-scope:
+    select: sql
+    sql: >-
+      SELECT '- ' || scheme || ': ' || string_agg('`' || value || '`', ', ' ORDER BY value) AS line
+      FROM groups WHERE field = 'status' AND name = 'undecided' GROUP BY scheme ORDER BY scheme
+    layout: lines
+    item: "{line}"
+    empty: >-
+      No scheme declares an `undecided` group on its status, so no
+      document is awaiting a decision.
+  # A scheme with no `undecided` group looks exactly like one with nothing
+  # pending, so it is named (DP-015).
+  pending-uncovered:
+    select: sql
+    sql: >-
+      SELECT string_agg(DISTINCT scheme, ', ' ORDER BY scheme) AS schemes FROM docs
+      WHERE scheme NOT IN (SELECT scheme FROM groups WHERE field = 'status' AND name = 'undecided')
+      HAVING count(*) > 0
+    layout: lines
+    item: "Not covered: {schemes} — no `undecided` group on their status."
+  pending-count:
+    select: sql
+    sql: >-
+      SELECT count(*) AS n, CASE count(*) WHEN 1 THEN 'document' ELSE 'documents' END AS noun,
+             CASE WHEN count(*) FILTER (WHERE date IS NULL) > 0
+                  THEN ', ' || count(*) FILTER (WHERE date IS NULL) || ' undated' ELSE '' END AS undated
+      FROM pending
+    layout: lines
+    item: "**{n} {noun} awaiting a decision{undated}.**"
+  pending-by-scheme:
+    select: sql
+    sql: >-
+      SELECT scheme, coalesce(date, 'undated') AS since, status, code, cites, title,
+             count(*) OVER (PARTITION BY scheme) AS n, count(*) OVER () AS total
+      FROM pending ORDER BY scheme, date NULLS LAST, cites DESC, code
+    layout: sections
+    by: scheme
+    heading: "{scheme}s"
+    intro: "{n} of the {total}."
+    then:
+      layout: table
+      columns:
+        - {header: Open since, value: "{since}"}
+        - {header: Status, value: "{status}"}
+        - {header: Code, value: "{code}"}
+        - {header: Cited, value: "{cites}"}
+        - {header: Title, value: "{title}"}
+  pending-uncited:
+    select: sql
+    sql: >-
+      SELECT count(*) AS n, string_agg(code, ', ' ORDER BY date NULLS LAST, code) AS codes,
+             CASE count(*) WHEN 1 THEN 'this is' ELSE 'these are' END AS these
+      FROM pending WHERE cites = 0 HAVING count(*) > 0
+    layout: lines
+    item: "**Cited nowhere at all** ({n}): {codes} — {these} the cheapest to close, since nothing depends on the answer."
   generated-files:
     select: generated
   principles-in-force:

@@ -15,7 +15,6 @@ One binary, `luria`, dispatching to plain functions. Every command takes
 | [`luria link`](#luria-link) | turn bare codes and wikilinks into links |
 | [`luria lint`](#luria-lint) | enforce the record's invariants |
 | [`luria ack`](#luria-ack) | acknowledge an unresolved code, from the scan |
-| [`luria reports`](#luria-reports) | write the status reports |
 | [`luria collect`](#luria-collect) | assemble fragments into their target |
 | [`luria release-notes`](#luria-release-notes) | print a version's changelog section, for its release page |
 | [`luria concretize`](#luria-concretize) | give temporary codes real numbers |
@@ -231,10 +230,9 @@ luria index [--check | --verify]
 ```
 
 Renders the views luria writes itself from the sources: the single
-concatenated page of a `render: document` scheme, the status reports, the
-record and configuration reference pages, and the README badge region.
-Also deletes orphaned files from the reports directory. Writes views only;
-the sources are `luria repair`'s.
+concatenated page of a `render: document` scheme, the record and
+configuration reference pages, and the README badge region. Writes views
+only; the sources are `luria repair`'s.
 
 Every other page — a scheme's index and its pages per value, journal
 books, chain pages, pattern outlines, composed files — is mantle's
@@ -418,8 +416,8 @@ The contract, in two halves.
 its acknowledgement route (see [directives](directives.md)). A row lists
 what it found beneath it, `path:line` for each unacknowledged site, so
 fixing one needs no second command; `pending-documents` alone is a headline,
-with its table in `luria reports`. The [reports](reports/reference-status.md)
-add the narrative and say how many sites are already acknowledged:
+with its table in `python -m luria.adr_pending` or a page the publication
+lays out ([pending decisions](how-to/publishing.md#pending-decisions)):
 
 `unresolved-codes` · `foreign-temp-codes` ·
 `unresolved-citations` ·
@@ -467,9 +465,8 @@ Every failable class is mutable, plus `acknowledged-uniformity`, which is
 mutable only: a project cannot promote its own acknowledgement to a failure.
 Naming a class in both is refused rather than resolved — a record cannot
 both enforce a check and refuse to hear it, and guessing which was meant
-would make one of the two settings a lie. `luria reports` renders the full
-accounting either way, so muting changes what a run prints and not what the
-record says.
+would make one of the two settings a lie. Muting changes what a run prints
+and not what the record says.
 
 An extension may promote one of its own classes on a setting of its own,
 without `fail_on` naming it, and the failure names that setting:
@@ -505,20 +502,6 @@ wrote 1 directive(s)
 (one per file); `--until` gives the directive an expiry, after which every
 check behaves as though it had never been written. The directive syntax
 itself is in [comment directives](directives.md).
-
-## luria reports
-
-```
-luria reports [--out DIR]
-```
-
-Writes the two status reports (default: the configured `reports` path,
-`docs/reports/`): **pending-decisions** — every `Proposed`/`Deferred`
-document with age and citation counts — and **reference-status** — codes
-resolving to nothing, files opted
-out of checking, and directives that no longer apply. `luria index` writes
-these too; the standalone command exists for CI jobs that want only the
-reports.
 
 ## luria collect
 

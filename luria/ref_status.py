@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Report references that don't hold up, and the annotations that excuse them.
 
-This is a library: `luria lint` prints its summary as warnings and
-`luria reports` writes the full detail as markdown (ADR-030). The standalone
-console report survives for the odd interactive dig:
+This is a library: `luria lint` prints its summary as warnings, with each
+site beneath (ADR-030). The standalone console report survives for the odd
+interactive dig:
 
     python -m luria.ref_status            # grouped report, 5 sites per document
     python -m luria.ref_status --all      # every site
@@ -311,7 +311,7 @@ def _scanned_files() -> list[Path]:
 # The scan of the whole corpus, with the fingerprint it was taken at:
 # ((path, mtime_ns, size) per scanned file) → Scan. One `luria lint` calls
 # `scan()` 36 times and 18 of those pass no arguments — identical full-corpus
-# scans, fanned out through `reports.outputs` and `adr_pending.pending`, each
+# scans, fanned out through the lint and `adr_pending.pending`, each
 # re-reading and re-regexing every file in the record (#265).
 #
 # Keyed on a stat fingerprint rather than on content, because unlike the
