@@ -1,0 +1,65 @@
+# tests/test_publication_upgrade.py
+"""`luria upgrade publication`: each key that asked luria for a page becomes
+a views.yaml binding, and the record's own words around it stay."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+from luria import publication_upgrade
+
+CONFIG = """\
+schemes:
+  LINE:
+    dir: record/lines.d
+    output: docs/lines
+    render: index
+    # Numbered when filed, so a line keeps its place.
+    alias: LINE-{slug}
+  DP:
+    dir: record/principles.d
+    output: docs/design-principles.md
+    render: document
+"""
+
+
+def record(tmp_path: Path, config: str = CONFIG, views: str | None = None) -> Path:
+    (tmp_path / "luria.yaml").write_text(config, encoding="utf-8")
+    if views is not None:
+        (tmp_path / "views.yaml").write_text(views, encoding="utf-8")
+    return tmp_path
+
+
+def test_an_index_scheme_is_bound_and_its_keys_go(tmp_path):
+    config, views, moved, by_hand = publication_upgrade.plan(record(tmp_path))
+    files = yaml.safe_load(views)["files"]
+    assert files["line-index"] == {"layout": "scheme-index", "scheme": "LINE",
+                                   "output": "docs/lines/README.md"}
+    line = yaml.safe_load(config)["schemes"]["LINE"]
+    assert "render" not in line and "output" not in line
+    assert yaml.safe_load(config)["schemes"]["DP"]["render"] == "document"
+    assert [m.where for m in moved] == ["schemes.LINE.render"] and by_hand == []
+
+
+def test_a_comment_under_a_deleted_key_stays(tmp_path):
+    """Written about `alias:`, it sat after `render:`: nucleation's LINE."""
+    config, *_ = publication_upgrade.plan(record(tmp_path))
+    assert "    # Numbered when filed, so a line keeps its place.\n    alias: LINE-{slug}\n" in config
+
+
+def test_a_page_already_bound_is_not_bound_twice(tmp_path):
+    views = ("files:\n  lines-index:\n    output: docs/lines/README.md\n"
+             "    layout: scheme-index\n    scheme: LINE\n")
+    _, out, moved, _ = publication_upgrade.plan(record(tmp_path, views=views))
+    assert list(yaml.safe_load(out)["files"]) == ["lines-index"]
+    assert [m.where for m in moved] == ["schemes.LINE.render"]
+
+
+def test_a_second_run_changes_nothing(tmp_path, capsys):
+    root = record(tmp_path)
+    publication_upgrade.run(root)
+    first = ((root / "luria.yaml").read_text(), (root / "views.yaml").read_text())
+    publication_upgrade.run(root)
+    assert ((root / "luria.yaml").read_text(), (root / "views.yaml").read_text()) == first
+    assert "nothing to move" in capsys.readouterr().out

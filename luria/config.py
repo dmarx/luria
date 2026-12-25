@@ -2841,13 +2841,14 @@ class Config:
         """Whether mantle's publication writes `path`: a file it binds, or
         one under a directory it binds (a journal's books), which it owns
         whole and sweeps itself, or a page of a binding written once per
-        value (ADR-171)."""
+        value of a field or term of a vocabulary (ADR-171)."""
         import fnmatch
+        per_page = [p for p in self.published if PLACEHOLDER in p.name]
         return (path in self.published
                 or any(d in self.published for d in path.parents)
                 or any(path.parent == p.parent and fnmatch.fnmatchcase(
                            path.name, p.name.replace(PLACEHOLDER, "*"))
-                       for p in self.published_values.values()))
+                       for p in [*self.published_values.values(), *per_page]))
 
     def value_page(self, prefix: str, field: str, value: str) -> Path | None:
         """Where a value's page is, or None when mantle's publication writes

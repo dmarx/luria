@@ -66,3 +66,13 @@ def test_a_page_of_a_binding_per_value_is_not_reported(project):
           "    output: docs/decisions/tags/{term}.md\n"
           "    layout: value-page\n    each: ADR.tags\n")
     assert found(project) == []
+
+
+def test_a_page_of_a_binding_per_term_is_not_reported(project):
+    """A composition written once per term of a vocabulary (`each: briefs`)
+    names its pages `{term}` as a value page does: each is mantle's."""
+    write(project, "docs/briefs/exchange-filing.md", STAMP)
+    write(project, "views.yaml", "files:\n  briefs:\n"
+          "    output: docs/briefs/{term}.md\n"
+          "    layout: composition\n    root: term\n    each: briefs\n")
+    assert found(project) == []
