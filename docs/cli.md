@@ -230,7 +230,7 @@ luria index [--check | --verify]
 
 Renders the views luria writes itself from the sources: the single
 concatenated page of a `render: document` scheme, the record and
-configuration reference pages, and the README badge region. Writes views
+configuration reference pages. Writes views
 only; the sources are `luria repair`'s.
 
 Every other page — a scheme's index and its pages per value, journal
@@ -243,7 +243,7 @@ lands, so a value's page there is linked from the record.
 
 `--check` writes nothing and exits non-zero if any committed view differs
 from what would be generated, a file sits in a view directory the generator
-never wrote, or the README's generated region has drifted — the one
+never wrote — the one
 staleness check there is, run by the generation job on the default branch
 right after it regenerates. `luria lint` asks no staleness question, so it
 runs on a branch as it is. (Views listed in `.gitignore` are exempt: an

@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [25 Dec 07:12 — README regions removed: luria writes no part of a README](2026-12.md#readme-regions-removed-luria-writes-no-part-of-a-readme)
 - [25 Dec 03:26 — Dropping luria site: what the record lost, and the one guard that went with it](2026-12.md#dropping-luria-site-what-the-record-lost-and-the-one-guard-that-went-with-it)
 - [25 Dec 03:13 — The README as a document: a page that does not open on a heading](2026-12.md#the-readme-as-a-document-a-page-that-does-not-open-on-a-heading)
 - [25 Dec 02:58 — The docs move into the record, and come back out byte for byte](2026-12.md#the-docs-move-into-the-record-and-come-back-out-byte-for-byte)
@@ -58,11 +59,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-213 entries across 5 books, newest first.
+214 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 49 | 2026-12-05 | 2026-12-25 |
+| [2026-12](2026-12.md) | 50 | 2026-12-05 | 2026-12-25 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

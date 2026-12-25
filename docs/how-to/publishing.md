@@ -10,7 +10,7 @@ Publishing should derive views from the record, not create a competing source.
 $ luria index
 ```
 
-This rewrites the views luria still writes itself: the page of a `render: document` scheme (this record's principles document), the record description, the configuration reference, and the README badges.
+This rewrites the views luria still writes itself: the page of a `render: document` scheme (this record's principles document), the record description and the configuration reference.
 
 Every other page is mantle's publication's: a scheme's index and its pages
 per value, a journal's books, a chain's page, a pattern's outline, and any
@@ -86,8 +86,7 @@ and the SQL that lists the rows ([ADR-171](../../record/decisions.d/ADR-171.md))
    query: [pending-scope, pending-uncovered, pending-count, pending-by-scheme, pending-uncited]
    ```
 
-2. Bind it in `views.yaml`, where the README badge will find it by its
-   name:
+2. Bind it in `views.yaml`:
 
    ```yaml
    files:

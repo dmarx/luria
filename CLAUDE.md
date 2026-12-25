@@ -34,8 +34,9 @@ Orient first:
 - **Never edit a generated file.** Anything stamped `GENERATED` is rebuilt
   on `main`: by `luria index`, or for this file by mantle from the passages
   in `record/passages.d/`. Edit the sources and rerun the command that
-  writes the file. The README's generated regions are rebuilt too, and so
-  is every file listed under *Generated files* below.
+  writes the file. So are the README and the other pages under `docs/`
+  (each a document in `record/docs.d/`), and every file listed under
+  *Generated files* below.
 - **Never hand-write a link target for a code.** Write the bare code and
   run `luria link --fix`; record prose renders into views in other
   directories, so only the fixer knows the frame a target must resolve

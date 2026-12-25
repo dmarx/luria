@@ -17,11 +17,11 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**42 documents awaiting a decision.**
+**43 documents awaiting a decision.**
 
 ## ADRs
 
-41 of the 42.
+42 of the 43.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
@@ -57,22 +57,23 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | A field view expands into ordinary view pages |
 | 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 15 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
 | 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
-| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 75 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
+| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 73 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
 | 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 9 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
-| 2026-12-25 | Proposed | [ADR-177](../../record/decisions.d/ADR-177.md) | 1 | The documentation is a scheme of the record, and mantle writes its pages |
+| 2026-12-25 | Proposed | [ADR-177](../../record/decisions.d/ADR-177.md) | 3 | The documentation is a scheme of the record, and mantle writes its pages |
+| 2026-12-25 | Proposed | [ADR-178](../../record/decisions.d/ADR-178.md) | 1 | luria builds no site; mantle's site action publishes the record |
 | 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
-| 2026-12-25 | Proposed | [ADR-178](../../record/decisions.d/ADR-178.md) | 0 | luria builds no site; mantle's site action publishes the record |
+| 2026-12-25 | Proposed | [ADR-179](../../record/decisions.d/ADR-179.md) | 0 | luria fills no README regions; the README is a page mantle writes |
 
 ## DPs
 
-1 of the 42.
+1 of the 43.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
 | 2026-09-29 | Proposed | [DP-018](../../record/principles.d/DP-018.md) | 7 | Make mutable premises explicit dependencies |
 
-**Cited nowhere at all** (13): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md), [ADR-178](../../record/decisions.d/ADR-178.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (13): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md), [ADR-179](../../record/decisions.d/ADR-179.md) — these are the cheapest to close, since nothing depends on the answer.

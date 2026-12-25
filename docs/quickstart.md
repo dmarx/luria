@@ -75,12 +75,10 @@ $ luria index
 Wrote 9 file(s) from 0 ADRs, 6 DPs, 0 devlog entries.
 ```
 
-`luria index` renders every generated view: the decision index and tag
-pages, the principles document, journal books, and the
-badge region in your README (add `<!-- luria:badges -->` /
-`<!-- /luria:badges -->` markers where you want the badges). Run it after
-any change to the record; CI will hold you to it — a stale committed view
-fails `luria lint`.
+`luria index` renders the views luria writes itself: the principles
+document, the record description and the configuration reference. mantle's
+`publish` writes the rest (the decision index and tag pages, the journal
+books) from `views.yaml`. CI runs both on the default branch.
 
 ## 3. File things
 
