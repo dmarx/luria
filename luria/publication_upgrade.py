@@ -10,6 +10,12 @@ by the stamp `luria index` left on the committed file:
 - a scheme's index beside its sources, which was the default;
 - a journal's books, which `journals.<name>.output` placed.
 
+The status reports luria wrote until 3.0 have nothing to bind: their
+config key (`paths.reports`) goes, and so do the reports themselves, found
+by name and stamp where the key put them or, with no key, at the default
+`docs/reports/`. A report views.yaml binds is mantle's to overwrite and is
+kept.
+
 A binding already in views.yaml for the same output is kept as it is, so a
 second run writes nothing. A page it cannot move (a view over a template of
 the record's own) it names, and leaves its key for a person to move by hand.
@@ -27,6 +33,7 @@ import yaml
 
 from . import writes, yaml_edit
 from .rendering_keys import Moved, moves
+from .stamps import STAMP_RE
 
 PUBLICATION = "views.yaml"
 STAMP = "by `luria index`"
@@ -37,6 +44,34 @@ def _stamped(path: Path) -> bool:
         return STAMP in path.read_text(encoding="utf-8")
     except OSError:
         return False
+
+
+# The reports `luria index` wrote until 3.0, and where they went by default.
+REPORTS = ("reference-status.md", "pending-decisions.md", "unbound-lineage.md")
+REPORTS_DIR = "docs/reports"
+
+
+def stale_reports(root: Path) -> list[Path]:
+    """luria's own 2.x status reports still on disk and bound by nothing."""
+    parsed = yaml.safe_load((root / "luria.yaml").read_text(encoding="utf-8")) or {}
+    parsed = parsed.get("luria", parsed)
+    paths = parsed.get("paths") if isinstance(parsed.get("paths"), dict) else {}
+    where = root / str(paths.get("reports") or REPORTS_DIR)
+    publication = root / PUBLICATION
+    views = (yaml.safe_load(publication.read_text(encoding="utf-8")) or {}) \
+        if publication.exists() else {}
+    bound = {str((b or {}).get("output") or "") for b in (views.get("files") or {}).values()}
+    out = []
+    for name in REPORTS:
+        path = where / name
+        if path.relative_to(root).as_posix() in bound:
+            continue
+        try:
+            if STAMP_RE.search(path.read_text(encoding="utf-8")):
+                out.append(path)
+        except OSError:
+            pass
+    return out
 
 
 def _unkeyed(root: Path, parsed: dict) -> list[Moved]:
@@ -145,24 +180,35 @@ def _unchanged(root: Path, config_text: str, views_text: str) -> bool:
 
 
 def run(root: Path, dry_run: bool = False) -> None:
+    # Read before the config is rewritten: `paths.reports` says where they are.
+    reports = stale_reports(root)
     config_text, views_text, moved, by_hand = plan(root)
-    if _unchanged(root, config_text, views_text):
+    unchanged = _unchanged(root, config_text, views_text)
+    if unchanged:
         moved = []
     for m in moved:
         b = m.binding
         print(f"  {m.where} → views.yaml files: {b['layout']} at {b['output']}")
     for m in by_hand:
         print(f"  {m.where}: not moved — {m.note}", file=sys.stderr)
-    if not moved and not by_hand:
+    for path in reports:
+        print(f"  {path.relative_to(root).as_posix()}: a status report luria no "
+              f"longer writes — deleted")
+    if not moved and not by_hand and not reports:
         print("luria upgrade publication: nothing to move — luria.yaml asks luria for no page")
         return
     if dry_run:
-        print(f"(dry run: {len(moved)} page(s) would move; nothing written)")
+        print(f"(dry run: {len(moved)} page(s) would move, {len(reports)} report(s) "
+              f"would be deleted; nothing written)")
         return
-    writes.write_text(root / "luria.yaml", config_text)
-    writes.write_text(root / PUBLICATION, views_text)
+    if not unchanged:
+        writes.write_text(root / "luria.yaml", config_text)
+        writes.write_text(root / PUBLICATION, views_text)
+    for path in reports:
+        writes.unlink(path)
     print(f"luria upgrade publication: {len(moved)} page(s) bound in views.yaml"
           + (f"; {len(by_hand)} to move by hand (above)" if by_hand else "")
+          + (f"; {len(reports)} stale report(s) deleted" if reports else "")
           + ". mantle writes them now: run `mantle publish` (or its action) to write them.")
 
 
@@ -170,6 +216,7 @@ def pending(root: Path) -> bool:
     """Whether this record still asks luria for a page, by key or by stamp."""
     try:
         config_text, views_text, _, by_hand = plan(root)
-        return bool(by_hand) or not _unchanged(root, config_text, views_text)
+        return (bool(by_hand) or bool(stale_reports(root))
+                or not _unchanged(root, config_text, views_text))
     except (OSError, yaml.YAMLError):
         return False
