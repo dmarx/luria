@@ -72,7 +72,6 @@ Everything not listed here is at Luria's default.
 |---|---|---|
 | `issue_url` | `https://github.com/acme/bible/issues/{n}` | *empty* |
 | `pending` | `undecided` | *empty* |
-| `site.title` | `World bible` | *empty* |
 | `vocabularies.scene-tags` | *2 keys set* | *unset* |
 | `vocabularies.scene-statuses` | *5 keys set* | *unset* |
 | `vocabularies.worlds` | *3 keys set* | *unset* |

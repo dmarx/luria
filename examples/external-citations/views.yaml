@@ -11,3 +11,4 @@ files:
     layout: value-page
     each: NOTE.status
     output: docs/notes/status/{term}.md
+title: External citations

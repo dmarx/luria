@@ -108,6 +108,4 @@ remotes:
     name: arXiv
     uid: (\d{4})[.:](\d{4,5})(v\d+)?
     url: https://arxiv.org/abs/{1}.{2}
-site:
-  title: Knowledge base
 pending: undecided

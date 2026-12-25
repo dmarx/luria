@@ -118,17 +118,17 @@ def test_settings_table_shows_what_changed_and_not_what_did_not(unusual):
     assert "fail_on" not in text
 
 
-def test_a_nested_table_is_one_row_not_one_row_per_colour(project):
-    """A theme is one choice with two dozen colours in it. Flattened all the
-    way it buries every other row, which is how a diff stops being readable."""
+def test_a_nested_table_is_one_row_not_one_row_per_entry(project):
+    """A baseline is one choice with an entry per class in it. Flattened all
+    the way it buries every other row, which is how a diff stops being
+    readable."""
     (project / "luria.yaml").write_text(merged(
         (project / "luria.yaml").read_text(),
-        {"site": {"theme": {"light": {f"c{i}": f"#00000{i}"
-                                      for i in range(9)}}}}))
+        {"lint": {"baseline": {"broken-targets": 3, "stale-directives": 2}}}))
     config.reset()
     text = record_doc.render()
-    assert "`site.theme`" in text
-    assert "c0" not in text and "#000000" not in text
+    assert "`lint.baseline`" in text
+    assert "`lint.baseline.broken-targets`" not in text
 
 
 def test_family_tables_stay_out_of_the_settings_diff(unusual):

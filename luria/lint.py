@@ -578,51 +578,6 @@ def check_wikilinks(errors: list[str]) -> None:
                               "link — run `luria link --fix`")
 
 
-def cite_target_lines() -> list[str]:
-    """`cite = "page"` in a record whose pages are not published.
-
-    The two halves of ADR-094 have to travel together. `cite = "page"` sends
-    a citation of DP-003 to that principle's own page rather than to an
-    anchor in the assembled view — which is right, and is the durable
-    address, because a page's path does not move when somebody rewords a
-    heading. It is also only an address if the page exists: a site that
-    excludes the scheme's sources does the one thing it can and sends the
-    reader to the repository. ADR-094 measured that when `publishable()`
-    still withheld them — links redirected off-site went from 10 to 195.
-
-    `publishable()` no longer withholds them by derivation, so this is now
-    reachable only on purpose, through `site.exclude`. On purpose is exactly
-    when it needs saying: the config asks for durable citations and the
-    publishing rules withhold the thing they resolve to, and every citation
-    silently becomes a link out of the site.
-
-    A warning rather than an error. A record may publish nowhere, or publish
-    a subset deliberately, and this cannot tell which — but it can say that
-    the two settings disagree (ADR-035)."""
-    from . import site as site_mod
-    cfg = current()
-    out: list[str] = []
-    if not cfg.site.publish:
-        return out                  # no site, so nothing resolves anywhere
-    schemes = [s for s in cfg.schemes.values()
-               if s.render == "document" and s.output and s.cite == "page"]
-    if not schemes:
-        return out
-    published = set(site_mod.publishable(cfg))
-    for scheme in schemes:
-        withheld = [p for p in scheme.documents().values()
-                    if p not in published]
-        if not withheld:
-            continue
-        out.append(
-            f"schemes.{scheme.prefix}.cite is 'page', but "
-            f"{len(withheld)} of this scheme's document(s) are not published "
-            f"— `site.exclude` withholds the page every citation of a "
-            f"{scheme.prefix} code resolves to, so each one becomes a link "
-            f"out of the site (first: {cfg.rel(withheld[0])})")
-    return out
-
-
 def check_bare_refs(errors: list[str]) -> None:
     """A reference the reader can't follow is a reference they have to grep for.
     Document codes, design principles and issue numbers are hyperlinks in prose
@@ -664,7 +619,7 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
             "pending-documents", "unlinted-files", "workflow-temp-codes",
-            "unlinked-site", "undescribed-schemes", "load-bearing")
+            "undescribed-schemes", "load-bearing")
 
 # Classes `lint.mute` may suppress: every failable class, plus
 # `acknowledged-uniformity` — which is not failable (a project cannot promote
@@ -699,37 +654,6 @@ def failable() -> tuple[str, ...]:
 def mutable() -> tuple[str, ...]:
     """The classes `mute` may name in this record."""
     return MUTABLE + reported_patterns() + extensions.classes()
-
-
-def unlinked_site() -> list[str]:
-    """A record that publishes a site whose README never names it.
-
-    `luria site` has always known where the record lands — `base_url` derives
-    from `issue_url` — and nothing wrote it where a reader of the repository
-    front page would look. An absence that reads exactly like a success is
-    the case DP-15 exists for, and this is the signal.
-
-    Satisfied by the URL appearing anywhere in the README, prose link
-    included: the finding is "your front page does not point at the site you
-    publish", not "you must use our marker".
-
-    Scoped by `site.publish`, which defaults true: `base_url` derives
-    for every GitHub project whether or not one is deployed, so a record that
-    lives only in its repository says `publish = false` and the guard goes
-    quiet — a guard opts out rather than being argued with (DP-10)."""
-    from . import readme
-    cfg = current()
-    if not (cfg.site.publish and cfg.site.base_url):
-        return []
-    path = readme.path()
-    if not path.exists():
-        return []
-    if cfg.site.base_url in path.read_text(encoding="utf-8"):
-        return []
-    return [f"README.md never names {cfg.site.base_url}, where `luria site` "
-            f"publishes this record — add a `{readme.markers('site')[0]}` / "
-            f"`{readme.markers('site')[1]}` region for `luria index` to fill, "
-            f"or write the link yourself"]
 
 
 def undescribed_schemes() -> list[str]:
@@ -817,12 +741,6 @@ def status_sections(quick: bool = False
     if quick:
         return sections
 
-    if lines := cite_target_lines():
-        sections.append((
-            "unresolved-citations",
-            f"{len(lines)} scheme(s) cite a page this record does not "
-            "publish — every citation of their codes leaves the site", lines))
-
     # A temporary code in a workflow file is one the generation job cannot
     # rewrite on the workflow's own token; a project on that token names the
     # class in `fail_on`, one whose job pushes with workflow write leaves it.
@@ -840,16 +758,6 @@ def status_sections(quick: bool = False
     # (#37) — blunt enough that the count surfaces even though nothing here
     # can act on it: an exemption nobody sees is how a report stops being a
     # complete account.
-    # The site the record publishes, named nowhere a reader of the front page
-    # would look. An absence that reads exactly like a success (DP-15), and
-    # the one thing here whose fix is a paste rather than an edit to the
-    # record.
-    if unlinked := unlinked_site():
-        sections.append((
-            "unlinked-site",
-            "the published site is not linked from the README",
-            unlinked))
-
     # A scheme that never says what its family is for. The record document
     # leaves it out rather than print a heading over nothing, so the absence
     # is reported here instead (DP-15).

@@ -79,5 +79,4 @@ Everything not listed here is at Luria's default.
 |---|---|---|
 | `issue_url` | `https://github.com/acme/widgets/issues/{n}` | *empty* |
 | `pending` | `undecided` | *empty* |
-| `site.title` | `RFCs and specs` | *empty* |
 | `vocabularies.rfc-statuses` | *5 keys set* | *unset* |

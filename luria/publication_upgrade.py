@@ -92,6 +92,11 @@ def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
     for m in found:
         if m.binding is None:
             by_hand.append(m)
+            # The site's title is the one `site` key mantle's site has a
+            # place for; the rest (branding, exclusions) it has none for.
+            title = (parsed.get("site") or {}).get("title") if m.where == "site" else None
+            if title and "title" not in views:
+                views["title"] = str(title)
             if m.drop:
                 _delete(body, m.where)
             continue

@@ -70,5 +70,4 @@ Everything not listed here is at Luria's default.
 |---|---|---|
 | `issue_url` | `https://github.com/acme/monolith/issues/{n}` | *empty* |
 | `pending` | `undecided` | *empty* |
-| `site.title` | `Collocated views` | *empty* |
 | `vocabularies.adr-statuses` | *5 keys set* | *unset* |

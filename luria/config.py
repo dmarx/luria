@@ -43,7 +43,7 @@ Every key has a default, so a project with the conventional layout needs a
 defaults alone, which is what makes `luria init` able to bootstrap.
 
 Two merge rules, split by what a table *is* (ADR-047). A settings table —
-`paths`, `code`, `lint`, `site` — merges per key: setting `docs` does not
+`paths`, `code`, `lint` — merges per key: setting `docs` does not
 clear `reports`. A **family** table — `schemes`, `fragments`, `journals`,
 `remotes` — is replaced whole the moment the project declares it: the entries
 are named by the project, so a family you write is yours entirely, and the
@@ -245,39 +245,8 @@ DEFAULTS: dict = {
     # (`registry.py`).
     "relations": {},
     "fields": {},
-    # The published site (ADR-042). Every key is derivable from `issue_url`
-    # for a GitHub project, so the conventional case needs no `site`
-    # table at all — a default nobody has to read the docs to get.
-    "site": {
-        # Whether this record is published on the web at all. True because
-        # every key below derives for a GitHub project and publishing is the
-        # conventional case; `publish = false` is for a record that lives
-        # only in its repository, and is how such a project turns off the
-        # finding that its README names no site (DP-10).
-        "publish": True,
-        "title": "",
-        "base_url": "",
-        "source_url": "",
-        "exclude": [],
-        # Branding. All optional: unset means the generator's own look.
-        "icon": "",
-        "logo": "",
-        "logo_dark": "",
-        "theme": {},
-        # How a page is titled: a template over {code} and {title} (#405).
-        "page_title": "{code}: {title}",
-        # One generated social-card image per page. On by default; the
-        # first timed build found it was most of the build (DP-10's
-        # disclosure side: a cost a project can see and opt out of).
-        "social_cards": True,
-    },
 }
 
-# `https://github.com/owner/repo/issues/{n}` → ("owner", "repo"). The one
-# fact the site defaults are derived from, so a GitHub project that already
-# configured issue links gets a title, a Pages URL and a source base free.
-GITHUB_ISSUE_RE = re.compile(
-    r"https?://github\.com/([^/]+)/([^/]+)/issues\b")
 
 
 def find_root(start: Path | None = None) -> Path:
@@ -2658,66 +2627,6 @@ class Journal:
 
 
 @dataclass(frozen=True)
-class Site:
-    """How the record publishes as a browsable site (ADR-042).
-
-        site:
-          title: Luria
-          base_url: dmarx.github.io/luria
-          source_url: https://github.com/dmarx/luria/blob/HEAD
-          exclude:
-          - template/**
-
-    Only `exclude` is genuinely per-project: the rest default off `issue_url`,
-    because a project that told Luria where its issues live has already told
-    it which GitHub repository it is (DP-3 — derive the projection).
-
-    `source_url` is where a link lands when its target is a repository file
-    the site does not publish: a workflow, a template, the licence. Empty
-    means "leave those links alone", and `luria site` says how many it left.
-
-    The branding keys are the project's own artwork, cited by path:
-
-        site:
-          icon: assets/brand/icon.svg     # favicon, any square image
-          logo: assets/brand/lockup.svg   # shown in place of the title
-          logo_dark: assets/brand/lockup-inverted.svg   # optional
-
-        site:
-          theme:
-            light:
-              light: "#f4f1e8"          # any of Quartz's colour names
-
-    `logo_dark` is only needed when the artwork can't invert itself. A logo
-    whose SVG exposes a `--luria-ink` custom property — the convention this
-    project's own kit uses — is re-inked to the theme automatically, and one
-    that doesn't is used as it is in both modes."""
-    title: str
-    base_url: str
-    source_url: str
-    exclude: tuple[str, ...] = ()
-    # Whether this record is published. `base_url` derives for every GitHub
-    # project whether or not anyone deploys, so it cannot answer the question
-    # on its own; this can, and it defaults to the conventional case.
-    publish: bool = True
-    icon: Path | None = None
-    logo: Path | None = None
-    logo_dark: Path | None = None
-    theme: dict = dcfield(default_factory=dict)
-    # How a page is titled, as a template over `{code}` and `{title}`
-    # (#405). The default keeps the code, so a graph node or search card can
-    # be matched to the code a reader followed; `"{title}"` titles a page by
-    # its title alone, which a record that labels by title may prefer.
-    page_title: str = "{code}: {title}"
-    # Whether Quartz renders a social-card image for every page. The first
-    # timed build of luria's own site (Pages run 368, 2026-11-27) found it
-    # was most of the build: page HTML was done at 18.5 s, the card emitter
-    # ran to 73.5 s, making 540 images, 8.66 MB of a 28.54 MB site. Off, Quartz
-    # points every page's preview at one site-wide image instead.
-    social_cards: bool = True
-
-
-@dataclass(frozen=True)
 class Config:
     root: Path
     # Every named vocabulary, defined once and referenced by name. Was a
@@ -2794,7 +2703,6 @@ class Config:
     # `divergent-relations` (#423): None is off; a mapping is on, naming the
     # fields whose differing declarations the project means, each with why.
     divergent_relations: dict[str, DivergenceAck] | None = None
-    site: Site = None  # type: ignore[assignment]
     # A digest of the config text this was loaded from: what the per-file
     # fact cache keys on, so a fact read under one config is never served
     # under another (ADR-162). The text, not the file, because a
@@ -3247,7 +3155,6 @@ def _load(root: Path | None, text: str | None,
         include_records=tuple(raw.get("include_records", ())),
         reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
         load_bearing=_load_bearing(raw.get("load_bearing"), reliance),
-        site=_site(raw, root),
         source_digest=hashlib.blake2b((text or "").encode("utf-8"),
                                       digest_size=16).hexdigest(),
         **_publication(root, schemes),
@@ -3908,47 +3815,6 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
     # reported as the missing scheme rather than as a missing field on it.
     consistency.check_references(schemes, remotes)
     return schemes
-
-
-def _site(raw: dict, root: Path) -> Site:
-    """The site settings, with every unset key derived from `issue_url`.
-
-    A non-GitHub (or absent) issue URL derives nothing: the title falls back
-    to the directory name and the two URLs stay empty, which `luria site`
-    reports rather than guessing at."""
-    spec = raw.get("site", {})
-    m = GITHUB_ISSUE_RE.match(raw.get("issue_url", "") or "")
-    owner, repo = m.groups() if m else ("", "")
-    return Site(
-        title=spec.get("title") or repo or root.name,
-        # GitHub Pages' own default for a project site. Quartz wants it
-        # without the scheme.
-        base_url=spec.get("base_url")
-        or (f"{owner.lower()}.github.io/{repo}" if owner else ""),
-        # `HEAD` rather than a branch name: one fewer projection to keep in
-        # step with whatever the default branch is called (DP-3).
-        source_url=spec.get("source_url")
-        or (f"https://github.com/{owner}/{repo}/blob/HEAD" if owner else ""),
-        exclude=tuple(spec.get("exclude", ())),
-        publish=bool(spec.get("publish", True)),
-        icon=root / spec["icon"] if spec.get("icon") else None,
-        logo=root / spec["logo"] if spec.get("logo") else None,
-        logo_dark=root / spec["logo_dark"] if spec.get("logo_dark") else None,
-        theme=spec.get("theme", {}) or {},
-        page_title=_code_title_template("luria.yaml: site.page_title",
-                                        spec.get("page_title"), "page title"),
-        social_cards=_site_bool(spec, "social_cards", True),
-    )
-
-
-def _site_bool(spec: dict, key: str, default: bool) -> bool:
-    """A `site` switch, refused by name unless it is a real boolean: a quoted
-    `"false"` is truthy, and would publish what the record asked to drop."""
-    value = spec.get(key, default)
-    if not isinstance(value, bool):
-        raise ValueError(f"luria.yaml: site.{key} must be true or false, "
-                         f"not {value!r}")
-    return value
 
 
 @lru_cache(maxsize=1)

@@ -691,7 +691,7 @@ def run(check: bool = False, verify: bool = False) -> None:
     # The README's badge counts are derived from the same frontmatter, so they
     # are regenerated here rather than by a command someone has to remember
     # (ADR-018). A project with no badge region is left alone.
-    from . import badges, citation, readme as readme_mod, site
+    from . import badges, citation, readme as readme_mod
     path = readme_mod.path()
     if path.exists():
         before = path.read_text(encoding="utf-8")
@@ -700,11 +700,14 @@ def run(check: bool = False, verify: bool = False) -> None:
             text = badges.rewrite(text)
         if readme_mod.has(text, "citation"):
             text = citation.rewrite(text)
-        # Where the record is published, from `Site.base_url` — derived, so
-        # the front page cannot drift from where `luria site` actually puts
-        # it (DP-3). Absent region, absent edit, like the other two.
+        # luria filled a `site` region with where `luria site` published the
+        # record until 3.0, which builds no site (mantle's action does). The
+        # region is left as it stands, and said so rather than gone stale
+        # in silence (DP-1).
         if readme_mod.has(text, "site"):
-            text = readme_mod.rewrite(text, "site", site.readme_region())
+            print("README.md: luria fills no `luria:site` region since 3.0 — it "
+                  "builds no site; mantle's does. Keep the line the region holds "
+                  "and delete its two markers.")
         if text != before:
             writes.write_text(path, text)
 

@@ -4,12 +4,9 @@
     <!-- luria:badges -->   two numbers about the record
     <!-- /luria:badges -->
 
-    <!-- luria:site -->     where the record is published
-    <!-- /luria:site -->
-
 One module because there is one mechanism, read the same way by each region
 that uses it (DP-4). The regions themselves stay separate: a project may want
-the counts and not the link, or the reverse, and widening either region's
+the counts and not the citation, or the reverse, and widening either region's
 meaning to hold the other's content would make "what is this region for" a
 question with two answers.
 

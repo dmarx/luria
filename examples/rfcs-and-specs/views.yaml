@@ -11,3 +11,4 @@ files:
     layout: value-page
     each: RFC.status
     output: docs/rfcs/status/{term}.md
+title: RFCs and specs

@@ -42,6 +42,4 @@ schemes:
         forbidden_when:
           status:
           - Active
-site:
-  title: Collocated views
 pending: undecided

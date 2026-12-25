@@ -53,35 +53,6 @@ journals:
     granularity: month
     title: Development log
     blurb: 'The narrative that doesn''t fit a changelog entry: root-cause archaeology, failed approaches, verification details, and the traps the next person would otherwise rediscover. Generated from the entries in `record/devlog.d/` — file one with `luria new`.'
-site:
-  exclude:
-  - template/**
-  # Social cards were 54 s of a 74 s Quartz build of this site, and 540 of
-  # its 1,642 files (Pages run 368, 2026-11-27).
-  social_cards: false
-  icon: assets/branding/luria-brainslug/luria_project_memory_icon.svg
-  logo: assets/branding/luria-brainslug/luria_project_memory_lockup_horizontal.svg
-  theme:
-    light:
-      light: '#f4f1e8'
-      lightgray: '#dcd5c3'
-      gray: '#8f8a7c'
-      darkgray: '#3a3630'
-      dark: '#111111'
-      secondary: '#2e5c62'
-      tertiary: '#7d9e94'
-      highlight: rgba(46, 92, 98, 0.10)
-      textHighlight: '#e8d99a88'
-    dark:
-      light: '#151412'
-      lightgray: '#33302a'
-      gray: '#7a746a'
-      darkgray: '#d8d3c6'
-      dark: '#f4f1e8'
-      secondary: '#9dbfb4'
-      tertiary: '#7d9e94'
-      highlight: rgba(157, 191, 180, 0.14)
-      textHighlight: '#a8912d66'
 code:
   globs:
   - luria/*.py

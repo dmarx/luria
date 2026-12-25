@@ -75,3 +75,21 @@ def test_paths_reports_goes_and_says_what_replaces_it(tmp_path, capsys):
     publication_upgrade.run(root)
     assert "reports" not in (root / "luria.yaml").read_text()
     assert "paths.reports" in capsys.readouterr().err
+
+
+def test_site_goes_and_its_title_names_mantle_s_site(tmp_path, capsys):
+    """luria builds no site since 3.0: `site:` goes, its title becomes
+    views.yaml's, and the rest (branding, exclusions) is named as left."""
+    root = record(tmp_path, CONFIG + "site:\n  title: Widgets\n  social_cards: false\n")
+    config, views, _, by_hand = publication_upgrade.plan(root)
+    assert "site" not in yaml.safe_load(config)
+    assert yaml.safe_load(views)["title"] == "Widgets"
+    assert [m.where for m in by_hand] == ["site"]
+    publication_upgrade.run(root)
+    assert "mantle's site action" in capsys.readouterr().err
+
+
+def test_a_title_views_yaml_already_has_is_kept(tmp_path):
+    root = record(tmp_path, CONFIG + "site:\n  title: Widgets\n", views="title: Gadgets\nfiles: {}\n")
+    _, views, _, _ = publication_upgrade.plan(root)
+    assert yaml.safe_load(views)["title"] == "Gadgets"

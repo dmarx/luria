@@ -13,7 +13,7 @@ from _config import merged
 
 from pathlib import Path
 
-from luria import config, edges, site, site_page
+from luria import config, edges
 from luria.adr_index import Adr
 from luria.config import current
 
@@ -182,49 +182,6 @@ def test_the_shipped_record_has_its_three_successions():
     assert any(s == "ADR-015" and t == "ADR-016" for s, t in succession)
 
 
-# --- rendered where a reader is -------------------------------------------
-
-def test_the_site_properties_names_what_a_decision_supersedes():
-    where = current().schemes["ADR"].dir / "ADR-011.md"
-    inbound = [edges.Edge("ADR-010", "superseded_by", "ADR-011", "status")]
-    props, _ = site_page.properties({"status": "Active"}, where, inbound=inbound)
-    assert props["Supersedes"].startswith(
-        "[[record/decisions.d/ADR-010|ADR-010]] — ")
-
-
-def test_the_site_properties_names_what_a_decision_influenced():
-    where = current().schemes["ADR"].dir / "ADR-035.md"
-    inbound = [edges.Edge("DP-010", "influenced_by", "ADR-035", "frontmatter")]
-    props, _ = site_page.properties({"status": "Active"}, where, inbound=inbound)
-    # An ordinary declared reference now, so its backlink reads the way every
-    # declared reference's does.
-    assert props["Cited as “influenced by” by"].startswith(
-        "[[record/principles.d/DP-010|DP-010]] — ")
-
-
-def test_the_site_properties_carries_a_declared_reference_both_ways(
-        tmp_path, monkeypatch):
-    root = two_schemes(tmp_path, monkeypatch)
-    lit = doc(root, "record/literature.d/LIT-001.md", code="LIT-001")
-    sota = doc(root, "record/practices.d/SOTA-001.md", code="SOTA-001",
-               extra="source: LIT-001")
-    out = [edges.Edge("SOTA-001", "source", "LIT-001", "frontmatter `source:`")]
-    assert site_page.properties({"status": "Active"}, sota, outbound=out)[0][
-        "Source"] == "[[record/literature.d/LIT-001|LIT-001]] — Entry LIT-001"
-    assert site_page.properties({"status": "Active"}, lit, inbound=out)[0][
-        "Cited as “source” by"] == (
-        "[[record/practices.d/SOTA-001|SOTA-001]] — Entry SOTA-001")
-
-
-def test_a_staged_page_carries_its_inbound_edges(project):
-    decision(project, 1, "Active")
-    decision(project, 2, "Superseded", superseded_by=["ADR-001"])
-    out = project / "build" / "site"
-    site.stage(out)
-    staged = (out / "content" / "record" / "decisions.d" / "ADR-001.md").read_text()
-    assert "\nSupersedes: '[[record/decisions.d/ADR-002|ADR-002]] — " in staged
-
-
 # --- one edge per code in a plural reference ------------------------------
 
 def scenes(tmp_path, monkeypatch, many: bool = True) -> Path:
@@ -286,55 +243,3 @@ luria:
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
     return tmp_path
-
-
-def test_a_stored_converse_is_not_also_rendered_as_a_backlink(
-        tmp_path, monkeypatch):
-    """`extends:` and `extended_by:` hold ONE fact, written on both sides
-    because the converse is declared. The inbound rendering exists for the
-    direction the site would otherwise lose; when the converse is stored
-    here, nothing is lost, and printing it twice under two labels — once
-    humanised, once as a raw field name — is the same fact wearing two
-    coats."""
-    root = converse_schemes(tmp_path, monkeypatch)
-    trunk = doc(root, "record/practices.d/SOTA-001.md", code="SOTA-001",
-                extra="extended_by:\n- SOTA-002")
-    doc(root, "record/practices.d/SOTA-002.md", code="SOTA-002",
-        extra="extends:\n- SOTA-001")
-    out = [edges.Edge("SOTA-001", "extended_by", "SOTA-002", "frontmatter")]
-    back = [edges.Edge("SOTA-002", "extends", "SOTA-001", "frontmatter")]
-    props, _ = site_page.properties({"status": "Active"}, trunk,
-                                    outbound=out, inbound=back)
-    assert props["Extended by"] == (
-        "[[record/practices.d/SOTA-002|SOTA-002]] — Entry SOTA-002")
-    assert not any(label.startswith("Cited as") for label in props)
-
-
-def test_a_backlink_with_no_stored_converse_still_renders(
-        tmp_path, monkeypatch):
-    """The suppression is about a fact already on the page, not about
-    backlinks. `source:` declares no converse, so the citing practice is
-    the only place this note's page can learn it is cited."""
-    root = converse_schemes(tmp_path, monkeypatch)
-    lit = doc(root, "record/literature.d/LIT-001.md", code="LIT-001")
-    doc(root, "record/practices.d/SOTA-001.md", code="SOTA-001",
-        extra="source: LIT-001")
-    back = [edges.Edge("SOTA-001", "source", "LIT-001", "frontmatter")]
-    assert site_page.properties({"status": "Active"}, lit, inbound=back)[0][
-        "Cited as “source” by"] == (
-        "[[record/practices.d/SOTA-001|SOTA-001]] — Entry SOTA-001")
-
-
-def test_an_unwritten_converse_still_renders_as_a_backlink(
-        tmp_path, monkeypatch):
-    """A one-sided relation is a lint finding, not a reason for the page to
-    go quiet: suppress the backlink only where the converse is actually
-    stored, so a record mid-repair still shows the edge it has."""
-    root = converse_schemes(tmp_path, monkeypatch)
-    trunk = doc(root, "record/practices.d/SOTA-001.md", code="SOTA-001")
-    doc(root, "record/practices.d/SOTA-002.md", code="SOTA-002",
-        extra="extends:\n- SOTA-001")
-    back = [edges.Edge("SOTA-002", "extends", "SOTA-001", "frontmatter")]
-    assert site_page.properties({"status": "Active"}, trunk, inbound=back)[0][
-        "Cited as “extends” by"] == (
-        "[[record/practices.d/SOTA-002|SOTA-002]] — Entry SOTA-002")
