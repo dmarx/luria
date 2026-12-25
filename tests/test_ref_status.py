@@ -82,7 +82,8 @@ def test_historical_records_are_out_of_scope():
     # written page is not, as no generated page is.
     assert REPO / "record" / "docs.d" / "DOC-026.md" in scanned
     assert REPO / "docs" / "project-memory.md" not in scanned
-    assert REPO / "README.md" in scanned
+    assert REPO / "record" / "docs.d" / "DOC-031.md" in scanned  # the README's source
+    assert REPO / "README.md" not in scanned
 
 
 def test_journals_are_out_of_scope_entries_and_books_alike():

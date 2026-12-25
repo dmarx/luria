@@ -98,7 +98,16 @@ and renders the website; the website keeps the docs apart from the record.
   section 7, and the stamp on every page says so.
 - `luria new doc` scaffolds a DOC with a generic body and no `path:`. The
   lint refuses one without a `path:`, which names what is missing.
-- Next: the README becomes a DOC, which takes luria's README regions with
-  it (a badge is a query), and mantle's site gets a Docs part, the README
-  its home, kept apart from the Record. Then luria's and the init
-  template's Pages switch to mantle, and `luria site` goes.
+- The README is a DOC too: [DOC-031](../docs.d/DOC-031.md), written to `README.md`. A README opens
+  on a logo and a badge, not a heading, so [DOC-031](../docs.d/DOC-031.md) sets `heading: false`.
+  Its preface is [SEC-007](../passages.d/SEC-007.md), the logo and the `readme-badges` query, and its
+  body carries its own `# Luria`. The badge is a query over the same
+  `pending` table as the pending-decisions page, so it cannot disagree
+  with that page. luria's README regions have no markers left in this
+  README, so `luria index` writes nothing there. The region renderer stays
+  for other records until its own removal.
+- views.yaml `docs` gives mantle's site a Docs part, kept apart from the
+  Record. The site opens on the docs map ([DOC-001](../docs.d/DOC-001.md)), a docs page reads as a
+  page, and a link to a file the site does not publish opens on GitHub.
+- Next: luria's and the init template's Pages switch to mantle, and
+  `luria site` goes.
