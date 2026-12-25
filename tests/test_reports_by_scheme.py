@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_pending, badges, config
+from luria import adr_pending, config
 
 
 # The fixture's schemes are deliberately RFC/SPEC/LIT rather than the one this
@@ -85,10 +85,4 @@ def doc(root: Path, prefix: str, number: int, status: str = "Proposed",
 # --- what must not move ------------------------------------------------------
 
 
-
-def test_the_badge_count_is_unchanged_by_the_grouping(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    doc(root, "RFC", 1)
-    doc(root, "SPEC", 1)
-    assert badges.counts() == len(adr_pending.pending()) == 2
 

@@ -8,7 +8,7 @@
     luria ack           write an acknowledgement directive from the scan,
                         with a reason you supply; no code, no reason, and it
                         prints what could be acknowledged instead
-    luria index         regenerate every generated view, badges included
+    luria index         regenerate luria's own views (the rest are mantle's)
     luria new [kind]    scaffold an entry: the journal by default, or any
                         configured scheme or fragment dir (adr, dp, changelog)
     luria relate        write a relation into an existing document's

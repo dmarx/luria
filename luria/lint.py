@@ -63,7 +63,7 @@ import sys
 from pathlib import Path
 
 from . import adr_index as builder
-from . import (adr_pending, annotations, badges, chains, ci, contract,
+from . import (adr_pending, annotations, chains, ci, contract,
                directives, doc_refs, extensions, frontmatter_shape,
                invariants, journal,
                referents, link_targets, narrow_titles, pins, ref_status, remotes,
