@@ -65,9 +65,9 @@ def _delete(doc, where: str) -> None:
     *path, key = where.split(".")
     parent = yaml_edit.at(doc, tuple(path)) if path else doc
     if parent is not None and key in parent:
-        del parent[key]
+        yaml_edit.delete(parent, key)
     if path == ["views"] and not doc.get("views"):
-        del doc["views"]
+        yaml_edit.delete(doc, "views")
 
 
 def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
@@ -106,7 +106,7 @@ def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
     # nothing else; with the index bound, the key means nothing.
     for prefix, spec in (body.get("schemes") or {}).items():
         if spec is not None and spec.get("render") != "document" and "output" in spec:
-            del spec["output"]
+            yaml_edit.delete(spec, "output")
     return yaml_edit.dump(config), yaml_edit.dump(views), moved, by_hand
 
 
