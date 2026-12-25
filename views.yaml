@@ -76,6 +76,16 @@ queries:
       HAVING count(*) > 0
     layout: lines
     item: "Not covered: {schemes} — no `undecided` group on their status."
+  # The README's badge: the same count, as a static shields.io image that
+  # links the page above (green at zero, amber otherwise — attention, not
+  # failure).
+  readme-badges:
+    select: sql
+    sql: >-
+      SELECT count(*) AS n, CASE count(*) WHEN 0 THEN 'brightgreen' ELSE 'orange' END AS colour
+      FROM pending
+    layout: lines
+    item: "[![needs decision: {n}](https://img.shields.io/badge/needs%20decision-{n}-{colour})](docs/reports/pending-decisions.md)"
   pending-count:
     select: sql
     sql: >-
@@ -117,3 +127,11 @@ queries:
     select: documents
     scheme: DP
     group: in_force
+
+# The site's documentation, kept apart from the record (mantle docs_part.py):
+# the DOC pages, opening on the docs map, with a link to a source file opening
+# where GitHub shows it.
+docs:
+  scheme: DOC
+  home: DOC-001
+  source_url: https://github.com/dmarx/luria/blob/HEAD/
