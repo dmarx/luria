@@ -120,6 +120,25 @@ def test_concretize_assigns_renames_rewrites_and_aliases(merge_project):
     assert re.search(rf"^formerly:\n- {a}$", t_first, flags=re.MULTILINE)
 
 
+def test_concretize_rewrites_the_publication(merge_project):
+    """views.yaml binds pages to documents by code (a composition's
+    `root:`), so a code concretized everywhere but there leaves mantle a
+    root that is no document. It did: nucleation's first promotion on luria
+    3.0 named ten passage roots by codes that no longer existed."""
+    root, first, _ = merge_project
+    a = first.stem
+    (root / "views.yaml").write_text(
+        f"files:\n  guide:\n    output: docs/guide.md\n"
+        f"    layout: composition\n    root: {a}\n")
+    concretize.run()
+    number = config.current().schemes["ADR"].number_of(
+        next(p for p in (root / "record/decisions.d").glob("ADR-*.md")
+             if a in p.read_text()))
+    text = (root / "views.yaml").read_text()
+    assert a not in text
+    assert f"root: ADR-{number:03d}" in text
+
+
 def test_an_aliased_code_resolves_forever(merge_project):
     """The citation the rewriter can't reach — a PR thread, a commit message
     — must keep resolving after concretization: an old name, never a dead

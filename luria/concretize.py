@@ -54,7 +54,7 @@ from pathlib import Path
 from . import doc_refs
 from . import new as new_mod
 from .collect import _added_at
-from .config import CONFIG_NAME, current
+from .config import CONFIG_NAME, PUBLICATION, current
 from . import writes
 
 
@@ -86,7 +86,9 @@ def rewritable_files() -> list[Path]:
     every file the record scans, history included, per ADR-040's second
     commitment (a spelling left behind in a journal is not preserved, it is a
     second name for the same document that grep and readers must both
-    know), and `luria.yaml`, whose comments and blurbs cite decisions too.
+    know), `luria.yaml`, whose comments and blurbs cite decisions too, and
+    `views.yaml`, whose bindings name documents by code (a composition's
+    `root:`).
     The collected changelog and the journal entries ride in `doc_files`;
     generated views are absent from it and are regenerated. One list, read
     by `concretize` and `unconcretize` alike, so the two directions of a
@@ -95,8 +97,9 @@ def rewritable_files() -> list[Path]:
     files = list(doc_refs.doc_files())
     for pattern in cfg.code_globs:
         files += [p for p in cfg.root.glob(pattern) if p.is_file()]
-    if (config_file := cfg.root / CONFIG_NAME).is_file():
-        files.append(config_file)
+    for name in (CONFIG_NAME, PUBLICATION):
+        if (config_file := cfg.root / name).is_file():
+            files.append(config_file)
     seen: set[Path] = set()
     return [p for p in files if not (p in seen or seen.add(p))]
 
