@@ -184,6 +184,14 @@ schemes:
     fields:
       status:
         vocabulary: statuses
+      configuration:
+        label: Describes
+        blurb: >-
+          The part of the configuration reference this passage's prose is
+          for: a table's class (`Scheme`), a plain table (`paths`, or `luria`
+          for the top level), or the page's `opening` or `closing`. Read by
+          `luria/config_doc.py`, which joins it to the schema's sections.
+        unique: true
     references:
       parts:
         scheme: SEC

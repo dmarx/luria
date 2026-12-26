@@ -23,7 +23,7 @@ ALL_SECTIONS = config_doc.tables()
 def test_renders_a_page_with_every_section():
     text = config_doc.render()
     assert text.startswith("# Configuration")
-    for title, _, _ in config_doc.SECTIONS:
+    for title, _, _ in config_doc.sections():
         assert f"\n## {title}\n" in text
 
 
@@ -224,7 +224,7 @@ def test_every_scalar_key_in_the_defaults_has_a_row():
     The scalar tables have no dataclass behind them, so the schema they are
     read from is `config.DEFAULTS` — the same file, the same guarantee."""
     text = config_doc.render()
-    for _, subtree, _, _ in config_doc.PLAIN:
+    for subtree in config_doc.PLAIN:
         for key in config_doc.plain_keys(subtree):
             assert f"| `{key}` |" in text, f"{subtree or 'luria'}.{key} missing"
 
@@ -241,11 +241,42 @@ def test_every_scalar_key_is_described():
 
     It renders — a reader sees the key exists — and this fails, so the
     reminder is answered in CI rather than in a reader's head."""
-    undescribed = sorted(f"{subtree or 'luria'}.{key}"
-                         for _, subtree, _, prose in config_doc.PLAIN
-                         for key in config_doc.plain_keys(subtree)
-                         if key not in prose)
+    prose = config_doc.passages()
+    undescribed = sorted(
+        f"{subtree or 'luria'}.{key}" for subtree in config_doc.PLAIN
+        for key in config_doc.plain_keys(subtree)
+        if key not in config_doc.plain_prose(prose.get(subtree or "luria", ("", "", None))[1])[1])
     assert not undescribed, f"no prose for {undescribed}"
+
+
+# --- The prose is the record's (ADR-180) ------------------------------------
+
+def test_every_section_and_the_page_frame_has_a_passage():
+    """Every section the schema gives the page is described by a passage of
+    this record, and the page opens and closes with one. A class with no
+    passage still renders, headed by its name; this is the reminder."""
+    names = set(config_doc.passages())
+    wanted = {c.__name__ for c in config_doc.tables()} | {s or "luria" for s in config_doc.PLAIN} \
+        | {"opening", "closing"}
+    assert wanted <= names, f"no passage for {sorted(wanted - names)}"
+    assert names <= wanted, f"a passage describes nothing on the page: {sorted(names - wanted)}"
+
+
+def test_a_plain_passage_lists_its_keys_after_its_blurb():
+    """A description wrapped across lines is one table cell."""
+    blurb, keys = config_doc.plain_prose(
+        "The blurb.\n\n- `a`: One line\n  wrapped.\n- `b`: Two [ADR-1](x.md).\n")
+    assert blurb == "The blurb."
+    assert keys == {"a": "One line wrapped.", "b": "Two [ADR-1](x.md)."}
+
+
+def test_prose_links_are_rebased_from_the_passage_to_the_page():
+    """A passage links relative to `record/passages.d/`; the page is in `docs/`."""
+    page = config_doc.facts()
+    page["opening"] = {"text": "See [ADR-047](../decisions.d/ADR-047.md).",
+                       "from": "record/passages.d/SEC-008.md"}
+    text = config_doc.layout(page, "docs/configuration.md")
+    assert "[ADR-047](../record/decisions.d/ADR-047.md)" in text
 
 
 # --- The file is YAML ------------------------------------------------------

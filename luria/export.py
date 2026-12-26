@@ -131,8 +131,14 @@ TABLES = ("documents", "fields", "edges", "citations", "journal_entries",
 
 def _description_rows(cfg) -> list[tuple[str, str]]:
     """What the pages describing the record are made of, as luria works it out."""
-    from . import record_doc
-    return [("record", json.dumps(record_doc.context(cfg), ensure_ascii=False))]
+    from . import config_doc, record_doc
+    rows = [("record", json.dumps(record_doc.context(cfg), ensure_ascii=False))]
+    # The configuration reference is luria's own schema, described only in the
+    # tree that holds it (ADR-059).
+    if cfg.owns_schema:
+        rows.append(("configuration",
+                     json.dumps(config_doc.facts(cfg), ensure_ascii=False)))
+    return rows
 
 
 def _document_rows(cfg) -> tuple[list[tuple], list[tuple]]:
