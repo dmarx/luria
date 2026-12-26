@@ -17,7 +17,7 @@ DIRECTIVE = "<!-- unlinted-file: — a fixture-heavy page, checked by hand -->\n
 
 
 def page(project: Path, body: str, opted_out: bool = True) -> Path:
-    path = project / "docs" / "notes.md"
+    path = project / "CONTRIBUTING.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text((DIRECTIVE if opted_out else "") + body)
     return path
@@ -63,11 +63,11 @@ def test_the_lint_lists_the_opted_out_files(project):
     from luria import lint
     page(project, "Nothing to see.\n")
     rows = {name: found for name, _, found in lint.status_sections()}
-    assert rows["unlinted-files"] == ["docs/notes.md"]
+    assert rows["unlinted-files"] == ["CONTRIBUTING.md"]
 
 
 def test_narrow_unlinted_governs_nothing_and_says_so(project):
-    path = project / "docs" / "notes.md"
+    path = project / "CONTRIBUTING.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("<!-- unlinted: — too narrow to mean anything -->\n"
                     "Prose.\n")

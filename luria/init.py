@@ -539,9 +539,9 @@ def _publication_text(files: dict[str, dict]) -> str:
 
 def _views(cfg: Config, indexes: dict[str, Path]) -> str:
     """The docs index's bullet list — one line per view this record renders,
-    derived from the config so the list and the record cannot disagree about
-    what exists (the docs-index lint would catch it, but a scaffold that
-    starts red teaches the wrong first lesson)."""
+    derived from the config so the list and the record start out agreeing
+    about what exists. Nothing checks it afterwards: luria does not read
+    `docs/` (LU-ADR-180), and mantle has no layout for a docs map yet."""
     rel = lambda p: os.path.relpath(p, cfg.docs)  # noqa: E731
     lines = []
     for s in cfg.schemes.values():

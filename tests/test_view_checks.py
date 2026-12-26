@@ -44,8 +44,8 @@ def test_verify_writes_nothing(tmp_path, monkeypatch, capsys):
 def test_verify_fails_a_fragment_link_that_reaches_nothing(
         tmp_path, monkeypatch, capsys):
     _record(tmp_path, monkeypatch)
-    write(tmp_path, "docs/guide.md",
-          "# Guide\n\nSee [the inference](../record/claims.d/CLAIM-001.md#nowhere).\n")
+    write(tmp_path, "CONTRIBUTING.md",
+          "# Guide\n\nSee [the inference](record/claims.d/CLAIM-001.md#nowhere).\n")
     with pytest.raises(SystemExit):
         adr_index.run(verify=True)
     assert "`#nowhere`" in capsys.readouterr().err

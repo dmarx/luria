@@ -53,7 +53,6 @@ def lint_errors() -> list[str]:
     make these tests pass on records the real command rejects — which is the
     same drift the examples exist to catch, one level up."""
     errors: list[str] = []
-    lint.check_docs_index(errors)
     lint.check_frontmatter(errors)
     lint.check_contracts(errors)
     view_checks.check_view_dirs(errors)

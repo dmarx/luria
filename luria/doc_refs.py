@@ -1247,7 +1247,11 @@ def _doc_files() -> list[Path]:
     paths = [cfg.root / name for name in
              ("README.md", "CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md")]
     paths += [cfg.root / f.target for f in cfg.fragments.values()]
-    paths += sorted(cfg.docs.rglob("*.md")) + sorted(cfg.docs.rglob("*.stub"))
+    # Not `paths.docs`: everything there is a page luria or mantle writes
+    # (ADR-021, ADR-177), so reading it only bought files to subtract, and a
+    # subtraction list that missed one let `repair` edit mantle's page
+    # behind it (ADR-180). Hand-written prose belongs in the record, or in
+    # `code.globs`.
     # A scheme's directory need not sit under docs/ — the record layout puts
     # sources in `record/` (ADR-021) — so it is scanned on its own account
     # rather than by happening to be a descendant of somewhere else.

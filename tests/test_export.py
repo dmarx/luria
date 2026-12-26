@@ -96,16 +96,16 @@ def test_citations_come_from_the_record_s_own_scanner(project):
     resolving one and a dangling one both land, told apart by `resolves`,
     and a mention in backticks is not a citation at all (ADR-105)."""
     decision(project, 1, "Active")
-    (project / "docs" / "notes.md").write_text(
+    (project / "CONTRIBUTING.md").write_text(
         "# Notes\n\nPer ADR-001, and see ADR-919. Not `ADR-001` in code.\n"
         "\n<!-- unresolved-ok: ADR-918 — a code kept on purpose -->\n"
         "And ADR-918, acknowledged.\n")
     out = export.write(project / "record.sqlite")
     got = rows(out, "SELECT path, line, code, resolves, excused FROM citations "
-                    "WHERE path = 'docs/notes.md' ORDER BY code")
-    assert got == [("docs/notes.md", 3, "ADR-001", 1, 0),
-                   ("docs/notes.md", 6, "ADR-918", 0, 1),
-                   ("docs/notes.md", 3, "ADR-919", 0, 0)]
+                    "WHERE path = 'CONTRIBUTING.md' ORDER BY code")
+    assert got == [("CONTRIBUTING.md", 3, "ADR-001", 1, 0),
+                   ("CONTRIBUTING.md", 6, "ADR-918", 0, 1),
+                   ("CONTRIBUTING.md", 3, "ADR-919", 0, 0)]
 
 
 def test_journal_entries_are_exported(tmp_path, monkeypatch):
