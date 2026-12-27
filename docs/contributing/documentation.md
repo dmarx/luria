@@ -126,7 +126,6 @@ luria relate
 luria lint
 luria repair
 luria ack
-luria index
 ```
 
 as appropriate.
@@ -139,7 +138,7 @@ When a recipe fails because the tool is wrong rather than the page, file the bug
 
 ## 7. Never edit a generated file
 
-Anything stamped `GENERATED` is rebuilt, and an edit to it is undone by the next build. That includes these pages: every hand-written page under `docs/` is a document of the record, `record/docs.d/DOC-NNN.md`, and mantle writes it to the file its `path:` names (views.yaml `files.docs`). Edit the DOC, never the page. A new page is `luria new doc` with the `path:` it is read at; the lint refuses a DOC without one. The other generated pages — [the configuration reference](../configuration.md), [the record](../record.md), the decision index and tag pages, [the design principles](../design-principles.md), the devlog books, and the reports — are rebuilt by `luria index` or `mantle publish` from their own sources (for the configuration reference, the dataclasses in `luria/config.py`).
+Anything stamped `GENERATED` is rebuilt, and an edit to it is undone by the next build. That includes these pages: every hand-written page under `docs/` is a document of the record, `record/docs.d/DOC-NNN.md`, and mantle writes it to the file its `path:` names (views.yaml `files.docs`). Edit the DOC, never the page. A new page is `luria new doc` with the `path:` it is read at; the lint refuses a DOC without one. The other generated pages — [the configuration reference](../configuration.md), [the record](../record.md), the decision index and tag pages, [the design principles](../design-principles.md), the devlog books, and the reports — are rebuilt by `mantle publish` from their own sources (for the configuration reference, the dataclasses in `luria/config.py`).
 
 The same goes for new reference material: CLI signatures, finding-class inventories and config-schema details drift fastest, so extend what is generated rather than writing a parallel hand-maintained list.
 
@@ -161,6 +160,6 @@ $ luria lint
 $ python -m pytest tests -q
 ```
 
-Branches carry no regenerated views: `luria index` runs where merges serialize, in the generation job on the default branch, and `luria index --check` is asked there ([ADR-068](../../record/decisions.d/ADR-068.md)).
+Branches carry no regenerated views: mantle's publish action writes them where merges serialize, in the generation job on the default branch ([ADR-068](../../record/decisions.d/ADR-068.md)).
 
 The documentation is dogfood: if its governing citation changes and nothing surfaces, either the dependency was not represented or the mechanism is not doing what the docs claim.

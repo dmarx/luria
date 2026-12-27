@@ -13,7 +13,6 @@ One binary, `luria`, dispatching to plain functions. Every command takes
 | [`luria new`](#luria-new) | file a new entry of any configured kind |
 | [`luria relate`](#luria-relate) | write a relation into an existing document |
 | [`luria repair`](#luria-repair) | write every mechanical source repair |
-| [`luria index`](#luria-index) | render every generated view |
 | [`luria link`](#luria-link) | turn bare codes and wikilinks into links |
 | [`luria lint`](#luria-lint) | enforce the record's invariants |
 | [`luria ack`](#luria-ack) | acknowledge an unresolved code, from the scan |
@@ -39,7 +38,7 @@ seeds, a docs index, a `CLAUDE.md`, each fragment directory's target file
 workflows — into `INTO` (default: the project root, found via `luria.yaml`,
 then `.git`). The docs index and `CLAUDE.md` are planned from the config:
 `CLAUDE.md` sends a reader to the design principles only where a scheme
-renders them. A fresh record, after `luria index`, lints with no findings.
+renders them. A fresh record lints with no findings.
 
 - Existing files are **always skipped**, never overwritten; each is
   reported. Re-running on a grown project is safe.
@@ -222,45 +221,15 @@ repair:
 All flags are off by default. One given on the command line overrides its
 key for that run: `--noprune_stale` turns it off.
 
-## luria index
+## luria index (retired)
 
-```
-luria index [--check | --verify]
-```
-
-Writes no page: every one is mantle's publication's
-([ADR-180](../record/decisions.d/ADR-180.md)), and the sources are `luria repair`'s.
-It still sweeps a view directory and says when the README still marks a
-region luria filled until 3.0.
-
-Every page — a scheme's index and its pages per value, the page of a
-scheme read as one, the record description, journal books, chain pages,
-pattern outlines, composed files — is mantle's publication's (`views.yaml` `files:`), written by `mantle publish`
-([ADR-171](../record/decisions.d/ADR-171.md)). `luria index` doesn't write such a file, `--check` doesn't
-report it stale, and it isn't swept as an orphan; mantle sweeps a
-value-page binding's directory. luria reads only where each binding's file
-lands, so a value's page there is linked from the record.
-
-`--check` writes nothing and exits non-zero if any committed view differs
-from what would be generated, a file sits in a view directory the generator
-never wrote — the one
-staleness check there is, run by the generation job on the default branch
-right after it regenerates. `luria lint` asks no staleness question, so it
-runs on a branch as it is. (Views listed in `.gitignore` are exempt: an
-uncommitted view cannot be stale.)
-
-`--verify` renders luria's views in memory, writes nothing, and reports
-what only the rendering can show. Rendering and linting are independent:
-`luria lint` reads sources and renders nothing, so these are checked here.
-Violations (exit 1):
-
-- a hand-written file in the reports directory ([ADR-021](../record/decisions.d/ADR-021.md));
-- a fragment link in a view luria writes that reaches no heading and no
-  `id`, or only an `<a name=>` a published site cannot scroll to.
-
-The generate action runs `--verify` by default (`verify: "true"`): on a
-branch with no view written, and on the default branch after the views
-are. mantle's pages are mantle's to check.
+Retired ([ADR-181](../record/decisions.d/ADR-181.md)). It wrote no page by then: every one is
+mantle's publication's (`views.yaml`), written by `mantle publish`
+([ADR-171](../record/decisions.d/ADR-171.md), [ADR-180](../record/decisions.d/ADR-180.md)). What it still checked moved to `luria lint`:
+a fragment link that reaches nothing, and a README region luria filled
+until 3.0. Run it and it exits 2 with that pointer, so a CI step still
+calling it fails saying what to delete. A call to the generate action
+drops `verify:`, which it no longer takes.
 
 ## luria link
 
@@ -407,6 +376,12 @@ The contract, in two halves.
   or a code on the reserved `tmp` prefix
 - a bare code or unexpanded wikilink that `luria link --fix` would rewrite,
   or a wikilink that resolves to nothing
+- a fragment link that reaches no heading and no `id`, or only an
+  `<a name=>` a published site cannot scroll to (`luria link --fix`
+  rewrites the anchor)
+- a page still stamped as written by `luria index`, or a README region
+  luria filled until 3.0 (`<!-- luria:badges -->` and the like), which
+  nothing fills now
 - `luria.yaml` naming a warning class that does not exist in `fail_on` or
   `mute`, or the same class in both
 
@@ -451,7 +426,7 @@ and extensions. A
 class it is not. It is the check for every commit, and the full lint is
 the one that gates a merge. Its verdict says what it did not check, so a
 quick pass never reads as a full one. On nucleation's 14,000 documents a
-warm quick lint takes 38 s, and a full one 87 s; `luria index --verify` takes 61 s. Which runs when is the
+warm quick lint takes 38 s, and a full one 87 s. Which runs when is the
 workflow's choice; the lint action takes `quick: "true"`.
 
 `lint.mute` is the other direction: a class named there is not reported at
@@ -558,9 +533,9 @@ would re-create the collision the temporary codes exist to avoid.
 `--check` exits non-zero while any temporary code is pending.
 
 The rewrite also reaches `luria.yaml`, whose comments and blurbs cite
-decisions too. It renders no view: a job that wants the views to show the
-new codes runs `luria index` after it, as the generate action does with
-`views: "true"`.
+decisions too. It renders no view: the pages show the new codes once
+mantle's publish action runs after it, as luria's own CI does on the
+default branch.
 
 ## luria unconcretize
 

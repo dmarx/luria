@@ -38,7 +38,7 @@ author
     ↓
 luria lint
     ↓
-luria index
+mantle publish
 ```
 
 `luria init` plans the scaffold from configuration rather than copying one universal tree ([ADR-048](record/decisions.d/ADR-048.md)). `luria new` derives the entry kinds it can create from that same configured record ([ADR-036](record/decisions.d/ADR-036.md)).
@@ -68,7 +68,7 @@ Then:
 $ luria init
 $ luria new rfc --title "Introduce durable background jobs"
 $ luria lint
-$ luria index
+$ mantle publish
 ```
 
 The important thing is not YAML or Markdown by themselves. It is that the repository now contains identifiable objects whose fields, relations, standing, and generated projections have declared semantics.

@@ -137,7 +137,7 @@ The `sibling` relation belongs to the line without advancing it.
 ## 5. Generate the view
 
 ```console
-$ luria index
+$ mantle publish
 ```
 
 The chain page is generated from declared edges. `docs/durable-jobs-lineage.md` nests each step under the one it follows:
@@ -160,7 +160,7 @@ Do not hand-maintain that sequence elsewhere. The chain exists specifically to a
 
 A chain is more useful when each step carries the axes needed to interpret it.
 
-By default, each step shows its `status`. To show more, declare the field on the scheme first — `facet_by` naming an undeclared field stops `luria index` with `facet_by names 'consensus', which RFC does not declare`:
+By default, each step shows its `status`. To show more, declare the field on the scheme first, so each step's value is checked against the vocabulary:
 
 ```yaml
 vocabularies:
@@ -196,7 +196,7 @@ chains:
     title: Durable jobs lineage
 ```
 
-Set `status:` and `consensus:` in each RFC's frontmatter (RFC-001 and RFC-002 `Accepted`, `converged` and `contested`; RFC-003 stays `Proposed`, `emerging`) and run `luria index`. Each step now carries both facets:
+Set `status:` and `consensus:` in each RFC's frontmatter (RFC-001 and RFC-002 `Accepted`, `converged` and `contested`; RFC-003 stays `Proposed`, `emerging`) and run `mantle publish`. Each step now carries both facets:
 
 ```markdown
 - [RFC-001](../record/rfcs.d/RFC-001.md) — Durable jobs with acknowledgements *(Accepted, converged)*
@@ -240,7 +240,7 @@ Now the line itself asserts something:
 
 > These records are not merely connected; they are steps in one subject lineage.
 
-A chain's invariant asserts each edge it walks and the line as a whole ([ADR-106](../../record/decisions.d/ADR-106.md)). The page is also organized by it: after `luria index`, the line appears under a `## runtime` heading, the value its members share ([ADR-113](../../record/decisions.d/ADR-113.md)). If a step shares no tag with the line, `luria lint` reports it.
+A chain's invariant asserts each edge it walks and the line as a whole ([ADR-106](../../record/decisions.d/ADR-106.md)). The page is also organized by it: after `mantle publish`, the line appears under a `## runtime` heading, the value its members share ([ADR-113](../../record/decisions.d/ADR-113.md)). If a step shares no tag with the line, `luria lint` reports it.
 
 ## 8. Treat an invariant failure as diagnosis, not a verdict
 
@@ -252,7 +252,7 @@ RFC-002 tags: [runtime]
 RFC-003 tags: [security]
 ```
 
-but `RFC-003 corrects RFC-002`. Change RFC-003's tag to `security` and run `luria index` and `luria lint`. The lint still passes — these are warnings — and reports:
+but `RFC-003 corrects RFC-002`. Change RFC-003's tag to `security` and run `mantle publish` and `luria lint`. The lint still passes — these are warnings — and reports:
 
 ```text
 luria: 1 relation(s) assert an invariant neither end holds — either the field is missing a value that is true, or the relation is wrong (`luria reports` for the table)
@@ -283,7 +283,7 @@ Suppose another RFC proposes an incompatible approach:
 ```console
 $ luria new rfc --title "Durable jobs on an external broker" --tags runtime
 $ luria relate RFC-004 compared_against RFC-002
-$ luria index
+$ mantle publish
 ```
 
 A sibling relation allows the generated view to show that comparison without pretending `RFC-004` is the next successor. It joins the line as an `alongside:` entry, not a nested step:

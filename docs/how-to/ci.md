@@ -26,13 +26,11 @@ The actions' inputs:
 $ luria lint
 ```
 
-Lint is the check every run makes, on pull requests and on the default branch. It is not the only command that exits 1: `luria index --check` and `luria concretize --check` do too, and the generate action runs both where they apply.
+Lint is the check every run makes, on pull requests and on the default branch. It is not the only command that exits 1: `luria concretize --check` does too, and the generate action runs it where merges serialize.
 
 ## Generated views
 
-Views — the record description and configuration reference `luria index` writes, and the decision index, tag pages, reports and devlog books mantle's `publish` action writes after it — are written and committed on the default branch only. A branch carries no views of its own and is not checked for them: it carries stale views by design, and `luria lint` reads sources ([ADR-068](../../record/decisions.d/ADR-068.md)).
-
-So do not run `luria index --check` on pull requests. It runs once, in the generation job on the default branch, right after `luria index`: stale immediately after regenerating means the generator itself is broken. The generate action does exactly that when `views` is `"true"`.
+Views — the decision index, tag pages, reports, devlog books, the record description and the configuration reference, every one written by mantle's `publish` action — are written and committed on the default branch only. A branch carries no views of its own and is not checked for them: it carries stale views by design, and `luria lint` reads sources ([ADR-068](../../record/decisions.d/ADR-068.md)).
 
 [DP-2](../../record/principles.d/DP-002.md)'s rule is important here: generated shared artifacts should be written where merges serialize, not independently by every branch.
 

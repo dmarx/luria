@@ -7,16 +7,17 @@ Publishing should derive views from the record, not create a competing source.
 ## Regenerate repository views
 
 ```console
-$ luria index
+$ mantle publish
 ```
 
-luria writes no page of its own any more. Every page is mantle's
+luria writes no page of its own any more, and `luria index`, the command
+that used to, is retired ([ADR-181](../../record/decisions.d/ADR-181.md)). Every page is mantle's
 publication's: a scheme's index and its pages per value, the page of a
 scheme read as one (`render: document`), the record description, a
 journal's books, a chain's page, a pattern's outline, and any composed
 file such as CLAUDE.md ([ADR-180](../../record/decisions.d/ADR-180.md)). Each is a binding under `views.yaml`
 `files:`, written by `mantle publish` (mantle's `publish` action, run after
-`luria index`), and luria leaves that file to mantle: it doesn't write it,
+the generate action), and luria leaves that file to mantle: it doesn't write it,
 report it stale, or sweep it ([ADR-171](../../record/decisions.d/ADR-171.md)). `luria init` writes a `views.yaml`
 binding the index of each scheme it scaffolds, the page of each scheme read
 as one, the books of each journal and the record description.
@@ -151,7 +152,7 @@ place in mantle's site, so it is named as left. That is branding (`icon`,
 `logo`, `theme`), `exclude`, `page_title` and `social_cards`. And it
 deletes the status reports 2.x wrote, which have no binding to move to. A
 rerun reports nothing to move. Then add mantle's `publish` action after
-`luria index` in the generate job, as the docs workflow `luria init`
+the generate action in the generate job, as the docs workflow `luria init`
 scaffolds does, and run
 `luria lint`: a page still stamped as written by `luria index` that nothing
 binds is reported, so none is left behind as an orphan nobody regenerates.

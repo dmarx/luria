@@ -64,10 +64,9 @@ your own `CLAUDE.md`, borrow the scaffolded shape: a short map pointing at
 the record's docs, plus an invitation to run `luria --help`, beats a copy
 of either.
 
-Then build the views and take stock:
+Then take stock:
 
 ```console
-$ luria index
 $ luria lint
 ```
 
@@ -125,9 +124,10 @@ to hit.
 
 1. **On push to the default branch, `dmarx/luria/actions/generate`** runs
    `luria concretize` (assigning real numbers to merge-allocated temporary
-   codes now that merges have serialized), `luria repair` and
-   `luria index`, commits any diff as `github-actions[bot]` with a
-   `[skip ci]` message, pushes, and outputs the resulting SHA.
+   codes now that merges have serialized) and `luria repair`, commits any
+   diff as `github-actions[bot]` with a `[skip ci]` message, pushes, and
+   outputs the resulting SHA. mantle's publish action then writes the
+   pages from `views.yaml` and commits them the same way.
 2. **Then `dmarx/luria/actions/lint`** checks out that SHA, runs
    `luria lint`. The generate/lint split matters here: a checking job
    that regenerated in place would be comparing its own output against
@@ -138,8 +138,8 @@ to hit.
    the branch authored, so the review reads the repaired source and the
    author's next pull carries it — and nothing else; the lint action right
    after it checks the sources. No view is written on a branch and none is
-   needed: `luria lint` reads sources, and whether a committed view is
-   current is `luria index --check`'s question on the default branch. On a
+   needed: `luria lint` reads sources, and the views are mantle's to
+   write on the default branch. On a
    fork the token cannot push; the action warns, the lint still runs on
    the repaired tree, and the default branch repairs the source after
    merge. A repair commit pushed with `GITHUB_TOKEN` gets no

@@ -93,12 +93,11 @@ record/
   rfcs.d/README.stub
 ```
 
-The changelog and devlog come with every scaffold; `docs/rfcs/` is not scaffolded — `luria index` generates it.
+The changelog and devlog come with every scaffold; `docs/rfcs/` is not scaffolded — mantle's publication generates it, from the binding `luria init` writes in `views.yaml`.
 
-Build the views once before the first lint, because the scaffolded `docs/README.md` links pages that only `luria index` writes:
+Lint it:
 
 ```console
-$ luria index
 $ luria lint
 ```
 
@@ -147,7 +146,7 @@ It passes, and adds one line: `pending decisions: 1 undecided document(s)`. A `P
 ## 5. Generate the read view
 
 ```console
-$ luria index
+$ mantle publish
 ```
 
 The source record is authoritative; `docs/rfcs/` is a projection: an index page, plus one page per `status` and per `tags` value.
@@ -320,7 +319,6 @@ Without the `status` field, the template's `Proposed` would be reported as unche
 $ luria init
 $ luria new implementation --title "Durable worker queue" --status Shipped --tags runtime
 $ luria relate IMPLEMENTATION-001 decision DECISION-001
-$ luria index
 $ luria lint
 ```
 
@@ -398,7 +396,7 @@ patterns:
     blurb: an implementation citing a decision that is no longer in force
 ```
 
-Run `luria index`, then `luria lint`. It passes, and reports:
+Run `luria lint`. It passes, and reports:
 
 ```text
 luria: 1 match(es) of the pattern `built-on-replaced` — an implementation citing a decision that is no longer in force (`pattern-ok: built-on-replaced` in the first document acknowledges one)
