@@ -104,7 +104,7 @@ principles, and is cited rather than repeated.
 - [CLI reference](cli.md) — every command, flag by flag.
 - [Comment directives](directives.md) — acknowledging a lint finding where
   it happens, with the reason attached; also the fixture-code convention.
-- [Configuration](configuration.md) — *generated* by `luria index` from the
+- [Configuration](configuration.md) — *generated* by mantle from the
   dataclasses that parse `luria.yaml`: every key, type, and default.
 - [The record](record.md) — *generated*: the shape *this* project gave the
   machinery, what families exist, where entries are filed, and what to type

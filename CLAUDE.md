@@ -53,7 +53,6 @@ Derived from this record's configuration and its publication
 (`views.yaml`), so the list cannot miss a file luria or mantle writes, or
 name one they no longer do:
 
-- the Design principles document: `docs/design-principles.md`
 - the `bootloader` file mantle writes: `CLAUDE.md`
 - the `adr-index` file mantle writes: `docs/decisions/README.md`
 - the `adr-tags` file mantle writes: `docs/decisions/tags/{term}.md`
@@ -62,8 +61,9 @@ name one they no longer do:
 - the `devlog-books` file mantle writes: `docs/devlog`
 - the DOC documents mantle writes (`docs`), each to the file its `path` names
 - the `pending-decisions` file mantle writes: `docs/reports/pending-decisions.md`
-- the record description: `docs/record.md`
-- the configuration reference: `docs/configuration.md`
+- the [object Object] document mantle writes (`dp-document`): `docs/design-principles.md`
+- the record description mantle writes (`record`): `docs/record.md`
+- the configuration reference mantle writes (`configuration`): `docs/configuration.md`
 
 ## Developing the package
 

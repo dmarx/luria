@@ -228,14 +228,14 @@ key for that run: `--noprune_stale` turns it off.
 luria index [--check | --verify]
 ```
 
-Renders the views luria writes itself from the sources: the single
-concatenated page of a `render: document` scheme, the record and
-configuration reference pages. Writes views
-only; the sources are `luria repair`'s.
+Writes no page: every one is mantle's publication's
+([ADR-180](../record/decisions.d/ADR-180.md)), and the sources are `luria repair`'s.
+It still sweeps a view directory and says when the README still marks a
+region luria filled until 3.0.
 
-Every other page — a scheme's index and its pages per value, journal
-books, chain pages, pattern outlines, composed files — is mantle's
-publication's (`views.yaml` `files:`), written by `mantle publish`
+Every page — a scheme's index and its pages per value, the page of a
+scheme read as one, the record description, journal books, chain pages,
+pattern outlines, composed files — is mantle's publication's (`views.yaml` `files:`), written by `mantle publish`
 ([ADR-171](../record/decisions.d/ADR-171.md)). `luria index` doesn't write such a file, `--check` doesn't
 report it stale, and it isn't swept as an orphan; mantle sweeps a
 value-page binding's directory. luria reads only where each binding's file

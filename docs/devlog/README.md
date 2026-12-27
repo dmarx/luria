@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [27 Dec 03:05 — The last three pages move to mantle](2026-12.md#the-last-three-pages-move-to-mantle)
 - [26 Dec 23:54 — The configuration reference's prose moved into the record](2026-12.md#the-configuration-references-prose-moved-into-the-record)
 - [26 Dec 21:42 — luria stopped reading docs/, and the tests had been using it as scratch space](2026-12.md#luria-stopped-reading-docs-and-the-tests-had-been-using-it-as-scratch-space)
 - [25 Dec 07:26 — The 2.x status reports were the one page no stamp check saw](2026-12.md#the-2x-status-reports-were-the-one-page-no-stamp-check-saw)
@@ -62,11 +63,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-217 entries across 5 books, newest first.
+218 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 53 | 2026-12-05 | 2026-12-26 |
+| [2026-12](2026-12.md) | 54 | 2026-12-05 | 2026-12-27 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |
