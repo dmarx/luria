@@ -16,6 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 from _scheme import decision
 
 from luria import config, doc_refs, lint
+from tests._publication import bind_documents  # noqa: E402
 
 
 def project_with(project, extra: str = ""):
@@ -23,6 +24,7 @@ def project_with(project, extra: str = ""):
         merged("""
             issue_url: https://example.test/issues/{n}
             """, extra))
+    bind_documents(project)
     config.reset()
     return project
 

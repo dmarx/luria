@@ -35,16 +35,6 @@ def attrs(html: str) -> list[str]:
 
 
 
-def test_an_assembled_documents_anchors_are_ids(project, monkeypatch):
-    """The same fix on the other emitter: a `render = "document"` scheme
-    gives each source an anchor in the page it assembles into, and a citation
-    with `cite = "view"` points at it."""
-    root = _document_project(project, monkeypatch)
-    scheme = config.current().schemes["DP"]
-    page = adr_index.render_document(scheme, adr_index.load_scheme(scheme))
-    assert '<a id="dp-1"></a>' in page
-    assert "<a name=" not in page
-
 
 def test_an_anchor_reachable_only_by_name_is_a_finding(project, monkeypatch):
     """A hand-written `<a name=>` in prose somebody links to. The generator
@@ -122,18 +112,6 @@ def _journal_project(root: Path, monkeypatch) -> Path:
     config.reset()
     return root
 
-
-def _document_project(root: Path, monkeypatch) -> Path:
-    _extend(root, {"schemes": {"DP": {
-        "dir": "record/principles.d", "output": "docs/design-principles.md",
-        "render": "document"}}})
-    d = root / "record" / "principles.d"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "DP-001.md").write_text(
-        "---\nstatus: Active\ntitle: 'A principle'\nversion: 1\n"
-        "date: '2026-01-01'\n---\n\n# DP-001: A principle\n\nBody.\n")
-    config.reset()
-    return root
 
 
 def _linked_pair(root: Path, monkeypatch, anchor: str, frag: str = "here") -> Path:

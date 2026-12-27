@@ -103,7 +103,11 @@ def test_the_staleness_check_carries_the_ci_remedy(monkeypatch, project, capsys)
     asks no staleness question (ADR-068)."""
     from luria import adr_index
     decision(project, 1, "Active")
-    (project / "docs" / "decisions" / "README.md").write_text("stale\n")
+    # luria writes no view of its own since ADR-180, so the stale one is
+    # planted where `--check` reads them.
+    view = project / "docs" / "view.md"
+    view.write_text("stale\n")
+    monkeypatch.setattr(adr_index, "outputs", lambda nested=True: {view: "current\n"})
     monkeypatch.setenv("CI", "true")
 
     with pytest.raises(SystemExit):

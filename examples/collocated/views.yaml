@@ -11,4 +11,7 @@ files:
     layout: scheme-index
     scheme: ADR
     output: decisions/README.md
+  record:
+    layout: record-description
+    output: docs/record.md
 title: Collocated views

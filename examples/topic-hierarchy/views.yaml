@@ -19,3 +19,6 @@ files:
     layout: value-page
     each: NOTE.tags
     output: docs/notes/tags/{term}.md
+  record:
+    layout: record-description
+    output: docs/record.md

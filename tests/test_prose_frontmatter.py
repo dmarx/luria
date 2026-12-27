@@ -7,6 +7,7 @@
 # citation of a retired decision.
 from pathlib import Path
 from luria import config, doc_refs
+from tests._publication import bind_documents  # noqa: E402
 
 
 def _project(root: Path, monkeypatch) -> None:
@@ -24,6 +25,7 @@ def _project(root: Path, monkeypatch) -> None:
             render: document
             output: docs/design-principles.md
         """)
+    bind_documents(root)
     (root / "record" / "decisions.d" / "ADR-007.md").write_text(
         "---\nstatus: Active\ntitle: 'A decision'\ntags:\n- record\n"
         "date: '2026-01-01'\n---\n\n# ADR-007: A decision\n\nBody.\n")

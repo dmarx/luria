@@ -11,4 +11,11 @@ files:
     layout: value-page
     each: RFC.status
     output: docs/rfcs/status/{term}.md
+  spec-document:
+    layout: scheme-document
+    scheme: SPEC
+    output: docs/interfaces.md
+  record:
+    layout: record-description
+    output: docs/record.md
 title: RFCs and specs

@@ -49,6 +49,16 @@ files:
     output: docs/reports/pending-decisions.md
     layout: composition
     root: SEC-006
+  dp-document:
+    layout: scheme-document
+    scheme: DP
+    output: docs/design-principles.md
+  record:
+    layout: record-description
+    output: docs/record.md
+  configuration:
+    layout: configuration-reference
+    output: docs/configuration.md
 tables:
   pending: >-
     SELECT d.code, d.scheme, d.status, d.title, d.date,

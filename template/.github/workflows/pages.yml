@@ -52,7 +52,7 @@ jobs:
           node-version: "22"
       - id: site
         # mantle's commit, the same one the Docs workflow publishes with.
-        uses: dmarx/mantle@0dc134d94fdd95de5032d645ae2f1182fae96fe7
+        uses: dmarx/mantle@9634b51118b29bfa1f3725eae4f50805216144bf
         with:
           luria: luria>=3
       - uses: actions/upload-pages-artifact@v3

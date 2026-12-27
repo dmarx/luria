@@ -28,6 +28,7 @@ REPO = Path(__file__).resolve().parents[1]
 
 from luria import lint, view_checks  # noqa: E402
 from tests import _scheme  # noqa: E402
+from tests._publication import bind_documents  # noqa: E402
 
 
 def _listed(raw: str) -> list[str]:
@@ -99,6 +100,7 @@ def test_the_check_covers_every_scheme(project):
             Active:
               blurb: in force
         """)
+    bind_documents(project)
     path = project / "docs" / "values" / "VP-001.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     from luria import config
@@ -250,7 +252,7 @@ def generated_errors(project) -> list[str]:
 
 
 
-def test_a_stale_view_is_not_the_lint_s_question(project):
+def test_a_stale_view_is_not_the_lint_s_question(project, monkeypatch):
     """A branch carries the default branch's views, and files entries they do
     not show; that is not staleness the branch can fix, and `luria lint` runs
     there as it is. `luria index --check` asks the question on the default
@@ -266,7 +268,10 @@ def test_a_stale_view_is_not_the_lint_s_question(project):
     config.reset()
     from tests import _scheme
     _scheme.decision(project, 1, "Active")
-    (project / "docs" / "decisions" / "README.md").write_text("stale\n")
+    view = project / "docs" / "view.md"
+    view.write_text("stale\n")
+    # luria writes no view of its own since ADR-180: planted where both read.
+    monkeypatch.setattr(adr_index, "outputs", lambda nested=True: {view: "current\n"})
     assert generated_errors(project) == []
     with pytest.raises(SystemExit):
         adr_index.run(check=True)

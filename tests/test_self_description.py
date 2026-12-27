@@ -65,45 +65,19 @@ def test_a_scheme_says_what_the_family_is(tmp_path, monkeypatch):
         "    dir: record/literature.d\n"
         "    title: The reading list\n"
         "    blurb: One note per paper, recording its standing here."))
-    page = record_doc.render()
-    assert "## What each family is" in page
-    assert "**`LIT`** — The reading list" in page
-    assert "One note per paper, recording its standing here." in page
+    # The facts mantle's `record-description` lays out (ADR-180).
+    assert record_doc.families(config.current()) == [{
+        "prefix": "LIT", "title": "The reading list",
+        "blurb": "One note per paper, recording its standing here."}]
 
 
 def test_a_scheme_that_says_nothing_gets_no_section(tmp_path, monkeypatch):
-    """No table of blanks, and no heading over nothing. The document says
-    what the record is; that something is missing from it is a finding, and
-    findings go where the lint reports them (`undescribed-schemes`)."""
+    """No table of blanks: an empty list, which mantle leaves out heading
+    and all. The document says what the record is; that something is
+    missing from it is a finding, and findings go where the lint reports
+    them (`undescribed-schemes`)."""
     project(tmp_path, monkeypatch)
     assert record_doc.families(config.current()) == []
-    assert "## What each family is" not in record_doc.render()
-
-
-def test_an_empty_section_is_left_out_of_the_page(tmp_path, monkeypatch):
-    """The guard for the next section: a heading is never followed straight
-    by the next heading, whichever section comes back empty."""
-    project(tmp_path, monkeypatch)
-    page = record_doc.render()
-    lines = [ln for ln in page.splitlines() if ln.strip()]
-    for here, after in zip(lines, lines[1:]):
-        assert not (here.startswith("## ") and after.startswith("## ")), here
-    assert "A scheme's own account of itself" not in page
-
-
-def test_the_prose_lives_in_the_template_and_the_facts_in_the_module():
-    """The page is a templated view: its headings, prose and layout are in
-    `luria:record.md.j2`, and `record_doc.context` hands it data only. A
-    heading or a table written back into the module is the drift this
-    split exists to stop."""
-    from pathlib import Path
-    module = Path(record_doc.__file__).read_text(encoding="utf-8")
-    template = (Path(record_doc.__file__).parent / "view_templates"
-                / "record.md.j2").read_text(encoding="utf-8")
-    for heading in ("## Referable documents", "## What each family is",
-                    "## What an entry must carry", "## Journals",
-                    "## Settings this project changed", "*None configured.*"):
-        assert heading in template and heading not in module, heading
 
 
 def test_the_lint_names_each_scheme_that_says_nothing(tmp_path, monkeypatch):
@@ -126,7 +100,8 @@ def test_a_title_without_a_blurb_is_enough(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, BASE.replace(
         "    dir: record/literature.d",
         "    dir: record/literature.d\n    title: The reading list"))
-    assert "**`LIT`** — The reading list" in record_doc.render()
+    assert record_doc.families(config.current()) == [
+        {"prefix": "LIT", "title": "The reading list", "blurb": ""}]
 
 
 # --- the vocabulary --------------------------------------------------------

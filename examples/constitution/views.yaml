@@ -31,4 +31,11 @@ files:
     layout: journal-book
     journal: sessions
     output: docs/sessions
+  value-document:
+    layout: scheme-document
+    scheme: VALUE
+    output: docs/values.md
+  record:
+    layout: record-description
+    output: docs/record.md
 title: A constitution as a record

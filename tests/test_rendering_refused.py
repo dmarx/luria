@@ -51,8 +51,18 @@ def test_an_index_schemes_output_is_refused_too(tmp_path):
     assert "schemes.CLAIM.output" in said and "layout: scheme-index" in said
 
 
-def test_render_document_still_loads(tmp_path):
-    cfg = load(tmp_path, SCHEME + "    output: docs/claims.md\n    render: document\n")
+def test_render_document_is_refused_until_a_binding_writes_its_page(tmp_path):
+    """`render: document` still says the scheme is read as one page at
+    `output` (a `cite: view` code links into it), so the keys stay; what
+    writes the page is a views.yaml binding, and without one nothing would."""
+    text = SCHEME + "    output: docs/claims.md\n    render: document\n"
+    said = refusal(tmp_path, text)
+    assert "schemes.CLAIM.render" in said
+    assert "layout: scheme-document" in said and "docs/claims.md" in said
+    (tmp_path / "views.yaml").write_text(
+        "files:\n  claims:\n    layout: scheme-document\n    scheme: CLAIM\n"
+        "    output: docs/claims.md\n", encoding="utf-8")
+    cfg = load(tmp_path, text)
     assert cfg.schemes["CLAIM"].render == "document"
 
 

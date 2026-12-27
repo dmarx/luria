@@ -23,4 +23,7 @@ files:
     layout: journal-book
     journal: meetings
     output: docs/meetings
+  record:
+    layout: record-description
+    output: docs/record.md
 title: Many journals

@@ -42,4 +42,7 @@ files:
     - steps
     - disputed
     output: docs/disputes.md
+  record:
+    layout: record-description
+    output: docs/record.md
 title: Argument map
