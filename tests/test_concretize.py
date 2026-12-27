@@ -33,7 +33,7 @@ schemes:
 def merge_project(tmp_path, monkeypatch):
     """A record whose ADR scheme allocates at merge, with two temporary
     documents that cite each other — one bare, one wikilinked."""
-    (tmp_path / "luria.yaml").write_text(TOML)
+    (tmp_path / "luria.yaml").write_text(merged(TOML))
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "README.md").write_text(
         "# Docs\n\n- [Decisions](decisions/README.md)\n")

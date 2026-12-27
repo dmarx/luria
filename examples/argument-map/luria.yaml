@@ -90,7 +90,27 @@ chains:
     title: Uncontested lines
     blurb: Only the steps no objection challenges.
 roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
   scanned:
     scanned: true
     blurb: every file the reference scan reads, as the built-in citation check did
 pending: undecided
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

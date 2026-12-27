@@ -179,6 +179,11 @@ journals:
     title: Session log
     blurb: 'What happened in a conversation, written by the participant with the worse memory of it. Entries persist: a dated observation stays true even after the practice it describes is superseded.'
 roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
   scanned:
     scanned: true
     blurb: every file the reference scan reads, as the built-in citation check did
@@ -188,3 +193,18 @@ patterns:
     report: true
     blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was
 pending: undecided
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

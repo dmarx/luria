@@ -893,10 +893,9 @@ def upgrade_legacy_spellings() -> list[Path]:
     one, destroying exactly the provenance the field exists to hold. In-tree
     the question never arises, since `concretize` writes `formerly:` after its
     sweep; it arises here because this command runs long afterwards."""
+    from . import bindings
     cfg = current()
-    files = list(doc_files())
-    for pattern in cfg.code_globs:
-        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
+    files = bindings.files("legacy-spellings")
     changed: list[Path] = []
     seen: set[Path] = set()
     for path in files:
@@ -956,10 +955,9 @@ def legacy_spellings() -> list[str]:
     (#309), and `luria repair` upgrades it — every shape but a quotation in a
     code span or a fenced block, which stays quoted and is acknowledged
     instead (`upgrade_legacy_spellings`, #312; the directive, #314)."""
+    from . import bindings
     cfg = current()
-    files = list(doc_files())
-    for pattern in cfg.code_globs:
-        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
+    files = bindings.files("legacy-spellings")
     known: dict[tuple[str, str], int | None] = {}
     rows: list[str] = []
     seen: set[Path] = set()
@@ -1225,33 +1223,25 @@ def _apply(text: str, refs: list[Ref], source: Path, adrs: dict[int, Path],
     return "".join(out)
 
 
-def doc_files() -> list[Path]:
-    """Every file the reference rules apply to.
-
-    `*.stub` counts. A stub is the one hand-written part of a generated view,
-    and its prose lands in a page the lint then skips *because* it is
-    generated — so a bare reference written there was invisible to both checks
-    at once. `link_base` already knows where a stub renders (ADR-016)."""
+def source_files() -> list[Path]:
+    """The record's own sources: what a role's `sources: true` names
+    (ADR-tmpuydai). Every fragment target, and the files in every scheme,
+    fragment and journal directory, less generated ones — read from those
+    declarations, so a new scheme is a source the moment it is declared
+    rather than when someone remembers to add its glob (DP-003)."""
     from . import read_pass
-    return list(read_pass.shared(("doc_files", str(current().root)), _doc_files, every_write=True))
+    return list(read_pass.shared(("source_files", str(current().root)),
+                                 _source_files, every_write=True))
 
 
-def _doc_files() -> list[Path]:
+def _source_files() -> list[Path]:
     cfg = current()
-    # CONTRIBUTING.md joins the three agent-facing files, and is the reason
-    # this list is worth stating rather than deriving: it is prose that asserts
-    # this project's rules to a reader, so a reference in it is a claim like
-    # any other. It was invisible here for as long as the list was "the files
-    # an agent bootstraps from" — and it states DP-8, DP-6 and DP-3 almost
-    # verbatim while citing none of them, which is what being unscanned buys.
-    paths = [cfg.root / name for name in
-             ("README.md", "CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md")]
-    paths += [cfg.root / f.target for f in cfg.fragments.values()]
+    paths = [cfg.root / f.target for f in cfg.fragments.values()]
     # Not `paths.docs`: everything there is a page luria or mantle writes
     # (ADR-021, ADR-177), so reading it only bought files to subtract, and a
     # subtraction list that missed one let `repair` edit mantle's page
     # behind it (ADR-180). Hand-written prose belongs in the record, or in
-    # `code.globs`.
+    # a role's `paths:` (ADR-tmpuydai).
     # A scheme's directory need not sit under docs/ — the record layout puts
     # sources in `record/` (ADR-021) — so it is scanned on its own account
     # rather than by happening to be a descendant of somewhere else.
@@ -1331,11 +1321,9 @@ def _split_candidates(text: str) -> list[tuple[int, int, str, str]]:
 
 
 def _reference_files() -> list[Path]:
-    cfg = current()
-    files = list(doc_files())
-    for pattern in cfg.code_globs:
-        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
-    return list(dict.fromkeys(files))
+    """What the split-code check reads, and its repair rewrites."""
+    from . import bindings
+    return bindings.files("split-codes")
 
 
 def split_codes() -> list[str]:

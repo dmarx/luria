@@ -87,14 +87,14 @@ def rewritable_files() -> list[Path]:
     commitment (a spelling left behind in a journal is not preserved, it is a
     second name for the same document that grep and readers must both
     know), and `luria.yaml`, whose comments and blurbs cite decisions too.
-    The collected changelog and the journal entries ride in `doc_files`;
-    generated views are absent from it and are regenerated. One list, read
-    by `concretize` and `unconcretize` alike, so the two directions of a
-    rename reach the same files (DP-4)."""
+    The files are every file any role names, with checks or without
+    (ADR-tmpuydai): a temporary code left in any of them would dangle once
+    its document is numbered. Generated pages are in no role and are
+    regenerated. One list, read by `concretize` and `unconcretize` alike,
+    so the two directions of a rename reach the same files (DP-4)."""
+    from . import bindings
     cfg = current()
-    files = list(doc_refs.doc_files())
-    for pattern in cfg.code_globs:
-        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
+    files = bindings.named_files()
     if (config_file := cfg.root / CONFIG_NAME).is_file():
         files.append(config_file)
     seen: set[Path] = set()

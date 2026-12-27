@@ -101,7 +101,9 @@ def run(*paths: str, fix: bool = False, links_only: bool = False) -> None:
 
     Completion is whole-record: it reads every document of a scheme to know
     what is missing, so PATHS narrows the linking only."""
-    files = [Path(p).resolve() for p in paths] or doc_refs.doc_files()
+    from . import bindings
+    from .check_names import LINKING
+    files = [Path(p).resolve() for p in paths] or bindings.files(*LINKING)
     total, _ = linkify_files(files, fix)
     verb = "linked" if fix else "would link"
     print(f"{verb} {total} reference(s) in {len(files)} file(s)")

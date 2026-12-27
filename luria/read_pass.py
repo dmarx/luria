@@ -53,7 +53,7 @@ def shared(key: tuple, build: Callable[[], Any], every_write: bool = False) -> A
     """`build()`'s value, once per pass and write generation for `key`;
     built fresh on every call outside a pass. `every_write` keys it on every
     write this process makes, not only a scheme document's: for what lists
-    or stats the whole corpus (`doc_refs.doc_files`, `ref_status`)."""
+    or stats the whole corpus (`bindings`, `ref_status`)."""
     from . import writes
     held = _PASS
     if held is None:

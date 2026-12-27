@@ -66,11 +66,11 @@ def broken(files: list[Path] | None = None) -> tuple[list[str], list[str]]:
     not committed, a path a downstream consumer creates — so each one is either
     acknowledged or reported, never silent and never an error (ADR-035).
     """
-    from . import directives, doc_refs
+    from . import bindings, directives, doc_refs
     cfg = current()
     flagged: list[str] = []
     stale: list[str] = []
-    for path in files if files is not None else doc_refs.doc_files():
+    for path in files if files is not None else bindings.files("broken-targets"):
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):

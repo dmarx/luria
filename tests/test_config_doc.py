@@ -113,7 +113,7 @@ def test_page_is_registered_as_generated():
     page = cfg.root / "docs" / "configuration.md"   # views.yaml `files.configuration`
     assert cfg.is_generated(page)
     assert page not in __import__(
-        "luria.doc_refs", fromlist=["doc_files"]).doc_files()
+        "luria.bindings", fromlist=["files"]).files("bare-references")
 
 
 

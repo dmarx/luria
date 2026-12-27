@@ -9,7 +9,7 @@ import datetime as dt
 import sys
 from pathlib import Path
 
-from _config import merged
+from _config import code_role, merged
 from _scheme import decision
 
 from luria import adr_pending as pending
@@ -74,7 +74,7 @@ def test_citation_counts_come_from_the_reference_scan(project):
     decision(project, 2, "Proposed")
     (project / "notes.md").write_text("we follow ADR-002 here\n")
     path = project / "luria.yaml"
-    path.write_text(merged(path.read_text(), {"code": {"globs": ["notes.md"]}}))
+    path.write_text(merged(path.read_text(), code_role("notes.md")))
     from luria import config
     config.reset()
     r, = pending.pending()
@@ -90,7 +90,7 @@ def test_every_scheme_is_covered(project):
     a report covering one scheme goes blind the day a second is configured."""
     from _scheme import decision
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
         pending: undecided
         vocabularies:
@@ -110,7 +110,7 @@ def test_every_scheme_is_covered(project):
               status:
                 vocabulary: statuses
                 groups: {undecided: {tags: [Deferred]}}
-        """)
+        """))
     bind_documents(project)
     from luria import config
     config.reset()

@@ -48,7 +48,7 @@ from . import writes
 # `<!--` for prose, `#` for everything else. Crude and deliberate: a directive
 # has to OPEN its comment, so the only question is which marker opens one here,
 # and the two shapes cover every file a record scans. A `.js` or `.rs` file
-# takes `#` wrongly — but `code.globs` naming one is a project whose config
+# takes `#` wrongly — but a role naming one is a project whose config
 # says so, and this fails visibly rather than writing a directive that parses
 # as nothing.
 def _comment(path: Path, body: str) -> str:

@@ -33,16 +33,22 @@ summary: >-
 
 luria's text checks read a file's text whatever kind of file it is: the
 codes it cites, the links it makes, the way it spells them. Each one reads a
-file list fixed in Python, and the lists disagree:
+file list fixed in Python. There are four lists, and they disagree:
 
-- `doc_refs.doc_files()` names `README.md`, `CLAUDE.md`, `AGENTS.md`,
-  `CONTRIBUTING.md`, every fragment target, and the files in every scheme,
-  fragment and journal directory. The wikilink check, the bare-reference
-  check, broken link targets, the anchor check, `link --fix` and
-  `repair`'s linking read this list.
-- `doc_files()` plus `code.globs` is what citation status, split codes,
-  legacy spellings and `concretize`'s renumbering read
-  (`doc_refs._reference_files()`, `ref_status._scanned_files()`).
+- **The sources**, `doc_refs.doc_files()`: `README.md`, `CLAUDE.md`,
+  `AGENTS.md`, `CONTRIBUTING.md`, every fragment target, and the files in
+  every scheme, fragment and journal directory, less generated ones. The
+  wikilink, bare-reference, anchor and broken-target checks read it, and
+  so do `link --fix` and `repair`'s linking.
+- **The sources plus `code.globs`**: split codes, legacy spellings and
+  `concretize`'s renumbering.
+- **The reference scan**, `ref_status.scanned_files()`: the sources less
+  journals, uncollected fragments and scheme templates, plus `code.globs`,
+  plus every role's files. Unresolved codes, foreign temporary codes,
+  unresolved citations and hand-written URLs are reported from it. It is
+  also the record's index of what cites what, which patterns, the pending
+  report and the export read.
+- **`.github/workflows/*.y*ml`**, named in `workflow-temp-codes` itself.
 
 So a file named in `code.globs` has its codes checked but not its links
 ([#520](https://github.com/dmarx/luria/issues/520)). Since [ADR-180](ADR-180.md) luria reads nothing under `docs/`, and the advice for a
@@ -115,38 +121,62 @@ to lists in code.
    is the exception. It runs over every file any role names, whether or
    not the role has checks: a temporary code left unrenumbered in any file
    is a dangling citation, so renumbering is not optional for any file.
-5. **Refused, not skipped.** When the config loads, these are refused,
-   each with what to change:
+5. **The reference scan reads what the citation checks are bound to.**
+   Its files are every file bound to `unresolved-codes`,
+   `foreign-temp-codes` or `hand-written-urls`,
+   plus every role's files, as [ADR-167](ADR-167.md) already has it. Journals,
+   uncollected fragments and scheme templates stay out of it wherever they
+   are bound, because what they cite is true of when they were written.
+   Each citation check then reports only on the files bound to it. A
+   `scanned: true` role still names the scan's files, so it may not name
+   checks itself.
+6. **Refused, not skipped.** When the config loads, these are refused,
+   each with what to change: a bundle that names an unknown check, names
+   itself through other bundles, or is empty; a bundle no role names; and
+   a role naming an unknown bundle. Two more need the tree, so `luria
+   lint` reports them as violations rather than every command globbing at
+   load:
    - a role with `checks:` that matches no file;
-   - a bundle no role names;
-   - a role whose globs match a file luria or mantle generates. [ADR-180](ADR-180.md)
-     holds: luria reads no generated page, and a role is how it would
-     start to.
-6. **Visible.** `luria lint --explain PATH` prints the roles that name a
+   - a role whose `paths:` match a file luria or mantle generates.
+     [ADR-180](ADR-180.md) holds: luria reads no generated page, and a role is how it
+     would start to. `sources: true` leaves generated files out, as
+     `doc_files()` does now.
+
+   A record that binds no check at all is a violation too, naming the
+   upgrade: with no built-ins, its text checks would otherwise run over
+   nothing and pass.
+7. **Visible.** `luria lint --explain PATH` prints the roles that name a
    file, their bundles, and the checks those resolve to. The generated
    configuration reference lists every bundle and role with what it
    resolves to, from the export, so no prose copy of the bindings exists.
-7. **Selectable.** `luria lint --checks NAME` runs one bundle or one check,
+8. **Selectable.** `luria lint --checks NAME` runs one bundle or one check,
    and `--role NAME` runs one role's bindings. Each runs over its whole
    file set. A CI job can run `references` while another runs `prose`, and
    the union of the jobs is the full lint.
-8. **Severity is unchanged.** `lint.fail_on` stays keyed by check class.
+9. **Severity is unchanged.** `lint.fail_on` stays keyed by check class.
    A check fails the run wherever it fires, whichever role brought it
    there.
-9. **Out of scope.** Record checks, which read documents as nodes
+10. **Out of scope.** Record checks, which read documents as nodes
    (`one-sided-relations`, `broken-chains`, `inert-status` and the like),
    keep their scheme and relation scoping. A declared pattern keeps the
    role its `match:` names, as `retired-citations` names `scanned`, and is
    not a bundle member. `--quick` keeps its meaning.
-10. **Migration.** `luria upgrade check-bundles` writes today's behaviour
-    into the config: a `references` bundle and a `prose` bundle with
-    today's exact members, a `sources` role carrying `prose` and the four
-    agent files, and a `code` role carrying `references` from
-    `code.globs`. It then deletes `code.globs`, which the loader refuses
-    from then on, naming the upgrade. A record's lint findings must be
-    the same before and after the upgrade, file for file, and the upgrade's
-    tests assert that on luria's own record and the examples. `luria
-    init` writes the same tables into a new record.
+11. **Migration.** `luria upgrade check-bundles` writes today's four lists
+    into the config as bundles and roles:
+    - `cited`: the reference scan's classes;
+    - `code`: `cited`, split codes and legacy spellings;
+    - `prose`: `code` and the four link checks;
+    - `workflow`: `workflow-temp-codes`.
+
+    Roles carry them: a `sources` role with `sources: true` and whichever
+    agent files exist and are not generated, carrying `prose`; a `code`
+    role from `code.globs`, carrying `code`; `cited` added to each role
+    that names paths; and a `workflows` role when workflow files exist. It
+    then deletes `code.globs`, which the loader refuses from then on,
+    naming the upgrade. A record's lint findings must be the same before
+    and after the upgrade, file for file, and the upgrade's tests assert
+    that on luria's own record and the examples. `luria init` writes the
+    same tables into a new record.
 
 ## Alternatives considered
 
@@ -194,6 +224,11 @@ to lists in code.
   `lint`, `link_targets`, `link_refs`, `anchors`, `ref_status`, `repair`,
   `concretize` and `migrate`. Each one's output on luria's record must
   match before and after, which the parity test shows.
+- `concretize` renumbers in files it skipped before: a role's files, such
+  as a record's briefs, whose temporary codes were left to dangle; and,
+  where a record binds them, workflow files. A workflow citing a
+  temporary code then makes the generation job's push fail rather than
+  leave the citation dangling. `workflow-temp-codes` still says so first.
 - `--explain` and the configuration reference need the export to carry
   the resolved bindings. That is an addition to the export schema, so it
   needs a mantle change too.
