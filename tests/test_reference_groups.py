@@ -81,18 +81,6 @@ def test_a_reference_is_not_grouped_unless_it_says_so(tmp_path, monkeypatch):
     a page per target for every one of them would be noise."""
     root = project(tmp_path, monkeypatch)
     assert "area" not in config.current().schemes["RFC"].grouped_fields
-    assert not any(p.parent == root / "docs/rfcs/area"
-                   for p in builder.outputs())
-
-
-def test_a_code_that_resolves_to_nothing_gets_no_page(tmp_path, monkeypatch):
-    """The lint already reports it; a page would publish the mistake, which
-    is what a closed vocabulary's unknown value gets too."""
-    root = project(tmp_path, monkeypatch, group=True)
-    _doc(root / "record/rfcs.d/RFC-004.md", "RFC-004", "Typo",
-         "area: AREA-099\n")
-    config.reset()
-    assert root / "docs/rfcs/area/AREA-099.md" not in builder.outputs()
 
 
 

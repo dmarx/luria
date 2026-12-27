@@ -12,7 +12,7 @@
 # a decision, because principles are expected to be reworded. Why: LU-ADR-013.
 #
 # This frontmatter is the ONLY place these facts live. `docs/design-principles.md`
-# is generated from it — never edit that file by hand; run `luria index`.
+# is generated from it — never edit that file by hand; mantle rebuilds it.
 # Why: LU-ADR-012.
 
 # Same vocabulary as a decision: Active | Proposed | Deferred |

@@ -12,8 +12,8 @@
 # than for a decision, because principles are expected to be reworded.
 #
 # This frontmatter is the ONLY place these facts live. `docs/design-principles.md`
-# is generated from it (ADR-012) — never edit that file by hand; run
-# `luria index`.
+# is generated from it (ADR-012) — never edit that file by hand; mantle
+# rebuilds it on the default branch.
 
 # Same vocabulary as a decision (ADR-003): Active | Proposed | Deferred |
 # Superseded | Rejected; a qualifying note goes in `status_note:`. A principle that stops being

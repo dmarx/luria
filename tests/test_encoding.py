@@ -79,7 +79,6 @@ def test_a_generated_view_is_utf_8_whatever_the_console_is(tmp_path):
                               text=True)
 
     assert run("init").returncode == 0, "init crashed under an ASCII locale"
-    assert run("index").returncode == 0, "index crashed under an ASCII locale"
     assert run("lint").returncode == 0
 
     # luria writes no view of its own since ADR-180; the scaffold is what

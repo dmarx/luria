@@ -2691,10 +2691,10 @@ class Config:
     #
     # This lived under `site` for as long as publishing was the only
     # thing that needed it. It isn't a site fact: it says this project contains
-    # other projects, which is what `luria index` needs in order to regenerate
-    # their views and what `--check` needs in order to notice a stale one. A
-    # key that `index` has to reach into the site table to read is DP-16's
-    # awkwardness — a distinction the layout had stopped expressing.
+    # other projects, which is what the lint needs in order to read them as
+    # records of their own. A key that a command has to reach into the site
+    # table to read is DP-16's awkwardness — a distinction the layout had
+    # stopped expressing.
     include_records: tuple[str, ...] = ()
     # The reference fields that carry dependence, and the dependents at which
     # an undecided document is `load-bearing` (`reliance.py`).
@@ -2723,10 +2723,10 @@ class Config:
         """Directories matched by `include_records` that are really records.
 
         One authoritative answer, because three callers need it and they must
-        agree: `luria index` regenerates these, `luria index --check` compares
-        them, and `luria site` mounts them. Two implementations of "which
-        directories are nested records" would drift into a state where a record
-        is published but never regenerated (DP-4).
+        agree: the lint reads these and the stamp check accounts for their
+        pages. Two implementations of "which directories are nested records"
+        would drift into a state where a record is read by one and not the
+        other (DP-4).
 
         A match without a `luria.yaml` is skipped rather than failed —
         `examples/*` is the natural way to write "every example", and a stray
@@ -2830,7 +2830,7 @@ class Config:
         citation of everything it lists, and the page could never converge."""
         files: set[Path] = set()
         dirs: set[Path] = set()
-        # The configuration reference (`luria index` renders it from this
+        # The configuration reference (mantle renders it from this
         # module's own dataclasses). Generated for the usual reason — a
         # hand-written copy of a schema drifts — and flagged here for a second
         # one: the page is *made* of example codes, and `doc_refs.doc_files`
@@ -2854,7 +2854,7 @@ class Config:
             # `inactive-ok:` written there is erased by the next build.
             # Worse, the page is written in the same pass that renders the
             # report, so the report saw the *previous* run's copy and
-            # `luria index` stopped converging.
+            # the build stopped converging.
             files.add(s.output)
         dirs.update(j.output for j in self.journals.values())
         # What mantle's publication writes is generated as much as what
@@ -3193,8 +3193,9 @@ def _publication(root: Path, schemes: dict | None = None) -> dict:
 
     luria does not interpret the publication: what a binding lays out is
     mantle's to say and to check. It reads where each file lands, so that
-    `luria index` does not write a second copy of it, report mantle's copy
-    stale, or sweep it out of a view directory as an orphan (ADR-171). The
+    the lint does not report mantle's copy as a stray, and a `render:
+    document` scheme is refused while nothing writes its page (ADR-171,
+    ADR-180). The
     alternative, naming the same paths again in luria.yaml, is a
     hand-maintained projection of views.yaml (DP-003). A `documents` binding
     names no file of its own: each of its scheme's documents names where it

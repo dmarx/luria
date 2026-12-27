@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, config, contract, doc_refs, lint, ref_status, view_checks
+from luria import adr_index, config, contract, doc_refs, lint, ref_status
 from luria.config import current
 
 
@@ -237,5 +237,3 @@ def test_effective_values_apply_the_default_without_touching_the_source(tmp_path
 
 # --- a page per value ------------------------------------------------------
 
-def rendered(root: Path) -> dict[Path, str]:
-    return adr_index.outputs()

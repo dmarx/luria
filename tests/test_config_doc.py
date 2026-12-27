@@ -115,11 +115,6 @@ def test_page_is_registered_as_generated():
         "luria.doc_refs", fromlist=["doc_files"]).doc_files()
 
 
-def test_luria_writes_the_page_nowhere():
-    """mantle's publication writes it (ADR-180)."""
-    from luria import adr_index
-    assert current().config_doc not in adr_index.outputs()
-
 
 def test_the_facts_are_deterministic():
     """A committed page checked for staleness must be a pure function of the

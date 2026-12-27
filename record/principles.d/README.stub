@@ -18,7 +18,7 @@ applies to the next one.
 Add a principle on the *second* re-derivation of the same reasoning — one
 instance is a decision, a pattern is a principle.
 
-<!-- GENERATED below this line by `luria index`, from the fragments in
+<!-- GENERATED below this line, from the fragments in
      docs/principles/. Edit those, not this file. -->
 
 ---

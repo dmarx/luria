@@ -1,5 +1,6 @@
 # The generation half of the recommended docs workflow (ADR-029): repair the
-# sources, regenerate luria's views, commit each where it belongs as the bot,
+# sources, concretize and resolve where merges serialize, commit each where it
+# belongs as the bot,
 # and hand the checking job the SHA it must read. This action is the single
 # authoritative implementation of the commit/push/handoff logic — the template
 # workflow and luria's own CI both use it rather than restating it, because a
@@ -8,9 +9,10 @@
 # Two commit points (LU-ADR-068). A source repair — a bare code linked,
 # a journal entry's `created:` filled from its path — touches only the files
 # a branch itself authored, so it is committed onto the branch, where the
-# review reads it. A view — the decision index, the devlog book — is a shared
-# file every branch would rewrite, so it is committed on the default branch
-# only, and two branches never conflict on one.
+# review reads it. A shared file every branch would rewrite — a renumbering,
+# the lockfile — is committed on the default branch only, and two branches
+# never conflict on one. luria writes no view (LU-ADR-180): mantle's publish
+# action, run after this one, writes every page.
 #
 # Caller contract:
 #   - Check out the repository FIRST, on a branch the bot can push to: the
@@ -26,15 +28,14 @@
 #     with GITHUB_TOKEN does not retrigger workflows, so a lint in a separate
 #     workflow would keep a red it can never clear.
 #   - On a pull request, pass `views: "false"` and run the lint action in
-#     the SAME job: the repairs are pushed, no view is written, the views
-#     are rendered in memory and checked (`verify`), and the lint reads
-#     sources (LU-ADR-068).
+#     the SAME job: the repairs are pushed and the lint reads sources
+#     (LU-ADR-068).
 name: luria docs generate
 description: >-
   Run luria's source repairs (`luria repair`) and, on the default branch,
-  regenerate its derived views (`luria index`), committing each where it
-  belongs as github-actions[bot]: repairs onto the branch that authored the
-  sources, views on the default branch only (LU-ADR-068). Outputs the SHA a
+  its concretize and resolve steps, committing each where it belongs as
+  github-actions[bot]: repairs onto the branch that authored the sources,
+  the rest on the default branch only (LU-ADR-068). Outputs the SHA a
   downstream checking job must read.
 inputs:
   pip-spec:
@@ -55,9 +56,9 @@ inputs:
     default: "false"
   resolve:
     description: >-
-      "true" runs `luria-sources resolve` before the views are written, so
-      what upstream says each identifier is gets recorded in
-      `remotes.lock.json` and committed with them. Pass true ONLY where merges
+      "true" runs `luria-sources resolve`, so what upstream says each
+      identifier is gets recorded in `remotes.lock.json` and committed in
+      the default-branch commit. Pass true ONLY where merges
       serialize — the push-to-default-branch run — for the same reason
       `concretize` is passed there and nowhere else (DP-002): the lockfile is
       a shared artifact, and a branch that writes it is a branch every other
@@ -80,24 +81,16 @@ inputs:
     default: "bundled"
   views:
     description: >-
-      "true" regenerates the views and commits and pushes them together with
-      the repairs — the push-to-default-branch shape, where merges serialize.
-      "false" — the pull-request shape — commits and pushes the source
-      repairs alone and writes no view: a branch carries none and is not
-      checked for one; run the lint action in the SAME job afterwards.
-    default: "true"
-  verify:
-    description: >-
-      "true" runs `luria index --verify` after the views step: luria's own
-      views rendered in memory, nothing written, and what only the
-      rendering can show reported — a hand-written file in the reports
-      directory, a fragment link that reaches nothing (LU-ADR-166). The lint
-      renders nothing, so on a pull request this is where those are checked.
-      mantle's pages are mantle's to check (LU-ADR-171). "false" skips it.
+      "true" is the push-to-default-branch shape, where merges serialize:
+      the repairs and whatever concretize and resolve wrote are committed
+      and pushed together. The name is from when luria wrote views here;
+      it writes none now (LU-ADR-180). "false" — the pull-request shape —
+      commits and pushes the source repairs alone; run the lint action in
+      the SAME job afterwards.
     default: "true"
   commit-message:
     description: >-
-      Commit message for the default-branch commit (repairs and views). The
+      Commit message for the default-branch commit (repairs, renumbering, lockfile). The
       default carries GitHub's skip marker so the bot's push does not trigger
       a fresh workflow run; keep that property if you override it.
     default: "docs: regenerate views [skip ci]"
@@ -170,8 +163,8 @@ runs:
           fi
           git push
         fi
-    # Before the views, so the lockfile it writes is staged into the same
-    # commit rather than left dirty for the next run to find.
+    # Before the commit, so the lockfile it writes is staged into it rather
+    # than left dirty for the next run to find.
     - if: ${{ inputs.resolve == 'true' && inputs.sources-pip-spec != '' }}
       shell: bash
       env:
@@ -185,22 +178,19 @@ runs:
     - if: ${{ inputs.resolve == 'true' }}
       shell: bash
       run: luria-sources resolve
-    - if: ${{ inputs.views == 'true' }}
-      shell: bash
-      run: luria index
     - id: commit
       shell: bash
       env:
         # A fork PR's GITHUB_TOKEN is read-only; pushing would 403 on
         # something that is not the contributor's fault. Skipping the commit
-        # leaves HEAD at the un-regenerated SHA, which is exactly what makes
-        # the staleness check downstream fire for forks.
+        # leaves HEAD at the checked-out SHA, and the lint downstream reads
+        # the tree as the fork wrote it.
         CAN_PUSH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         COMMIT: ${{ inputs.views }}
         MSG: ${{ inputs.commit-message }}
       run: |
         if [ "$COMMIT" != "true" ]; then
-          echo "luria views neither written nor committed on a branch (views: false)."
+          echo "nothing committed beyond the repairs on a branch (views: false)."
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           exit 0
         fi
@@ -208,9 +198,9 @@ runs:
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git add -A
         if git diff --staged --quiet; then
-          echo "luria views already current — nothing to commit."
+          echo "luria changed nothing — nothing to commit."
         elif [ "$CAN_PUSH" != "true" ]; then
-          echo "::warning::luria views are stale and this is a fork PR — run 'luria index' and commit the result"
+          echo "::warning::luria changed files on this fork PR and cannot push them — run 'luria repair' and commit the result"
           git reset -q
         else
           git commit -m "$MSG"
@@ -220,19 +210,6 @@ runs:
           git push
         fi
         echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-    # The generator itself is the thing that can still fail: stale immediately
-    # after regenerating means luria is broken or non-idempotent. This is the
-    # one staleness check there is (LU-ADR-068) — the lint reads sources.
-    - if: ${{ inputs.views == 'true' }}
-      shell: bash
-      run: luria index --check
-    # What only the rendering can show (LU-ADR-166). The lint reads
-    # sources and renders nothing, so this is where a broken template or a
-    # dead fragment link is caught — on a branch before it merges, with no
-    # view written, and on the default branch against the views just made.
-    - if: ${{ inputs.verify == 'true' }}
-      shell: bash
-      run: luria index --verify
     # The trunk's guard (LU-ADR-049): where concretization runs, a temporary
     # code surviving it means the concretizer is broken — fail here, at the
     # serialization point, not in some later reader's checkout.

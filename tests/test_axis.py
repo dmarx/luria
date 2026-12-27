@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index as builder, config, lint
+from luria import config, lint
 
 BASE = """
 issue_url: https://example.test/issues/{n}
@@ -97,8 +97,6 @@ def test_a_scheme_with_no_axis_renders_no_categories(tmp_path, monkeypatch):
     had `tags` whether it wanted one or not."""
     root = project(tmp_path, monkeypatch, "", front="tags:\n- record\n")
     assert config.current().schemes["SCENE"].axis == ""
-    out = builder.outputs()
-    assert not [p for p in out if "/tags/" in p.as_posix()]
     errors: list[str] = []
     lint.check_frontmatter(errors)
     assert not [e for e in errors if "tags" in e], errors
@@ -195,8 +193,6 @@ def test_a_closed_fields_unknown_value_gets_neither(tmp_path, monkeypatch):
     is already reporting the value."""
     root = project(tmp_path, monkeypatch, BOTH,
                    front="tags:\n- record\nworlds:\n- Z\n")
-    out = builder.outputs()
-    assert (root / "docs/scenes/worlds/Z.md") not in out
     errors: list[str] = []
     lint.check_contracts(errors)
     assert any("Z" in e for e in errors), errors

@@ -20,7 +20,7 @@ a `history:` entry saying what the previous version claimed. Nothing here is
 frozen; it is only un-silently revisable. Luria's own record carries worked
 examples of both: [LU-ADR-019](https://github.com/dmarx/luria/blob/main/record/decisions.d/ADR-019.md).
 
-<!-- GENERATED below this line by `luria index` — edit README.stub instead. -->
+<!-- GENERATED below this line — edit README.stub instead. -->
 
 ## By tag
 

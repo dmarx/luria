@@ -16,7 +16,7 @@ Repairs and views are two commands because they land in two places. A
 source repair touches only the files a branch itself authored, so a
 generation job commits it onto the branch, where the review reads it. A view
 is a shared file every branch would rewrite, so it is committed on the
-default branch only (`luria index`). Idempotence is load-bearing: the job
+default branch only (mantle's publish action, ADR-171). Idempotence is load-bearing: the job
 that pushes a repair runs again on the commit it pushed, and a second run
 must find nothing to do.
 """

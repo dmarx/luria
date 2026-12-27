@@ -2,8 +2,7 @@
 
 {views}
 
-Each of these is **generated**: luria's by `luria index`, the rest by
-`mantle publish` from `views.yaml`. The list above is
+Each of these is **generated**, by `mantle publish` from `views.yaml`. The list above is
 [written by `luria init` from this project's own
 `luria.yaml`](https://github.com/dmarx/luria/blob/main/record/decisions.d/ADR-048.md),
 so it names the views this record actually renders; edit it freely

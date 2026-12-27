@@ -166,9 +166,8 @@ def run(check: bool = False) -> None:
         writes.unlink(src)
         print(f"{old} → {new}")
 
-    # No view is rendered here. Concretizing rewrites the
-    # sources; whether the views are re-derived after it, and which
-    # publication's, is the caller's to say by running `luria index`.
+    # No view is rendered here. Concretizing rewrites the sources; the
+    # pages over them are mantle's publication's to rewrite (ADR-171).
 
 
 if __name__ == "__main__":

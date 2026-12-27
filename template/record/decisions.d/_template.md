@@ -13,7 +13,7 @@
 #   Why: LU-ADR-013.
 #
 # This frontmatter is the ONLY place these facts live. The index and the per-tag
-# pages are generated from it — never edit them by hand; run `luria index`.
+# pages are generated from it — never edit them by hand; mantle rebuilds them.
 # Why: LU-ADR-004.
 
 # Active | Proposed | Deferred | Superseded | Rejected. Supersede when the

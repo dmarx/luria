@@ -81,7 +81,7 @@ def fix_anchors(fix: bool = False) -> int:
         return 0
     changed = 0
     for path, text in docs.items():
-        # Never a view: the next `luria index` overwrites it, so a repair
+        # Never a view: the next build overwrites it, so a repair
         # written there is a repair that vanishes. The generator emits `id`.
         if cfg.is_generated(path):
             continue

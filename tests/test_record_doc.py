@@ -149,16 +149,6 @@ def test_family_tables_stay_out_of_the_settings_diff(unusual):
         assert f"`{family}" not in text
 
 
-def test_the_facts_are_the_same_after_luria_has_run(unusual):
-    """Idempotence, and it has bitten once: a first draft asked the
-    filesystem whether each path was a directory, so a directory a run
-    created flipped a trailing slash — the page rendered, was written, and
-    then compared unequal to itself. `luria index && luria lint` on a fresh
-    `luria init` is where it surfaced."""
-    first = facts()
-    adr_index.run()
-    assert facts() == first
-
 
 def test_the_page_lands_where_the_docs_surface_is(unusual):
     assert current().record_doc == unusual / "documentation" / "record.md"

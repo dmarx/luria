@@ -8,7 +8,6 @@
     luria ack           write an acknowledgement directive from the scan,
                         with a reason you supply; no code, no reason, and it
                         prints what could be acknowledged instead
-    luria index         regenerate luria's own views (the rest are mantle's)
     luria new [kind]    scaffold an entry: the journal by default, or any
                         configured scheme or fragment dir (adr, dp, changelog)
     luria relate        write a relation into an existing document's
@@ -52,7 +51,7 @@ import sys
 
 import fire
 
-from . import (ack, adr_index, collect, concretize, export, facts, init,
+from . import (ack, collect, concretize, export, facts, init,
                link_refs, lint, migrate, new, relate, release_notes, remotes,
                repair, unconcretize, upgrade)
 
@@ -61,7 +60,6 @@ COMMANDS = {
     "link": link_refs.run,
     "repair": repair.run,
     "ack": ack.run,
-    "index": adr_index.run,
     "new": new.run,
     "relate": relate.run,
     "concretize": concretize.run,
@@ -84,6 +82,17 @@ CI_COMMANDS = {
     "collect": ("luria.collect", "assemble fragments into their views"),
     "release-notes": ("luria.release_notes",
                       "print a version's changelog section"),
+}
+
+
+# A command that is gone, and what to do instead. Fire's own answer to an
+# unknown command names none of that, and a CI step that ran it would fail
+# with nothing to go on (DP-001).
+RETIRED = {
+    "index": ("luria writes no view: mantle's publication (views.yaml) "
+              "writes every page, and the fragment-link check `--verify` ran "
+              "is part of `luria lint` (ADR-tmpsxskv). Delete the step, and "
+              "`verify:` from any call to the generate action."),
 }
 
 
@@ -111,6 +120,10 @@ def main() -> int:
     _survivable_console()
     from .timing import timed
     from .config import ConfigError
+    if sys.argv[1:2] and sys.argv[1] in RETIRED:
+        print(f"luria {sys.argv[1]}: retired. {RETIRED[sys.argv[1]]}",
+              file=sys.stderr)
+        return 2
     try:
         with timed("command " + " ".join(sys.argv[1:2] or ["(none)"])):
             fire.Fire(COMMANDS, name="luria")

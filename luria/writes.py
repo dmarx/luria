@@ -14,7 +14,7 @@ So a write tells the caches, rather than hoping the clock does:
 `write_text` and `unlink` do the write, then `wrote`, which drops what is
 cached about that path and, when it is a scheme document, bumps the
 generation that the corpus-wide caches are keyed on. A generated view is
-not a scheme document, so `luria index` writing a few hundred of them
+not a scheme document, so writing a few hundred of them
 leaves the facts alone.
 
 `tests/test_writes.py` holds every module in `luria/` to this door: a

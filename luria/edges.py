@@ -22,7 +22,7 @@ inferred it from the `by CODE` shape of a status note instead, and were
 corrected on review: a field is concrete and checkable, and inferring a
 relation from free text is strictly weaker — it makes the author's prose
 conform to a shape the tool happens to recognise. The old note shape is
-read once more, by `luria index`, as the repair that fills the field.
+read once more, by `luria repair`, as the repair that fills the field.
 
 Consumers: the site renders each page's edges both ways (#141). A remote
 code is never an edge — the graph has no node for it to land on (ADR-016).
