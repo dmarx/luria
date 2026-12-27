@@ -68,6 +68,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 
 - `parts` — optional, one or more `SEC` codes when present (luria.yaml: schemes.SEC.references.parts)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SEC.fields.status; vocabulary 'statuses': values)
+- `configuration` — optional (luria.yaml: schemes.SEC.fields.configuration) — *The part of the configuration reference this passage's prose is for: a table's class (`Scheme`), a plain table (`paths`, or `luria` for the top level), or the page's `opening` or `closing`. Read by `luria/config_doc.py`, which joins it to the schema's sections.*
 
 **`DOC`**
 
