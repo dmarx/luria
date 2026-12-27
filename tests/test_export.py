@@ -203,3 +203,19 @@ def test_the_record_description_is_carried_as_luria_derives_it(project):
     assert name == "record"
     assert json.loads(facts) == json.loads(json.dumps(record_doc.context(current())))
     assert {"schemes", "contracts", "filing", "settings"} <= set(json.loads(facts))
+
+
+def test_the_configuration_reference_is_carried_only_where_the_schema_is(project):
+    """A project that installs luria carries no configuration reference: the
+    schema is luria's, described in luria's own tree (ADR-059)."""
+    decision(project, 1, "Active")
+    out = export.write(project / "record.sqlite")
+    assert [n for (n,) in rows(out, "SELECT name FROM descriptions")] == ["record"]
+
+
+def test_luria_s_tree_carries_its_configuration_reference(tmp_path):
+    """Its passages joined to the schema's sections, as the page lays out."""
+    from luria import config_doc
+    out = export.write(tmp_path / "record.sqlite")
+    [(facts,)] = rows(out, "SELECT facts FROM descriptions WHERE name = 'configuration'")
+    assert json.loads(facts) == json.loads(json.dumps(config_doc.facts()))

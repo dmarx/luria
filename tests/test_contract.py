@@ -241,9 +241,10 @@ def test_the_shipped_record_is_clean_through_the_contract():
         # Every shipped scheme of decisions and principles declares its
         # successor and, where the record uses it, `influenced_by`; ADR its
         # tag axis too. A passage (SEC) is revised in place and declares the
-        # parts it composes instead.
+        # parts it composes instead, and the part of the configuration
+        # reference it describes (ADR-180).
         if scheme.prefix == "SEC":
-            assert sorted(declared) == ["parts", "status"], declared
+            assert sorted(declared) == ["configuration", "parts", "status"], declared
             continue
         # A documentation page (DOC) is revised in place and names the file
         # mantle writes it to.
