@@ -85,10 +85,7 @@ The configuration is the declaration of the record shape; initialization follows
 
 ## 4. Give each entry frontmatter
 
-Two things fail the lint from the first run, and neither is a warning you can defer:
-
-- every file in the scheme's `dir` without YAML frontmatter (`no YAML frontmatter (see _template.md)`);
-- every page directly in `docs/`, or in a docs subdirectory that is not a scheme or view directory, that `docs/README.md` does not link (`missing index entry for incident-2026-04.md`).
+One thing fails the lint from the first run, and it is not a warning you can defer: every file in the scheme's `dir` without YAML frontmatter (`no YAML frontmatter (see _template.md)`).
 
 So identity and standing go on each entry as part of adoption. The minimum is `status:` and a quoted `title:`, and a body heading, if the file has one, must read `# CODE: title`:
 

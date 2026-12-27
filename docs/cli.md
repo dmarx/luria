@@ -407,7 +407,6 @@ The contract, in two halves.
   or a code on the reserved `tmp` prefix
 - a bare code or unexpanded wikilink that `luria link --fix` would rewrite,
   or a wikilink that resolves to nothing
-- a docs page missing from the docs index (`docs/README.md`)
 - `luria.yaml` naming a warning class that does not exist in `fail_on` or
   `mute`, or the same class in both
 

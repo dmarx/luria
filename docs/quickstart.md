@@ -134,8 +134,7 @@ in other directories, so the right relative path depends on where the text
 
 `luria lint` is the whole contract: frontmatter present and well-formed,
 statuses from the declared vocabulary, no stale or orphaned generated
-files, every code linked, every wikilink expanded, every docs page listed
-in the docs index. It also *reports* (without failing) the judgement-call
+files, every code linked, every wikilink expanded. It also *reports* (without failing) the judgement-call
 findings — retired documents still cited, codes that resolve to nothing —
 each with its sites, and any class can be promoted to a failure with
 `lint.fail_on`.

@@ -41,12 +41,6 @@ files:
     output: docs/lineage.md
 ```
 
-`docs/lineage.md` is a new page in `docs/`, and every page there must be listed in the docs index, so add a line for it to `docs/README.md`:
-
-```markdown
-- [RFC lineage](lineage.md) — each line of RFCs that extend one another.
-```
-
 Then file entries that relate, and render:
 
 ```console

@@ -134,12 +134,6 @@ chains:
 
 The `sibling` relation belongs to the line without advancing it.
 
-The output is a page directly in `docs/`, so it must be linked from `docs/README.md` — otherwise `luria lint` fails with `docs/README.md: missing index entry for durable-jobs-lineage.md`. Add a line to the list there:
-
-```markdown
-- [Durable jobs lineage](durable-jobs-lineage.md) — the RFC line, generated from `extends:` and `corrects:`.
-```
-
 ## 5. Generate the view
 
 ```console
