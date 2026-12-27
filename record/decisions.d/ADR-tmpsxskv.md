@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Active
 title: 'Retire luria index'
 version: 1
 tags:
