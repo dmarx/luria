@@ -20,7 +20,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from luria import adr_index, config, extensions, lint  # noqa: E402
+from luria import config, extensions, lint  # noqa: E402
 
 
 def _doc(root: Path, number: int, front: str = "status: Active\n") -> Path:
@@ -41,7 +41,6 @@ def _refuse(monkeypatch, module, name):
 
 def test_quick_renders_nothing(project, monkeypatch):
     _doc(project, 1)
-    _refuse(monkeypatch, adr_index, "outputs")
     _refuse(monkeypatch, extensions, "reports")
     try:
         lint.run(quick=True)

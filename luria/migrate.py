@@ -126,7 +126,7 @@ class Plan:
     moves: list[tuple[Path, Path]] = field(default_factory=list)
     stamps: dict[Path, str] = field(default_factory=dict)  # new path → old code
     # Generated views whose address moves: the old file is removed and the
-    # next `luria index` writes the new one — a generated file is never
+    # next publish writes the new one — a generated file is never
     # renamed, it is re-derived.
     removals: list[Path] = field(default_factory=list)
     # (file, old section header, new section header)
@@ -793,7 +793,7 @@ def run(spec: str, dry_run: bool = False, commit: bool = False) -> None:
         _git(["commit", "-m", f"Blame reads through the {title!r} migration"])
         print(f"committed {sha[:12]} and appended it to {BLAME_IGNORE}")
     else:
-        print("next: `luria index`, `luria lint`, review the diff, then "
+        print("next: `luria lint`, review the diff, then "
               "commit — and append the migration commit to "
               f"{BLAME_IGNORE} (or rerun with --commit)")
 

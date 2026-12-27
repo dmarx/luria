@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, config, doc_refs, lint, statuses, view_checks
+from luria import adr_index, config, doc_refs, lint, statuses
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 NAMES = ["rfcs-and-specs", "collocated", "many-journals", "external-citations",
@@ -41,7 +41,6 @@ def example(tmp_path, monkeypatch):
         shutil.copytree(EXAMPLES / name, root)
         monkeypatch.setenv("LURIA_ROOT", str(root))
         config.reset()
-        adr_index.run()
         return root
     return build
 
@@ -55,11 +54,11 @@ def lint_errors() -> list[str]:
     errors: list[str] = []
     lint.check_frontmatter(errors)
     lint.check_contracts(errors)
-    view_checks.check_view_dirs(errors)
     lint.check_journals(errors)
     lint.check_version_history(errors)
     lint.check_bare_refs(errors)
     lint.check_wikilinks(errors)
+    lint.check_anchors(errors)
     return errors
 
 
@@ -69,14 +68,6 @@ def test_every_example_lints_clean(example, name):
     example(name)
     assert lint_errors() == []
 
-
-@pytest.mark.parametrize("name", NAMES)
-def test_every_example_render_is_stable(example, name):
-    """A second `luria index` changes nothing — the views are a pure function
-    of the sources, which is what makes staleness detectable at all."""
-    example(name)
-    first = adr_index.outputs()
-    assert all(p.read_text() == text for p, text in first.items())
 
 
 def test_two_schemes_render_in_their_two_shapes(example):

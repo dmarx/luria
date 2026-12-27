@@ -13,8 +13,8 @@
 # (ADR-013).
 #
 # This frontmatter is the ONLY place these facts live. The index and the per-tag
-# pages are generated from it (ADR-004) — never edit them by hand; run
-# `luria index`.
+# pages are generated from it (ADR-004) — never edit them by hand; mantle
+# rebuilds them on the default branch.
 
 # Active | Proposed | Deferred | Superseded | Rejected. Supersede when the
 # CHOICE changes: set the old one to `status: Superseded`, name the successor

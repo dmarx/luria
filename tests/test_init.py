@@ -60,10 +60,9 @@ def test_a_fresh_default_init_lints_clean(tmp_path, monkeypatch, capsys):
     caught two template defects the day it was first automated — a bare
     LU-ADR-048 and a bare DP-1, both invisible until scheme-driven reference
     detection existed — so it stays as the guard for that whole class."""
-    from luria import adr_index, lint
+    from luria import lint
     init.run(into=str(tmp_path))
     repoint(tmp_path, monkeypatch)
-    adr_index.run()
     lint.run()                            # raises SystemExit on any violation
 
 
@@ -71,7 +70,7 @@ def test_init_config_scaffolds_the_declared_shape(tmp_path, monkeypatch):
     """`--config` installs the file and scaffolds what it declares — and
     nothing else: no decision directory for a project that declared no
     decision scheme."""
-    from luria import adr_index, lint, new
+    from luria import lint, new
     src = tmp_path / "team.toml"
     src.write_text(CUSTOM)
     into = tmp_path / "proj"
@@ -93,7 +92,6 @@ def test_init_config_scaffolds_the_declared_shape(tmp_path, monkeypatch):
     repoint(into, monkeypatch)
     path = new.new_entry("rfc", {"title": "Widgets speak JSON"}, None)
     assert path.name == "RFC-001.md"
-    adr_index.run()
     lint.run()
 
 

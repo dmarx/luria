@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, collect, config, init, lint, new
+from luria import collect, config, init, lint, new
 
 
 def _repoint(root: Path, monkeypatch) -> None:
@@ -62,7 +62,6 @@ def test_a_fresh_default_record_prints_no_findings(tmp_path, monkeypatch,
                                                    capsys):
     init.run(into=str(tmp_path))
     _repoint(tmp_path, monkeypatch)
-    adr_index.run()
     assert _findings(capsys) == ""
 
 
@@ -73,7 +72,6 @@ def test_a_record_without_principles_is_not_sent_to_read_them(
     claude = (tmp_path / "CLAUDE.md").read_text()
     assert "design-principles" not in claude
     _repoint(tmp_path, monkeypatch)
-    adr_index.run()
     assert _findings(capsys) == ""
 
 

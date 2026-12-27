@@ -1,29 +1,11 @@
 #!/usr/bin/env python3
-"""`luria index` — render luria's own views.
+"""Reading a scheme's documents: frontmatter, body, title, status.
 
-    luria index            # write the views
-    luria index --check    # exit 1 if any of them is stale
-
-A scheme's view used to be hand-maintained: every decision-bearing branch
-appended a row to the same table and a link to the same category list. That
-makes it the shared-file lock [DP-2](../docs/design-principles.md#dp-2) names,
-and it *drifts*, because the row duplicates data the document already owns — in
-the corpus this was extracted from, 45 of 155 rows disagreed with their own
-decision's status (ADR-004).
-
-So the view is generated. Since 3.0 luria writes only the views that are
-its own, and mantle's publication (views.yaml) writes every page over the
-record — a scheme's index and its per-value pages, a chain or a pattern's
-page, a journal's books (ADR-171). What is left here:
-
-  render = "document"   the read-as-a-whole shape — bodies concatenated
-      docs/design-principles.md       stub prose + every principle in order
-
-and the record description and the configuration reference. Adding a document means adding ONE file.
-
-`--check` is what makes idempotency enforceable: a stale view is a failure
-rather than a silent divergence — which only works because a generated
-view's sources persist, unlike a collected one's (ADR-012).
+This module was `luria index`, which rendered a scheme's views from these
+documents. mantle's publication writes every page now (ADR-171,
+ADR-180), and the command is retired (ADR-tmpsxskv); what remains is the
+reading the lint, `luria new`, the export and the rest share, so a
+document is parsed one way everywhere (DP-004).
 """
 
 from __future__ import annotations
@@ -32,16 +14,13 @@ import copy
 import os.path
 import posixpath
 import re
-import subprocess
-import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
 from . import derive, referents
 from .config import current
-from . import read_pass, writes
+from . import read_pass
 
 # unresolved-ok: ADR-tmp47fje — ADR-049's example of the shape, not a document
 # The tail accepts a temporary code (`ADR-tmp47fje`, ADR-049) as well as a
@@ -378,67 +357,6 @@ def _read_scheme(scheme) -> list[Adr]:
 
 
 
-def view_dirs(nested: bool = True) -> list[Path]:
-    """Every directory the generator owns outright. Anything in one of these
-    it didn't render is an orphan — a stale tag page, a book from an old
-    granularity, or a hand-written file that will read as generated (ADR-021).
-    A collocated scheme (no separate `output`) contributes only its tag dir,
-    because its view directory also holds the sources."""
-    cfg = current()
-    dirs: list[Path] = []
-    # Same reasoning as `outputs`: an orphan in a nested record's view
-    # directory is an orphan in this project.
-    if nested:
-        from .config import rooted
-        for record in cfg.nested_records():
-            with rooted(record):
-                dirs += view_dirs(nested=False)
-    return dirs
-
-
-def orphans(rendered: dict[Path, str]) -> list[Path]:
-    """Files in a view directory that nothing wrote. A file mantle's
-    publication writes is mantle's, and so is a directory of its value pages
-    or one it binds whole: it sweeps its own (ADR-171)."""
-    cfg = current()
-    theirs = {p.parent for p in cfg.published_values.values()}
-    return [p for d in view_dirs() if d.is_dir() and d not in theirs
-            for p in sorted(d.glob("*.md"))
-            if p not in rendered and not cfg.publishes(p)]
-
-
-def ignored(paths: list[Path]) -> set[Path]:
-    """The subset of `paths` that git is configured to ignore.
-
-    A generated view the project has gitignored is one it has decided not to
-    keep — a page behind a CI artifact
-    upload is the shape that exists in the wild. The staleness check has
-    nothing to compare against there: a fresh clone never has the file, so
-    *missing* reads as *stale*, and the remedy the failure prints — regenerate
-    and commit the result — is the one thing `.gitignore` forbids. A check
-    that cannot be satisfied is not a check; it is a permanently red job that
-    teaches people to stop reading it, which is DP-1 wearing a green hat.
-
-    Only `--check` consults this. Writing is unaffected: `luria index` still
-    renders an ignored view, because *not committed* is not *not wanted* —
-    that report is precisely what the artifact upload publishes.
-
-    One `git check-ignore` for the whole set. Exit 1 means "nothing matched",
-    the ordinary answer; anything else (not a repo, no git on PATH) means we
-    cannot tell, and not-ignored is the answer that keeps checking."""
-    if not paths:
-        return set()
-    try:
-        out = subprocess.run(
-            ["git", "check-ignore", "--", *(str(p) for p in paths)],
-            cwd=current().root, capture_output=True, text=True)
-    except OSError:
-        return set()
-    if out.returncode not in (0, 1):
-        return set()
-    return {Path(line).resolve() for line in out.stdout.splitlines() if line}
-
-
 
 def _link(code: str, base: Path) -> str:
     """`ADR-004` → a link to that decision, relative to `base`.
@@ -453,148 +371,3 @@ def _link(code: str, base: Path) -> str:
     except (ValueError, KeyError):
         return ""
     return os.path.relpath(path, base) if path else ""
-
-
-def outputs(nested: bool = True) -> dict[Path, str]:
-    """Every view luria writes, keyed by path: the unit `luria index` writes
-    and the lint's staleness check compares.
-
-    None of its own any more. Every page luria rendered is mantle's
-    publication's (ADR-171, ADR-180): a scheme's index and value pages, a
-    scheme read as one page, the record description and the configuration
-    reference. The function stays as the one place a view would be added,
-    so the staleness check would cover it the moment it existed."""
-    cfg = current()
-    out: dict[Path, str] = {}
-    # A nested record's views are this project's views too (ADR-078): rendered
-    # here so `run` writes them and `staleness` compares them, with no second
-    # implementation of either. Rendered under the CHILD's config, which is the
-    # only one that knows its schemes — the parent would render nothing at all
-    # for a scheme it has never heard of, and "nothing" is indistinguishable
-    # from "current" (DP-15).
-    #
-    # `nested=False` on the recursion: one level is a section, two is a maze,
-    # and the flag is what says so out loud rather than letting the absent
-    # recursion look like an oversight.
-    if nested:
-        from .config import rooted
-        for record in cfg.nested_records():
-            with rooted(record):
-                out.update(outputs(nested=False))
-    return out
-
-
-@dataclass(frozen=True)
-class Staleness:
-    """Everything the staleness check has to say about the tree.
-
-    Two kinds, kept apart because each wants a different sentence: a view
-    that differs from what the generator would write, and a file sitting in a
-    view directory the generator never wrote."""
-    stale: list[Path]
-    orphaned: list[Path]
-
-    @property
-    def all(self) -> list[Path]:
-        return self.stale + self.orphaned
-
-    @property
-    def any(self) -> bool:
-        return bool(self.all)
-
-
-def staleness(rendered: dict[Path, str] | None = None) -> Staleness:
-    """The one answer to "is the committed tree current?", for
-    `luria index --check`; `luria lint` reads only its `orphaned` field.
-
-    It used to be computed twice, in two files, from the same three rules —
-    which is the arrangement where a fix lands in one of them and the other
-    keeps failing. It did: the gitignore exemption below was written in
-    `--check` first, and `lint` went on rejecting the same tree. Now the
-    lint asks no staleness question at all (ADR-068), and this stays one
-    function so the orphan rule cannot fork either.
-
-    A view the project gitignores is excluded from all three kinds. There is
-    no committed copy to compare against — see `ignored`."""
-    rendered = outputs() if rendered is None else rendered
-    loose = orphans(rendered)
-    skip = ignored(list(rendered) + loose)
-    return Staleness(
-        stale=[p for p, text in rendered.items()
-               if p not in skip and (not p.exists() or p.read_text(encoding="utf-8") != text)],
-        orphaned=[p for p in loose if p not in skip],
-    )
-
-
-# The opening marker of a README region luria filled until 3.0.
-REGION = re.compile(r"<!-- luria:([a-z]+) -->")
-
-
-def run(check: bool = False, verify: bool = False) -> None:
-    """Regenerate luria's own views, of which there are none left: every
-    page is mantle's publication's (ADR-171, ADR-180) and sources are
-    `luria repair`'s. It still sweeps a view directory and names a README
-    region luria no longer fills. --check exits 1
-    if any view is stale instead of writing. --verify renders every view in
-    memory, writes nothing, and reports what only the rendering can show:
-    a hand-written file in a view directory and a fragment link that
-    reaches nothing (`view_checks`)."""
-    if verify:
-        from . import view_checks
-        view_checks.run()
-        return
-    # Views only. The source repairs that used to run first — a journal
-    # entry's missing `created:`, a retired configuration reference — are
-    # `luria repair`'s (ADR-068): a repair is committed on the branch
-    # that authored the source, a view on the default branch alone, and one
-    # command cannot write to two commit points.
-    if check:
-        report = staleness()
-        if report.any:
-            from . import ci
-            print(f"stale ({ci.regenerate_remedy()}):", file=sys.stderr)
-            for p in sorted(report.all):
-                print(f"  {current().rel(p)}", file=sys.stderr)
-            raise SystemExit(1)
-        print("luria index: current")
-        return
-
-    rendered = outputs()
-    cfg = current()
-    for stale_file in orphans(rendered):
-        writes.unlink(stale_file)
-    for p, text in rendered.items():
-        p.parent.mkdir(parents=True, exist_ok=True)
-        writes.write_text(p, text)
-    # Name every scheme, not just the decisions: a project that adds one wants
-    # to see it counted, and a scheme silently rendering nothing is the failure
-    # this line exists to make visible (DP-1).
-    from . import journal
-    filed = {n: len(journal.entries(j)) for n, j in sorted(cfg.journals.items())}
-    counted = ", ".join(
-        [f"{len(load_scheme(s))} {p}s" for p, s in sorted(cfg.schemes.items())]
-        + [f"{c} {n} entr{'y' if c == 1 else 'ies'}" for n, c in filed.items()])
-    # Nested records are named rather than folded into the tally: "78 files
-    # from 77 ADRs" is arithmetic nobody can check, and a record that silently
-    # rendered nothing would look exactly like one that rendered correctly
-    # (DP-1, DP-15).
-    nested = cfg.nested_records()
-    if nested:
-        counted += ", plus " + ", ".join(
-            sorted(r.relative_to(cfg.root).as_posix() for r in nested))
-    print(f"Wrote {len(rendered)} file(s) from {counted}.")
-    # luria filled marked regions of the README until 3.0: the badge counts,
-    # a BibTeX entry from CITATION.cff, and where `luria site` published the
-    # record. It fills none now (the README is a page mantle writes, like any
-    # other), so a region still marked is said so on every run rather than
-    # left to go stale in silence (DP-1).
-    readme = cfg.root / "README.md"
-    if readme.exists():
-        for name in sorted(set(REGION.findall(readme.read_text(encoding="utf-8")))):
-            print(f"README.md: luria fills no `luria:{name}` region since 3.0. "
-                  "Keep what it holds as prose, or write the README with mantle, "
-                  "and delete the region's two markers.")
-
-if __name__ == "__main__":
-    import fire
-    fire.Fire(run)

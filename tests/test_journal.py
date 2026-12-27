@@ -213,17 +213,3 @@ def test_populate_created_writes_frontmatter_where_there_is_none(tmp_path):
     assert entry.body == "Just a body, filed by hand."
 
 
-def test_luria_index_writes_no_book(tmp_path, monkeypatch):
-    """mantle writes a journal's books (a `journal-book` binding, ADR-171):
-    `luria index` renders none, and reads every entry without consuming it."""
-    (tmp_path / "luria.yaml").write_text("issue_url: ''\n")
-    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
-    from luria import adr_index, config as config_mod
-    config_mod.reset()
-    j = current().journals["devlog"]
-    journal.new(j, "An entry", dt.datetime(2026, 12, 5, 12, 0, 0))
-    before = set(j.dir.rglob("*.md"))
-    out = adr_index.outputs(nested=False)
-    assert not any(j.output in p.parents for p in out)
-    assert set(j.dir.rglob("*.md")) == before
-    config_mod.reset()

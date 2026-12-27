@@ -85,7 +85,7 @@ def broken(files: list[Path] | None = None) -> tuple[list[str], list[str]]:
             target = m.group(1)
             rel = _local_path(target)
             # Normalized textually, not by `Path.exists()` on the raw join: a
-            # view directory need not exist yet (`luria index` creates it), and
+            # view directory need not exist yet (mantle creates it), and
             # `..` through a missing directory fails on the filesystem while
             # resolving fine for a reader. Text is also what a renderer does.
             # A file mantle's publication writes resolves before mantle has

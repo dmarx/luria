@@ -60,10 +60,10 @@ def _rel(cfg, path: Path | None, dir: bool = False) -> str:
 
     `dir` is passed by the caller rather than read off the disk. A first draft
     asked `Path.is_dir()`, which made the page a function of the filesystem
-    and therefore not idempotent: a directory `luria index` creates on its own
+    and therefore not idempotent: a directory the build creates on its own
     run answers differently before and after, so the page rendered one way,
-    was written, and then compared unequal to itself. `luria index && luria
-    lint` on a fresh `luria init` caught it — the config always knew which
+    was written, and then compared unequal to itself. A build and a lint on
+    a fresh `luria init` caught it — the config always knew which
     kind each path was, and this now asks the config."""
     if path is None:
         return "—"

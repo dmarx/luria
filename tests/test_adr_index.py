@@ -20,9 +20,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 
 from luria import adr_index as builder  # noqa: E402
-from luria import doc_refs  # noqa: E402
 from luria.config import Scheme  # noqa: E402
-from tests._publication import bind_documents  # noqa: E402
 
 rebase = builder.rebase_links
 
@@ -72,34 +70,6 @@ def test_row_rebases_summary_and_status_together(tmp_path, monkeypatch):
     config.reset()
 
 
-def test_every_generated_relative_link_resolves():
-    """The property the rebasing exists for, checked against the real corpus.
-    Covers every render — scheme views and journal books both go through
-    `outputs()`.
-
-    Code spans are skipped for the same reason the hyperlink lint skips them:
-    a link inside backticks is a *quotation* of a link, and the devlog quotes
-    several broken ones on purpose.
-
-    A target resolves if it is on disk or is itself a view this render
-    writes: a branch carries no regenerated views (ADR-068), so the
-    book a new entry opens exists only in `outputs()` until `main` commits
-    it."""
-    rendered = builder.outputs()
-    broken = []
-    for path, text in rendered.items():
-        quoted = doc_refs.code_spans(text)
-        for m in builder.RELATIVE_LINK_RE.finditer(text):
-            if doc_refs.in_html_block(m.start(), quoted):
-                continue
-            file = m.group(1).split("#")[0]
-            if not file:
-                continue
-            target = (path.parent / file).resolve()
-            if not target.exists() and target not in rendered:
-                broken.append(f"{path.name} -> {m.group(1)}")
-    assert broken == []
-
 
 # ── A value, for the tests below ─────────────────────────────────────────
 
@@ -115,30 +85,6 @@ def value(root: Path, number: int, title: str, body: str = "Body.",
     return path
 
 
-
-def test_a_page_read_as_one_is_mantle_s_too(project, monkeypatch):
-    """A scheme read as one page is written by mantle's publication
-    (`scheme-document`, ADR-180), as an index is (ADR-171): `luria index`
-    renders neither."""
-    from tests import _scheme
-    _scheme.decision(project, 1, "Active")
-    value(project, 1, "A value")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/issues/{n}
-        schemes:
-          ADR:
-            dir: docs/decisions
-          VP:
-            dir: docs/values
-            render: document
-            output: docs/values.md
-        """)
-    bind_documents(project)
-    from luria import config
-    config.reset()
-
-    assert builder.outputs() == {}
 
 
 # ── Filenames and titles (ADR-013) ───────────────────────────────────────
@@ -219,28 +165,6 @@ def test_stub_lives_with_the_sources_and_links_from_the_index(project):
 
 
 
-
-def test_a_collocated_view_dir_is_not_policed(project):
-    """With no separate `output` the scheme's directory holds the sources —
-    calling every ADR an orphan would fail the entire pre-record layout."""
-    from luria import config
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: https://example.test/issues/{n}
-        schemes:
-          ADR:
-            dir: docs/decisions
-        """)
-    config.reset()
-    from tests import _scheme
-    _scheme.decision(project, 1, "Active")
-    rendered = builder.outputs()
-    for path, text in rendered.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-    # The ADR source sits in the same directory as the rendered index, and it
-    # is not an orphan — only the tag dir is policed here.
-    assert builder.orphans(rendered) == []
 
 
 def test_a_pipe_in_a_summary_stays_one_cell(tmp_path, monkeypatch):

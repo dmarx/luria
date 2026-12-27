@@ -1,0 +1,98 @@
+---
+status: Active
+title: 'Retire luria index'
+version: 1
+tags:
+- record
+- views
+date: '2026-12-27'
+influenced_by:
+- ADR-171
+- ADR-180
+summary: >-
+  `luria index` is removed. Since [ADR-180](ADR-180.md) it rendered no page, swept no
+  directory and found nothing stale; what it still did moves where it
+  belongs. The fragment-link check `--verify` ran reads sources only, so
+  `luria lint` runs it, and a README region luria filled until 3.0 is a
+  lint violation rather than a line `index` printed. The command answers
+  with exit 2 and says what replaced it, and the generate action drops its
+  three `luria index` steps and its `verify` input. Rejected: keeping the
+  command as a no-op that passes (a green step that checks nothing, [DP-015](../principles.d/DP-015.md)),
+  and keeping it as the anchor check's home (a command named for writing
+  views, run only in CI, holding a source check the lint can hold).
+---
+
+# ADR-tmpsxskv: Retire luria index
+
+## Context
+
+`luria index` was the command that wrote luria's views: a scheme's index and
+per-value pages, a document read as one page, a journal's books, the status
+reports, the record description and the configuration reference. [ADR-171](ADR-171.md)
+moved the pages over the record to mantle's publication, and [ADR-180](ADR-180.md) moved
+the last three. After [ADR-180](ADR-180.md) the command:
+
+- rendered nothing: `outputs()` returned only what nested records rendered,
+  and they render nothing either;
+- swept nothing: the list of view directories it owned was empty, so it
+  found no orphan to delete and `--check` could never fail;
+- printed a notice for each README region (`<!-- luria:badges -->` and the
+  like) that luria stopped filling in 3.0;
+- under `--verify`, ran one real check: a fragment link whose target answers
+  only to `<a name=>`, or to nothing at all ([ADR-099](ADR-099.md), [ADR-100](ADR-100.md)).
+
+The generate action ran it three times on the default branch (write,
+`--check`, `--verify`) and once on every pull request (`--verify`). Two of
+those steps could not fail, and the third ran a check against sources that
+the lint reads anyway.
+
+## Decision
+
+1. The command is removed from the CLI. `luria index`, with any flags, exits
+   2 with a sentence naming what replaced it, rather than Fire's generic
+   unknown-command listing. A CI step that still runs it fails, and its log
+   says why and what to delete.
+2. The anchor check moves into `luria lint` as a violation, unchanged in what
+   it reports. It reads every source document; it no longer adds rendered
+   views, because there are none.
+3. A README region luria no longer fills is a lint violation, reported by the
+   stamp check beside a page stamped as luria's that luria no longer writes:
+   the same hazard, a file that reads as kept and that nothing keeps. It is
+   always wrong, and deleting the two markers fixes it.
+4. The generate action drops its `luria index`, `--check` and `--verify`
+   steps and its `verify` input. Its `views` input keeps its name and still
+   selects the default-branch shape: what `concretize` and `resolve` wrote is
+   committed and pushed with the repairs.
+5. What only existed for the command goes with it: `adr_index`'s rendering
+   and staleness functions, `view_checks`, and `ci`, whose one caller was the
+   staleness remedy. `adr_index` keeps the document reading every other
+   command shares.
+
+## Alternatives considered
+
+- **Keep the command as a no-op that exits 0.** Every workflow that calls it
+  keeps passing. But a step that passes while checking nothing reads exactly
+  like one that checked and found nothing ([DP-015](../principles.d/DP-015.md)), and every project's CI
+  would carry it indefinitely. A one-line deletion, prompted by a step that
+  fails and says what to delete, costs less than a permanent green lie.
+- **Keep it as the anchor check's home.** `--verify` was where the check
+  landed because the check read rendered views ([ADR-166](ADR-166.md)). It reads none
+  now. Leaving it under a command named for writing views, run only by the
+  generate action, keeps a source check out of the one command a
+  contributor runs locally.
+- **Remove it with no refusal message.** Fire answers an unknown command by
+  listing the ones that exist, which tells a CI log reader nothing about
+  why a step that passed yesterday fails today ([DP-001](../principles.d/DP-001.md)).
+
+## Consequences
+
+- Breaking: a workflow, script or document that runs `luria index` fails with
+  exit 2 until the step is deleted. The docs workflow `luria init`
+  scaffolds passes no `verify:` to the generate action; a caller that does
+  gets GitHub's unexpected-input warning until it drops it.
+- The lint now fails on a broken fragment link on a contributor's machine,
+  where before only CI's `--verify` step did. luria's own record and every
+  example lint clean under it.
+- A record whose README still marks a `luria:` region now fails the lint.
+- mantle's page stubs still say a page is "GENERATED by `luria index`". That
+  wording is mantle's to change.

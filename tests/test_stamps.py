@@ -119,3 +119,21 @@ def test_a_2x_report_with_its_italic_stamp_is_reported(project):
 def test_prose_quoting_the_italic_stamp_mid_line_is_not_reported(project):
     write(project, "docs/notes.md", "The reports said " + REPORT_STAMP)
     assert found(project) == []
+
+
+def test_a_readme_region_luria_no_longer_fills_is_reported(project):
+    """luria filled README regions until 3.0 and fills none now. `luria
+    index` named a marked one on every run; that command is retired
+    (ADR-tmpsxskv), so the lint does, and leaves the text as it stands."""
+    text = ("# P\n\n<!-- luria:badges -->\nold badge\n<!-- /luria:badges -->\n\n"
+            "<!-- luria:citation -->\n```bibtex\n```\n<!-- /luria:citation -->\n")
+    write(project, "README.md", text)
+    errors = found(project)
+    assert [e.split(" region")[0] for e in errors] == [
+        "README.md: a `luria:badges`", "README.md: a `luria:citation`"]
+    assert (project / "README.md").read_text(encoding="utf-8") == text
+
+
+def test_a_readme_without_regions_is_not_reported(project):
+    write(project, "README.md", "# P\n")
+    assert found(project) == []

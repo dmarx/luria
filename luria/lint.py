@@ -21,8 +21,8 @@ Checks (each one fails the build):
    saying why.
 3. **View directories** — a view directory holds only generated files
    (ADR-021), so a hand-written file inside one is a failure. Whether a
-   committed view is *current* is the generation job's question, answered by
-   `luria index --check` on the default branch (ADR-068): the lint reads
+   committed view is *current* is mantle's question, on the default branch
+   where its publish action writes (ADR-068, ADR-171): the lint reads
    sources and needs no view on disk, so it runs on a branch as it is.
 4. **Bare references** — a document code, a design principle or an issue number
    cited in prose without being a hyperlink (ADR-005). `luria link --fix`
@@ -63,7 +63,7 @@ import sys
 from pathlib import Path
 
 from . import adr_index as builder
-from . import (adr_pending, annotations, chains, ci, contract,
+from . import (adr_pending, annotations, chains, contract,
                directives, doc_refs, extensions, frontmatter_shape,
                invariants, journal,
                referents, link_targets, narrow_titles, pins, ref_status, remotes,
@@ -101,7 +101,7 @@ def check_frontmatter(errors: list[str]) -> None:
                 errors.append(f"{rel}: no `status:` in frontmatter")
             elif statuses.combined(meta):
                 # The tree states both facts in one scalar; the remedy is
-                # the repair `luria index` already runs (ADR-031).
+                # the repair `luria repair` runs (ADR-031).
                 errors.append(
                     f"{rel}: `status:` carries a note — `luria repair` moves "
                     f"it to `status_note:`")
@@ -1174,8 +1174,8 @@ QUICK_SKIPS = ("every status warning but unresolved-codes and "
 def run(quick: bool = False) -> None:
     """Check the record; exits 1 with one line per violation.
 
-    The lint reads sources and renders nothing: what only luria's own
-    rendered views can show is `luria index --verify`'s (`view_checks`).
+    The lint reads sources and renders nothing: a page mantle writes is
+    mantle's to check (ADR-171).
 
     `--quick` runs the checks that read one document at a time and the
     one-hop lookups (`LOOKUP_CLASSES`), and skips what reads further
@@ -1201,6 +1201,39 @@ def run(quick: bool = False) -> None:
     print("luria: docs lint clean")
 
 
+def check_anchors(errors: list[str]) -> None:
+    """A fragment link that does not reach what it names.
+
+    Two shapes. `<a name=>` alone is addressable in the repository and on
+    GitHub, where a fragment is a real navigation, and not on the site the
+    record publishes to, whose router scrolls with `getElementById` — so the
+    link works everywhere a contributor checks and fails where readers use
+    it (ADR-099). Nothing at all is the plainer case, and it became
+    checkable only once luria owned a slugger of its own: a heading's anchor
+    is the publisher's, and a check that guessed at it would report links
+    that work (ADR-100).
+
+    It ran under `luria index --verify` until that command was retired; it
+    reads sources only, so it is the lint's (ADR-tmpsxskv)."""
+    from . import anchors
+    cfg = current()
+    for f in anchors.scan(anchors.documents(), cfg.is_generated,
+                              cfg.link_base):
+        where = (f"{cfg.rel(f.source)}:{f.line}: `#{f.fragment}` "
+                 f"in {cfg.rel(f.target)}")
+        if f.kind == "name-only":
+            # A view's anchor is the generator's, so the remedy is a code
+            # change and not an edit to the page the next build would erase.
+            fix = ("the generator writes it that way"
+                   if f.generated else "run `luria link --fix`")
+            errors.append(f"{where} is reachable by `<a name=>` only, which a "
+                          f"published site cannot scroll to — {fix}")
+        else:
+            errors.append(f"{where} reaches no heading and no `id` — a "
+                          f"reworded heading, a typo, or a link written "
+                          f"against a page that has moved on")
+
+
 def _findings(quick: bool = False) -> list[str]:
     errors: list[str] = []
     check_frontmatter(errors)
@@ -1214,6 +1247,7 @@ def _findings(quick: bool = False) -> list[str]:
     check_version_history(errors)
     check_bare_refs(errors)
     check_wikilinks(errors)
+    check_anchors(errors)
     from . import stamps
     stamps.check(errors)
     report_warnings(errors, quick=quick)

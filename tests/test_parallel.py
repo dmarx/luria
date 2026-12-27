@@ -41,11 +41,3 @@ def test_empty_input_is_fine():
     assert parallel.pmap(lambda x: x, []) == []
 
 
-def test_outputs_identical_at_any_width(monkeypatch):
-    """The determinism the staleness check rests on: the rendered views are
-    byte-identical serial and wide."""
-    from luria import adr_index
-    monkeypatch.setenv("LURIA_JOBS", "1")
-    serial = adr_index.outputs()
-    monkeypatch.delenv("LURIA_JOBS")
-    assert adr_index.outputs() == serial

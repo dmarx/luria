@@ -9,10 +9,8 @@
   `output`. `luria upgrade publication` writes the binding, and binds a
   record description luria wrote (stamped, at `<paths.docs>/record.md`)
   where it is; `luria init` binds both.
-- `luria index` renders nothing: it still sweeps a view directory and names
-  a README region luria no longer fills. `luria.views`, `luria.templating`
-  and the `record.md.j2` template are gone, and with them the `jinja2`
-  dependency.
+- `luria.views`, `luria.templating` and the `record.md.j2` template are
+  gone, and with them the `jinja2` dependency.
 
 ### Changed
 

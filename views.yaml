@@ -4,9 +4,9 @@
 # mantle writes into this repository, and `queries` the named queries their
 # passages ask for. CLAUDE.md is laid out from SEC-001 down its `parts:`;
 # the decision index and its pages per tag and per status, the passages
-# index and the devlog's books are the pages `luria index` wrote before
-# mantle did (luria ADR-171). luria reads where
-# these files land and leaves them to mantle.
+# index and the devlog's books are pages luria wrote before mantle did
+# (luria ADR-171). luria reads where these files land and leaves them to
+# mantle.
 default:
   columns: [code, title, summary, status]
   sorts: [number, title, status]

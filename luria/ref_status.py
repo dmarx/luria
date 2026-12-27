@@ -366,9 +366,9 @@ def scan(files: list[Path] | None = None, docs: dict[str, Doc] | None = None) ->
     key = _fingerprint()
     hit = _SCAN_CACHE.get(key)
     if hit is None:
-        # Kept between processes too: `luria lint` and `luria index
-        # --verify` each scan the whole record, and the second reads what
-        # the first computed (`fact_cache.corpus_memo`).
+        # Kept between processes too: `luria lint` and `luria export` each
+        # scan the whole record, and the second reads what the first
+        # computed (`fact_cache.corpus_memo`).
         hit = fact_cache.corpus_memo("scan", "corpus", _inputs(),
                                      lambda: _scan(None, None))
         _SCAN_CACHE[key] = hit

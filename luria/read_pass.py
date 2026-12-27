@@ -2,7 +2,7 @@
 """A pass: a stretch of one process that reads the record and writes none
 of it, so what one reader loaded is what the next would load.
 
-`luria lint` and `luria index` read every scheme many times over — each
+`luria lint` read every scheme many times over — each
 check, report and view page loaded the schemes it needed for itself, 178
 loads and 194,000 document objects for one lint of nucleation. Inside a
 pass a scheme is loaded once (`adr_index.load_scheme`) and a document is
