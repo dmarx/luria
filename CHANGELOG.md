@@ -5,6 +5,113 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 3.1.0 — 2026-12-27
+
+### Breaking
+
+- `paths.docs` is retired ([ADR-180](record/decisions.d/ADR-180.md), item 4). luria writes no page, so
+  the directory it wrote two of them into names nothing: each page is
+  where its views.yaml binding puts it. The loader refuses the key and
+  says so; `luria upgrade publication` binds a record description luria
+  left there, then deletes the key. Needs mantle with the `docs-index`
+  layout (`dmarx/mantle#101`): an older mantle's record meta reads the
+  attributes this removes.
+
+- `luria index` is retired ([ADR-181](record/decisions.d/ADR-181.md)). It rendered no page since luria
+  stopped writing views, and `--check` could not fail. Run with any flags,
+  it exits 2 and says what replaced it: delete the step. The generate
+  action drops its `luria index`, `--check` and `--verify` steps and its
+  `verify` input.
+- `luria lint` fails on a fragment link that reaches only an `<a name=>`
+  or nothing at all, the check `luria index --verify` ran. It reads
+  sources, so it now runs wherever the lint does, a contributor's machine
+  included.
+- `luria lint` fails on a README region luria filled until 3.0
+  (`<!-- luria:badges -->` and the like), which `luria index` only printed
+  a line about. Keep the region's text as prose and delete its markers.
+
+- luria writes no page. The page of a `render: document` scheme, the record
+  description and, in luria's own tree, the configuration reference are
+  written by mantle's publication, from `scheme-document`,
+  `record-description` and `configuration-reference` bindings in
+  `views.yaml` ([ADR-180](record/decisions.d/ADR-180.md)). A `render: document` scheme keeps its `render`
+  and `output` keys, but the loader refuses it until a binding writes that
+  `output`. `luria upgrade publication` writes the binding, and binds a
+  record description luria wrote (stamped, at `<paths.docs>/record.md`)
+  where it is; `luria init` binds both.
+- `luria.views`, `luria.templating` and the `record.md.j2` template are
+  gone, and with them the `jinja2` dependency.
+
+- luria no longer reads `paths.docs` ([ADR-180](record/decisions.d/ADR-180.md)). Every page there is one
+  luria or mantle writes, so the reference checks, the lint's citation
+  counts, `luria link` and `repair` read the record's sources, the files at
+  the root and `code.globs` instead. A hand-written page under `docs/` is no
+  longer checked: file it in the record, as a DOC or a passage, or name it
+  in `code.globs`. `luria upgrade docs-scan` lists the ones a record still
+  has.
+- The docs-index check is removed: `docs/README.md` no longer has to link
+  every page under `docs/`.
+
+### Changed
+
+- The workflows and the init template pin mantle at the merge of
+  `dmarx/mantle#101`, which adds the `docs-index` layout and reads a
+  luria with no `paths.docs`.
+
+### Changed
+
+- `luria init` no longer scaffolds `docs/README.md` by hand. It binds
+  mantle's `docs-index` layout there in `views.yaml`, which lists every
+  page the other bindings write, so the list cannot drift from them. A
+  `docs/README.md` the project already wrote stays its own and is left
+  unbound.
+
+### Removed
+
+- `luria.ci` and `luria.view_checks`, and `adr_index`'s rendering and
+  staleness functions. `adr_index` keeps the document reading the other
+  commands share.
+
+### Fixed
+
+- CI and the init template's workflows pin mantle at a commit whose
+  generated-files list names a scheme read as one page by its title. The
+  previous pin printed "the [object Object] document" in CLAUDE.md.
+
+### Changed
+
+- CI and the init template's workflows pin mantle at a commit that writes
+  the three pages.
+
+### Changed
+
+- The configuration reference's prose is filed in luria's record, as
+  passages that name the section they describe in a `configuration:` field
+  ([ADR-180](record/decisions.d/ADR-180.md)). Its codes are now linked and checked like any other record
+  prose. `luria export` carries the reference's facts in luria's own tree
+  (`descriptions`, row `configuration`): the schema's sections and rows with
+  that prose joined to them, so the page can be laid out by mantle.
+
+### Fixed
+
+- The reference describes `lint.divergent_relations`, which had a section
+  headed only by its class name.
+
+### Added
+
+- `luria export` writes a `descriptions` table: one row per page that
+  describes the record rather than listing it, with the page's facts as
+  JSON. Its `record` row holds what the record description is made of
+  (each scheme's contract, the kinds `luria new` files, the settings off
+  luria's defaults), so a generator laying the page out derives none of
+  it again ([ADR-180](record/decisions.d/ADR-180.md), item 4).
+
+### Fixed
+
+- `repair` no longer edits a page mantle writes once per term
+  (`output: …/{term}.md`). It pruned a directive that page carried from its
+  source, mantle wrote it back, and each promotion made two commits.
+
 ## 3.0.0 — 2026-12-25
 
 ### Breaking
