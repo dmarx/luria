@@ -162,8 +162,8 @@ Because the pair is declared `complete`, `luria link --fix` writes the
 converse, in the alias spelling: `narrower: [AREA-queues]` on AREA-001.
 Without `complete`, the relation is stated once and read from AREA-003
 ([ADR-174](../../record/decisions.d/ADR-174.md)); the chain draws the same tree either way.
-List the chain page in `docs/README.md`, as every page in `docs/` must be,
-then mantle's publication renders the tree:
+Bind the chain page in `views.yaml` (the docs index lists it from there),
+and mantle's publication renders the tree:
 
 ```markdown
 ## From Runtime

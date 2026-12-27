@@ -64,12 +64,12 @@ it to inherit from.
 
 ## Paths — `paths`
 
-The read/write boundary: `docs/` is where a reader browses, `record/` is
-where a contributor files.
+Where luria reads the sources it has a fixed key for. There is no `docs`
+key: luria writes no page, so each page is where its views.yaml binding
+puts it, and the loader refuses the key ([ADR-180](../record/decisions.d/ADR-180.md)).
 
 | key | default | what it does |
 |---|---|---|
-| `docs` | `"docs"` | The read surface — prose plus every generated view. |
 | `decisions` | `"record/decisions.d"` | The default scheme's source directory. Kept as its own key for projects that predate `schemes.X`. |
 | `design_principles` | `"docs/design-principles.md"` | Where the principles document renders. |
 

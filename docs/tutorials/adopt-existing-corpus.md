@@ -73,7 +73,7 @@ With no `output`, the scheme's generated index lives beside the sources in `docs
 $ luria init --dry-run
 ```
 
-Review what Luria would add. Besides the RFC scheme's `_template.md` and `README.stub`, `init` adds two GitHub Actions workflows (`.github/workflows/docs.yml` and `pages.yml`), a `CLAUDE.md` for coding agents, a `docs/README.md` docs index, and the default changelog and devlog directories under `record/`. It writes only what is missing: an existing `CLAUDE.md` or `docs/README.md` is skipped and reported.
+Review what Luria would add. Besides the RFC scheme's `_template.md` and `README.stub`, `init` adds two GitHub Actions workflows (`.github/workflows/docs.yml` and `pages.yml`), a `CLAUDE.md` for coding agents, a `views.yaml` binding the pages mantle writes (a `docs/README.md` docs index among them), and the default changelog and devlog directories under `record/`. It writes only what is missing: an existing `CLAUDE.md` or `views.yaml` is skipped and reported, and a `docs/README.md` you wrote yourself is left yours, unbound.
 
 Then:
 
@@ -98,11 +98,7 @@ title: 'Durable background jobs'
 # RFC-001: Durable background jobs
 ```
 
-Link the remaining pages from `docs/README.md` by adding a line to its list:
-
-```markdown
-- [Incident, April 2026](incident-2026-04.md)
-```
+A hand-written page left under `docs/`, such as an incident write-up, is not listed by the generated docs index: it lists what `views.yaml` binds, and luria reads nothing under `docs/` ([ADR-180](../../record/decisions.d/ADR-180.md)). File the page in the record instead, or keep a `docs/README.md` of your own, which `init` leaves unbound, and link it there.
 
 Then check:
 
@@ -142,7 +138,7 @@ Prefer one relation that pays rent over a large graph nobody uses.
 
 Choose a view currently maintained by hand, such as an RFC index.
 
-mantle's publication already generates one: `docs/rfcs/README.md`, with a page per status, and the scaffolded `docs/README.md` links it. Delete the hand-maintained copy (and its entry in `docs/README.md`) and point readers at the generated one.
+mantle's publication already generates one: `docs/rfcs/README.md`, with a page per status, and the generated docs index links it. Delete the hand-maintained copy and point readers at the generated one.
 
 This is often the easiest place to demonstrate immediate value: the projection stops being a second source that can drift ([DP-3](../../record/principles.d/DP-003.md)).
 

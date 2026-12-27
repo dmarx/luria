@@ -85,7 +85,6 @@ $ luria init
 .github/workflows/pages.yml    CI: publish the site
 CHANGELOG.md                   where `luria collect` assembles changelog fragments
 CLAUDE.md                      a short map for coding agents
-docs/README.md                 the docs index
 record/
   changelog.d/_template.md     default fragment directory
   devlog.d/_template.md        default journal
@@ -93,7 +92,7 @@ record/
   rfcs.d/README.stub
 ```
 
-The changelog and devlog come with every scaffold; `docs/rfcs/` is not scaffolded — mantle's publication generates it, from the binding `luria init` writes in `views.yaml`.
+The changelog and devlog come with every scaffold; nothing under `docs/` is scaffolded — mantle's publication generates `docs/rfcs/` and the `docs/README.md` docs index, from the bindings `luria init` writes in `views.yaml`.
 
 Lint it:
 
@@ -101,7 +100,7 @@ Lint it:
 $ luria lint
 ```
 
-A fresh scaffold lints with no findings: `luria: docs lint clean`. The scaffolded `CLAUDE.md` and `docs/README.md` are planned from your config, so they link only pages this record generates.
+A fresh scaffold lints with no findings: `luria: docs lint clean`. The scaffolded `CLAUDE.md` is planned from your config, and the docs index is generated from `views.yaml`, so both link only pages this record generates.
 
 If you later add another family or scheme, update `luria.yaml` and run `luria init` again rather than inventing a parallel layout manually.
 
