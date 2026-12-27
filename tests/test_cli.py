@@ -59,13 +59,13 @@ def test_a_failing_gate_exits_nonzero(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text("""
                                          issue_url: ''
                                          """)
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    (docs / "README.md").write_text("# Docs\n")
-    (docs / "unindexed.md").write_text("# Orphan\n")
+    adrs = tmp_path / "record" / "decisions.d"
+    adrs.mkdir(parents=True)
+    (adrs / "ADR-001.md").write_text(
+        "---\nstatus: Bogus\ntitle: A decision\n---\n\n# ADR-001: A decision\n")
     proc = subprocess.run([sys.executable, "-m", "luria.cli", "lint"],
                           capture_output=True, text=True,
                           env={**__import__("os").environ,
                                "LURIA_ROOT": str(tmp_path)})
     assert proc.returncode == 1
-    assert "missing index entry" in proc.stderr
+    assert "Bogus" in proc.stderr

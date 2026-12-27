@@ -23,7 +23,7 @@ from _scheme import decision
 from luria import prune, ref_status, repair
 
 
-def page(project, body: str, name: str = "docs/notes.md") -> Path:
+def page(project, body: str, name: str = "CONTRIBUTING.md") -> Path:
     path = project / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body)
@@ -100,7 +100,7 @@ def test_the_repair_says_what_it_pruned(project, capsys):
     page(project, "<!-- inactive-ok-file: ADR-001 — the old way -->\nNo.\n")
     repair.apply(prune_stale=True)
     out = capsys.readouterr().out
-    assert "docs/notes.md" in out and "ADR-001" in out and "excuses" in out
+    assert "CONTRIBUTING.md" in out and "ADR-001" in out and "excuses" in out
 
 
 # ── What it leaves ───────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ def test_it_is_idempotent(project):
     decision(project, 2, "Active")
     page(project, "<!-- inactive-ok-file: ADR-001 ADR-002 — old -->\nNo.\n")
     page(project, "<!-- inactive-ok: ADR-001 — old -->\nNo.\n",
-         name="docs/other.md")
+         name="AGENTS.md")
     assert repair.apply(prune_stale=True)
     assert repair.apply(prune_stale=True) == []
     assert stale() == []

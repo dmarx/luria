@@ -305,7 +305,7 @@ def dial_project(project, fail_on: str = "", mute: str = "",
     used to stand in for all of them, `retired-citations`, is a pattern a
     record declares now (ADR-167)."""
     _scheme.decision(project, 12, "Superseded")
-    page = project / "docs" / "notes.md"
+    page = project / "CONTRIBUTING.md"
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text("Still leaning on ADR-777 here.\n")
     (project / "luria.yaml").write_text(
@@ -336,20 +336,20 @@ def test_a_status_finding_names_its_sites(project, capsys):
     the reader to `luria reports` is a rerun between the finding and the
     fix."""
     dial_project(project)
-    (project / "docs" / "more.md").write_text("x\n\nAgain ADR-777.\n")
+    (project / "AGENTS.md").write_text("x\n\nAgain ADR-777.\n")
     _, err = dial_errors(capsys)
-    assert "docs/notes.md:1" in err and "docs/more.md:3" in err
+    assert "CONTRIBUTING.md:1" in err and "AGENTS.md:3" in err
 
 
 def test_sites_ride_on_their_row_so_counts_are_unchanged(project, capsys):
     """`baseline` and `fail_on` count rows — one per unresolved code — so
     the sites are continuation lines of the row, never rows themselves."""
     dial_project(project, '"unresolved-codes"')
-    (project / "docs" / "more.md").write_text("Again ADR-777.\n")
+    (project / "AGENTS.md").write_text("Again ADR-777.\n")
     errors, _ = dial_errors(capsys)
     rows = [e for e in errors if e.startswith("ADR-777")]
     assert len(rows) == 1
-    assert "docs/notes.md:1" in rows[0] and "docs/more.md:1" in rows[0]
+    assert "CONTRIBUTING.md:1" in rows[0] and "AGENTS.md:1" in rows[0]
 
 
 def test_a_promoted_class_fails_instead_of_printing(project, capsys):
@@ -377,7 +377,7 @@ def test_an_acknowledged_row_never_fails(project, capsys):
     """The dial changes the consequence, not the accounting — `unresolved-ok:`
     is the escape hatch under enforcement too."""
     dial_project(project, '"unresolved-codes"')
-    page = project / "docs" / "notes.md"
+    page = project / "CONTRIBUTING.md"
     page.write_text("<!-- unresolved-ok: ADR-777 — quoted deliberately -->\n"
                     "Still leaning on ADR-777 here.\n")
     errors, _ = dial_errors(capsys)
@@ -672,7 +672,7 @@ def test_a_foreign_temp_code_is_a_class_of_its_own(project, capsys):
     nobody here mints has no legitimate reading, and the window in which the
     citation still resolves closes the moment the other branch merges."""
     dial_project(project)
-    (project / "docs" / "notes.md").write_text(
+    (project / "CONTRIBUTING.md").write_text(
         "Still leaning on ADR-012, and on ADR-tmpab12c.\n")
     errors, err = dial_errors(capsys)
     assert errors == []
@@ -682,7 +682,7 @@ def test_a_foreign_temp_code_is_a_class_of_its_own(project, capsys):
 
 def test_foreign_temp_codes_is_promotable(project, capsys):
     dial_project(project, fail_on='"foreign-temp-codes"')
-    (project / "docs" / "notes.md").write_text("Per ADR-tmpab12c.\n")
+    (project / "CONTRIBUTING.md").write_text("Per ADR-tmpab12c.\n")
     errors, _ = dial_errors(capsys)
     assert any("not minted here" in e for e in errors)
 

@@ -22,7 +22,7 @@ from luria import ack, ref_status
 from luria.config import current
 
 
-def cited(project, body: str, name: str = "docs/notes.md") -> Path:
+def cited(project, body: str, name: str = "CONTRIBUTING.md") -> Path:
     page = project / name
     page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text(body)
@@ -102,7 +102,7 @@ def test_file_scope_writes_one_directive(project):
     decision(project, 1, "Active")
     page = cited(project, "ADR-777\nand ADR-777\nand ADR-777\n")
     assert ack.write("ADR-777", "this page is that history", scope="file") == \
-        ["docs/notes.md:1"]
+        ["CONTRIBUTING.md:1"]
     assert page.read_text().count("unresolved-ok-file") == 1
 
 
@@ -180,7 +180,7 @@ def test_the_survey_writes_nothing(project, capsys):
     ack.run()
     out = capsys.readouterr().out
     assert "ADR-777 — resolves to no document" in out
-    assert "docs/notes.md:1" in out
+    assert "CONTRIBUTING.md:1" in out
     assert page.read_text() == before
 
 
