@@ -84,8 +84,11 @@ def test_init_config_scaffolds_the_declared_shape(tmp_path, monkeypatch):
     assert not (into / "record" / "decisions.d").exists()
     assert not (into / "record" / "principles.d").exists()
 
-    views = (into / "docs" / "README.md").read_text()
-    assert "rfcs/README.md" in views and "incidents/README.md" in views
+    # The docs index is mantle's page now, bound beside the indexes it lists.
+    assert not (into / "docs" / "README.md").exists()
+    files = __import__("yaml").safe_load((into / "views.yaml").read_text())["files"]
+    assert files["docs-index"] == {"output": "docs/README.md", "layout": "docs-index"}
+    assert {"rfc-index", "incidents-books"} <= set(files)
 
     # And the scaffold is drivable: file an RFC from the generic template,
     # render, lint — the loop an adopter runs in their first five minutes.
@@ -195,3 +198,13 @@ def test_the_written_vocabulary_is_the_one_in_force(tmp_path, monkeypatch):
     from luria import vocabularies
     assert tuple(vocabularies.declared(values.values_by_name)) == (
         "Active", "Withdrawn")
+
+
+def test_a_docs_index_the_project_wrote_is_not_bound(tmp_path):
+    """mantle would overwrite it, and it is the project's own prose (DP-014)."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "README.md").write_text("# Our docs\n")
+    init.run(into=str(tmp_path))
+    files = __import__("yaml").safe_load((tmp_path / "views.yaml").read_text())["files"]
+    assert "docs-index" not in files
+    assert (tmp_path / "docs" / "README.md").read_text() == "# Our docs\n"

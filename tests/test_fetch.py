@@ -10,7 +10,6 @@ from luria import config, fetch, remotes
 BASE = """
 paths:
   record: record
-  docs: docs
 schemes:
   LIT:
     dir: record/literature.d

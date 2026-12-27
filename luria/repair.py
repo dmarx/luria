@@ -132,7 +132,7 @@ def _apply(prune_stale: bool | None = None) -> list[Path]:
     for p in config_doc.retire():
         print(f"removed {cfg.rel(p)} — the configuration reference now "
               "renders only where its schema lives; this project's own "
-              f"record is described in {cfg.rel(cfg.record_doc)}")
+              "record is described by views.yaml's `record-description` page")
         changed.append(p)
     return changed
 

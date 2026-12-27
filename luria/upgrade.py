@@ -64,8 +64,9 @@ SUNSET = {
     "docs-scan": Upgrade(
         summary="list each hand-written page under `paths.docs`, which luria "
                 "no longer reads (ADR-180); writes nothing",
-        sunset="when `paths.docs` is retired (ADR-180, item 4): with it there "
-               "is no directory left to list.",
+        sunset="when every record luria knows of loads on the release that "
+               "retires `paths.docs`: a record upgrading to it still has a "
+               "`docs/` to list, and the key's old value says where.",
         pending=lambda root: __import__("luria.docs_scan",
                                         fromlist=["pending"]).pending(root),
     ),

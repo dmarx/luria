@@ -98,7 +98,6 @@ def _own_version() -> str:
 DEFAULTS: dict = {
     "issue_url": "",
     "paths": {
-        "docs": "docs",
         "decisions": "record/decisions.d",
         "design_principles": "docs/design-principles.md",
     },
@@ -2641,7 +2640,6 @@ class Config:
     # read before.
     vocabulary_meta: dict[str, dict]
     issue_url: str
-    docs: Path
     decisions: Path
     design_principles: Path
     fragments: dict[str, Fragment]      # fragment dir name → how it assembles
@@ -2770,21 +2768,6 @@ class Config:
                 if not any(fnmatch.fnmatch(rel, pat) for rel in found)]
 
     @property
-    def config_doc(self) -> Path:
-        """Where the generated configuration reference lands."""
-        return self.docs / "configuration.md"
-
-    @property
-    def record_doc(self) -> Path:
-        """Where the generated description of *this* project's record lands.
-
-        Distinct from `config_doc` because they answer different questions and
-        only one of them is about this repository: the reference is the schema
-        (identical wherever Luria is installed), this page is the shape a
-        particular project gave it."""
-        return self.docs / "record.md"
-
-    @property
     def owns_schema(self) -> bool:
         """True in the tree that *contains* the dataclasses the configuration
         reference is a projection of.
@@ -2830,17 +2813,6 @@ class Config:
         citation of everything it lists, and the page could never converge."""
         files: set[Path] = set()
         dirs: set[Path] = set()
-        # The configuration reference (mantle renders it from this
-        # module's own dataclasses). Generated for the usual reason — a
-        # hand-written copy of a schema drifts — and flagged here for a second
-        # one: the page is *made* of example codes, and `doc_refs.doc_files`
-        # filters on this method, so the bare-reference lint and the fixer
-        # both leave it alone.
-        files.add(self.config_doc)
-        # The record description, generated from this config for the same two
-        # reasons: a hand-written "how our record works" drifts, and the page
-        # is made of example codes.
-        files.add(self.record_doc)
         for s in self.schemes.values():
             # The index, and a page per value of every field it groups by —
             # the axis's among them, on the same template and in the same
@@ -3089,7 +3061,6 @@ def _load(root: Path | None, text: str | None,
         vocabularies=vocabularies,
         vocabulary_meta=vocabulary_meta,
         issue_url=raw.get("issue_url", ""),
-        docs=root / paths["docs"],
         decisions=root / paths["decisions"],
         design_principles=root / paths["design_principles"],
         fragments={k: _fragment(v) for k, v in raw["fragments"].items()},
@@ -3391,17 +3362,13 @@ def _chains(raw: dict, schemes: dict, root: Path,
 
 
 def claims(cfg: "Config") -> list[tuple[Path, str, str]]:
-    """(path, owner, key) for every path a renderer of luria's writes: a
-    `render: document` scheme's page, the record description and the
-    configuration reference."""
+    """(path, owner, key) for every path a `luria.yaml` key places a page
+    at: a `render: document` scheme's `output`. mantle writes it; the key
+    still says where its codes' anchors are (ADR-180)."""
     claimed = []                                    # (path, owner, key)
     for prefix, s in cfg.schemes.items():
         key = f"schemes.{prefix}"
         claimed += [(s.output, key, key)] if s.output else []
-    claimed.append((cfg.record_doc, "the record description", "paths.docs"))
-    if cfg.owns_schema:
-        claimed.append((cfg.config_doc, "the configuration reference",
-                        "paths.docs"))
     return claimed
 
 

@@ -39,7 +39,6 @@ include_records:
 - examples/*
 issue_url: https://github.com/dmarx/luria/issues/{n}
 paths:
-  docs: docs
   decisions: record/decisions.d
   design_principles: docs/design-principles.md
 fragments:
