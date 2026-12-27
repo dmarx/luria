@@ -61,7 +61,7 @@ name one they no longer do:
 - the `devlog-books` file mantle writes: `docs/devlog`
 - the DOC documents mantle writes (`docs`), each to the file its `path` names
 - the `pending-decisions` file mantle writes: `docs/reports/pending-decisions.md`
-- the [object Object] document mantle writes (`dp-document`): `docs/design-principles.md`
+- the Design principles document mantle writes (`dp-document`): `docs/design-principles.md`
 - the record description mantle writes (`record`): `docs/record.md`
 - the configuration reference mantle writes (`configuration`): `docs/configuration.md`
 
