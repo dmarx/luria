@@ -187,7 +187,7 @@ def test_a_legacy_spelling_is_reported_and_upgraded(merge_project):
     a = first.stem
     concretize.run()
 
-    straggler = root / "docs" / "straggler.md"
+    straggler = root / "CONTRIBUTING.md"
     straggler.write_text(f"# Late branch\n\nPer {a}, we chose this.\n")
 
     rows = doc_refs.legacy_spellings()
@@ -212,7 +212,7 @@ def test_the_warning_is_promotable(merge_project, monkeypatch):
     """`legacy-spellings` rides the ADR-035 ladder like every other class."""
     root, first, _ = merge_project
     concretize.run()
-    (root / "docs" / "straggler.md").write_text(
+    (root / "CONTRIBUTING.md").write_text(
         f"# Late\n\nPer {first.stem}.\n")
     assert any(cls == "legacy-spellings" for cls, _, _ in
                lint.status_sections())
@@ -230,7 +230,7 @@ def test_the_two_shapes_link_fix_cannot_reach_are_upgraded(merge_project):
     a = first.stem
     concretize.run()
 
-    straggler = root / "docs" / "straggler.md"
+    straggler = root / "CONTRIBUTING.md"
     straggler.write_text(
         f"# Late branch\n\n"
         f"Bare: per {a}, we chose this.\n\n"
@@ -256,7 +256,7 @@ def test_a_quoted_spelling_stays_quoted(merge_project):
     a = first.stem
     concretize.run()
 
-    quoted = root / "docs" / "quoted.md"
+    quoted = root / "CONTRIBUTING.md"
     quoted.write_text(f"# Late\n\nIt landed as a live `{a}`.\n\n"
                       f"```\nsee {a}\n```\n")
 
@@ -298,7 +298,7 @@ def test_upgrading_is_idempotent(merge_project):
     what it pushed."""
     root, first, _ = merge_project
     concretize.run()
-    (root / "docs" / "straggler.md").write_text(
+    (root / "CONTRIBUTING.md").write_text(
         f"# Late\n\nPer {first.stem}.\n")
     assert doc_refs.upgrade_legacy_spellings()
     assert doc_refs.upgrade_legacy_spellings() == []
@@ -310,7 +310,7 @@ def test_repair_is_where_the_upgrade_runs(merge_project, capsys):
     command that did not do it."""
     root, first, _ = merge_project
     concretize.run()
-    straggler = root / "docs" / "straggler.md"
+    straggler = root / "CONTRIBUTING.md"
     # A link, not a bare code: `link --fix` runs first inside `repair` and
     # would clear a bare one on its own, which is precisely the shape #310
     # says is already covered. The other shapes are what needed a home.
@@ -327,7 +327,7 @@ def test_a_file_with_no_temporary_spelling_is_not_scanned(merge_project, monkeyp
     for every scheme in turn, to find nothing (a sixth of a repair)."""
     root, first, _ = merge_project
     concretize.run()
-    (root / "docs" / "plain.md").write_text("# Plain\n\nNo codes here.\n")
+    (root / "CONTRIBUTING.md").write_text("# Plain\n\nNo codes here.\n")
     scanned = []
     real = doc_refs._code_span_spans
     monkeypatch.setattr(doc_refs, "_code_span_spans",

@@ -130,7 +130,7 @@ def test_any_write_in_a_pass_lists_the_corpus_again(project):
         before = ref_status._fingerprint()
         writes.write_text(readme, "# Readme, longer now\n")
         assert ref_status._fingerprint() != before
-        new = project / "docs" / "new.md"
+        new = project / "CONTRIBUTING.md"
         new.parent.mkdir(exist_ok=True)
         writes.write_text(new, "# New\n")
         assert new in doc_refs.doc_files()

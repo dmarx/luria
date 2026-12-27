@@ -4,8 +4,8 @@
 
 Checks (each one fails the build):
 
-1. **Docs index** — every markdown page under the docs directory is linked from
-   its `README.md`, so the index can't silently drift from the directory.
+1. *(removed)* The docs index check: every page under `docs/` is now one
+   luria or mantle writes, so the index is mantle's to keep (ADR-180).
 1b. **Journals** — every entry's path agrees with its `created:` timestamp and
    carries a `title:` (ADR-020); `version:` agrees with `history:` (ADR-019).
 2. **Frontmatter** — every document in a reference scheme carries a `status:`
@@ -71,44 +71,6 @@ from . import (adr_pending, annotations, chains, ci, contract,
 from . import aliases as aliases_mod
 from . import config as config_mod
 from .config import current
-
-# Pages deliberately absent from the index: the index itself.
-INDEX_EXEMPT = {"README.md"}
-
-
-def check_docs_index(errors: list[str]) -> None:
-    cfg = current()
-    index = cfg.docs / "README.md"
-    if not index.exists():
-        return
-    text = index.read_text(encoding="utf-8")
-    # Two kinds of directory are exempt. A *source* directory holds things a
-    # writer files, not pages a reader browses — the thing a reader opens is
-    # the view. A *view* directory is wholly generated and carries its own
-    # index (the decision index, a journal's book list), so the docs index
-    # links the entrypoint and the rest indexes itself (ADR-021).
-    exempt = ({s.dir for s in cfg.schemes.values()}
-              | {j.dir for j in cfg.journals.values()}
-              # What mantle's publication writes (views.yaml, ADR-171): a
-              # directory it binds whole (a journal's books), the directory
-              # of a scheme index it binds, and of a file it binds once per
-              # term. luria knows where they land, not what they are.
-              | {p for p in cfg.published if p.suffix != ".md"}
-              | {p.parent for p in cfg.published if p.name == "README.md"}
-              | {p.parent for p in cfg.published_values.values()}
-              | {p.parent for p in cfg.published if config_mod.PLACEHOLDER in p.name})
-    pages = sorted(cfg.docs.glob("*.md"))
-    for sub in sorted(p for p in cfg.docs.iterdir() if p.is_dir()):
-        if sub not in exempt:
-            pages += sorted(sub.glob("*.md"))
-    for page in pages:
-        rel = page.relative_to(cfg.docs)
-        if str(rel) in INDEX_EXEMPT:
-            continue
-        # A page is "indexed" when README.md links its relative path.
-        if f"({rel})" not in text:
-            errors.append(f"{cfg.rel(index)}: missing index entry for {rel}")
-
 
 def check_frontmatter(errors: list[str]) -> None:
     cfg = current()
@@ -1241,7 +1203,6 @@ def run(quick: bool = False) -> None:
 
 def _findings(quick: bool = False) -> list[str]:
     errors: list[str] = []
-    check_docs_index(errors)
     check_frontmatter(errors)
     check_form_text(errors)
     check_reserved_prefix(errors)

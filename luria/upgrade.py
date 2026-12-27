@@ -61,6 +61,14 @@ SUNSET = {
         pending=lambda root: __import__("luria.publication_upgrade",
                                         fromlist=["pending"]).pending(root),
     ),
+    "docs-scan": Upgrade(
+        summary="list each hand-written page under `paths.docs`, which luria "
+                "no longer reads (ADR-180); writes nothing",
+        sunset="when `paths.docs` is retired (ADR-180, item 4): with it there "
+               "is no directory left to list.",
+        pending=lambda root: __import__("luria.docs_scan",
+                                        fromlist=["pending"]).pending(root),
+    ),
     "relation-registry": Upgrade(
         summary="declare each relation once under `relations:`, and each "
                 "repeated field once under `fields:`, from the per-scheme "
@@ -104,6 +112,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "publication":
         from . import publication_upgrade
         return publication_upgrade.run(where, dry_run)
+    if name == "docs-scan":
+        from . import docs_scan
+        return docs_scan.run(where, dry_run)
     if name == "relation-registry":
         from . import registry_migrate
         return registry_migrate.run(where, dry_run)

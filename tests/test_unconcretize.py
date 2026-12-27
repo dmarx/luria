@@ -56,8 +56,8 @@ def branch(tmp_path, monkeypatch):
     monkeypatch.setenv("LURIA_ROOT", str(root))
     config.reset()
     adr(root, 1, "Trunk decision")
-    notes = root / "docs" / "notes.md"
-    notes.parent.mkdir(parents=True)
+    notes = root / "CONTRIBUTING.md"
+    notes.parent.mkdir(parents=True, exist_ok=True)
     notes.write_text("# Notes\n\nNothing here yet.\n")
     git(root, "init", "-q", "-b", "main", ".")
     git(root, "add", "-A")
@@ -65,7 +65,7 @@ def branch(tmp_path, monkeypatch):
     git(root, "checkout", "-qb", "feature")
     adr(root, 2, "Branch decision", "Builds on ADR-001. See ADR-0021, unrelated.")
     notes.write_text(notes.read_text() + "\nThe branch files ADR-002.\n")
-    (root / "docs" / "branch.md").write_text(
+    (root / "AGENTS.md").write_text(
         "Per [ADR-002](../record/decisions.d/ADR-002.md), and #adr-002.\n")
     git(root, "add", "-A")
     git(root, "commit", "-qm", "branch")
@@ -124,7 +124,7 @@ def test_a_live_document_outranks_the_alias(branch):
     config.reset()
     concretize.run()
     docs = config.current().schemes["ADR"].documents()
-    source = branch / "docs" / "notes.md"
+    source = branch / "CONTRIBUTING.md"
     ref = next(r for r in doc_refs.find_refs("see ADR-002", source)
                if r.prefix == "ADR")
     target = doc_refs.resolve(ref, source, docs, {})
@@ -146,9 +146,9 @@ def test_another_documents_formerly_entry_is_left_alone(branch):
 def test_by_default_every_occurrence_is_rewritten(branch):
     unconcretize.run("ADR-002")
     code = temp_doc(branch).stem
-    notes = (branch / "docs" / "notes.md").read_text()
+    notes = (branch / "CONTRIBUTING.md").read_text()
     assert f"The branch files {code}." in notes
-    linked = (branch / "docs" / "branch.md").read_text()
+    linked = (branch / "AGENTS.md").read_text()
     assert f"[{code}](../record/decisions.d/{code}.md)" in linked
     assert f"#{code.lower()}" in linked
 
@@ -176,7 +176,7 @@ def test_the_branch_then_merges_cleanly_and_concretizes(branch):
     assert sorted(docs) == [1, 2, 3]
     assert "Branch decision" in docs[3].read_text()
     assert "Trunk's own second decision" in docs[2].read_text()
-    assert "The branch files ADR-003." in (branch / "docs/notes.md").read_text()
+    assert "The branch files ADR-003." in (branch / "CONTRIBUTING.md").read_text()
 
 
 def test_several_codes_at_once_renumber_a_scheme(branch):

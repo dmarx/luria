@@ -125,7 +125,7 @@ def test_the_inner_code_is_not_also_a_bare_reference(project):
     reported twice — as a wikilink and as the bare code inside it."""
     project_with(project)
     decision(project, 4, "Active")
-    refs = doc_refs.find_refs("see [[ADR-004]]", project / "docs" / "n.md")
+    refs = doc_refs.find_refs("see [[ADR-004]]", project / "CONTRIBUTING.md")
     assert refs == []
 
 
@@ -141,7 +141,7 @@ def wikilink_errors(project) -> list[str]:
 def test_a_resolvable_wikilink_names_the_fixer(project):
     project_with(project)
     decision(project, 4, "Active")
-    (project / "docs" / "notes.md").write_text("see [[ADR-004]]\n")
+    (project / "CONTRIBUTING.md").write_text("see [[ADR-004]]\n")
     errors = wikilink_errors(project)
     assert len(errors) == 1 and "luria link --fix" in errors[0]
 
@@ -151,7 +151,7 @@ def test_an_unresolvable_wikilink_is_its_own_error(project):
     the author asserted a reference, so a silent skip would be a silent
     refusal (DP-1)."""
     project_with(project)
-    (project / "docs" / "notes.md").write_text("see [[FAKE-001]]\n")
+    (project / "CONTRIBUTING.md").write_text("see [[FAKE-001]]\n")
     errors = wikilink_errors(project)
     assert len(errors) == 1
     assert "resolves to nothing" in errors[0] and "FAKE-001" in errors[0]

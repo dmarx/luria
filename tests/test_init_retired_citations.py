@@ -39,8 +39,8 @@ def test_a_retired_citation_in_a_new_project_is_reported(tmp_path, monkeypatch):
     config.reset()
     decision(tmp_path, 1, "Rejected")
     code = "ADR-001"
-    (tmp_path / "docs" / "notes.md").write_text(f"We follow {code}.\n")
+    (tmp_path / "CONTRIBUTING.md").write_text(f"We follow {code}.\n")
     config.reset()
     ref_status.forget_scan()
     rows = pattern_report.findings().rows.get("retired-citations", ())
-    assert any(code in r and "docs/notes.md" in r for r in rows), rows
+    assert any(code in r and "CONTRIBUTING.md" in r for r in rows), rows

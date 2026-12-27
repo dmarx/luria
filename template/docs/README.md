@@ -13,7 +13,7 @@ the sources ([LU-ADR-021](https://github.com/dmarx/luria/blob/main/record/decisi
 Never edit an assembled page — the lint refuses hand edits, and anything in a
 view directory the generator didn't write is an error.
 
-Every other page in this directory must be linked from here; `luria lint`
-fails otherwise, because an index that silently stops covering the directory
-is worse than no index. View directories are exempt: they carry their own
-generated indexes.
+This page is the one luria scaffolds by hand, and luria does not read
+`docs/` ([LU-ADR-180](https://github.com/dmarx/luria/blob/main/record/decisions.d/ADR-180.md)), so nothing checks it: keep it in step with
+`views.yaml` yourself, or move it into the record as a passage mantle
+composes.

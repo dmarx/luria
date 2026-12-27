@@ -2814,7 +2814,9 @@ class Config:
         """A view the generator owns. Rewriting one is pointless — the next
         build undoes it — so the reference fixer skips them."""
         files, dirs = self._generated
-        return path in files or path.parent in dirs
+        # `publishes` also matches a page written once per term, which no
+        # fixed path names (ADR-180).
+        return path in files or path.parent in dirs or self.publishes(path)
 
     @cached_property
     def _generated(self) -> tuple[frozenset[Path], frozenset[Path]]:

@@ -107,9 +107,9 @@ remotes:
             f"---\nstatus: Active\ntitle: '{title}'\ntags:\n- record\n"
             f"date: '2026-01-01'\n---\n\n# FXL-{n:03d}: {title}\n\n"
             f"Body citing FXL-1 sometimes.\n")
-    (tmp_path / "docs" / "notes.md").write_text(
+    (tmp_path / "CONTRIBUTING.md").write_text(
         "# Notes\n\n"
-        "Bare FXL-4 and a link [FXL-4](design-principles.md#fxl-4).\n"
+        "Bare FXL-4 and a link [FXL-4](docs/design-principles.md#fxl-4).\n"
         "Fixture FXL-018 is nobody's document.\n"
         "Foreign SG-FXL-4 belongs to strata-g.\n"
         "Mirrored LU-FXL-004 follows this project.\n"
@@ -233,8 +233,8 @@ def test_rename_scheme_end_to_end(tmp_path, monkeypatch, capsys):
     assert not (root / "docs" / "design-principles.md").exists(), \
         "a generated view is removed, not renamed — the next index rebuilds it"
 
-    notes = (root / "docs" / "notes.md").read_text()
-    assert "Bare FXM-4 and a link [FXM-4](guiding-principles.md#fxm-4)." in notes
+    notes = (root / "CONTRIBUTING.md").read_text()
+    assert "Bare FXM-4 and a link [FXM-4](docs/guiding-principles.md#fxm-4)." in notes
     assert "Fixture FXL-018 is nobody's document." in notes, "not in the mapping"
     assert "Foreign SG-FXL-4 belongs to strata-g." in notes, "their namespace"
     assert "Mirrored LU-FXM-004 follows this project." in notes
@@ -263,9 +263,9 @@ def test_a_rename_mirrors_each_citation_s_padding(tmp_path, monkeypatch):
     "padded?" per citation rather than once per pair. Pinned because the
     provisional-tail work touched exactly this branch."""
     root = _premigration_project(tmp_path, monkeypatch)
-    page = root / "docs" / "padding.md"
+    page = root / "CONTRIBUTING.md"
     page.write_text("Padded FXL-004, bare FXL-4, anchor "
-                    "[x](design-principles.md#fxl-4).\n")
+                    "[x](docs/design-principles.md#fxl-4).\n")
     _git(root, "add", "-A")
     _git(root, "-c", "user.email=t@t", "-c", "user.name=t", "commit",
          "-qm", "padding")
@@ -313,8 +313,8 @@ def test_move_doc_lands_provisional_then_concretizes(tmp_path, monkeypatch):
     # FXL renders as a document and VAL as an index, so the citation's SHAPE
     # changed: `page.md#anchor` → `dir/CODE.md`. The sweep drops the stale
     # link and the fixer rebuilds it from the resolver.
-    notes = (root / "docs" / "notes.md").read_text()
-    assert "(../record/values.d/VAL-tmp" in notes, notes
+    notes = (root / "CONTRIBUTING.md").read_text()
+    assert "(record/values.d/VAL-tmp" in notes, notes
     assert "design-principles.md#val" not in notes, "no link to the old view"
 
     _git(root, "add", "-A")
@@ -327,8 +327,8 @@ def test_move_doc_lands_provisional_then_concretizes(tmp_path, monkeypatch):
     final = (root / "record" / "values.d" / "VAL-001.md").read_text()
     assert "- FXL-4" in final and "- VAL-tmp" in final, \
         "both the migrated-from code and the provisional one stay resolvable"
-    notes = (root / "docs" / "notes.md").read_text()
-    assert "[VAL-001](../record/values.d/VAL-001.md)" in notes, notes
+    notes = (root / "CONTRIBUTING.md").read_text()
+    assert "[VAL-001](record/values.d/VAL-001.md)" in notes, notes
     assert "val-tmp" not in notes, "no provisional spelling survives the sweep"
     assert "Fixture FXL-018" in notes, "a fixture number is not in the mapping"
 
@@ -409,7 +409,7 @@ def test_move_doc_supersede_copies_and_tombstones(tmp_path, monkeypatch):
     old = (root / "record" / "principles.d" / "FXL-004.md").read_text()
     assert "status: Superseded\nsuperseded_by:\n- VAL-tmp" in old
     assert len(list((root / "record" / "values.d").glob("VAL-tmp*.md"))) == 1
-    assert "Bare FXL-4" in (root / "docs" / "notes.md").read_text(), \
+    assert "Bare FXL-4" in (root / "CONTRIBUTING.md").read_text(), \
         "supersede mode rewrites nothing"
 
     _git(root, "add", "-A")
@@ -420,7 +420,7 @@ def test_move_doc_supersede_copies_and_tombstones(tmp_path, monkeypatch):
     concretize.run()
     old = (root / "record" / "principles.d" / "FXL-004.md").read_text()
     assert "status: Superseded\nsuperseded_by:\n- VAL-001" in old
-    assert "Bare FXL-4" in (root / "docs" / "notes.md").read_text()
+    assert "Bare FXL-4" in (root / "CONTRIBUTING.md").read_text()
 
 
 def test_new_migration_scaffolds_a_numbered_spec(tmp_path, monkeypatch):
@@ -455,7 +455,7 @@ def test_the_sweep_honors_unlinted_file(tmp_path, monkeypatch, capsys):
     """A file that declares its references quotes (`unlinted-file`, #37) is
     a page of specimens — the sweep leaves every spelling in it alone."""
     root = _premigration_project(tmp_path, monkeypatch)
-    specimen = root / "docs" / "specimens.md"
+    specimen = root / "CONTRIBUTING.md"
     specimen.write_text(
         "<!-- unlinted-file: — every code here is a specimen -->\n\n"
         "# Specimens\n\nThe old spelling FXL-4 preserved verbatim.\n")
@@ -500,8 +500,8 @@ def test_a_same_render_move_keeps_its_links_untouched(tmp_path, monkeypatch):
     (root / "record" / "src.d" / "SRC-001.md").write_text(
         "---\nstatus: Active\ntitle: 'A thing'\ntags:\n- record\n"
         "date: '2026-01-01'\n---\n\n# SRC-001: A thing\n\nBody.\n")
-    page = root / "docs" / "shapes.md"
-    page.write_text("See [SRC-001](../record/src.d/SRC-001.md).\n")
+    page = root / "CONTRIBUTING.md"
+    page.write_text("See [SRC-001](record/src.d/SRC-001.md).\n")
     config.reset()
     aliases.reset()
     _git(root, "add", "-A")
@@ -517,7 +517,7 @@ def test_a_same_render_move_keeps_its_links_untouched(tmp_path, monkeypatch):
                    """)
     migrate.run("0002")
     out = page.read_text()
-    assert "(../record/dst.d/DST-tmp" in out, out
+    assert "(record/dst.d/DST-tmp" in out, out
     assert "src.d" not in out, "the path follows the move"
 
 
@@ -540,9 +540,9 @@ def test_a_worded_citation_of_a_moved_document_is_rebuilt(tmp_path,
               dir: record/values.d
           """))
     (root / "record" / "values.d").mkdir(parents=True)
-    page = root / "docs" / "worded.md"
+    page = root / "CONTRIBUTING.md"
     page.write_text(
-        "The fix ([design-principles #4](design-principles.md#fxl-4)) held.\n")
+        "The fix ([design-principles #4](docs/design-principles.md#fxl-4)) held.\n")
     config.reset()
     aliases.reset()
     _git(root, "add", "-A")

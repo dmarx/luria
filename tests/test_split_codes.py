@@ -26,7 +26,7 @@ from _scheme import decision
 from luria import doc_refs, repair
 
 
-def page(project: Path, body: str, name: str = "docs/notes.md") -> Path:
+def page(project: Path, body: str, name: str = "CONTRIBUTING.md") -> Path:
     path = project / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body)
@@ -37,7 +37,7 @@ def test_a_code_split_across_lines_is_reported(project):
     decision(project, 1, "Active")
     page(project, "It rests on ADR-\n001 and nothing else.\n")
     rows = doc_refs.split_codes()
-    assert len(rows) == 1 and "ADR-001" in rows[0] and "notes.md:1" in rows[0]
+    assert len(rows) == 1 and "ADR-001" in rows[0] and "CONTRIBUTING.md:1" in rows[0]
 
 
 def test_the_repair_rejoins_it_and_links_it(project):
@@ -54,7 +54,7 @@ def test_an_indented_continuation_is_rejoined(project):
     """A folded YAML scalar indents its continuation lines."""
     decision(project, 1, "Active")
     path = page(project, "---\nsummary: >-\n  It rests on ADR-\n  001, and\n"
-                         "  so on.\n---\n\nBody.\n", name="docs/front.md")
+                         "  so on.\n---\n\nBody.\n", name="CONTRIBUTING.md")
     assert doc_refs.rejoin_split_codes() == [path]
     assert "It rests on ADR-001, and\n" in path.read_text()
 
@@ -81,9 +81,9 @@ def test_one_line_form_in_frontmatter_is_rejoined(project):
     """A YAML dumper folds a wrapped scalar's line break into a space."""
     decision(project, 1, "Active")
     path = page(project, "---\nsummary: It rests on ADR- 001 alone.\n---\n\n"
-                         "Quoted: ADR- 001.\n", name="docs/front.md")
+                         "Quoted: ADR- 001.\n", name="CONTRIBUTING.md")
     rows = doc_refs.split_codes()
-    assert rows == ["docs/front.md:2 ADR- 001 → ADR-001"]
+    assert rows == ["CONTRIBUTING.md:2 ADR- 001 → ADR-001"]
     doc_refs.rejoin_split_codes()
     assert path.read_text() == ("---\nsummary: It rests on ADR-001 alone.\n"
                                 "---\n\nQuoted: ADR- 001.\n")

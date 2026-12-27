@@ -68,7 +68,7 @@ def test_the_fixer_rewrites_the_anchor_it_named(project, monkeypatch):
     root = _linked_pair(project, monkeypatch, '<a name="here"></a>')
     from luria import link_refs
     assert link_refs.fix_anchors(fix=True)
-    assert '<a id="here"></a>' in (root / "docs" / "target.md").read_text()
+    assert '<a id="here"></a>' in (root / "CONTRIBUTING.md").read_text()
     errors: list[str] = []
     view_checks.check_anchors(errors)
     assert errors == [], errors
@@ -115,12 +115,9 @@ def _journal_project(root: Path, monkeypatch) -> Path:
 
 
 def _linked_pair(root: Path, monkeypatch, anchor: str, frag: str = "here") -> Path:
-    (root / "docs").mkdir(exist_ok=True)
-    (root / "docs" / "target.md").write_text(f"# Target\n\n{anchor}\n\nBody.\n")
-    (root / "docs" / "source.md").write_text(
-        f"# Source\n\nSee [the thing](target.md#{frag}).\n")
-    (root / "docs" / "README.md").write_text(
-        "# Docs\n\n- [Target](target.md)\n- [Source](source.md)\n")
+    (root / "CONTRIBUTING.md").write_text(f"# Target\n\n{anchor}\n\nBody.\n")
+    (root / "AGENTS.md").write_text(
+        f"# Source\n\nSee [the thing](CONTRIBUTING.md#{frag}).\n")
     config.reset()
     return root
 
@@ -146,7 +143,7 @@ def test_a_reworded_heading_is_what_this_catches(project, monkeypatch):
     the heading; somebody rewords the heading; the link goes nowhere and
     nothing else in the record would have said so."""
     root = _linked_pair(project, monkeypatch, "## Here", frag="here")
-    (root / "docs" / "target.md").write_text("# Target\n\n## Here now\n\nBody.\n")
+    (root / "CONTRIBUTING.md").write_text("# Target\n\n## Here now\n\nBody.\n")
     config.reset()
     errors: list[str] = []
     view_checks.check_anchors(errors)
@@ -165,7 +162,7 @@ def test_a_link_into_a_file_this_record_does_not_own_is_not_a_finding(
         project, monkeypatch):
     """Reporting every one of those would bury the ones that are ours."""
     root = _linked_pair(project, monkeypatch, "## Here", frag="here")
-    (root / "docs" / "source.md").write_text(
+    (root / "AGENTS.md").write_text(
         "# Source\n\nSee [elsewhere](../../outside/thing.md#whatever).\n")
     config.reset()
     errors: list[str] = []
