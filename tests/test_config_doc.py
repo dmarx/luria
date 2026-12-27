@@ -110,8 +110,9 @@ def test_page_is_registered_as_generated():
     """Which is what keeps the bare-reference lint off a page made of example
     codes, and keeps `luria link --fix` from rewriting them."""
     cfg = current()
-    assert cfg.is_generated(cfg.config_doc)
-    assert cfg.config_doc not in __import__(
+    page = cfg.root / "docs" / "configuration.md"   # views.yaml `files.configuration`
+    assert cfg.is_generated(page)
+    assert page not in __import__(
         "luria.doc_refs", fromlist=["doc_files"]).doc_files()
 
 
@@ -152,7 +153,7 @@ def test_an_adopting_project_does_not_own_the_schema(project):
 def test_retire_removes_a_reference_luria_wrote(project):
     """The upgrade path. Before ADR-059 the page rendered into every adopting
     project, so a bump leaves one behind that nothing will ever update."""
-    stale = current().config_doc
+    stale = current().root / config_doc.LEGACY
     stale.parent.mkdir(parents=True, exist_ok=True)
     stale.write_text(f"# Configuration\n\n{config_doc.MARKER} and its passages. -->\n")
     assert config_doc.retire() == [stale]
@@ -163,7 +164,7 @@ def test_retire_leaves_a_page_the_project_wrote_itself(project):
     """Deleting a file in somebody else's repository wants a better reason
     than "we stopped writing it". The generator's marker is the proof, and
     prose that happens to share the name is not ours to remove."""
-    theirs = current().config_doc
+    theirs = current().root / config_doc.LEGACY
     theirs.parent.mkdir(parents=True, exist_ok=True)
     theirs.write_text("# Configuration\n\nHow *we* configure our deployment.\n")
     assert config_doc.retire() == []
@@ -174,7 +175,7 @@ def test_retire_never_touches_the_reference_where_it_belongs():
     """Here, the page is the deliverable — a cleanup that removed it would be
     a generator deleting its own output."""
     assert config_doc.retire() == []
-    assert current().config_doc.exists()
+    assert (current().root / config_doc.LEGACY).exists()
 
 
 # --- Coverage is derived, not transcribed (DP-3) ----------------------------

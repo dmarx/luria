@@ -34,7 +34,6 @@ issue_url: ''
 # `status` field. What counts as undecided is this record's to say (ADR-167).
 pending: undecided
 paths:
-  docs: docs
   decisions: record/decisions.d
   design_principles: docs/design-principles.md
 fragments:

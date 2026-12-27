@@ -37,8 +37,6 @@ def unusual(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text("""
 issue_url: https://example.test/issues/{n}
 stale_days: 14
-paths:
-  docs: documentation
 schemes:
   RFC:
     dir: spec.d
@@ -149,15 +147,6 @@ def test_family_tables_stay_out_of_the_settings_diff(unusual):
         assert f"`{family}" not in text
 
 
-
-def test_the_page_lands_where_the_docs_surface_is(unusual):
-    assert current().record_doc == unusual / "documentation" / "record.md"
-
-
-def test_the_fixer_leaves_it_alone(unusual):
-    """It is made of example codes — `RFC-001` names nothing. Rewriting them
-    into links would report the page to itself on the next lint."""
-    assert current().is_generated(current().record_doc)
 
 
 # --- what an entry must carry (#141) --------------------------------------

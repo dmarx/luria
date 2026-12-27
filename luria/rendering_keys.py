@@ -52,6 +52,13 @@ REPORTS_NOTE = ("luria writes no status reports since 3.0. Lay pending "
                 "the reference status and unbound lineage are `luria lint`'s rows")
 
 
+# What replaces `paths.docs`: where luria wrote the record description and,
+# in its own tree, the configuration reference (ADR-180, item 4).
+DOCS_NOTE = ("luria writes no page, so it names no directory for one: each "
+             "page is where its views.yaml binding puts it (ADR-180). Delete the "
+             "key; `luria upgrade publication` binds a page luria wrote there first")
+
+
 def _scheme_moves(prefix: str, spec: dict, bound: frozenset[str] | None) -> list[Moved]:
     render = spec.get("render")
     if render == "document":
@@ -137,6 +144,8 @@ def moves(parsed: dict, bound: frozenset[str] | None = frozenset()) -> list[Move
         out.append(Moved("site", "site", None, SITE_NOTE, drop=True))
     if isinstance(parsed.get("paths"), dict) and "reports" in parsed["paths"]:
         out.append(Moved("paths.reports", "pending-decisions", None, REPORTS_NOTE, drop=True))
+    if isinstance(parsed.get("paths"), dict) and "docs" in parsed["paths"]:
+        out.append(Moved("paths.docs", "record", None, DOCS_NOTE, drop=True))
     return out
 
 

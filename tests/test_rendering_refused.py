@@ -125,6 +125,14 @@ def test_paths_reports_is_refused_with_what_replaces_each_report(tmp_path):
     assert "luria lint" in said
 
 
+def test_paths_docs_is_refused_naming_views_yaml(tmp_path):
+    """luria writes no page, so the directory it wrote two of them into
+    names nothing (ADR-180, item 4)."""
+    said = refusal(tmp_path, SCHEME + "paths:\n  docs: docs\n")
+    assert "paths.docs" in said and "views.yaml binding" in said
+    assert "luria upgrade publication" in said
+
+
 def test_site_is_refused_with_mantle_s_site_in_its_place(tmp_path):
     """luria builds no site since 3.0, so `site:` asks for what nothing does."""
     said = refusal(tmp_path, SCHEME + "site:\n  title: Widgets\n")

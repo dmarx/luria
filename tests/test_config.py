@@ -45,9 +45,9 @@ def test_settings_tables_still_merge_per_key(tmp_path):
     not clear the others, or every partial override becomes a broken config."""
     cfg = load_text(tmp_path, """
                               paths:
-                                docs: documentation
+                                design_principles: documentation/dp.md
                               """)
-    assert cfg.docs == tmp_path / "documentation"
+    assert cfg.design_principles == tmp_path / "documentation" / "dp.md"
     assert cfg.decisions == tmp_path / "record" / "decisions.d", "decisions kept default"
 
 

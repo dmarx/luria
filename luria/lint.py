@@ -633,7 +633,7 @@ def undescribed_schemes() -> list[str]:
     if not bare:
         return []
     return [f"{', '.join(bare)} declare{'s' if len(bare) == 1 else ''} no "
-            f"`title` or `blurb`, so {cfg.rel(cfg.record_doc)} cannot say "
+            f"`title` or `blurb`, so the record description cannot say "
             "what the family is for — add them under `schemes.X` in "
             "luria.yaml"]
 

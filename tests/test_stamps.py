@@ -47,8 +47,12 @@ def test_a_page_under_a_directory_mantle_writes_is_not_reported(project):
     assert found(project) == []
 
 
-def test_luria_s_own_views_are_not_reported(project):
+def test_a_record_description_luria_wrote_is_reported_until_bound(project):
+    """luria writes no page now, the record description included (ADR-180):
+    its old copy is a stale stamp until a binding writes it."""
     write(project, "docs/record.md", "# The record\n\n" + STAMP)
+    assert len(found(project)) == 1
+    write(project, "views.yaml", "files:\n  record:\n    layout: record-description\n    output: docs/record.md\n")
     assert found(project) == []
 
 
