@@ -33,6 +33,11 @@ read it without a schema lesson:
                      counted, never hidden (DP-1)
     journal_entries  one row per entry, keyed on the timestamp that is its
                      identity; `journal_tags` holds their tags
+    descriptions     one row per page that describes the record rather than
+                     listing it (`record`: what `luria new` files, what each
+                     scheme demands, the settings off the defaults), its facts
+                     as JSON, worked out here so the generator laying the
+                     page out derives none of them again (ADR-180)
     meta             which version of luria wrote it, when, and from where
 
 Every row comes through the record's own readers — `load_scheme` for a
@@ -110,6 +115,10 @@ CREATE TABLE journal_tags (
     created TEXT NOT NULL,
     tag     TEXT NOT NULL
 );
+CREATE TABLE descriptions (
+    name  TEXT PRIMARY KEY,
+    facts TEXT NOT NULL             -- JSON
+);
 CREATE TABLE meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -117,7 +126,13 @@ CREATE TABLE meta (
 """
 
 TABLES = ("documents", "fields", "edges", "citations", "journal_entries",
-          "journal_tags")
+          "journal_tags", "descriptions")
+
+
+def _description_rows(cfg) -> list[tuple[str, str]]:
+    """What the pages describing the record are made of, as luria works it out."""
+    from . import record_doc
+    return [("record", json.dumps(record_doc.context(cfg), ensure_ascii=False))]
 
 
 def _document_rows(cfg) -> tuple[list[tuple], list[tuple]]:
@@ -201,6 +216,8 @@ def write(out: Path, cfg=None) -> Path:
         conn.executemany("INSERT INTO journal_entries VALUES (?,?,?,?,?)",
                          entries)
         conn.executemany("INSERT INTO journal_tags VALUES (?,?,?)", tags)
+        conn.executemany("INSERT INTO descriptions VALUES (?,?)",
+                         _description_rows(cfg))
         conn.executemany("INSERT INTO meta VALUES (?,?)", [
             ("luria", __version__),
             ("exported_at", dt.datetime.now(dt.timezone.utc)

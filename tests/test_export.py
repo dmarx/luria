@@ -189,3 +189,17 @@ def test_exports_this_record(tmp_path):
     assert edge_count > 0
     (entries,), = rows(out, "SELECT count(*) FROM journal_entries")
     assert entries > 0
+
+
+def test_the_record_description_is_carried_as_luria_derives_it(project):
+    """`descriptions` holds what a page describing the record is made of, worked
+    out by luria (the contracts, the kinds `luria new` files, the settings off
+    the defaults), so the generator that lays the page out derives none of it
+    again (ADR-180, item 4)."""
+    from luria import record_doc
+    decision(project, 1, "Active")
+    out = export.write(project / "record.sqlite")
+    [(name, facts)] = rows(out, "SELECT name, facts FROM descriptions")
+    assert name == "record"
+    assert json.loads(facts) == json.loads(json.dumps(record_doc.context(current())))
+    assert {"schemes", "contracts", "filing", "settings"} <= set(json.loads(facts))
