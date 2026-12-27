@@ -16,7 +16,7 @@ and mantle sweeps only a directory a binding owns.
 
 So is a README region luria filled until 3.0 (`<!-- luria:badges -->`
 and the like): it reads as kept, and nothing fills it. `luria index`
-said so on every run; with that command retired (ADR-tmpsxskv) the lint
+said so on every run; with that command retired (ADR-181) the lint
 does.
 
 A violation, not a report: it is always wrong, and the upgrade (or the

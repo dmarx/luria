@@ -91,7 +91,7 @@ CI_COMMANDS = {
 RETIRED = {
     "index": ("luria writes no view: mantle's publication (views.yaml) "
               "writes every page, and the fragment-link check `--verify` ran "
-              "is part of `luria lint` (ADR-tmpsxskv). Delete the step, and "
+              "is part of `luria lint` (ADR-181). Delete the step, and "
               "`verify:` from any call to the generate action."),
 }
 

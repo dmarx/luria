@@ -1,6 +1,6 @@
 ### Breaking
 
-- `luria index` is retired ([ADR-tmpsxskv](record/decisions.d/ADR-tmpsxskv.md)). It rendered no page since luria
+- `luria index` is retired ([ADR-181](record/decisions.d/ADR-181.md)). It rendered no page since luria
   stopped writing views, and `--check` could not fail. Run with any flags,
   it exits 2 and says what replaced it: delete the step. The generate
   action drops its `luria index`, `--check` and `--verify` steps and its

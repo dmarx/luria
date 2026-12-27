@@ -47,7 +47,7 @@ def test_an_unknown_command_refuses_with_the_list():
 
 def test_a_retired_command_says_what_replaced_it():
     """`luria index` writes nothing since every page is mantle's
-    (ADR-tmpsxskv). A CI step that still runs it fails, and says why:
+    (ADR-181). A CI step that still runs it fails, and says why:
     Fire's own refusal would only list the commands that exist."""
     proc = _luria("index", "--verify")
     assert proc.returncode == 2

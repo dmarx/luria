@@ -1214,7 +1214,7 @@ def check_anchors(errors: list[str]) -> None:
     that work (ADR-100).
 
     It ran under `luria index --verify` until that command was retired; it
-    reads sources only, so it is the lint's (ADR-tmpsxskv)."""
+    reads sources only, so it is the lint's (ADR-181)."""
     from . import anchors
     cfg = current()
     for f in anchors.scan(anchors.documents(), cfg.is_generated,

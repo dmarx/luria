@@ -3,7 +3,7 @@
 
 This module was `luria index`, which rendered a scheme's views from these
 documents. mantle's publication writes every page now (ADR-171,
-ADR-180), and the command is retired (ADR-tmpsxskv); what remains is the
+ADR-180), and the command is retired (ADR-181); what remains is the
 reading the lint, `luria new`, the export and the rest share, so a
 document is parsed one way everywhere (DP-004).
 """

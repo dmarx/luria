@@ -124,7 +124,7 @@ def test_prose_quoting_the_italic_stamp_mid_line_is_not_reported(project):
 def test_a_readme_region_luria_no_longer_fills_is_reported(project):
     """luria filled README regions until 3.0 and fills none now. `luria
     index` named a marked one on every run; that command is retired
-    (ADR-tmpsxskv), so the lint does, and leaves the text as it stands."""
+    (ADR-181), so the lint does, and leaves the text as it stands."""
     text = ("# P\n\n<!-- luria:badges -->\nold badge\n<!-- /luria:badges -->\n\n"
             "<!-- luria:citation -->\n```bibtex\n```\n<!-- /luria:citation -->\n")
     write(project, "README.md", text)

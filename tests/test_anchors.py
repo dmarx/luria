@@ -175,7 +175,7 @@ def test_a_link_into_a_file_this_record_does_not_own_is_not_a_finding(
 
 def test_the_lint_runs_the_anchor_check(project, monkeypatch, capsys):
     """It ran under `luria index --verify` until that command was retired
-    (ADR-tmpsxskv); it reads sources only, so `luria lint` runs it."""
+    (ADR-181); it reads sources only, so `luria lint` runs it."""
     import pytest
     _linked_pair(project, monkeypatch, "## Something else", frag="here")
     with pytest.raises(SystemExit):
