@@ -509,13 +509,16 @@ PUBLICATION = "views.yaml"
 
 def publication(cfg: Config) -> dict[str, dict]:
     """The views.yaml `files:` a fresh record starts with: an index for
-    each scheme browsed one at a time, beside its siblings under `docs/`,
-    and a journal's books where the journal says. mantle writes them
-    (LU-ADR-171); luria writes only a `render: document` page."""
+    each scheme browsed one at a time, beside its siblings under `docs/`; a
+    scheme read as one page, where it says; a journal's books where the
+    journal says; and the record description. mantle writes them all
+    (LU-ADR-171, LU-ADR-180)."""
     rel = lambda p: os.path.relpath(p, cfg.root).replace(os.sep, "/")  # noqa: E731
     files: dict[str, dict] = {}
     for s in cfg.schemes.values():
         if s.render == "document":
+            files[f"{s.prefix.lower()}-document"] = {
+                "output": rel(s.output), "layout": "scheme-document", "scheme": s.prefix}
             continue
         where = cfg.docs / s.dir.name.removesuffix(".d")
         files[f"{s.prefix.lower()}-index"] = {
@@ -524,6 +527,7 @@ def publication(cfg: Config) -> dict[str, dict]:
     for name, j in cfg.journals.items():
         files[f"{name}-books"] = {"output": rel(j.output),
                                   "layout": "journal-book", "journal": name}
+    files["record"] = {"output": rel(cfg.record_doc), "layout": "record-description"}
     return files
 
 

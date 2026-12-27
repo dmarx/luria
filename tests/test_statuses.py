@@ -28,6 +28,7 @@ from pathlib import Path
 from luria import repair, adr_index, config, contract, lint, statuses
 
 from _config import successor as _successor
+from tests._publication import bind_documents  # noqa: E402
 
 
 def _project(root: Path, monkeypatch, uniform_share: float | None = None,
@@ -312,6 +313,7 @@ def test_a_document_rendered_scheme_is_exempt(tmp_path, monkeypatch):
             render: document
             output: docs/values.md
         """)
+    bind_documents(tmp_path)
     config.reset()
     _values(tmp_path, 12)
     assert statuses.uniform(_scheme()) is None

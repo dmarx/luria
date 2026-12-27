@@ -82,10 +82,9 @@ def test_a_generated_view_is_utf_8_whatever_the_console_is(tmp_path):
     assert run("index").returncode == 0, "index crashed under an ASCII locale"
     assert run("lint").returncode == 0
 
-    view = tmp_path / "docs" / "record.md"
-    assert view.exists()
-    # Decodes as UTF-8 — and contains something ASCII could not have written.
-    text = view.read_text(encoding="utf-8")
+    # luria writes no view of its own since ADR-180; the scaffold is what
+    # it writes. Decodes as UTF-8 — and holds what ASCII could not have written.
+    text = (tmp_path / "luria.yaml").read_text(encoding="utf-8")
     assert "—" in text
 
 

@@ -22,6 +22,7 @@ REPO = Path(__file__).resolve().parents[1]
 from luria import adr_index as builder  # noqa: E402
 from luria import doc_refs  # noqa: E402
 from luria.config import Scheme  # noqa: E402
+from tests._publication import bind_documents  # noqa: E402
 
 rebase = builder.rebase_links
 
@@ -100,7 +101,7 @@ def test_every_generated_relative_link_resolves():
     assert broken == []
 
 
-# ── render = "document" (ADR-012) ────────────────────────────────────────
+# ── A value, for the tests below ─────────────────────────────────────────
 
 
 def value(root: Path, number: int, title: str, body: str = "Body.",
@@ -114,89 +115,11 @@ def value(root: Path, number: int, title: str, body: str = "Body.",
     return path
 
 
-VP_SCHEME_ARGS = dict(render="document")
 
-
-def vp_scheme(root: Path, **roles) -> Scheme:
-    return Scheme("VP", root / "docs" / "values",
-                  output=root / "docs" / "values.md",
-                  **VP_SCHEME_ARGS, **roles)
-
-
-def render(root: Path, **roles) -> str:
-    scheme = vp_scheme(root, **roles)
-    return builder.render_document(scheme, builder.load_scheme(scheme))
-
-
-def test_document_demotes_the_heading_and_renumbers(project):
-    value(project, 3, "Fire before trusting")
-    out = render(project)
-    assert "## 3. Fire before trusting" in out
-    assert "# VP-003" not in out
-
-
-def test_document_emits_a_stable_anchor(project):
-    """Keyed to the number, not the wording — a principle is a living document
-    and its heading moves (ADR-012)."""
-    value(project, 3, "Fire before trusting")
-    # `id`, not `name`: the anchor has to be reachable by
-    # `getElementById`, which is all a single-page router has (ADR-099).
-    assert '<a id="vp-3"></a>' in render(project)
-
-
-def test_document_strips_the_frontmatter(project):
-    value(project, 1, "A value", **{"version": 2})
-    out = render(project)
-    assert "status: Active" not in out and "tags:" not in out
-
-
-def test_metadata_line_carries_version_and_origin(project):
-    value(project, 1, "A value", **{"version": 2, "origin": "'An incident.'"})
-    assert "*v2 · **Active** · origin: An incident*" in render(project)
-
-
-def test_every_principle_states_its_status(project):
-    """No status is the silent default: which word means in force is the
-    record's to say (ADR-167), so the page states each one — and a
-    principle nobody believes any more is exactly what a reader needs told."""
-    path = value(project, 1, "A value")
-    path.write_text(path.read_text().replace("status: Active", "status: Rejected"))
-    assert "**Rejected**" in render(project)
-
-
-def test_influenced_by_renders_as_a_followable_backlink(project):
-    """Relative to where the text *renders* — `docs/`, not the fragment's own
-    directory — which is the trap that caught two links in the first eight.
-    Under the record layout the decision sources are a tree away (ADR-021),
-    and the relpath is derived so this asserts the rule, not the location."""
-    import os
-    from luria.config import current
-    from tests import _scheme
-    _scheme.decision(project, 4, "Active")
-    value(project, 1, "A value", influenced_by="[ADR-004]")
-    target = os.path.relpath(current().schemes["ADR"].dir / "ADR-004.md",
-                             vp_scheme(project).output.parent)
-    # "Shaped by" renders the reference the scheme's `influence` role names.
-    assert f"[ADR-004]({target})" in render(project, influence="influenced_by")
-
-
-def test_an_unresolvable_backlink_stays_a_bare_code(project):
-    """DP-1: say what can be said, rather than linking to nothing."""
-    value(project, 1, "A value", influenced_by="[ADR-404]")
-    out = render(project, influence="influenced_by")
-    assert "shaped by ADR-404" in out and "](" not in out.split("shaped by")[1]
-
-
-def test_without_an_influence_role_nothing_is_shaped_by(project):
-    """The field name alone means nothing (the ADR on explicit relations):
-    with no `influence` role, an `influenced_by:` list is just frontmatter."""
-    value(project, 1, "A value", influenced_by="[ADR-404]")
-    assert "shaped by" not in render(project)
-
-
-def test_outputs_covers_every_scheme(project, monkeypatch):
-    """One `luria index`, every scheme — so the staleness check picks up a new
-    scheme the moment it is configured, with no second command to remember."""
+def test_a_page_read_as_one_is_mantle_s_too(project, monkeypatch):
+    """A scheme read as one page is written by mantle's publication
+    (`scheme-document`, ADR-180), as an index is (ADR-171): `luria index`
+    renders neither."""
     from tests import _scheme
     _scheme.decision(project, 1, "Active")
     value(project, 1, "A value")
@@ -211,13 +134,11 @@ def test_outputs_covers_every_scheme(project, monkeypatch):
             render: document
             output: docs/values.md
         """)
+    bind_documents(project)
     from luria import config
     config.reset()
 
-    out = builder.outputs()
-    assert project / "docs" / "values.md" in out
-    # An index is mantle's publication's (ADR-171), not luria's.
-    assert project / "docs" / "decisions" / "README.md" not in out
+    assert builder.outputs() == {}
 
 
 # ── Filenames and titles (ADR-013) ───────────────────────────────────────

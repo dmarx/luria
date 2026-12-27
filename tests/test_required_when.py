@@ -543,8 +543,9 @@ def test_the_record_page_states_a_declared_successor_condition(tmp_path, monkeyp
     there: a scheme that declares no successor has none to state."""
     from luria import record_doc
     project(tmp_path, monkeypatch, {"schemes": {"SOTA": successor("SOTA")}})
-    section = record_doc.render().split("## What an entry must carry")[1]
-    section = section.split("\n## ")[0]
+    # The facts mantle's `record-description` lays out (ADR-180).
+    [sota] = record_doc.contracts(config.current())
+    section = "\n".join(sota["lines"])
     assert "`superseded_by`" in section and "`Superseded`" in section, section
 
 

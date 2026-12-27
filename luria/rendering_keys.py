@@ -33,6 +33,10 @@ class Moved:
     # A key with nothing to bind that means nothing now: the upgrade deletes
     # it and says what to do instead (`paths.reports`).
     drop: bool = False
+    # A key that still says something once its page is bound, and stays:
+    # `render: document` and `output` say a scheme is read as one page there,
+    # which a `cite: view` code links into.
+    keep: bool = False
 
 
 # What replaces `site:`: luria staged the record as a Quartz vault until 3.0.
@@ -48,10 +52,17 @@ REPORTS_NOTE = ("luria writes no status reports since 3.0. Lay pending "
                 "the reference status and unbound lineage are `luria lint`'s rows")
 
 
-def _scheme_moves(prefix: str, spec: dict) -> list[Moved]:
+def _scheme_moves(prefix: str, spec: dict, bound: frozenset[str] | None) -> list[Moved]:
     render = spec.get("render")
     if render == "document":
-        return []
+        # Read as one page: mantle writes it (`scheme-document`) once a
+        # binding names it; until then nothing would (ADR-180).
+        output = str(spec.get("output") or "")
+        if not output or bound is None or output in bound:
+            return []
+        return [Moved(f"schemes.{prefix}.render", f"{prefix.lower()}-document",
+                      {"layout": "scheme-document", "scheme": prefix, "output": output},
+                      keep=True)]
     if render is None and "output" not in spec:
         # An index beside the sources was the default, and it is the one case
         # no key names: `luria lint` finds its committed page instead.
@@ -81,13 +92,30 @@ def _view_move(name: str, spec: dict) -> Moved:
                  f"as a mantle composition or query")
 
 
-def moves(parsed: dict) -> list[Moved]:
+def bound(root) -> frozenset[str]:
+    """The outputs views.yaml's `files:` bind, as written (`{term}` and all),
+    read raw for the same reason as `luria.yaml`."""
+    import yaml
+    try:
+        views = yaml.safe_load((root / "views.yaml").read_text(encoding="utf-8")) or {}
+    except OSError:
+        return frozenset()
+    files = views.get("files") if isinstance(views, dict) else None
+    if not isinstance(files, dict):
+        # Malformed: the publication's own reading refuses it by name.
+        return frozenset()
+    return frozenset(str(b.get("output") or "") for b in files.values() if isinstance(b, dict))
+
+
+def moves(parsed: dict, bound: frozenset[str] | None = frozenset()) -> list[Moved]:
     """Every key in `parsed` (a luria.yaml, as written) that asks luria for a
-    page, in the order the file declares them."""
+    page, in the order the file declares them; `bound` is what views.yaml
+    already writes, which answers a key that stays, or None to leave every
+    key that stays unasked (`init`, about to bind them)."""
     out: list[Moved] = []
     for prefix, spec in (parsed.get("schemes") or {}).items():
         if isinstance(spec, dict):
-            out += _scheme_moves(str(prefix).upper(), spec)
+            out += _scheme_moves(str(prefix).upper(), spec, bound)
     for name, spec in (parsed.get("chains") or {}).items():
         if isinstance(spec, dict) and spec.get("output"):
             out.append(Moved(f"chains.{name}.output", str(name),
@@ -123,12 +151,13 @@ def refusal(found: list[Moved], docs_url: str) -> str:
     lines = []
     for m in found:
         if m.binding is not None:
-            lines.append(f"  - {m.where}: views.yaml `files.{m.name}: {_inline(m.binding)}`")
+            kept = " (the key stays: it says where the page is)" if m.keep else ""
+            lines.append(f"  - {m.where}: views.yaml `files.{m.name}: {_inline(m.binding)}`{kept}")
         else:
             lines.append(f"  - {m.where}: {m.note}")
     return ("luria.yaml: luria writes no views since 3.0; mantle's publication "
             "(views.yaml) does (ADR-171). These keys ask luria for a page:\n"
             + "\n".join(lines) + "\n"
             "`luria upgrade publication` writes each binding into views.yaml and "
-            "deletes the key; what it cannot move it names. How: "
+            "deletes the key, unless it stays; what it cannot move it names. How: "
             f"{docs_url}how-to/publishing.md#upgrade-a-2x-record")

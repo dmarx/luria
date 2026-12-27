@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 
 from luria import config, doc_refs
+from tests._publication import bind_documents  # noqa: E402
 
 
 def _project(root: Path, monkeypatch, cite: str | None = None,
@@ -46,6 +47,7 @@ def _project(root: Path, monkeypatch, cite: str | None = None,
     if cite is not None:
         scheme["cite"] = cite
     (root / "luria.yaml").write_text(merged({"schemes": {"DP": scheme}}))
+    bind_documents(root)
     monkeypatch.setenv("LURIA_ROOT", str(root))
     config.reset()
 

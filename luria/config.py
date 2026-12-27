@@ -3065,7 +3065,10 @@ def _load(root: Path | None, text: str | None,
     # A key that asks luria for a page it no longer writes is refused before
     # anything reads it, with the binding that writes the page now (ADR-171).
     from . import rendering_keys
-    if found := rendering_keys.moves(parsed):
+    # Scaffolding, `init` is about to write the views.yaml that binds a page
+    # read as one (`init.publication`), so an unbound one is not yet missing.
+    if found := rendering_keys.moves(parsed, None if scaffolding
+                                     else rendering_keys.bound(root)):
         raise ValueError(rendering_keys.refusal(found, DOCS_URL))
 
     # The relation registry and shared fields become per-scheme tables

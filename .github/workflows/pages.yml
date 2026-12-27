@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: "22"
       - id: site
-        uses: dmarx/mantle@0dc134d94fdd95de5032d645ae2f1182fae96fe7
+        uses: dmarx/mantle@dd62b7e9e0a5df6d4b482b7f0d67c315c11b45ad
         with:
           luria: -e .
       - uses: actions/upload-pages-artifact@v3

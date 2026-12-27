@@ -13,6 +13,7 @@ from _config import merged
 from _scheme import decision
 
 from luria import adr_pending as pending
+from tests._publication import bind_documents  # noqa: E402
 
 TODAY = dt.date(2026, 8, 3)
 
@@ -110,6 +111,7 @@ def test_every_scheme_is_covered(project):
                 vocabulary: statuses
                 groups: {undecided: {tags: [Deferred]}}
         """)
+    bind_documents(project)
     from luria import config
     config.reset()
     decision(project, 1, "Proposed", "An open decision")

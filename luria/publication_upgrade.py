@@ -32,7 +32,7 @@ from pathlib import Path
 import yaml
 
 from . import writes, yaml_edit
-from .rendering_keys import Moved, moves
+from .rendering_keys import Moved, bound, moves
 from .stamps import STAMP_RE
 
 PUBLICATION = "views.yaml"
@@ -91,6 +91,18 @@ def _unkeyed(root: Path, parsed: dict) -> list[Moved]:
         if output and _stamped(root / output / "README.md"):
             out.append(Moved(f"journals.{name}", f"{name}-books",
                              {"layout": "journal-book", "journal": str(name), "output": output}))
+    # The record description, and in luria's own tree its configuration
+    # reference: luria wrote both under `paths.docs` with no key asking
+    # (ADR-180). An adopting project's stamped reference is the pre-ADR-059
+    # copy `repair` retires, not a page to keep writing.
+    paths = parsed.get("paths") if isinstance(parsed.get("paths"), dict) else {}
+    docs = str(paths.get("docs") or "docs").rstrip("/")
+    pages = [("record.md", "record", "record-description")]
+    if (root / "luria" / "config.py").is_file():
+        pages.append(("configuration.md", "configuration", "configuration-reference"))
+    for file, name, layout in pages:
+        if _stamped(root / docs / file):
+            out.append(Moved("paths.docs", name, {"layout": layout, "output": f"{docs}/{file}"}))
     return out
 
 
@@ -112,7 +124,7 @@ def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
     parsed = yaml.safe_load(config_text) or {}
     wrapped = "luria" in parsed
     parsed = parsed.get("luria", parsed)
-    found = moves(parsed)
+    found = moves(parsed, bound(root))
     # A scheme whose index was explicit has dropped out of `_unkeyed`
     # already; one that was the default index beside its sources is there.
     found += _unkeyed(root, parsed)
@@ -135,15 +147,23 @@ def plan(root: Path) -> tuple[str, str, list[Moved], list[Moved]]:
             if m.drop:
                 _delete(body, m.where)
             continue
-        if m.binding["output"] not in taken:
+        # The keys that asked for the page go; a page found by its stamp
+        # (`schemes.P`, `journals.N`, `paths.docs`) was asked for by no key, a
+        # kept key stays, and a scheme's `output` is dropped below with every
+        # other one.
+        deletes = not m.keep and (m.where.endswith(".render")
+                                  or m.where.startswith(("chains.", "patterns.", "views.")))
+        if m.binding["output"] in taken:
+            # Already bound: a move only if a key still has to go, so a page
+            # bound by an earlier run is not reported as moving again.
+            if not deletes:
+                continue
+        else:
             name = m.name if m.name not in files else f"{m.name}-page"
             files[name] = m.binding
             taken[m.binding["output"]] = name
         moved.append(m)
-        # The keys that asked for the page go; a page found by its stamp
-        # (`schemes.P`, `journals.N`) was asked for by no key, and a
-        # scheme's `output` is dropped below with every other one.
-        if m.where.endswith(".render") or m.where.startswith(("chains.", "patterns.", "views.")):
+        if deletes:
             _delete(body, m.where)
     # A non-document scheme's `output` named where its index rendered, and
     # nothing else; with the index bound, the key means nothing.

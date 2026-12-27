@@ -15,4 +15,7 @@ files:
     layout: value-page
     each: SCENE.status
     output: docs/scenes/status/{term}.md
+  record:
+    layout: record-description
+    output: docs/record.md
 title: World bible

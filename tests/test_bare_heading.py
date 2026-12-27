@@ -46,10 +46,3 @@ def test_the_heading_title_is_read_from_either_form():
     assert adr_index.heading_title("") == ""
 
 
-def test_an_assembled_document_demotes_a_bare_heading_too():
-    assert adr_index.demote_heading("# A thing\n\nText.", 3) == (
-        "## 3. A thing\n\nText.")
-    assert adr_index.demote_heading("# DP-003: A thing\n\nText.", 3) == (
-        "## 3. A thing\n\nText.")
-
-

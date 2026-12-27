@@ -23,4 +23,7 @@ files:
     layout: value-page
     each: SOTA.status
     output: docs/practices/status/{term}.md
+  record:
+    layout: record-description
+    output: docs/record.md
 title: Knowledge base

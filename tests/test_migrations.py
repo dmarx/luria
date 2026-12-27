@@ -19,6 +19,7 @@ from pathlib import Path
 
 from luria import (aliases, concretize, config, doc_refs, lint, migrate,
                    ref_status)
+from tests._publication import bind_documents  # noqa: E402
 
 
 def _record_project(tmp_path, monkeypatch):
@@ -39,6 +40,7 @@ remotes:
     repo: example/strata-g
 """
     )
+    bind_documents(tmp_path)
     fxm_dir = tmp_path / "record" / "principles.d"
     fxm_dir.mkdir(parents=True)
     (fxm_dir / "FXM-004.md").write_text(
@@ -94,6 +96,7 @@ remotes:
         document: docs/design-principles.md
 """
     )
+    bind_documents(tmp_path)
     (tmp_path / "docs" / "design-principles.md").write_text(
         "<!-- GENERATED -->\n\n# Principles\n\n"
         '<a name="fxl-4"></a>\n\n## 4. Fourth value\n')

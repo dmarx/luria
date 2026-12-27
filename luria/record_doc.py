@@ -1,8 +1,10 @@
-#!/usr/bin/env python3
-# pattern-ok-file: retired-citations ADR-130 — the machinery this code came from, cited as history
-"""What *this* project's record is made of, rendered from its own config.
+# luria/record_doc.py
+"""What *this* project's record is made of, derived from its own config.
 
-    luria index                 # → <docs>/record.md, with every other view
+    luria export                # `descriptions` row `record`
+
+mantle lays the facts out (a `record-description` binding in views.yaml
+writes `<docs>/record.md`, ADR-180); luria derives them and writes no page.
 
 `configuration.md` is the schema: every key Luria accepts, what it defaults
 to, what it means. This page is the other half of the question, and the half a
@@ -16,19 +18,17 @@ upstream.
 The load-bearing property is the same one `config_doc` has, pointed the other
 way: **the tables come from the loaded `Config`, not from a list kept here.**
 Declare `schemes.RFC` and RFCs appear in the tables, in the filing
-commands and in the citation examples on the next `luria index`. Nothing has
+commands and in the citation examples on the next publish. Nothing has
 to be remembered, which is the only version of this page that stays true —
 a hand-written "how our record works" is precisely the projection DP-3 says
 will drift, and it drifts silently, because the reader who would notice is the
 newcomer who cannot tell.
 
-**The page is a templated view** (ADR-130's machinery). Its headings,
-prose and layout are `luria:record.md.j2`; `context` hands that template
-facts read from the config and nothing else. Prose is edited in one place,
-and a section with nothing to show is left out by the template, heading and
-all. What is missing is reported by the lint, not written into the page. It
-renders in the sandbox every view uses but is not linked: the page is made
-of example codes, and the codes its prose cites are luria's own.
+**The page is laid out by mantle** (`record-description`). Its headings,
+prose and layout are mantle's; `context` hands it facts read from the
+config and nothing else, which `luria export` carries. Prose is edited in
+one place, and a section with nothing to show is left out, heading and
+all. What is missing is reported by the lint, not written into the page.
 
 Two things this page deliberately does not do:
 
@@ -49,13 +49,9 @@ from pathlib import Path
 
 from . import config as config_mod
 from . import contract as contract_mod
-from .config import current
-from . import writes
 
 SCHEMA_URL = ("https://github.com/dmarx/luria/blob/main/docs/"
               "configuration.md")
-
-TEMPLATE = "luria:record.md.j2"
 
 
 def _rel(cfg, path: Path | None, dir: bool = False) -> str:
@@ -239,32 +235,3 @@ def context(cfg) -> dict:
             "remotes": remotes_rows(cfg),
             "filing": filing_rows(cfg),
             "settings": settings_rows(cfg)}
-
-
-def render() -> str:
-    """The page: `luria:record.md.j2` over `context`, in luria's template
-    sandbox (`templating`). Not linked: the page is made of example codes,
-    and the codes its prose cites are luria's own."""
-    from . import templating
-    return templating.shipped(TEMPLATE).render(context(current()))
-
-
-def outputs(out_dir: Path | None = None) -> dict[Path, str]:
-    """The page, keyed by where it lands — the unit `luria index` renders, so
-    a stale page fails the same check as every other view."""
-    cfg = current()
-    path = cfg.record_doc if out_dir is None else out_dir / "record.md"
-    return {path: render()}
-
-
-def write(out_dir: Path | None = None) -> list[Path]:
-    rendered = outputs(out_dir)
-    for path, text in rendered.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        writes.write_text(path, text)
-    return sorted(rendered)
-
-
-if __name__ == "__main__":
-    import fire
-    fire.Fire(write)

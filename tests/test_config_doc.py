@@ -1,5 +1,10 @@
 """The configuration reference is derived from the schema, not transcribed.
 
+luria derives the page's facts (`config_doc.facts`, carried by `luria
+export`) and mantle lays them out (`configuration-reference`, ADR-180), so
+the tests here read the facts; how a row is escaped or a link rebased is
+mantle's, and its vectors check it.
+
 The point of every test here is the same property, approached from different
 sides: **a key that exists in `luria.yaml`'s schema is a row in the reference,
 whether or not anyone remembered to describe it.** A page that merely *looked*
@@ -20,11 +25,25 @@ from luria.config import Fragment, Journal, Remote, RemoteScheme, Scheme, curren
 ALL_SECTIONS = config_doc.tables()
 
 
-def test_renders_a_page_with_every_section():
-    text = config_doc.render()
-    assert text.startswith("# Configuration")
-    for title, _, _ in config_doc.sections():
-        assert f"\n## {title}\n" in text
+def prose() -> str:
+    """Every piece of prose the page carries, as one text."""
+    page = config_doc.facts()
+    return "\n".join([page["opening"]["text"], page["closing"]["text"]]
+                     + [s["blurb"] for s in page["sections"]]
+                     + [s.get("doc", "") for s in page["sections"]]
+                     + [r[-1] for s in page["sections"] if s["kind"] == "plain"
+                        for r in s["rows"]])
+
+
+def section(title_has: str) -> dict:
+    return next(s for s in config_doc.facts()["sections"] if title_has in s["title"])
+
+
+def test_the_page_has_every_section():
+    page = config_doc.facts()["sections"]
+    assert [s["title"] for s in page if s["kind"] == "table"] == [
+        title for title, _, _ in config_doc.sections()]
+    assert len([s for s in page if s["kind"] == "plain"]) == len(config_doc.PLAIN)
 
 
 @pytest.mark.parametrize("cls", ALL_SECTIONS, ids=lambda c: c.__name__)
@@ -34,9 +53,11 @@ def test_every_public_field_of_every_config_dataclass_has_a_row(cls):
     Not "the fields I listed appear" — *every* field, read from the class at
     render time. Add one to `Scheme` and this test starts covering it with no
     edit here, which is the same mechanism that puts it on the page."""
-    text = config_doc.render()
+    at = config_doc.tables().index(cls)
+    table = [s for s in config_doc.facts()["sections"] if s["kind"] == "table"][at]
+    names = [r[0] for r in table["rows"]]
     for name, _, _ in config_doc.rows(cls):
-        assert f"| `{name}` |" in text, f"{cls.__name__}.{name} missing"
+        assert name in names, f"{cls.__name__}.{name} missing"
 
 
 def test_a_new_field_appears_without_touching_the_renderer():
@@ -48,24 +69,20 @@ def test_a_new_field_appears_without_touching_the_renderer():
     Invented = make_dataclass("Invented", [("prefix", str), ("novel_key", str, "x")])
     names = [name for name, _, _ in config_doc.rows(Invented)]
     assert names == ["prefix", "novel_key"]
-    assert "| `novel_key` |" in config_doc.table(Invented)
 
 
 def test_private_fields_are_not_documented():
     """`_root` and `_raw` are plumbing, not keys anyone writes."""
-    assert "_raw" not in config_doc.render()
-    assert "_root" not in config_doc.render()
+    names = [r[0] for s in config_doc.facts()["sections"] for r in s["rows"]]
+    assert "_raw" not in names and "_root" not in names
 
 
-def test_union_types_do_not_break_the_table():
-    """`Path | None` carries markdown's own column separator.
-
-    Unescaped, the row silently becomes four columns and every row under it
-    shifts — the kind of break that renders as a slightly wrong table rather
-    than an error."""
+def test_a_union_type_is_carried_raw_for_mantle_to_escape():
+    """`Path | None` carries markdown's own column separator. The cell is
+    escaped where it is laid out (mantle's `cell`), so the fact is the type
+    as written: escaped twice, a reader would see the backslash."""
     row = [r for r in config_doc.rows(Scheme) if r[0] == "output"][0]
-    assert "|" in row[1], "precondition: output's type is a union"
-    assert r"Path \| None" in config_doc.table(Scheme)
+    assert row[1] == "Path | None"
 
 
 def test_keys_luria_fills_itself_are_not_labelled_required():
@@ -98,27 +115,22 @@ def test_page_is_registered_as_generated():
         "luria.doc_refs", fromlist=["doc_files"]).doc_files()
 
 
-def test_renders_into_the_index_alongside_every_other_view():
+def test_luria_writes_the_page_nowhere():
+    """mantle's publication writes it (ADR-180)."""
     from luria import adr_index
-    assert current().config_doc in adr_index.outputs()
+    assert current().config_doc not in adr_index.outputs()
 
 
-def test_outputs_can_be_redirected(tmp_path):
-    (path,) = config_doc.outputs(tmp_path)
-    assert path == tmp_path / "configuration.md"
-
-
-def test_render_is_deterministic():
-    """A committed view checked for staleness must be a pure function of the
+def test_the_facts_are_deterministic():
+    """A committed page checked for staleness must be a pure function of the
     schema — nothing clock-dependent, or it goes stale at midnight."""
-    assert config_doc.render() == config_doc.render()
+    assert config_doc.facts() == config_doc.facts()
 
 
 def test_states_what_is_not_configurable():
     """A reference that lists only dials reads as though everything is one."""
-    text = config_doc.render()
-    assert "## What is not configurable" in text
-    assert "LURIA_JOBS" in text and "LURIA_ROOT" in text
+    closing = config_doc.facts()["closing"]["text"]
+    assert "LURIA_JOBS" in closing and "LURIA_ROOT" in closing
 
 
 # --- Where the reference renders (ADR-059) ---------------------------------
@@ -142,24 +154,12 @@ def test_an_adopting_project_does_not_own_the_schema(project):
     assert not current().owns_schema
 
 
-def test_the_reference_is_not_a_view_in_an_adopting_project(project):
-    from luria import adr_index
-    assert current().config_doc not in adr_index.outputs()
-
-
-def test_the_record_description_is_a_view_in_both(project):
-    """The other half of the split: the page that *is* about their project
-    renders everywhere, including here."""
-    from luria import adr_index
-    assert current().record_doc in adr_index.outputs()
-
-
 def test_retire_removes_a_reference_luria_wrote(project):
     """The upgrade path. Before ADR-059 the page rendered into every adopting
     project, so a bump leaves one behind that nothing will ever update."""
     stale = current().config_doc
     stale.parent.mkdir(parents=True, exist_ok=True)
-    stale.write_text(config_doc.render())
+    stale.write_text(f"# Configuration\n\n{config_doc.MARKER} and its passages. -->\n")
     assert config_doc.retire() == [stale]
     assert not stale.exists()
 
@@ -200,8 +200,7 @@ def test_every_table_in_the_defaults_has_a_section():
     does (`paths`, `lint`). The old test asked "is every section I listed a
     class I know?", which passes forever while the schema grows underneath
     it. This asks the question that can fail."""
-    text = config_doc.render()
-    headings = [line for line in text.splitlines() if line.startswith("## ")]
+    headings = [s["title"] for s in config_doc.facts()["sections"]]
     for key, value in config_mod.DEFAULTS.items():
         if not isinstance(value, dict):
             continue
@@ -213,9 +212,9 @@ def test_a_new_nested_table_cannot_be_silently_absent(monkeypatch):
     Invented = make_dataclass("Invented", [("novel_key", str, "x")])
     Invented.__doc__ = "A table nobody described."
     monkeypatch.setattr(config_doc, "tables", lambda: [Invented])
-    text = config_doc.render()
-    assert "Invented" in text
-    assert "| `novel_key` |" in text
+    [table] = [s for s in config_doc.facts()["sections"] if s["kind"] == "table"]
+    assert table["title"] == "`Invented`" and table["doc"] == "A table nobody described."
+    assert [r[0] for r in table["rows"]] == ["novel_key"]
 
 
 def test_every_scalar_key_in_the_defaults_has_a_row():
@@ -223,17 +222,19 @@ def test_every_scalar_key_in_the_defaults_has_a_row():
 
     The scalar tables have no dataclass behind them, so the schema they are
     read from is `config.DEFAULTS` — the same file, the same guarantee."""
-    text = config_doc.render()
-    for subtree in config_doc.PLAIN:
+    plain = [s for s in config_doc.facts()["sections"] if s["kind"] == "plain"]
+    for subtree, found in zip(config_doc.PLAIN, plain):
+        names = [r[0] for r in found["rows"]]
         for key in config_doc.plain_keys(subtree):
-            assert f"| `{key}` |" in text, f"{subtree or 'luria'}.{key} missing"
+            assert key in names, f"{subtree or 'luria'}.{key} missing"
 
 
-def test_an_undescribed_scalar_key_still_gets_a_row():
+def test_an_undescribed_scalar_key_still_gets_a_row(monkeypatch):
     """The stamp's promise, fired. Prose is what a person supplies; the row
     is what the schema supplies, and the second must not wait on the first."""
-    rendered = config_doc.plain_table(["invented"], {"invented": 7}, {})
-    assert "| `invented` |" in rendered
+    monkeypatch.setattr(config_doc, "passages", lambda cfg=None: {})
+    paths = next(s for s in config_doc.facts()["sections"] if s["title"] == "`paths`")
+    assert paths["rows"] and all(r[2] == "" for r in paths["rows"])
 
 
 def test_every_scalar_key_is_described():
@@ -270,13 +271,12 @@ def test_a_plain_passage_lists_its_keys_after_its_blurb():
     assert keys == {"a": "One line wrapped.", "b": "Two [ADR-1](x.md)."}
 
 
-def test_prose_links_are_rebased_from_the_passage_to_the_page():
-    """A passage links relative to `record/passages.d/`; the page is in `docs/`."""
+def test_prose_carries_the_file_its_links_are_relative_to():
+    """A passage links relative to `record/passages.d/`; the page is wherever
+    it is bound. mantle rebases from `from` to there."""
     page = config_doc.facts()
-    page["opening"] = {"text": "See [ADR-047](../decisions.d/ADR-047.md).",
-                       "from": "record/passages.d/SEC-008.md"}
-    text = config_doc.layout(page, "docs/configuration.md")
-    assert "[ADR-047](../record/decisions.d/ADR-047.md)" in text
+    assert page["opening"]["from"] == "record/passages.d/SEC-008.md"
+    assert all(s["from"].startswith("record/passages.d/") for s in page["sections"])
 
 
 # --- The file is YAML ------------------------------------------------------
@@ -284,7 +284,7 @@ def test_prose_links_are_rebased_from_the_passage_to_the_page():
 def test_examples_are_fenced_as_yaml():
     """`luria.yaml` replaced `luria.toml` in #257; the fence language did not
     move, so every example on the page was labelled as the format it is not."""
-    text = config_doc.render()
+    text = prose()
     assert "```toml" not in text
     assert "```yaml" in text
 
@@ -297,7 +297,7 @@ def test_no_example_is_still_written_in_toml():
     showed a reader YAML that is not YAML. Parsing is the check — a TOML body
     under a YAML fence is what this is looking for, not a spelling."""
     import yaml
-    text = config_doc.render()
+    text = prose()
     for block in re.findall(r"```yaml\n(.*?)```", text, re.DOTALL):
         try:
             parsed = yaml.safe_load(block)
@@ -311,13 +311,12 @@ def test_no_example_is_still_written_in_toml():
 
 def test_migration_is_not_listed_as_missing():
     """`luria migrate` shipped; the reference went on saying it had not."""
-    text = config_doc.render()
-    assert "there is no migration command" not in text
+    assert "there is no migration command" not in prose()
 
 
 def test_the_shape_table_names_every_family():
     """The overview table is prose, and prose about a list of tables is a
     projection of that list."""
-    text = config_doc.render()
+    text = prose()
     for family in config_doc.FAMILIES:
         assert f"| `{family}" in text, f"{family} missing from the shape table"
