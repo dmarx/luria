@@ -45,9 +45,10 @@ it to inherit from.
 | `journals.X` | dated entries that persist | yes, keyed by name |
 | `chains.X` | a relation walked transitively | yes, keyed by name |
 | `patterns.X` | a path between documents no single field holds | yes, keyed by name |
-| `roles.X` | files that play a part by where they live, for patterns | yes, keyed by name |
+| `roles.X` | files that play a part by where they live: the checks they get, and a label for patterns | yes, keyed by name |
 | `remotes.X` | another project's codes, cited from this one | yes, keyed by prefix |
-| `code` | which source files are scanned for stale references | — |
+| `code` | which files are dated records, read for no stale reference | — |
+| `checks` | bundles of text checks, which roles bind to files | yes, keyed by name |
 | `lint` | which warning classes fail, and which are not reported | — |
 
 ## Top level — `luria`
@@ -75,14 +76,40 @@ puts it, and the loader refuses the key ([ADR-180](../record/decisions.d/ADR-180
 
 ## Code scanning — `code`
 
-Which files outside the record are checked for references to retired
-documents. A decision number in a code comment is the strongest form of the
-claim being checked — it is the stated reason the code is shaped that way.
+Which files are true of the day they were written. Which source files are
+checked at all is a role's (`roles.X` with `checks:`, [ADR-182](../record/decisions.d/ADR-182.md)): a
+decision number in a code comment is the strongest form of the claim a
+citation check reads, the stated reason the code is shaped that way.
 
 | key | default | what it does |
 |---|---|---|
-| `globs` | *unset* | Source files to scan, as glob patterns. |
 | `historical` | `['CHANGELOG.md']` | Files that are true about the day they were written and never updated — scanning them produces permanent, unactionable noise. Journals are covered automatically. |
+
+## Check bundles — `checks`
+
+Which text checks read which files. luria builds no file set in: a record
+names its checks here, gathered into bundles, and its roles (`roles.X`) say
+which bundles their files get. A bundle is a list whose members are check
+names or other bundles; a role's `checks:` names bundles only, so the word a
+role uses is the record's own ([ADR-182](../record/decisions.d/ADR-182.md)).
+
+```yaml
+checks:
+  cited: [unresolved-codes, foreign-temp-codes, hand-written-urls]
+  code: [cited, legacy-spellings, split-codes]
+  prose: [code, bare-references, wikilinks, broken-targets, anchors]
+  workflow: [workflow-temp-codes]
+```
+
+The checks a bundle may name are `unresolved-codes`, `foreign-temp-codes`
+and `hand-written-urls` (what the reference scan reports), `legacy-spellings`,
+`split-codes`, `bare-references`, `wikilinks`, `broken-targets`, `anchors`
+and `workflow-temp-codes`. An unknown name, an empty bundle, a cycle, a
+bundle named like a check, and a bundle no role reaches are refused when the
+config loads. A record that binds no check at all is a lint violation, since
+a lint that read nothing would otherwise pass. `luria upgrade check-bundles`
+writes the bundles and roles that reproduce what luria checked before this
+table existed.
 
 ## Enforcement — `lint`
 
@@ -729,21 +756,25 @@ roles:
 A brief, a skill or a view template is not a document — no code, no
 frontmatter — and what it cites still matters: it is what a reader acts
 on. A role makes those files nodes a pattern can stand on, as
-`(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan
-if the code globs miss them. A document a role's globs match is that
+`(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan.
+A role is also how a file gets text checks: `checks:` names the bundles
+(`checks:` at the top level) its files get (ADR-182). A document a
+role's globs match is that
 document's node, with the role besides. Which files play which part is
 the record's to say; luria interprets no role name.
 
-The value is the list of globs, or a table with `paths:` and a
-`blurb:`. A role's name is a pattern label, so it is letters, digits
+The value is the list of globs, or a table with `paths:`, `checks:`
+and a `blurb:`. `sources: true` adds the record's own sources (every
+scheme, journal and fragment directory, read from their declarations),
+beside any `paths:`. A generated file is never a role's. A role's name is a pattern label, so it is letters, digits
 and underscores, and is not also a scheme's prefix.
 
 `scanned: true` in place of `paths:` names every file the reference
-scan reads — the documents outside `code.historical` and templates,
-the code globs, and every other role's files — read from the scan
-itself, so it cannot drift from `docs`, `code` and `historical` the
-way a copy of their globs would (DP-003). It is what a declared
-`retired-citations` check reads over.
+scan reads — the files bound to its checks outside `code.historical`
+and templates, and every other role's files — read from the scan
+itself, so it cannot drift from the other roles and `historical` the
+way a copy of their globs would (DP-003). It names no checks and no
+paths. It is what a declared `retired-citations` check reads over.
 
 | key | type | default |
 |---|---|---|
@@ -751,6 +782,8 @@ way a copy of their globs would (DP-003). It is what a declared
 | `paths` | `tuple[str, ...]` | *required* |
 | `blurb` | `str` | *unset* |
 | `scanned` | `bool` | `False` |
+| `sources` | `bool` | `False` |
+| `checks` | `tuple[str, ...]` | *unset* |
 
 ## Remotes — `remotes.X`
 

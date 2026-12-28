@@ -124,9 +124,15 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |
-| `code.globs` | `luria/*.py`, `tests/*.py`, `.github/workflows/*.yml`, `actions/**/*.yml`, `template/**/*.yml`, `template/**/*.md`, `template/**/*.stub`, `examples/**/*.yaml`, `extensions/**/*.py`, `extensions/**/*.md` | *empty* |
 | `patterns.retired-citations` | *3 keys set* | *unset* |
+| `roles.sources` | *3 keys set* | *unset* |
+| `roles.code` | *2 keys set* | *unset* |
+| `roles.workflows` | *2 keys set* | *unset* |
 | `roles.scanned` | *2 keys set* | *unset* |
+| `checks.cited` | `unresolved-codes`, `foreign-temp-codes`, `hand-written-urls` | *unset* |
+| `checks.code` | `cited`, `legacy-spellings`, `split-codes` | *unset* |
+| `checks.prose` | `code`, `bare-references`, `wikilinks`, `broken-targets`, `anchors` | *unset* |
+| `checks.workflow` | `workflow-temp-codes` | *unset* |
 | `pending` | `undecided` | *empty* |
 | `lint.fail_on` | `workflow-temp-codes` | *empty* |
 | `include_records` | `examples/*` | *empty* |

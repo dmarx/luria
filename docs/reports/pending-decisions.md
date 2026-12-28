@@ -17,11 +17,11 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**38 documents awaiting a decision.**
+**39 documents awaiting a decision.**
 
 ## ADRs
 
-37 of the 38.
+38 of the 39.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
@@ -53,19 +53,20 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | A code split across a line at its hyphen is rejoined by the repair |
 | 2026-12-08 | Proposed | [ADR-161](../../record/decisions.d/ADR-161.md) | 8 | A value page exists only because a view renders it |
 | 2026-12-08 | Proposed | [ADR-160](../../record/decisions.d/ADR-160.md) | 0 | A field view expands into ordinary view pages |
-| 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 15 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
+| 2026-12-18 | Proposed | [ADR-162](../../record/decisions.d/ADR-162.md) | 16 | What a pass reads from a file is cached by the file's content, and a run rescans only the files that changed |
 | 2026-12-18 | Proposed | [ADR-163](../../record/decisions.d/ADR-163.md) | 9 | A view renders only what a reader can use, and a pass over the views does shared work once |
-| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 71 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
+| 2026-12-19 | Proposed | [ADR-167](../../record/decisions.d/ADR-167.md) | 76 | No status word has built-in meaning: a record declares what its statuses mean in field groups, and checks them with patterns |
 | 2026-12-19 | Proposed | [ADR-166](../../record/decisions.d/ADR-166.md) | 7 | Rendering and linting are independent: the lint reads sources, and luria index --verify checks the rendering |
 | 2026-12-19 | Proposed | [ADR-165](../../record/decisions.d/ADR-165.md) | 4 | A quick lint runs on every commit; the full lint gates the merge |
 | 2026-12-20 | Proposed | [ADR-168](../../record/decisions.d/ADR-168.md) | 7 | A pattern node's comparisons join by AND and OR |
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
 | 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
+| 2026-12-27 | Proposed | [ADR-182](../../record/decisions.d/ADR-182.md) | 28 | A record binds bundles of checks to roles in its config, and luria hard-codes no file set |
 
 ## DPs
 
-1 of the 38.
+1 of the 39.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
