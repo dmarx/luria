@@ -12,7 +12,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from luria import adr_index, lint, read_pass, writes  # noqa: E402
+from luria import adr_index, bindings, lint, read_pass, writes  # noqa: E402
 from luria.config import current  # noqa: E402
 
 
@@ -102,7 +102,7 @@ def test_one_lint_loads_each_scheme_once(project, monkeypatch):
 # --- the corpus listings, shared until any write ------------------------------
 
 def test_inside_a_pass_the_file_listings_are_read_once(project, monkeypatch):
-    """`doc_files` and `scanned_files` list the corpus, and one lint asked for
+    """`bindings.files` and `scanned_files` list the corpus, and one lint asked for
     them 32 and 26 times: inside a pass each is listed once."""
     from luria import doc_refs, ref_status
     _doc(project, 1)
@@ -110,12 +110,12 @@ def test_inside_a_pass_the_file_listings_are_read_once(project, monkeypatch):
     real = type(project).rglob
     monkeypatch.setattr(type(project), "rglob", lambda self, pat: globbed.append(pat) or real(self, pat))
     with read_pass.one_pass():
-        first = doc_refs.doc_files()
+        first = bindings.files("bare-references")
         n = len(globbed)
-        assert doc_refs.doc_files() == first and len(globbed) == n
+        assert bindings.files("bare-references") == first and len(globbed) == n
         assert ref_status.scanned_files() == ref_status.scanned_files()
         first.append(None)
-        assert None not in doc_refs.doc_files(), "the list is the caller's own"
+        assert None not in bindings.files("bare-references"), "the list is the caller's own"
 
 
 def test_any_write_in_a_pass_lists_the_corpus_again(project):
@@ -133,7 +133,7 @@ def test_any_write_in_a_pass_lists_the_corpus_again(project):
         new = project / "CONTRIBUTING.md"
         new.parent.mkdir(exist_ok=True)
         writes.write_text(new, "# New\n")
-        assert new in doc_refs.doc_files()
+        assert new in bindings.files("bare-references")
 
 
 def test_inside_a_pass_the_facts_with_citations_are_one_list(project):

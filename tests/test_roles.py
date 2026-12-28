@@ -19,11 +19,11 @@ from _config import merged
 from luria import config, facts, ref_status
 
 BASE = """
-code:
-  globs: ["src/**/*.py"]
 schemes:
   CLAIM:
     dir: record/claims.d
+roles:
+  code: {paths: ["src/**/*.py"], checks: code}
 """
 
 ROLES = """
@@ -32,8 +32,8 @@ roles:
 """
 
 
-def project(tmp_path: Path, monkeypatch, *extra) -> Path:
-    (tmp_path / "luria.yaml").write_text(merged(BASE, *extra))
+def project(tmp_path: Path, monkeypatch, *extra, bindings: bool = True) -> Path:
+    (tmp_path / "luria.yaml").write_text(merged(BASE, *extra, bindings=bindings))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
     ref_status.forget_scan()
@@ -80,7 +80,11 @@ roles:
 
 
 def test_no_roles_is_the_default(tmp_path, monkeypatch):
-    project(tmp_path, monkeypatch)
+    (tmp_path / "luria.yaml").write_text(
+        merged({"schemes": {"CLAIM": {"dir": "record/claims.d"}}},
+               bindings=False))
+    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
+    config.reset()
     assert config.current().roles == {}
 
 
@@ -142,8 +146,9 @@ def test_each_file_a_role_names_has_the_role(tmp_path, monkeypatch):
     write(root, ".claude/briefs/one.md", "Nothing cited.\n")
     write(root, ".claude/briefs/deep/two.md", "Nothing either.\n")
     write(root, ".claude/other.md", "Not a brief.\n")
-    assert roles(root) == {(".claude/briefs/one.md", "working"),
-                           (".claude/briefs/deep/two.md", "working")}
+    assert {r for r in roles(root) if r[1] == "working"} == {
+        (".claude/briefs/one.md", "working"),
+        (".claude/briefs/deep/two.md", "working")}
 
 
 # --- a role over what the scan reads ------------------------------------------
@@ -176,7 +181,7 @@ def test_a_document_in_a_scanned_role_is_its_code(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("spec, says", [
-    ({"scanned": True, "paths": ["a/*.md"]}, "either"),
+    ({"scanned": True, "paths": ["a/*.md"]}, "beside"),
     ({"scanned": "yes"}, "true or false"),
     ({"scanned": False}, "names no paths"),
 ])

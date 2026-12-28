@@ -59,7 +59,9 @@ def _apply(prune_stale: bool | None = None) -> list[Path]:
     for rejoined in doc_refs.rejoin_split_codes():
         print(f"rejoined a code split across a line in {cfg.rel(rejoined)}")
         changed.append(rejoined)
-    _, linked = link_refs.linkify_files(doc_refs.doc_files(), fix=True)
+    from . import bindings
+    from .check_names import LINKING
+    _, linked = link_refs.linkify_files(bindings.files(*LINKING), fix=True)
     changed += linked
     # An already-concretized old spelling: reported by `legacy-spellings`,
     # cleared by `link --fix` in its bare form only, and out of

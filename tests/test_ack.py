@@ -15,7 +15,7 @@ rather than write one.
 # no document: an unresolved code is what half these tests are about
 from pathlib import Path
 
-from _config import merged
+from _config import code_role, merged
 from _scheme import decision
 
 from luria import ack, ref_status
@@ -73,7 +73,7 @@ def test_a_python_site_gets_a_hash_comment(project):
     decision(project, 1, "Active")
     (project / "luria.yaml").write_text(
         merged((project / "luria.yaml").read_text(),
-               {"code": {"globs": ["*.py"]}}))
+               code_role("*.py")))
     from luria import config
     config.reset()
     page = cited(project, "def f():\n    return 'ADR-777'\n", name="m.py")

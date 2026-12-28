@@ -27,9 +27,35 @@ def _deep(into: dict, extra: dict) -> dict:
     return into
 
 
-def merged(*parts: str | dict) -> str:
+# What a record checks, as `luria init` and `luria upgrade check-bundles`
+# write it (ADR-tmpuydai): luria builds no file set in, so a fixture that
+# wants its sources linted says so. `merged` starts from this unless asked
+# not to; a fixture about the bindings themselves passes `bindings=False`.
+BINDINGS = {
+    "checks": {
+        "cited": ["unresolved-codes", "foreign-temp-codes",
+                  "hand-written-urls"],
+        "code": ["cited", "legacy-spellings", "split-codes"],
+        "prose": ["code", "bare-references", "wikilinks", "broken-targets",
+                  "anchors"],
+    },
+    "roles": {
+        "sources": {"sources": True,
+                    "paths": ["README.md", "CLAUDE.md", "AGENTS.md",
+                              "CONTRIBUTING.md"],
+                    "checks": "prose"},
+    },
+}
+
+
+def code_role(*globs: str) -> dict:
+    """A role for code that cites the record: what `code.globs` was."""
+    return {"roles": {"code": {"paths": list(globs), "checks": "code"}}}
+
+
+def merged(*parts: str | dict, bindings: bool = True) -> str:
     """One YAML document from several fragments, later parts winning."""
-    out: dict = {}
+    out: dict = copy.deepcopy(BINDINGS) if bindings else {}
     for part in parts:
         if not part:
             continue

@@ -674,7 +674,7 @@ def apply(plan: Plan) -> tuple[int, int]:
     # output clean on its own terms — a run that ends with dangling bare refs
     # is a run that half-finished.
     #
-    # Over `doc_files()`, which is `luria link`'s own file set — NOT the
+    # Over the files bound to `bare-references`, `luria link`'s own set — NOT the
     # tracked files the sweep walks. The two passes ask different questions.
     # The sweep asks "does this text spell a code that moved?", which a source
     # file answers as truthfully as a document does. Linking asks "should this
@@ -686,7 +686,8 @@ def apply(plan: Plan) -> tuple[int, int]:
     # comments (#90).
     if plan.relocated:
         adrs, anchors = doc_refs.adr_paths(), doc_refs.dp_anchors()
-        for path in doc_refs.doc_files():
+        from . import bindings
+        for path in bindings.files("bare-references"):
             if not path.exists():
                 continue
             try:

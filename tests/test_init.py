@@ -2,6 +2,7 @@
 the one file an agent reads first (ADR-037)."""
 from pathlib import Path
 
+from _config import merged
 from luria import init
 
 
@@ -46,6 +47,10 @@ journals:
     output: docs/incidents
     granularity: year
     title: Incident log
+checks:
+  prose: [unresolved-codes, foreign-temp-codes, bare-references, wikilinks]
+roles:
+  sources: {sources: true, paths: [README.md], checks: prose}
 """
 
 
@@ -103,9 +108,9 @@ def test_init_config_refuses_a_project_that_already_has_one(tmp_path):
     record would build directories the project's own machinery doesn't know
     about — an error, not a skip."""
     import pytest
-    (tmp_path / "luria.yaml").write_text("""
+    (tmp_path / "luria.yaml").write_text(merged("""
                                          issue_url: ''
-                                         """)
+                                         """))
     src = tmp_path / "other.toml"
     src.write_text(CUSTOM)
     with pytest.raises(SystemExit):

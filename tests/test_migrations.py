@@ -26,7 +26,7 @@ def _record_project(tmp_path, monkeypatch):
     """A project whose FXM-004 used to be FXL-4 — the post-migration shape."""
     (tmp_path / "docs").mkdir()
     (tmp_path / "luria.yaml").write_text(
-        """
+        merged("""
 issue_url: https://example.test/issues/{n}
 paths:
   design_principles: docs/guiding-principles.md
@@ -38,7 +38,7 @@ schemes:
 remotes:
   SG:
     repo: example/strata-g
-"""
+""")
     )
     bind_documents(tmp_path)
     fxm_dir = tmp_path / "record" / "principles.d"
@@ -74,7 +74,7 @@ def _premigration_project(tmp_path, monkeypatch):
     composed codes follow the rename)."""
     (tmp_path / "docs").mkdir()
     (tmp_path / "luria.yaml").write_text(
-        """
+        merged("""
 issue_url: https://example.test/issues/{n}
 paths:
   design_principles: docs/design-principles.md
@@ -94,7 +94,7 @@ remotes:
     schemes:
       FXL:
         document: docs/design-principles.md
-"""
+""")
     )
     bind_documents(tmp_path)
     (tmp_path / "docs" / "design-principles.md").write_text(
@@ -571,9 +571,11 @@ def _worded_move_project(tmp_path, monkeypatch):
     (root / "luria.yaml").write_text(merged(
         (root / "luria.yaml").read_text(),
         """
-          code:
-            globs:
-            - src/*.py
+          roles:
+            code:
+              paths:
+              - src/*.py
+              checks: code
           schemes:
             VAL:
               dir: record/values.d

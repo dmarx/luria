@@ -78,6 +78,15 @@ def project(tmp_path, monkeypatch):
                 scheme: ADR
                 many: true
                 required: false
+        checks:
+          cited: [unresolved-codes, foreign-temp-codes, hand-written-urls]
+          code: [cited, legacy-spellings, split-codes]
+          prose: [code, bare-references, wikilinks, broken-targets, anchors]
+        roles:
+          sources:
+            sources: true
+            paths: [README.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md]
+            checks: prose
         """
     )
     (tmp_path / "docs" / "design-principles.md").write_text(

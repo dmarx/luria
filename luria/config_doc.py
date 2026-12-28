@@ -58,7 +58,7 @@ than a missing row: `passages` is joined to the schema, never the reverse. That 
 described renders undescribed, where a table nobody listed renders not at all.
 
 The page registers in `Config.is_generated`, which is what makes it safe to
-fill with example codes: `doc_refs.doc_files` filters on that flag, so the
+fill with example codes: no role's files include a generated page, so the
 bare-reference lint and `luria link --fix` both skip it, the same way they
 skip every page the publication writes.
 """
@@ -156,7 +156,7 @@ def sections() -> list[tuple[str, type, str]]:
 # whose default is a dict is a free-form mapping and belongs in the table above
 # it, as a row like any other key.
 SECTION_SUBTREES: frozenset[str] = frozenset(
-    {"paths", "lint", "repair", "code", "schemes", "chains",
+    {"paths", "lint", "repair", "code", "checks", "schemes", "chains",
      "patterns", "roles", "remotes",
      "journals", "fragments", "vocabularies", "relations", "fields",
      "extensions"})
@@ -166,7 +166,7 @@ SECTION_SUBTREES: frozenset[str] = frozenset(
 #: are `config.DEFAULTS`' — `plain_keys` reads them — because a list of them
 #: kept here is the thing that lost `lint.mute` and `lint.network`. A key with
 #: no prose still gets a row; `test_config_doc` fails until someone writes one.
-PLAIN = ["", "paths", "code", "lint", "extensions", "repair"]
+PLAIN = ["", "paths", "code", "checks", "lint", "extensions", "repair"]
 
 #: The field a passage names the part of this page it describes with: a table's
 #: class (`Scheme`), a plain table (`paths`, or `luria` for the top level), or

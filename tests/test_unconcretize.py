@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from _config import merged
 from luria import concretize, config, unconcretize
 
 YAML = """
@@ -52,7 +53,7 @@ def branch(tmp_path, monkeypatch):
     trunk already had.
     Then the trunk takes ADR-002 for itself."""
     root = tmp_path
-    (root / "luria.yaml").write_text(YAML)
+    (root / "luria.yaml").write_text(merged(YAML))
     monkeypatch.setenv("LURIA_ROOT", str(root))
     config.reset()
     adr(root, 1, "Trunk decision")

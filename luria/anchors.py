@@ -173,9 +173,9 @@ def documents() -> dict[Path, str]:
     journal index linked into a journal book and both were luria's. luria
     writes no view now (ADR-180), and a page mantle writes is mantle's to
     check (ADR-171), so the sources are the whole of it."""
-    from . import doc_refs
+    from . import bindings
     out: dict[Path, str] = {}
-    for path in doc_refs.doc_files():
+    for path in bindings.files("anchors"):
         try:
             out[path] = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):

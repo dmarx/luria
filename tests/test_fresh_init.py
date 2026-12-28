@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from _config import merged
 from luria import collect, config, init, lint, new
 
 
@@ -67,7 +68,7 @@ def test_a_fresh_default_record_prints_no_findings(tmp_path, monkeypatch,
 
 def test_a_record_without_principles_is_not_sent_to_read_them(
         tmp_path, monkeypatch, capsys):
-    (tmp_path / "luria.yaml").write_text(CUSTOM)
+    (tmp_path / "luria.yaml").write_text(merged(CUSTOM))
     init.run(into=str(tmp_path))
     claude = (tmp_path / "CLAUDE.md").read_text()
     assert "design-principles" not in claude
@@ -84,7 +85,7 @@ def test_a_record_with_principles_is_sent_to_where_they_render(tmp_path):
     moved.mkdir()
     text = (tmp_path / "luria.yaml").read_text().replace(
         "docs/design-principles.md", "docs/values.md")
-    (moved / "luria.yaml").write_text(text)
+    (moved / "luria.yaml").write_text(merged(text))
     init.run(into=str(moved))
     claude = (moved / "CLAUDE.md").read_text()
     assert "(docs/values.md)" in claude

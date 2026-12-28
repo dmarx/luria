@@ -296,7 +296,11 @@ def hand_links(files: list[Path] | None = None
     cfg = current()
     flagged: list[str] = []
     stale: list[str] = []
-    for path in files if files is not None else ref_status.scanned_files():
+    if files is None:
+        from . import bindings
+        bound = bindings.bound("hand-written-urls")
+        files = [p for p in ref_status.scanned_files() if p in bound]
+    for path in files:
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):

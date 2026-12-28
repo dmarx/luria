@@ -61,6 +61,15 @@ SUNSET = {
         pending=lambda root: __import__("luria.publication_upgrade",
                                         fromlist=["pending"]).pending(root),
     ),
+    "check-bundles": Upgrade(
+        summary="write the file sets luria read until this release as roles "
+                "and the bundles of checks they name, and delete "
+                "`code.globs` (ADR-tmpuydai)",
+        sunset="when every record luria knows of binds its checks: luria's "
+               "own examples, nucleation and mantle's record.",
+        pending=lambda root: __import__("luria.bundles_upgrade",
+                                        fromlist=["pending"]).pending(root),
+    ),
     "docs-scan": Upgrade(
         summary="list each hand-written page under `paths.docs`, which luria "
                 "no longer reads (ADR-180); writes nothing",
@@ -113,6 +122,9 @@ def run(name: str = "", *, dry_run: bool = False, root: str = "") -> None:
     if name == "publication":
         from . import publication_upgrade
         return publication_upgrade.run(where, dry_run)
+    if name == "check-bundles":
+        from . import bundles_upgrade
+        return bundles_upgrade.run(where, dry_run)
     if name == "docs-scan":
         from . import docs_scan
         return docs_scan.run(where, dry_run)

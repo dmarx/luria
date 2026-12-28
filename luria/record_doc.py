@@ -39,7 +39,7 @@ Two things this page deliberately does not do:
   belongs in prose a human wrote, and a generator has nothing to add to it.
 
 Like the reference, this page registers in `Config.is_generated`: it is made
-of example codes, and `doc_refs.doc_files` filters on that flag, so the
+of example codes, and no role's files include a generated page, so the
 bare-reference lint and `luria link --fix` both leave it alone.
 """
 

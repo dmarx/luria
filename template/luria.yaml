@@ -45,7 +45,6 @@ journals:
     granularity: month
     title: Development log
 code:
-  globs: []
   historical:
   - CHANGELOG.md
 schemes:
@@ -143,9 +142,32 @@ remotes:
   FX:
     name: fixtures
     url: https://github.com/dmarx/luria/blob/main/docs/directives.md#fixture-codes
-# Every file the reference scan reads: the docs, the code globs and the
-# record itself. A role names a set of files a pattern can start from.
+# Which text checks read which files (LU-ADR-tmpuydai). A bundle names
+# checks, or other bundles; a role names files and the bundles they get.
+# luria builds none of this in, so what is checked is what is written here.
+checks:
+  # What the reference scan reports: codes naming nothing, another branch's
+  # temporary codes, and URLs written by hand where luria would build one.
+  cited: [unresolved-codes, foreign-temp-codes, hand-written-urls]
+  # For code that cites the record: its citations, but not its links.
+  code: [cited, legacy-spellings, split-codes]
+  # For prose: everything, links included.
+  prose: [code, bare-references, wikilinks, broken-targets, anchors]
+  workflow: [workflow-temp-codes]
+# A role names a set of files: what checks they get, and a label a pattern
+# can start from.
 roles:
+  # The record's own sources (every scheme, journal and fragment), read
+  # from their declarations, and the agent-facing files beside them.
+  sources:
+    sources: true
+    paths: [README.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md]
+    checks: prose
+  # Add your code here, e.g. paths: ["src/**/*.py"], with `checks: code`.
+  workflows:
+    paths: [".github/workflows/*.y*ml"]
+    checks: workflow
+  # Every file the reference scan reads.
   scanned:
     scanned: true
     blurb: every file the reference scan reads

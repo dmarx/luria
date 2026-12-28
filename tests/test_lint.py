@@ -83,7 +83,7 @@ def test_the_check_covers_every_scheme(project):
     """Not just decisions — a principle's title drifts the same way, and more
     often, because principles are expected to be reworded (ADR-012)."""
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
         schemes:
           ADR:
@@ -99,7 +99,7 @@ def test_the_check_covers_every_scheme(project):
           vp-statuses:
             Active:
               blurb: in force
-        """)
+        """))
     bind_documents(project)
     path = project / "docs" / "values" / "VP-001.md"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,13 +117,13 @@ def test_the_check_covers_every_scheme(project):
 
 def journal_project(project) -> Path:
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
         journals:
           devlog:
             dir: devlog.d
             output: docs/devlog
-        """)
+        """))
     from luria import config
     config.reset()
     return project / "devlog.d"
@@ -365,7 +365,10 @@ def workflow_project(project, text: str, fail_on: str = "") -> None:
     wf.write_text(text)
     (project / "luria.yaml").write_text(
         merged("issue_url: https://example.test/issues/{n}\n",
-               {"lint": {"fail_on": _listed(fail_on)}}))
+               {"lint": {"fail_on": _listed(fail_on)},
+                "checks": {"workflow": ["workflow-temp-codes"]},
+                "roles": {"workflows": {"paths": [".github/workflows/*.y*ml"],
+                                        "checks": "workflow"}}}))
     from luria import config
     config.reset()
 
@@ -401,12 +404,12 @@ def test_a_numbered_code_in_a_workflow_is_fine(project):
 def formed_project(project, template_summary: str) -> None:
     from luria import config
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
         schemes:
           ADR:
             dir: record/decisions.d
-        """)
+        """))
     config.reset()
     d = project / "record" / "decisions.d"
     d.mkdir(parents=True, exist_ok=True)

@@ -292,20 +292,32 @@ def scanned_files() -> list[Path]:
 
 
 def _scanned_files() -> list[Path]:
+    """Every file bound to a check the scan reports (`check_names.SCAN`),
+    less dated records and scheme templates, whose citations are true of
+    when they were written; then every other role's files (ADR-tmpuydai)."""
+    from . import bindings
+    from .check_names import SCAN
     cfg = current()
-    docs = [p for p in doc_refs.doc_files()
-            if not cfg.is_historical(p) and not cfg.is_template(p)]
-    code: list[Path] = []
-    for pattern in cfg.code_globs:
-        code += [p for p in cfg.root.glob(pattern) if p.is_file()]
-    # A role's files are read for what they cite whether or not the code
-    # globs name them: a pattern standing on them would otherwise see no
-    # citation, and an edge that was never read looks exactly like one
-    # that is not there (DP-015).
-    seen = set(docs) | set(code)
+    bound = [p for p in bindings.files(*SCAN, whole=True)
+             if not cfg.is_historical(p) and not cfg.is_template(p)]
+    # A role's files are read for what they cite whether or not a citation
+    # check is bound to them: a pattern standing on them would otherwise
+    # see no citation, and an edge that was never read looks exactly like
+    # one that is not there (DP-015).
+    seen = set(bound)
     extra = {p for paths in cfg.globbed_role_files().values() for p in paths
-             if p not in seen and not cfg.is_historical(p)}
-    return docs + sorted(set(code)) + sorted(extra)
+             if p not in seen and not cfg.is_historical(p)
+             and not cfg.is_template(p)}
+    return bound + sorted(extra)
+
+
+def _reported(loud: list[Citation], check: str) -> list[Citation]:
+    """The sites `check` reports: the corpus scan reads more files than each
+    check is bound to, and those others are read for their edges only. A
+    file a caller hands the scan itself is reported on as it asked."""
+    from . import bindings
+    unbound = set(scanned_files()) - bindings.bound(check)
+    return [c for c in loud if c.path not in unbound]
 
 
 # The scan of the whole corpus, with the fingerprint it was taken at:
@@ -641,6 +653,8 @@ def dangling_lines(result: Scan | None = None,
                    sites: bool = False) -> list[str]:
     out = []
     for code, loud, excused in dangling(result, docs):
+        if not (loud := _reported(loud, "unresolved-codes")):
+            continue
         files = len({c.path for c in loud})
         tail = f", {excused} acknowledged" if excused else ""
         out.append(f"{code} resolves to no document, cited {len(loud)}× in "
@@ -661,6 +675,8 @@ def foreign_temp_lines(result: Scan | None = None,
     remedy is to wait for the other branch or stop citing it."""
     out = []
     for code, loud, excused in dangling(result, docs, temps=True):
+        if not (loud := _reported(loud, "foreign-temp-codes")):
+            continue
         files = len({c.path for c in loud})
         tail = f", {excused} acknowledged" if excused else ""
         out.append(f"{code} is not minted here, cited {len(loud)}× in "

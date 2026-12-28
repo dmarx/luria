@@ -17,13 +17,13 @@ from luria.config import current
 
 def test_the_default_kind_is_the_journal(project):
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: ''
         journals:
           devlog:
             dir: devlog.d
             output: docs/devlog
-        """)
+        """))
     from luria import config
     config.reset()
 
@@ -73,12 +73,12 @@ def test_named_fields_are_optional_but_honoured(project):
 
 def test_a_fragment_takes_the_given_name(project):
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: ''
         fragments:
           changelog.d:
             file: CHANGELOG.md
-        """)
+        """))
     from luria import config
     config.reset()
     (project / "changelog.d").mkdir()
@@ -98,12 +98,12 @@ def test_an_unnamed_fragment_is_stamped_like_a_journal_entry(project):
     MERGED fragment and muddled two PRs into one batch."""
     import re
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: ''
         fragments:
           changelog.d:
             file: CHANGELOG.md
-        """)
+        """))
     from luria import config
     config.reset()
     (project / "changelog.d").mkdir()
@@ -221,12 +221,12 @@ def test_an_unfilled_summary_is_dropped_not_copied_from_the_form(project):
     key goes; the comment above it stays as the instruction."""
     from luria import config, new
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
         schemes:
           ADR:
             dir: record/decisions.d
-        """)
+        """))
     config.reset()
     d = project / "record" / "decisions.d"
     d.mkdir(parents=True, exist_ok=True)
@@ -363,12 +363,12 @@ def test_the_heading_follows_the_title_even_when_the_form_disagreed_with_itself(
     The heading is derived from the title, so it is rewritten by rule."""
     from luria import config
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
         schemes:
           ADR:
             dir: record/decisions.d
-        """)
+        """))
     config.reset()
     d = project / "record" / "decisions.d"
     d.mkdir(parents=True, exist_ok=True)

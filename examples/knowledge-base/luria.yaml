@@ -109,3 +109,24 @@ remotes:
     uid: (\d{4})[.:](\d{4,5})(v\d+)?
     url: https://arxiv.org/abs/{1}.{2}
 pending: undecided
+roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

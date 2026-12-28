@@ -105,7 +105,6 @@ DEFAULTS: dict = {
         "record/changelog.d": "CHANGELOG.md",
     },
     "code": {
-        "globs": [],
         # Dated records: true about the day they were written, forever. Scanning
         # them for stale references produces permanent, unactionable noise. A
         # journal is one too, and is covered without being listed here — see
@@ -144,6 +143,9 @@ DEFAULTS: dict = {
     # Files that play a part by where they live — a pattern label (ADR-167).
     # Empty for a record whose patterns stand on documents alone.
     "roles": {},
+    # Bundles of text checks, which roles name (ADR-tmpuydai). Empty by
+    # default, and no file set is built in: a record states its own.
+    "checks": {},
     # Jinja templates rendered over the record into any file (ADR-130).
     # Empty for a project whose every view is one luria already generates.
     # Other projects whose records this one cites, keyed by a short prefix. A
@@ -2317,26 +2319,35 @@ class Role:
     A brief, a skill or a view template is not a document — no code, no
     frontmatter — and what it cites still matters: it is what a reader acts
     on. A role makes those files nodes a pattern can stand on, as
-    `(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan
-    if the code globs miss them. A document a role's globs match is that
+    `(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan.
+    A role is also how a file gets text checks: `checks:` names the bundles
+    (`checks:` at the top level) its files get (ADR-tmpuydai). A document a
+    role's globs match is that
     document's node, with the role besides. Which files play which part is
     the record's to say; luria interprets no role name.
 
-    The value is the list of globs, or a table with `paths:` and a
-    `blurb:`. A role's name is a pattern label, so it is letters, digits
+    The value is the list of globs, or a table with `paths:`, `checks:`
+    and a `blurb:`. `sources: true` adds the record's own sources (every
+    scheme, journal and fragment directory, read from their declarations),
+    beside any `paths:`. A generated file is never a role's. A role's name is a pattern label, so it is letters, digits
     and underscores, and is not also a scheme's prefix.
 
     `scanned: true` in place of `paths:` names every file the reference
-    scan reads — the documents outside `code.historical` and templates,
-    the code globs, and every other role's files — read from the scan
-    itself, so it cannot drift from `docs`, `code` and `historical` the
-    way a copy of their globs would (DP-003). It is what a declared
-    `retired-citations` check reads over."""
+    scan reads — the files bound to its checks outside `code.historical`
+    and templates, and every other role's files — read from the scan
+    itself, so it cannot drift from the other roles and `historical` the
+    way a copy of their globs would (DP-003). It names no checks and no
+    paths. It is what a declared `retired-citations` check reads over."""
 
     name: str
     paths: tuple[str, ...]
     blurb: str = ""
     scanned: bool = False
+    # The record's own sources, read from its schemes, journals and
+    # fragments rather than copied as globs (ADR-tmpuydai).
+    sources: bool = False
+    # The bundles (`checks:`) this role's files get.
+    checks: tuple[str, ...] = ()
 
 
 def _pending(raw, schemes: dict) -> str:
@@ -2372,26 +2383,115 @@ def _roles(raw: dict, schemes: dict) -> dict[str, Role]:
                 f"{where}: `{name}` is also a scheme, so `({name})` in a "
                 f"pattern would mean two things — rename the role")
         table = spec if isinstance(spec, dict) else {"paths": spec}
-        if unknown := set(table) - {"paths", "blurb", "scanned"}:
+        if unknown := set(table) - {"paths", "blurb", "scanned", "sources",
+                                    "checks"}:
             raise ValueError(
                 f"{where}: {', '.join(sorted(unknown))} is not a key — a "
-                f"role is its `paths:` or `scanned: true`, and an optional "
-                f"`blurb:`")
-        scanned = table.get("scanned", False)
-        if not isinstance(scanned, bool):
-            raise ValueError(f"{where}: `scanned` is true or false, not "
-                             f"{scanned!r}")
+                f"role is its `paths:`, `sources: true` or `scanned: true`, "
+                f"with optional `checks:` and `blurb:`")
+        flags = {}
+        for flag in ("scanned", "sources"):
+            flags[flag] = table.get(flag, False)
+            if not isinstance(flags[flag], bool):
+                raise ValueError(f"{where}: `{flag}` is true or false, not "
+                                 f"{flags[flag]!r}")
+        scanned, sources = flags["scanned"], flags["sources"]
         paths = table.get("paths") or ()
         paths = (paths,) if isinstance(paths, str) else tuple(
             str(g) for g in paths)
-        if scanned and paths:
+        names = table.get("checks") or ()
+        names = (names,) if isinstance(names, str) else tuple(
+            str(b) for b in names)
+        if scanned and (paths or sources):
             raise ValueError(
-                f"{where}: names `paths:` and `scanned: true` — a role is "
-                f"either its globs or the files the reference scan reads")
-        if not paths and not scanned:
+                f"{where}: names `scanned: true` beside `paths:` or "
+                f"`sources: true` — a scanned role is the files the "
+                f"reference scan reads, so it names none of its own")
+        if scanned and names:
+            raise ValueError(
+                f"{where}: a `scanned: true` role names the files the "
+                f"reference scan reads, which follow from the bindings, so "
+                f"it cannot name `checks:` itself (ADR-tmpuydai)")
+        if not paths and not scanned and not sources:
             raise ValueError(f"{where}: names no paths, so it names no files")
         out[name] = Role(name=name, paths=paths, scanned=scanned,
+                         sources=sources, checks=names,
                          blurb=str(table.get("blurb", "")).strip())
+    return out
+
+
+def _bundles(raw: dict, roles: dict[str, Role]) -> dict[str, tuple[str, ...]]:
+    """`checks:`, each bundle's members as written: check names or other
+    bundles' names (ADR-tmpuydai). Refused here, before anything reads a
+    binding: an unknown name, an empty bundle, a cycle, a bundle no role
+    reaches, and a role naming a bundle that does not exist."""
+    from .check_names import TEXT_CHECKS
+    if not isinstance(raw, dict):
+        raise ValueError("luria.yaml: checks: is a table of bundles, each a "
+                         "list of checks or bundles")
+    out: dict[str, tuple[str, ...]] = {}
+    known = ", ".join(sorted(TEXT_CHECKS))
+    for name, members in raw.items():
+        name, where = str(name), f"luria.yaml: checks.{name}"
+        if name in TEXT_CHECKS:
+            raise ValueError(
+                f"{where}: `{name}` is a check's name, so a bundle of that "
+                f"name would mean two things — rename the bundle")
+        members = (members,) if isinstance(members, str) else tuple(
+            str(m) for m in (members or ()))
+        if not members:
+            raise ValueError(f"{where}: names no check, so it binds nothing")
+        out[name] = members
+    for name, members in out.items():
+        for member in members:
+            if member not in TEXT_CHECKS and member not in out:
+                raise ValueError(
+                    f"luria.yaml: checks.{name}: `{member}` is neither a "
+                    f"check nor a bundle (checks: {known}; bundles: "
+                    f"{', '.join(sorted(out))})")
+
+    def walk(name: str, path: tuple[str, ...]) -> None:
+        if name in path:
+            cycle = " → ".join(path[path.index(name):] + (name,))
+            raise ValueError(f"luria.yaml: checks: the bundles form a cycle "
+                             f"({cycle}), so none of them resolves")
+        for member in out[name]:
+            if member in out:
+                walk(member, path + (name,))
+    for name in out:
+        walk(name, ())
+
+    for role in roles.values():
+        for bundle in role.checks:
+            if bundle in out:
+                continue
+            if bundle in TEXT_CHECKS:
+                raise ValueError(
+                    f"luria.yaml: roles.{role.name}: `{bundle}` is a check, "
+                    f"and a role names bundles — list it in a bundle under "
+                    f"`checks:` and name that")
+            raise ValueError(
+                f"luria.yaml: roles.{role.name}: names the bundle "
+                f"`{bundle}`, which `checks:` does not declare (bundles: "
+                f"{', '.join(sorted(out)) or 'none'})")
+    reached: set[str] = set()
+
+    def reach(name: str) -> None:
+        if name in reached:
+            return
+        reached.add(name)
+        for member in out[name]:
+            if member in out:
+                reach(member)
+    for role in roles.values():
+        for bundle in role.checks:
+            reach(bundle)
+    for name in out:
+        if name not in reached:
+            raise ValueError(
+                f"luria.yaml: checks.{name}: no role names this bundle, "
+                f"directly or through another, so it binds nothing — name "
+                f"it in a role's `checks:` or delete it")
     return out
 
 
@@ -2643,7 +2743,6 @@ class Config:
     decisions: Path
     design_principles: Path
     fragments: dict[str, Fragment]      # fragment dir name → how it assembles
-    code_globs: tuple[str, ...]
     historical: frozenset[Path]
     schemes: dict[str, Scheme]
     remotes: dict[str, Remote]
@@ -2651,6 +2750,8 @@ class Config:
     chains: dict[str, Chain]
     patterns: dict[str, NamedPattern]
     roles: dict[str, Role]
+    # `checks:`: each bundle's members as written (ADR-tmpuydai).
+    bundles: dict[str, tuple[str, ...]]
     stale_days: int
     # The status group the pending report selects (`pending:`); "" for the
     # built-in `Proposed` and `Deferred`, until the upgrade step declares it.
@@ -2950,6 +3051,23 @@ class Config:
         except ValueError:
             return str(path)
 
+    def bundle_checks(self, name: str) -> frozenset[str]:
+        """The checks a bundle resolves to, through the bundles it names."""
+        out: set[str] = set()
+        for member in self.bundles[name]:
+            out |= self.bundle_checks(member) if member in self.bundles \
+                else {member}
+        return frozenset(out)
+
+    def role_checks(self, name: str) -> frozenset[str]:
+        """The checks a role's files get: the union of its bundles'."""
+        return frozenset().union(*(self.bundle_checks(b)
+                                   for b in self.roles[name].checks))
+
+    def bound_checks(self) -> frozenset[str]:
+        """Every check some role binds to its files."""
+        return frozenset().union(*(self.role_checks(r) for r in self.roles))
+
     def role_files(self) -> dict[str, list[Path]]:
         """Each role's files, as its globs find them now, sorted. Read from
         the tree at each call: a role names paths, not a fixed list."""
@@ -2968,16 +3086,22 @@ class Config:
         for name, role in self.roles.items():
             if role.scanned:
                 continue
-            found = {p for g in role.paths for p in self.root.glob(g)
-                     if p.is_file()}
-            out[name] = sorted(found)
+            # A generated page is never read, whatever names it (ADR-180);
+            # `luria lint` reports a role whose paths reach one.
+            found = sorted({p for g in role.paths for p in self.root.glob(g)
+                            if p.is_file() and not self.is_generated(p)})
+            if role.sources:
+                from . import doc_refs
+                seen = set(found)
+                found += [p for p in doc_refs.source_files() if p not in seen]
+            out[name] = found
         return out
 
 
 # The tables whose entries a project names, as opposed to the settings tables
 # whose keys Luria names. The distinction decides the merge rule (ADR-047).
 FAMILIES = ("schemes", "fragments", "journals", "remotes", "chains",
-            "patterns", "roles")
+            "patterns", "roles", "checks")
 
 
 class ConfigError(ValueError):
@@ -3036,6 +3160,13 @@ def _load(root: Path | None, text: str | None,
             if family in parsed:
                 raw[family] = parsed[family]
 
+    # `code.globs` named files luria checked for codes but not links; the
+    # roles and bundles that say which checks a file gets replace it
+    # (ADR-tmpuydai), and the upgrade writes them.
+    from . import bundles_upgrade
+    if bundles_upgrade.stale(parsed):
+        raise ValueError(bundles_upgrade.REFUSAL)
+
     # A key that asks luria for a page it no longer writes is refused before
     # anything reads it, with the binding that writes the page now (ADR-171).
     from . import rendering_keys
@@ -3064,7 +3195,6 @@ def _load(root: Path | None, text: str | None,
         decisions=root / paths["decisions"],
         design_principles=root / paths["design_principles"],
         fragments={k: _fragment(v) for k, v in raw["fragments"].items()},
-        code_globs=tuple(raw["code"]["globs"]),
         historical=frozenset(root / p for p in raw["code"]["historical"]),
         schemes=(schemes := _schemes(raw["schemes"], root, scaffolding,
                                      vocabularies, vocabulary_meta,
@@ -3114,6 +3244,7 @@ def _load(root: Path | None, text: str | None,
             for name, spec in raw.get("journals", {}).items()
         },
         roles=(roles := _roles(raw.get("roles") or {}, schemes)),
+        bundles=_bundles(raw.get("checks") or {}, roles),
         patterns=(patterns := _patterns(raw.get("patterns") or {},
                                         schemes, root, roles)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),

@@ -7,7 +7,7 @@ keeps by hand, and from this release no reference check, citation count or
 link fix reads it. This names each one, so the drop is announced rather
 than silent (DP-015). It writes nothing: the fix is to file the page in
 the record (a DOC, ADR-177, or a passage mantle composes), or to name it
-in `code.globs`, and both need judgement. A page views.yaml binds is
+in a role's `paths:` with the checks it needs, and both need judgement. A page views.yaml binds is
 mantle's and is never listed, stamped or not.
 
 Like every upgrade, it reads luria.yaml without `config.load()`.
@@ -83,6 +83,6 @@ def run(root: Path, dry_run: bool = False) -> None:
     print(f"luria upgrade docs-scan: luria no longer reads these "
           f"{len(pages)} hand-written page(s) (ADR-180). File each in the "
           f"record, as a DOC (ADR-177) or a passage mantle composes, or name "
-          f"it in `code.globs`:\n")
+          f"it in a role's `paths:` (ADR-tmpuydai):\n")
     for path in pages:
         print(f"  {path.relative_to(root).as_posix()}")

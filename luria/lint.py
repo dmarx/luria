@@ -502,10 +502,11 @@ def workflow_temp_code_lines() -> list[str]:
     write has no such problem, which is why this is a warning class and not
     a violation: the project says which token it runs on by naming
     `workflow-temp-codes` in `fail_on`, or not."""
+    from . import bindings
     cfg = current()
     patterns = [s.temp_pattern for s in cfg.schemes.values()]
     found: list[str] = []
-    for path in sorted(cfg.root.glob(".github/workflows/*.y*ml")):
+    for path in bindings.files("workflow-temp-codes"):
         text = path.read_text(encoding="utf-8")
         for regex in patterns:
             for m in regex.finditer(text):
@@ -519,8 +520,9 @@ def check_wikilinks(errors: list[str]) -> None:
     both failure modes are violations, with different remedies: a resolvable
     one just hasn't been fixed yet, and an unresolvable one is a request the
     machinery cannot honour — which must be said, not skipped (DP-1)."""
+    from . import bindings
     cfg = current()
-    for path in doc_refs.doc_files():
+    for path in bindings.files("wikilinks"):
         text = path.read_text(encoding="utf-8")
         for w in doc_refs.wikilinks(text, path):
             rel = cfg.rel(path)
@@ -558,8 +560,9 @@ def check_bare_refs(errors: list[str]) -> None:
 
     # One file, one unit, scanned wide (ADR-026); `pmap` keeps input order,
     # so the report reads the same at any width.
+    from . import bindings
     from .parallel import pmap
-    for found in pmap(scan_one, doc_refs.doc_files()):
+    for found in pmap(scan_one, bindings.files("bare-references")):
         errors.extend(found)
 
 
@@ -974,7 +977,10 @@ def status_sections(quick: bool = False
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
         + stale_targets + pins.flag_problems() + shaped.stale \
         + [line for r in found_by_extensions for line in r.stale]
-    for path in doc_refs.doc_files():
+    # `unexempt:` and `unlinted` govern the bare-reference check, so they
+    # are read where it reads.
+    from . import bindings
+    for path in bindings.files("bare-references"):
         stale += doc_refs.directive_problems(path, path.read_text(encoding="utf-8"))
     if stale:
         sections.append((
@@ -1171,8 +1177,15 @@ QUICK_SKIPS = ("every status warning but unresolved-codes and "
                "included",)
 
 
-def run(quick: bool = False) -> None:
+def run(quick: bool = False, explain: str | None = None,
+        checks: str | None = None, role: str | None = None) -> None:
     """Check the record; exits 1 with one line per violation.
+
+    `--explain PATH` prints what a file gets instead: the roles that name
+    it, their bundles, and the checks those resolve to. `--checks NAME`
+    (a bundle or a check) and `--role NAME` narrow what the text checks
+    report to that selection, so CI can split them across jobs; the record
+    checks run in every job (ADR-tmpuydai).
 
     The lint reads sources and renders nothing: a page mantle writes is
     mantle's to check (ADR-171).
@@ -1185,8 +1198,12 @@ def run(quick: bool = False) -> None:
     One pass (`read_pass`): the lint writes no source, and its checks,
     reports and status sections each loaded the schemes they read — 178
     loads of nucleation's, where one per scheme answers them all."""
+    from . import bindings
     from .read_pass import one_pass
-    with one_pass():
+    if explain is not None:
+        return _explain(explain)
+    only = _selection(checks, role)
+    with one_pass(), bindings.selected(only, role):
         errors = _findings(quick)
     if errors:
         print(f"luria: {len(errors)} violation(s)", file=sys.stderr)
@@ -1199,6 +1216,44 @@ def run(quick: bool = False) -> None:
               + ". Run `luria lint` before merging.")
         return
     print("luria: docs lint clean")
+
+
+def _selection(checks: str | None, role: str | None) -> frozenset[str] | None:
+    """The checks `--checks` names, refusing a name the record does not
+    know rather than running nothing and passing (DP-001)."""
+    from .check_names import TEXT_CHECKS
+    cfg = current()
+    if role is not None and role not in cfg.roles:
+        raise SystemExit(f"luria lint: --role {role}: luria.yaml declares "
+                         f"no such role (roles: {', '.join(cfg.roles)})")
+    if checks is None:
+        return None
+    if checks in cfg.bundles:
+        return cfg.bundle_checks(checks)
+    if checks in TEXT_CHECKS:
+        return frozenset({checks})
+    raise SystemExit(f"luria lint: --checks {checks}: neither a bundle under "
+                     f"`checks:` ({', '.join(cfg.bundles) or 'none'}) nor a "
+                     f"text check")
+
+
+def _explain(path: str) -> None:
+    from . import bindings
+    cfg = current()
+    target = (Path(path) if Path(path).is_absolute()
+              else Path.cwd() / path).resolve()
+    rows = bindings.explain(target)
+    rel = cfg.rel(target)
+    if not rows:
+        why = (" — a page luria or mantle writes, which no role reads "
+               "(ADR-180)" if cfg.is_generated(target) else "")
+        print(f"{rel}: no role names it, so no text check reads it{why}")
+        return
+    for name, bundles, resolved in rows:
+        via = f" via {', '.join(bundles)}" if bundles else " (no checks)"
+        print(f"{rel}: role {name}{via}")
+        for check in sorted(resolved):
+            print(f"  {check}")
 
 
 def check_anchors(errors: list[str]) -> None:
@@ -1248,6 +1303,9 @@ def _findings(quick: bool = False) -> list[str]:
     check_bare_refs(errors)
     check_wikilinks(errors)
     check_anchors(errors)
+    # What the loader cannot see without the tree (ADR-tmpuydai).
+    from . import bindings
+    errors.extend(bindings.violations())
     from . import stamps
     stamps.check(errors)
     report_warnings(errors, quick=quick)

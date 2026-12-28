@@ -55,3 +55,24 @@ remotes:
     uid: \d{4}-\d{4,7}
     url: https://nvd.nist.gov/vuln/detail/CVE-{uid}
 pending: undecided
+roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

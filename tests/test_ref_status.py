@@ -11,6 +11,7 @@ from pathlib import Path
 
 from _scheme import decision
 
+from _config import merged
 from luria import ref_status
 from luria.config import current
 
@@ -224,14 +225,14 @@ def test_a_second_scheme_needs_no_code_change(project):
     (project / "docs" / "rfcs" / "rfc-007-example.md").write_text(
         "---\nstatus: Rejected\ntags:\n- record\n---\n\n# RFC-007: A thing\n")
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: ''
         schemes:
           ADR:
             dir: docs/decisions
           RFC:
             dir: docs/rfcs
-        """)
+        """))
     config.reset()
     docs = ref_status.load_docs()
     assert "RFC-007" in docs and docs["RFC-007"].status == "Rejected"
