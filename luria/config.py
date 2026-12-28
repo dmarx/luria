@@ -143,7 +143,7 @@ DEFAULTS: dict = {
     # Files that play a part by where they live — a pattern label (ADR-167).
     # Empty for a record whose patterns stand on documents alone.
     "roles": {},
-    # Bundles of text checks, which roles name (ADR-tmpuydai). Empty by
+    # Bundles of text checks, which roles name (ADR-182). Empty by
     # default, and no file set is built in: a record states its own.
     "checks": {},
     # Jinja templates rendered over the record into any file (ADR-130).
@@ -2321,7 +2321,7 @@ class Role:
     on. A role makes those files nodes a pattern can stand on, as
     `(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan.
     A role is also how a file gets text checks: `checks:` names the bundles
-    (`checks:` at the top level) its files get (ADR-tmpuydai). A document a
+    (`checks:` at the top level) its files get (ADR-182). A document a
     role's globs match is that
     document's node, with the role besides. Which files play which part is
     the record's to say; luria interprets no role name.
@@ -2344,7 +2344,7 @@ class Role:
     blurb: str = ""
     scanned: bool = False
     # The record's own sources, read from its schemes, journals and
-    # fragments rather than copied as globs (ADR-tmpuydai).
+    # fragments rather than copied as globs (ADR-182).
     sources: bool = False
     # The bundles (`checks:`) this role's files get.
     checks: tuple[str, ...] = ()
@@ -2411,7 +2411,7 @@ def _roles(raw: dict, schemes: dict) -> dict[str, Role]:
             raise ValueError(
                 f"{where}: a `scanned: true` role names the files the "
                 f"reference scan reads, which follow from the bindings, so "
-                f"it cannot name `checks:` itself (ADR-tmpuydai)")
+                f"it cannot name `checks:` itself (ADR-182)")
         if not paths and not scanned and not sources:
             raise ValueError(f"{where}: names no paths, so it names no files")
         out[name] = Role(name=name, paths=paths, scanned=scanned,
@@ -2422,7 +2422,7 @@ def _roles(raw: dict, schemes: dict) -> dict[str, Role]:
 
 def _bundles(raw: dict, roles: dict[str, Role]) -> dict[str, tuple[str, ...]]:
     """`checks:`, each bundle's members as written: check names or other
-    bundles' names (ADR-tmpuydai). Refused here, before anything reads a
+    bundles' names (ADR-182). Refused here, before anything reads a
     binding: an unknown name, an empty bundle, a cycle, a bundle no role
     reaches, and a role naming a bundle that does not exist."""
     from .check_names import TEXT_CHECKS
@@ -2750,7 +2750,7 @@ class Config:
     chains: dict[str, Chain]
     patterns: dict[str, NamedPattern]
     roles: dict[str, Role]
-    # `checks:`: each bundle's members as written (ADR-tmpuydai).
+    # `checks:`: each bundle's members as written (ADR-182).
     bundles: dict[str, tuple[str, ...]]
     stale_days: int
     # The status group the pending report selects (`pending:`); "" for the
@@ -3162,7 +3162,7 @@ def _load(root: Path | None, text: str | None,
 
     # `code.globs` named files luria checked for codes but not links; the
     # roles and bundles that say which checks a file gets replace it
-    # (ADR-tmpuydai), and the upgrade writes them.
+    # (ADR-182), and the upgrade writes them.
     from . import bundles_upgrade
     if bundles_upgrade.stale(parsed):
         raise ValueError(bundles_upgrade.REFUSAL)

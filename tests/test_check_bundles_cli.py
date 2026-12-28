@@ -1,5 +1,5 @@
 # tests/test_check_bundles_cli.py
-"""`luria lint --explain/--checks/--role` (ADR-tmpuydai)."""
+"""`luria lint --explain/--checks/--role` (ADR-182)."""
 
 import pytest
 

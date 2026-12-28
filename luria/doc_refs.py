@@ -1225,7 +1225,7 @@ def _apply(text: str, refs: list[Ref], source: Path, adrs: dict[int, Path],
 
 def source_files() -> list[Path]:
     """The record's own sources: what a role's `sources: true` names
-    (ADR-tmpuydai). Every fragment target, and the files in every scheme,
+    (ADR-182). Every fragment target, and the files in every scheme,
     fragment and journal directory, less generated ones — read from those
     declarations, so a new scheme is a source the moment it is declared
     rather than when someone remembers to add its glob (DP-003)."""
@@ -1241,7 +1241,7 @@ def _source_files() -> list[Path]:
     # (ADR-021, ADR-177), so reading it only bought files to subtract, and a
     # subtraction list that missed one let `repair` edit mantle's page
     # behind it (ADR-180). Hand-written prose belongs in the record, or in
-    # a role's `paths:` (ADR-tmpuydai).
+    # a role's `paths:` (ADR-182).
     # A scheme's directory need not sit under docs/ — the record layout puts
     # sources in `record/` (ADR-021) — so it is scanned on its own account
     # rather than by happening to be a descendant of somewhere else.

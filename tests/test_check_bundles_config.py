@@ -1,7 +1,7 @@
 # tests/test_check_bundles_config.py
 """`checks:` names bundles of text checks and roles name the bundles their
 files get, so which files get which checks is the record's config
-(ADR-tmpuydai). This file covers what the loader accepts and refuses; what a
+(ADR-182). This file covers what the loader accepts and refuses; what a
 check then reads is `test_check_bundles_files.py`.
 """
 from __future__ import annotations

@@ -1,5 +1,5 @@
 # luria/check_names.py
-"""The text checks a record binds to its files (ADR-tmpuydai).
+"""The text checks a record binds to its files (ADR-182).
 
 A text check reads a file's text whatever kind of file it is: the codes it
 cites, the links it makes, the way it spells them. Which files each one

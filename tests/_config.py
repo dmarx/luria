@@ -28,7 +28,7 @@ def _deep(into: dict, extra: dict) -> dict:
 
 
 # What a record checks, as `luria init` and `luria upgrade check-bundles`
-# write it (ADR-tmpuydai): luria builds no file set in, so a fixture that
+# write it (ADR-182): luria builds no file set in, so a fixture that
 # wants its sources linted says so. `merged` starts from this unless asked
 # not to; a fixture about the bindings themselves passes `bindings=False`.
 BINDINGS = {

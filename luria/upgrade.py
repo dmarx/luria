@@ -64,7 +64,7 @@ SUNSET = {
     "check-bundles": Upgrade(
         summary="write the file sets luria read until this release as roles "
                 "and the bundles of checks they name, and delete "
-                "`code.globs` (ADR-tmpuydai)",
+                "`code.globs` (ADR-182)",
         sunset="when every record luria knows of binds its checks: luria's "
                "own examples, nucleation and mantle's record.",
         pending=lambda root: __import__("luria.bundles_upgrade",

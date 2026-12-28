@@ -83,6 +83,6 @@ def run(root: Path, dry_run: bool = False) -> None:
     print(f"luria upgrade docs-scan: luria no longer reads these "
           f"{len(pages)} hand-written page(s) (ADR-180). File each in the "
           f"record, as a DOC (ADR-177) or a passage mantle composes, or name "
-          f"it in a role's `paths:` (ADR-tmpuydai):\n")
+          f"it in a role's `paths:` (ADR-182):\n")
     for path in pages:
         print(f"  {path.relative_to(root).as_posix()}")

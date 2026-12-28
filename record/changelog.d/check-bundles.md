@@ -1,7 +1,7 @@
 ### Breaking
 
 - Which text checks read which files is the record's to say, not
-  luria's ([ADR-tmpuydai](record/decisions.d/ADR-tmpuydai.md)): a top-level `checks:` table names bundles of
+  luria's ([ADR-182](record/decisions.d/ADR-182.md)): a top-level `checks:` table names bundles of
   checks, and a role's `checks:` binds bundles to its files. luria
   builds no file set in, so `code.globs` is refused when the config
   loads, and a record that binds no check is a lint violation. Run

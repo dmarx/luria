@@ -1,5 +1,5 @@
 # tests/test_check_bundles_upgrade.py
-"""`luria upgrade check-bundles` (ADR-tmpuydai): the file sets luria read
+"""`luria upgrade check-bundles` (ADR-182): the file sets luria read
 until this release, written as roles and bundles, with `code.globs` gone."""
 
 from pathlib import Path

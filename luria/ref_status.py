@@ -294,7 +294,7 @@ def scanned_files() -> list[Path]:
 def _scanned_files() -> list[Path]:
     """Every file bound to a check the scan reports (`check_names.SCAN`),
     less dated records and scheme templates, whose citations are true of
-    when they were written; then every other role's files (ADR-tmpuydai)."""
+    when they were written; then every other role's files (ADR-182)."""
     from . import bindings
     from .check_names import SCAN
     cfg = current()

@@ -1185,7 +1185,7 @@ def run(quick: bool = False, explain: str | None = None,
     it, their bundles, and the checks those resolve to. `--checks NAME`
     (a bundle or a check) and `--role NAME` narrow what the text checks
     report to that selection, so CI can split them across jobs; the record
-    checks run in every job (ADR-tmpuydai).
+    checks run in every job (ADR-182).
 
     The lint reads sources and renders nothing: a page mantle writes is
     mantle's to check (ADR-171).
@@ -1303,7 +1303,7 @@ def _findings(quick: bool = False) -> list[str]:
     check_bare_refs(errors)
     check_wikilinks(errors)
     check_anchors(errors)
-    # What the loader cannot see without the tree (ADR-tmpuydai).
+    # What the loader cannot see without the tree (ADR-182).
     from . import bindings
     errors.extend(bindings.violations())
     from . import stamps

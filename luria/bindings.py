@@ -1,6 +1,6 @@
 # luria/bindings.py
 """Which files each text check reads: the record's roles and the bundles
-they name (ADR-tmpuydai).
+they name (ADR-182).
 
 A role names files (`paths:`, `sources: true`) and the bundles they get
 (`checks:`); a bundle resolves to checks. A check reads every file of every
@@ -28,7 +28,7 @@ def _role_files() -> dict[str, list[Path]]:
 # What `luria lint --checks/--role` narrowed this run to: (checks, role),
 # either None for all. It narrows what the text checks report, never what
 # the reference scan reads: a corpus missing files would make an
-# acknowledgement in one of them look stale (ADR-tmpuydai).
+# acknowledgement in one of them look stale (ADR-182).
 _selection: tuple[frozenset[str] | None, str | None] = (None, None)
 
 
@@ -97,7 +97,7 @@ def violations() -> list[str]:
         return ["luria.yaml: no role names a bundle of checks, so no text "
                 "check reads any file — declare bundles under `checks:` and "
                 "name them in roles (`luria upgrade check-bundles` writes "
-                "what luria checked before; ADR-tmpuydai)"]
+                "what luria checked before; ADR-182)"]
     out = []
     found = _role_files()
     for name, role in cfg.roles.items():

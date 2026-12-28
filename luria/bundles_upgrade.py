@@ -1,7 +1,7 @@
 # luria/bundles_upgrade.py
 """`luria upgrade check-bundles` — write into a record's config the file
 sets luria used to hard-code, as roles and the bundles they name
-(ADR-tmpuydai, removed at parity).
+(ADR-182, removed at parity).
 
 Until this release luria read four lists fixed in its code: the sources
 (`doc_files()`), the sources plus `code.globs`, the reference scan's own
@@ -18,7 +18,7 @@ from __future__ import annotations
 REFUSAL = (
     "luria.yaml: code.globs: luria no longer reads this key. Which checks a "
     "file gets is its roles' bundles (`checks:` and `roles.X.checks`, "
-    "ADR-tmpuydai), and `code.globs` named files that got codes checked but "
+    "ADR-182), and `code.globs` named files that got codes checked but "
     "not links. `luria upgrade check-bundles` writes a `code` role with "
     "those globs and the bundles that reproduce what luria checked, then "
     "deletes the key.")
@@ -179,4 +179,4 @@ def run(root: Path, dry_run: bool = False) -> None:
         return
     writes.write_text(path, text)
     print(f"wrote {CONFIG}: the file sets luria read are now its roles and "
-          f"bundles (ADR-tmpuydai)", file=sys.stderr)
+          f"bundles (ADR-182)", file=sys.stderr)

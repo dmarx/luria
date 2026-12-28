@@ -264,7 +264,7 @@ roles:
     - extensions/**/*.md
     # Code cites the record, so its references are checked; its links are
     # not, since the templates' relative links resolve in the project
-    # `luria init` writes, not here (ADR-tmpuydai).
+    # `luria init` writes, not here (ADR-182).
     checks: code
   workflows:
     paths:
