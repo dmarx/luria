@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from luria import config, lint
+from luria import config, lint, vocabulary_source
 
 CONFIG = """\
 issue_url: https://example.test/issues/{n}
@@ -70,7 +70,9 @@ def test_the_terms_are_the_schemes_documents(tmp_path, monkeypatch):
     assert cfg.vocabularies["topics"] == {
         "ecology": {"label": "Ecology", "blurb": "organisms and places",
                     "code": "TOPIC-001"},
-        "endosymbiosis": {"label": "Endosymbiosis", "code": "TOPIC-002"}}
+        # No summary, so the body's first paragraph describes it.
+        "endosymbiosis": {"label": "Endosymbiosis", "blurb": "Body.",
+                          "code": "TOPIC-002"}}
     # The vocabulary still describes itself.
     assert cfg.vocabulary_meta["topics"]["label"] == "Topics"
 
@@ -166,3 +168,20 @@ def test_terms_and_a_source_together_are_refused(tmp_path, monkeypatch):
     config.reset()
     with pytest.raises(ValueError, match="one or the other"):
         config.current()
+
+
+@pytest.mark.parametrize("body, opening", [
+    ("# TOPIC-001: A term\n\nOne thing\nliving in another.\n\nMore.\n",
+     "One thing living in another."),
+    ("## What it asks\n\nWhere does it live?\n", "Where does it live?"),
+    ("<!-- filed by hand\n\nstill the comment -->\n\nThe prose.\n",
+     "The prose."),
+    ("- a list\n- of points\n\n| a | table |\n\n> [!NOTE]\n> an aside\n\n"
+     "Then prose.\n", "Then prose."),
+    ("```\ncode\n\nmore code\n```\n\nAfter it.\n", "After it."),
+    ("**Bold** opens it.\n", "**Bold** opens it."),
+    ("# Only a heading\n", ""),
+    ("", ""),
+])
+def test_the_opening_paragraph_is_the_first_prose(body, opening):
+    assert vocabulary_source.opening_paragraph(body) == opening

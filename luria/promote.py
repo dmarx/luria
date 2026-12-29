@@ -348,17 +348,20 @@ def _scaffold(p: Promotion) -> None:
 
 def _file_documents(p: Promotion) -> None:
     """One document per value, through `luria new`'s own filing. The body is
-    the value's blurb, or a line saying where the term came from: the
+    the value's blurb, or a comment saying where the term came from: the
     template's placeholder prose is for a person starting from nothing, and
-    these documents start from something."""
+    these documents start from something. It is a comment because a sourced
+    vocabulary reads a term's opening paragraph as its description
+    (`vocabulary_source.opening_paragraph`), and this describes nothing."""
     from .new import new_scheme_doc
     for value, slug, meta in p.values:
         reset()  # the next number is read off the directory
         blurb = str(meta.get("blurb") or "").strip()
         values = {"title": str(meta.get("label") or slug), "slug": slug,
                   "status": p.status,
-                  "body": blurb or (f"Promoted from the `{p.vocabulary}` "
-                                    f"vocabulary, where it was `{value}`.")}
+                  "body": blurb or (f"<!-- Promoted from the "
+                                    f"`{p.vocabulary}` vocabulary, where it "
+                                    f"was `{value}`. -->")}
         if blurb:
             values["summary"] = blurb
         scheme = current().schemes[p.prefix]

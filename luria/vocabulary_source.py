@@ -6,6 +6,10 @@
         source: TOPIC          # or {scheme: TOPIC, key: slug,
                                #     label: title, blurb: summary}
 
+A document with no `summary` is described by the first paragraph of its body
+(`opening_paragraph`), so a term is described wherever its document says
+what it is.
+
 The vocabulary's own label and blurb are the scheme's title and blurb
 unless it declares them (`_described`): the scheme is the set.
 
@@ -39,7 +43,14 @@ every entry that uses the term, or a term naming the wrong document.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
+
+# What a body holds that is not a paragraph: comments and fenced code, which
+# may span blank lines, and the blocks that open with a mark. `**bold**` and
+# `*emphasis*` open prose, so a list's bullet needs its space.
+_SPANS = re.compile(r"<!--.*?-->|^(```|~~~).*?^\1[`~]*[ \t]*$", re.S | re.M)
+_MARKED = re.compile(r"#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||[-*_]{3,}\s*$")
 
 # The keys a `source:` mapping takes, with their defaults: the document
 # field a term is spelled by, and the fields its label and blurb are read
@@ -63,6 +74,19 @@ def spec_of(where: str, source) -> dict[str, str]:
             **{k: str(source.get(k) or v) for k, v in DEFAULTS.items()}}
 
 
+def opening_paragraph(body: str) -> str:
+    """The first paragraph of a body's prose, as one line; "" when it has
+    none. Headings, comments, code, lists, quotes and tables are not prose."""
+    for block in re.split(r"\n\s*\n", _SPANS.sub("\n\n", body)):
+        lines = block.strip().splitlines()
+        # A heading may sit directly on its paragraph, with no blank line.
+        while lines and re.match(r"#{1,6}\s", lines[0]):
+            lines.pop(0)
+        if lines and not _MARKED.match(lines[0].lstrip()):
+            return " ".join(" ".join(lines).split())
+    return ""
+
+
 def terms(where: str, source, schemes: dict, root: Path) -> dict[str, dict]:
     """The terms `source` names: value → {label, blurb, code}."""
     from .adr_index import read_document
@@ -80,7 +104,7 @@ def terms(where: str, source, schemes: dict, root: Path) -> dict[str, dict]:
               for tail, p in scheme.temp_documents().items()]
     out: dict[str, dict] = {}
     for code, path in paths:
-        meta, _ = read_document(path)
+        meta, body = read_document(path)
         value = meta.get(spec["key"])
         if value in (None, "") or isinstance(value, (list, dict)):
             raise ValueError(
@@ -92,7 +116,8 @@ def terms(where: str, source, schemes: dict, root: Path) -> dict[str, dict]:
                 f"{where}: {out[value]['code']} and {code} both spell the "
                 f"term {value!r} — a term names one document")
         term = {"label": str(meta.get(spec["label"]) or value).strip()}
-        blurb = str(meta.get(spec["blurb"]) or "").strip()
+        blurb = (str(meta.get(spec["blurb"]) or "").strip()
+                 or opening_paragraph(body))
         if blurb:
             term["blurb"] = blurb
         term["code"] = code

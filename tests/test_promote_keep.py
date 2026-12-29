@@ -86,3 +86,20 @@ def test_a_value_that_is_no_slug_is_refused(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="cold storage"):
         migrate.run("0001")
     assert cfg.read_text() == before
+
+
+def test_a_promoted_term_is_described_as_the_value_was(tmp_path, monkeypatch):
+    """A value's blurb comes back as the term's. A value that had none still
+    has none: the line saying where the document came from is not a meaning,
+    and reading it as one would be worse than saying nothing."""
+    root = keeping(tmp_path, monkeypatch)
+    cfg = root / "luria.yaml"
+    cfg.write_text(cfg.read_text().replace(
+        "      label: Runtime\n",
+        "      label: Runtime\n      blurb: the execution engine\n"))
+    config.reset()
+    migrate.run("0001")
+    config.reset()
+    terms = config.current().vocabularies["area"]
+    assert terms["runtime"]["blurb"] == "the execution engine"
+    assert "blurb" not in terms["storage"]
