@@ -152,7 +152,7 @@ def test_a_program_that_cannot_be_trusted_is_refused(tmp_path, monkeypatch,
     ("program: logic/orphans.lp", "program: ../outside.lp", "outside"),
     ("facts: [documents]", "facts: [documents, gossip]", "gossip"),
     ("uncited/1:", "uncited:", "predicate/arity"),
-    ("orphans:", "broken-chains:", "built-in"),
+    ("  orphans:", "  orphans.x:", "a word"),
 ])
 def test_a_declaration_that_could_not_hold_is_refused(tmp_path, monkeypatch,
                                                       old, new, says):

@@ -89,6 +89,24 @@ from . import writes
 
 FAMILIES = ("schema", "documents", "values", "graph", "head", "citations")
 
+# Each family's predicates and their arities: the interface a record's own
+# program reads (`logic:`, ADR-185), documented above and held here, where
+# `logic_programs` checks a program against it and a test holds it to what
+# `facts()` produces. Changing a predicate here changes what a record's
+# programs can read, so it is a `### Breaking` changelog entry.
+INTERFACE: dict[str, dict[str, int]] = {
+    "schema": {"scheme": 1, "ref": 2, "ref_target": 3, "ref_converse": 3,
+               "ref_complete": 2, "ref_derived": 2, "ref_many": 2,
+               "ref_required": 2, "ref_invariant": 3, "ref_label": 3,
+               "chain": 2, "chain_relation": 3, "chain_sibling": 2,
+               "chain_invariant": 2, "pattern": 1},
+    "documents": {"doc": 2, "status": 2, "holds": 3, "ref_value": 3},
+    "values": {"value": 4},
+    "graph": {"edge": 3},
+    "head": {"head_value": 4},
+    "citations": {"cites": 2, "role": 2},
+}
+
 
 @dataclass(frozen=True, order=True)
 class Fact:

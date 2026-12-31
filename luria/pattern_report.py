@@ -107,9 +107,13 @@ def _row(path: Path, nodes: tuple[str, ...], file: bool = False) -> str:
 def findings() -> Findings:
     """Every reported pattern's unacknowledged rows, the count acknowledged,
     and the `pattern-ok` directives that answer for nothing."""
+    from . import logic_programs
     cfg = current()
-    reported = {n for n, p in cfg.patterns.items() if p.report}
-    dated = {n for n in reported if cfg.patterns[n].dated}
+    # A record's own programs' atoms are read here as a pattern's matches
+    # are, so one directive and one staleness rule answer for both (ADR-185).
+    local = set(logic_programs.classes(cfg))
+    reported = {n for n, p in cfg.patterns.items() if p.report} | local
+    dated = {n for n in reported - local if cfg.patterns[n].dated}
     out = Findings()
     docs = ref_status.load_docs()
     every = {d.path for d in docs.values()}
@@ -122,12 +126,20 @@ def findings() -> Findings:
     used: set[tuple[Path, int]] = set()
     # Per code-naming directive, the codes it has answered with.
     spent: dict[tuple[Path, int], set[str]] = {}
-    for name, matches in pattern_rules.reported(cfg).items():
+    matches_by = pattern_rules.reported(cfg)
+    if local:
+        matches_by.update(logic_programs.reported(cfg))
+    for name, matches in matches_by.items():
         for nodes in matches:
             first = docs.get(nodes[0])
             path = first.path if first else cfg.root / nodes[0]
-            if first is None and not path.is_file():   # pragma: no cover
-                continue
+            if first is None and not path.is_file():
+                # A program's atom may stand on no document: reported at
+                # the config, never dropped (DP-015).
+                if name in local:
+                    out.rows.setdefault(name, []).append(
+                        logic_programs.row_without_document(name, nodes))
+                continue                               # pragma: no cover
             answering = []
             for d in acks.get(path, ()):
                 names, codes = _parts(d)
@@ -151,7 +163,8 @@ def findings() -> Findings:
             elif unknown := sorted(_parts(d)[0] - reported):
                 out.stale.append(
                     f"{where}: `{ACK}` names {', '.join(unknown)}, which is "
-                    f"no pattern declared `report: true`")
+                    f"no pattern declared `report: true` nor a class a "
+                    f"`logic:` program reports")
             elif d.expires is None and (wants := sorted(_parts(d)[0] & dated)):
                 out.stale.append(
                     f"{where}: `{ACK}` names {', '.join(wants)}, which "

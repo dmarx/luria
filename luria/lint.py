@@ -610,15 +610,23 @@ def reported_patterns() -> tuple[str, ...]:
     return tuple(n for n, p in current().patterns.items() if p.report)
 
 
+def local_classes() -> tuple[str, ...]:
+    """The classes this record's own programs add (`logic:`, ADR-185)."""
+    from . import logic_programs
+    return logic_programs.classes()
+
+
 def failable() -> tuple[str, ...]:
     """The classes `fail_on` and `baseline` may name in this record: the
-    built-in ones and its pattern-backed ones."""
-    return FAILABLE + reported_patterns() + extensions.classes()
+    built-in ones, its pattern-backed ones and its programs'."""
+    return (FAILABLE + reported_patterns() + local_classes()
+            + extensions.classes())
 
 
 def mutable() -> tuple[str, ...]:
     """The classes `mute` may name in this record."""
-    return MUTABLE + reported_patterns() + extensions.classes()
+    return (MUTABLE + reported_patterns() + local_classes()
+            + extensions.classes())
 
 
 def undescribed_schemes() -> list[str]:
@@ -961,6 +969,13 @@ def status_sections(quick: bool = False
         if found := shaped.rows.get(name):
             sections.append((name, pattern_report.headline(name, len(found)),
                              found))
+    # A record's own programs' atoms, read through the same findings so
+    # `pattern-ok:` answers for them (`logic_programs.py`, ADR-185).
+    from . import logic_programs
+    for name in local_classes():
+        if found := shaped.rows.get(name):
+            sections.append((name, logic_programs.headline(name, len(found)),
+                             found))
 
     # What rests on an undecided document, only where `reliance:` names the
     # fields that carry dependence (`reliance.py`).
@@ -1173,8 +1188,8 @@ def _apply(errors: list[str], sections, asked: set[str], fail: set[str],
 # read as a full one (DP-015): every status class that reads more than one
 # hop from the citing file.
 QUICK_SKIPS = ("every status warning but unresolved-codes and "
-               "foreign-temp-codes, reported patterns and extensions' "
-               "included",)
+               "foreign-temp-codes, reported patterns, the record's own "
+               "programs and extensions' included",)
 
 
 def run(quick: bool = False, explain: str | None = None,
@@ -1308,6 +1323,10 @@ def _findings(quick: bool = False) -> list[str]:
     errors.extend(bindings.violations())
     from . import stamps
     stamps.check(errors)
+    # A record's program with other than one answer set (ADR-185).
+    if not quick:
+        from . import logic_programs
+        errors.extend(logic_programs.violations())
     report_warnings(errors, quick=quick)
     return errors
 
