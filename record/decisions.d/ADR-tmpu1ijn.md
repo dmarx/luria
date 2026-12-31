@@ -103,8 +103,8 @@ logic:
   luria no longer provides is refused at load rather than silently reading
   nothing.
 - **Cost.** A program is grounded once per run with the families it names.
-  Each is timed as luria's own programs are (`luria/timing.py`), so a slow one
-  can be found; nothing reports that per program yet.
+  `LURIA_TIMINGS=1` already prints how long each logic program took to
+  solve; a record's own programs are timed and printed the same way.
 
 ## Alternatives considered
 
