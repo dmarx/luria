@@ -223,6 +223,13 @@ DEFAULTS: dict = {
         # been written. `true` turns it on; a mapping of field name to
         # reason turns it on and acknowledges those fields' differences.
         "divergent_relations": False,
+        # The kinds `undescribed-fields` holds to a `blurb` (ADR-184):
+        # `fields`, `relations`, `values`. Empty: a disclosure, so a record
+        # that has not asked hears nothing (DP-010).
+        "describe": [],
+        # What `undescribed-fields` excuses, each with its reason: a key per
+        # thing — `SCHEME.field`, a vocabulary's name, `vocabulary.value`.
+        "describe_ok": {},
     },
     # The standing values of `luria repair`'s flags (ADR-138). A flag
     # only on the command line is one the CI repair never passes, so a record
@@ -2279,6 +2286,44 @@ def _divergent(raw) -> dict[str, DivergenceAck] | None:
     return out
 
 
+# The kinds `lint.describe` may name (ADR-184).
+DESCRIBE_KINDS = ("fields", "relations", "values")
+
+
+def _describe(lint: dict) -> dict:
+    """`lint.describe` and `lint.describe_ok`, read and checked.
+
+    A kind that does not exist would check nothing, and an acknowledgement
+    with no kind turned on would excuse nothing, both in silence (DP-001),
+    so both are refused. An acknowledgement carries its reason, as a
+    directive does."""
+    kinds = lint.get("describe") or []
+    if not isinstance(kinds, list):
+        raise ValueError(
+            "lint.describe: give a list of the kinds to hold to a `blurb` "
+            f"({', '.join(DESCRIBE_KINDS)}), not {kinds!r}")
+    if unknown := [str(k) for k in kinds if k not in DESCRIBE_KINDS]:
+        raise ValueError(
+            f"lint.describe: no kind {', '.join(unknown)} — the kinds are "
+            f"{', '.join(DESCRIBE_KINDS)}")
+    acks = lint.get("describe_ok") or {}
+    if not isinstance(acks, dict):
+        raise ValueError(f"lint.describe_ok: give a mapping of what is "
+                         f"excused to the reason, not {acks!r}")
+    if acks and not kinds:
+        raise ValueError(
+            "lint.describe_ok excuses rows of `undescribed-fields`, which "
+            "`lint.describe` does not turn on — name the kinds it checks "
+            f"({', '.join(DESCRIBE_KINDS)}), or drop the acknowledgements")
+    out = {}
+    for key, why in acks.items():
+        if not isinstance(why, str) or not why.strip():
+            raise ValueError(f"lint.describe_ok.{key}: an acknowledgement "
+                             "needs a reason, as a directive does")
+        out[str(key)] = why.strip()
+    return {"describe": tuple(dict.fromkeys(kinds)), "describe_ok": out}
+
+
 def _repair(raw: dict) -> dict[str, bool]:
     """The `repair:` table, every flag present and each one true or false.
 
@@ -2802,6 +2847,9 @@ class Config:
     # `divergent-relations` (#423): None is off; a mapping is on, naming the
     # fields whose differing declarations the project means, each with why.
     divergent_relations: dict[str, DivergenceAck] | None = None
+    # The kinds `undescribed-fields` checks, and what it excuses (ADR-184).
+    describe: tuple[str, ...] = ()
+    describe_ok: dict[str, str] = dcfield(default_factory=dict)
     # A digest of the config text this was loaded from: what the per-file
     # fact cache keys on, so a fact read under one config is never served
     # under another (ADR-162). The text, not the file, because a
@@ -3258,6 +3306,7 @@ def _load(root: Path | None, text: str | None,
         narrow_terms=tuple(raw["lint"].get("narrow_terms", [])),
         extensions=_extensions(raw),
         divergent_relations=_divergent(raw["lint"].get("divergent_relations")),
+        **_describe(raw["lint"]),
         repair=_repair(raw.get("repair") or {}),
         include_records=tuple(raw.get("include_records", ())),
         reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
