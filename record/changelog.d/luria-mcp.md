@@ -7,7 +7,7 @@
   given line comes from (or says why it cannot); `edit_source(path, old,
   new)` replaces text once in a record document or luria.yaml, refused in
   luria's own words when luria would refuse the result. It never commits
-  or pushes ([ADR-tmp85fjk](record/decisions.d/ADR-tmp85fjk.md)).
+  or pushes ([ADR-188](record/decisions.d/ADR-188.md)).
 
 ### Changed
 
