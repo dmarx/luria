@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [31 Dec 18:58 — undescribed-fields fired on nucleation](2026-12.md#undescribed-fields-fired-on-nucleation)
 - [29 Dec 18:12 — A fallback made an existing note into a description](2026-12.md#a-fallback-made-an-existing-note-into-a-description)
 - [27 Dec 23:40 — Check bundles: parity by file set, not by lint output](2026-12.md#check-bundles-parity-by-file-set-not-by-lint-output)
 - [27 Dec 08:05 — The docs index is a binding, and paths.docs goes](2026-12.md#the-docs-index-is-a-binding-and-pathsdocs-goes)
@@ -67,11 +68,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-222 entries across 5 books, newest first.
+223 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 58 | 2026-12-05 | 2026-12-29 |
+| [2026-12](2026-12.md) | 59 | 2026-12-05 | 2026-12-31 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |

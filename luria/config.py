@@ -143,6 +143,9 @@ DEFAULTS: dict = {
     # A record's own clingo programs, whose reported atoms are findings
     # (ADR-185). Empty for a record whose checks are luria's keys alone.
     "logic": {},
+    # Coverage rules: every value of a vocabulary named by some document
+    # (ADR-183). Empty for a record that has declared no such promise.
+    "coverage": {},
     # Files that play a part by where they live — a pattern label (ADR-167).
     # Empty for a record whose patterns stand on documents alone.
     "roles": {},
@@ -226,6 +229,13 @@ DEFAULTS: dict = {
         # been written. `true` turns it on; a mapping of field name to
         # reason turns it on and acknowledges those fields' differences.
         "divergent_relations": False,
+        # The kinds `undescribed-fields` holds to a `blurb` (ADR-184):
+        # `fields`, `relations`, `values`. Empty: a disclosure, so a record
+        # that has not asked hears nothing (DP-010).
+        "describe": [],
+        # What `undescribed-fields` excuses, each with its reason: a key per
+        # thing — `SCHEME.field`, a vocabulary's name, `vocabulary.value`.
+        "describe_ok": {},
     },
     # The standing values of `luria repair`'s flags (ADR-138). A flag
     # only on the command line is one the CI repair never passes, so a record
@@ -2282,6 +2292,44 @@ def _divergent(raw) -> dict[str, DivergenceAck] | None:
     return out
 
 
+# The kinds `lint.describe` may name (ADR-184).
+DESCRIBE_KINDS = ("fields", "relations", "values")
+
+
+def _describe(lint: dict) -> dict:
+    """`lint.describe` and `lint.describe_ok`, read and checked.
+
+    A kind that does not exist would check nothing, and an acknowledgement
+    with no kind turned on would excuse nothing, both in silence (DP-001),
+    so both are refused. An acknowledgement carries its reason, as a
+    directive does."""
+    kinds = lint.get("describe") or []
+    if not isinstance(kinds, list):
+        raise ValueError(
+            "lint.describe: give a list of the kinds to hold to a `blurb` "
+            f"({', '.join(DESCRIBE_KINDS)}), not {kinds!r}")
+    if unknown := [str(k) for k in kinds if k not in DESCRIBE_KINDS]:
+        raise ValueError(
+            f"lint.describe: no kind {', '.join(unknown)} — the kinds are "
+            f"{', '.join(DESCRIBE_KINDS)}")
+    acks = lint.get("describe_ok") or {}
+    if not isinstance(acks, dict):
+        raise ValueError(f"lint.describe_ok: give a mapping of what is "
+                         f"excused to the reason, not {acks!r}")
+    if acks and not kinds:
+        raise ValueError(
+            "lint.describe_ok excuses rows of `undescribed-fields`, which "
+            "`lint.describe` does not turn on — name the kinds it checks "
+            f"({', '.join(DESCRIBE_KINDS)}), or drop the acknowledgements")
+    out = {}
+    for key, why in acks.items():
+        if not isinstance(why, str) or not why.strip():
+            raise ValueError(f"lint.describe_ok.{key}: an acknowledgement "
+                             "needs a reason, as a directive does")
+        out[str(key)] = why.strip()
+    return {"describe": tuple(dict.fromkeys(kinds)), "describe_ok": out}
+
+
 def _repair(raw: dict) -> dict[str, bool]:
     """The `repair:` table, every flag present and each one true or false.
 
@@ -2754,6 +2802,8 @@ class Config:
     patterns: dict[str, NamedPattern]
     # A record's own clingo programs (ADR-185, `logic_programs.py`).
     logic: dict[str, "LogicProgram"]
+    # Every value of a vocabulary is named by some document (ADR-183).
+    coverage: dict[str, "CoverageRule"]
     roles: dict[str, Role]
     # `checks:`: each bundle's members as written (ADR-182).
     bundles: dict[str, tuple[str, ...]]
@@ -2807,6 +2857,9 @@ class Config:
     # `divergent-relations` (#423): None is off; a mapping is on, naming the
     # fields whose differing declarations the project means, each with why.
     divergent_relations: dict[str, DivergenceAck] | None = None
+    # The kinds `undescribed-fields` checks, and what it excuses (ADR-184).
+    describe: tuple[str, ...] = ()
+    describe_ok: dict[str, str] = dcfield(default_factory=dict)
     # A digest of the config text this was loaded from: what the per-file
     # fact cache keys on, so a fact read under one config is never served
     # under another (ADR-162). The text, not the file, because a
@@ -3254,6 +3307,8 @@ def _load(root: Path | None, text: str | None,
                                         schemes, root, roles)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
         logic=_logic(raw.get("logic") or {}, root, patterns),
+        coverage=_coverage(raw.get("coverage") or {}, schemes, vocabularies,
+                           vocabulary_meta, patterns),
         stale_days=int(raw.get("stale_days", 90)),
         pending=_pending(raw.get("pending"), schemes),
         user_agent=str(raw.get("user_agent")
@@ -3264,6 +3319,7 @@ def _load(root: Path | None, text: str | None,
         narrow_terms=tuple(raw["lint"].get("narrow_terms", [])),
         extensions=_extensions(raw),
         divergent_relations=_divergent(raw["lint"].get("divergent_relations")),
+        **_describe(raw["lint"]),
         repair=_repair(raw.get("repair") or {}),
         include_records=tuple(raw.get("include_records", ())),
         reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
@@ -3483,6 +3539,159 @@ def _logic(raw: dict, root: Path, patterns: dict) -> dict[str, LogicProgram]:
     from .logic_programs import declared
     return declared(raw, root, set(BUILTIN_CLASSES)
                     | {n for n, p in patterns.items() if p.report})
+
+
+@dataclass(frozen=True)
+class CoverageNamedBy:
+    """Which documents cover a value, in a coverage rule's `named_by:`: one
+    of `scheme` whose `field` holds the value, optionally only at a status
+    in `status` — words of the scheme's status vocabulary, or the name of a
+    group it declares on `status`, as a pattern takes."""
+    scheme: str
+    field: str
+    status: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CoverageRule:
+    """A promise that every value of a vocabulary is named by a document
+    (ADR-183):
+
+        coverage:
+          line_without_summary:
+            values: lines                 # the vocabulary
+            where: {status: [Active]}     # optional: the value's document's status
+            named_by:
+              scheme: EXEC
+              field: line
+              status: [Current]           # optional; a group name is accepted
+            blurb: An Active line with no current executive summary.
+
+    Each rule is a warning class named after it, reported by `luria lint`
+    and gated by `fail_on`, `baseline` and `mute` like a reported pattern.
+    A row names the value, at its source document when the vocabulary is
+    sourced (`source:`), and at `luria.yaml` when it is declared. It is
+    lowered to one stratified clingo rule over the logic core's facts
+    (`luria/logic/coverage.lp`).
+
+    Acknowledged by `coverage-ok: line_without_summary — reason` in the
+    value's source document. A declared vocabulary's value has no document,
+    so `mute` and `baseline` are its only acknowledgements.
+
+    Checked at load: the vocabulary, scheme and field must exist, the field
+    must draw from that vocabulary, and a status or group must be one the
+    scheme declares. `where` needs a sourced vocabulary, since only a
+    document has a status (DP-001)."""
+    name: str
+    values: str
+    named_by: CoverageNamedBy
+    # The statuses the value's source document must be at to be asked for,
+    # as `where: {status: [...]}`; empty asks for every value.
+    where: tuple[str, ...] = ()
+    blurb: str = ""
+
+
+def _coverage_statuses(scheme, raw, where: str) -> tuple[str, ...]:
+    """A rule's status list as words: each one the scheme's status
+    vocabulary holds, or a group it declares on `status`."""
+    from .pattern_groups import words
+    listed = [raw] if isinstance(raw, str) else raw
+    if not isinstance(listed, list) or not listed:
+        raise ValueError(f"{where}: list the statuses, as `[Active]`")
+    known = scheme.statuses
+    groups = {g.name for g in scheme.tag_groups if g.field == "status"}
+    out: list[str] = []
+    for word in map(str, listed):
+        if word in groups:
+            out += words(scheme, "status", word, where + ": ")
+        elif known and word not in known:
+            raise ValueError(
+                f"{where}: `{word}` is no status of {scheme.prefix} nor a "
+                f"group it declares on `status` (statuses: "
+                f"{', '.join(known)}; groups: "
+                f"{', '.join(sorted(groups)) or 'none'})")
+        else:
+            out.append(word)
+    return tuple(dict.fromkeys(out))
+
+
+def _coverage(raw: dict, schemes: dict, vocabularies: dict,
+              vocabulary_meta: dict, patterns: dict
+              ) -> dict[str, CoverageRule]:
+    """Every coverage rule, checked against what it names. A rule over a
+    name that does not exist would report nothing, and nothing reads as
+    full coverage (DP-015), so each is refused with what is declared."""
+    from .lint import BUILTIN_CLASSES
+    out: dict[str, CoverageRule] = {}
+    for name, spec in raw.items():
+        name, where = str(name), f"luria.yaml: coverage.{name}"
+        if not isinstance(spec, dict):
+            raise ValueError(f"{where}: a rule is a mapping with `values` "
+                             "and `named_by`")
+        if unknown := sorted(set(spec) - {"values", "where", "named_by",
+                                          "blurb"}):
+            raise ValueError(f"{where}: unknown key(s) {', '.join(unknown)};"
+                             f" a rule takes `values`, `where`, `named_by` "
+                             f"and `blurb`")
+        if name in BUILTIN_CLASSES or (name in patterns
+                                       and patterns[name].report):
+            raise ValueError(
+                f"{where}: a rule is a warning class named after it, and "
+                f"{name!r} is already "
+                f"{'a built-in class' if name in BUILTIN_CLASSES else 'a reported pattern'}"
+                f" — rename the rule")
+        vocab = str(spec.get("values") or "")
+        if vocab not in vocabularies:
+            raise ValueError(
+                f"{where}.values: no vocabulary {vocab!r} (vocabularies: "
+                f"{', '.join(sorted(vocabularies)) or 'none'})")
+        by = spec.get("named_by")
+        if not isinstance(by, dict) or not by.get("scheme") \
+                or not by.get("field"):
+            raise ValueError(f"{where}: `named_by` names the `scheme` and "
+                             f"`field` whose documents cover a value")
+        if unknown := sorted(set(by) - {"scheme", "field", "status"}):
+            raise ValueError(f"{where}.named_by: unknown key(s) "
+                             f"{', '.join(unknown)}; it takes `scheme`, "
+                             f"`field` and `status`")
+        prefix, field = str(by["scheme"]), str(by["field"])
+        if prefix not in schemes:
+            raise ValueError(f"{where}.named_by.scheme: no scheme {prefix!r}"
+                             f" (schemes: {', '.join(sorted(schemes))})")
+        scheme = schemes[prefix]
+        drawn = {v.field: v.name for v in scheme.vocabularies}
+        if field not in drawn:
+            raise ValueError(
+                f"{where}.named_by.field: {prefix} has no field `{field}` "
+                f"drawing from a vocabulary (its vocabulary fields: "
+                f"{', '.join(sorted(drawn)) or 'none'})")
+        if drawn[field] != vocab:
+            raise ValueError(
+                f"{where}.named_by.field: {prefix}.{field} draws from "
+                f"`{drawn[field]}`, not `{vocab}`, so it never names one of "
+                f"the values")
+        status = (_coverage_statuses(scheme, by["status"],
+                                     f"{where}.named_by.status")
+                  if "status" in by else ())
+        source = str((vocabulary_meta.get(vocab) or {}).get("source") or "")
+        gate: tuple[str, ...] = ()
+        if "where" in spec:
+            cond = spec["where"]
+            if not isinstance(cond, dict) or set(cond) != {"status"}:
+                raise ValueError(f"{where}.where: it takes `status`, as "
+                                 f"`where: {{status: [Active]}}`")
+            if not source:
+                raise ValueError(
+                    f"{where}.where: `{vocab}` is declared, not sourced from "
+                    f"a scheme's documents (`source:`), so a value has no "
+                    f"document to have a status")
+            gate = _coverage_statuses(schemes[source], cond["status"],
+                                      f"{where}.where.status")
+        out[name] = CoverageRule(
+            name=name, values=vocab,
+            named_by=CoverageNamedBy(prefix, field, status), where=gate,
+            blurb=str(spec.get("blurb") or "").strip())
+    return out
 
 
 def _reliance(raw, schemes: dict) -> tuple[str, ...]:

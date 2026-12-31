@@ -72,7 +72,8 @@ from pathlib import Path
 
 from . import config as config_mod
 from .adr_index import load_scheme, read_document
-from .config import (FAMILIES, Chain, FieldGroup, LogicProgram, Fragment, Journal,
+from .config import (FAMILIES, Chain, CoverageNamedBy, CoverageRule,
+                     FieldGroup, LogicProgram, Fragment, Journal,
                      NamedPattern, PlainField, Reference, Remote, Role,
                      RemoteScheme, RequiredWhen, RegisteredRelation, FieldUse,
                      Scheme, TagGroup, Vocabulary, VocabularyTable,
@@ -116,7 +117,7 @@ NOT_A_TABLE = ("Config",)
 #: of the page instead of nowhere.
 ORDER = [Scheme, Vocabulary, PlainField, RequiredWhen, Reference, TagGroup,
          FieldGroup, VocabularyTable, Fragment, Journal, Chain,
-         NamedPattern, LogicProgram, Role, Remote,
+         NamedPattern, CoverageRule, CoverageNamedBy, LogicProgram, Role, Remote,
          RemoteScheme, RegisteredRelation, FieldUse]
 
 
@@ -157,7 +158,7 @@ def sections() -> list[tuple[str, type, str]]:
 # it, as a row like any other key.
 SECTION_SUBTREES: frozenset[str] = frozenset(
     {"paths", "lint", "repair", "code", "checks", "schemes", "chains",
-     "patterns", "logic", "roles", "remotes",
+     "patterns", "coverage", "logic", "roles", "remotes",
      "journals", "fragments", "vocabularies", "relations", "fields",
      "extensions"})
 
@@ -249,6 +250,7 @@ FROM_TABLE_NAME: dict[type, set[str]] = {
     Journal: {"name"},           # `journals.devlog` → name "devlog"
     NamedPattern: {"name"},      # `patterns.follows_from` → its name
     LogicProgram: {"name"},      # `logic.orphans` → its name
+    CoverageRule: {"name"},      # `coverage.line_without_summary` → its name
     Role: {"name"},              # `roles.working` → its name
     Remote: {"prefix"},          # …but `Remote.name` IS a key, deliberately
     RemoteScheme: {"prefix"},

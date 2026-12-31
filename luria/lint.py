@@ -584,7 +584,7 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
             "pending-documents", "unlinted-files", "workflow-temp-codes",
-            "undescribed-schemes", "load-bearing")
+            "undescribed-schemes", "undescribed-fields", "load-bearing")
 
 # Classes `lint.mute` may suppress: every failable class, plus
 # `acknowledged-uniformity` — which is not failable (a project cannot promote
@@ -616,16 +616,21 @@ def local_classes() -> tuple[str, ...]:
     return logic_programs.classes()
 
 
+def coverage_rules() -> tuple[str, ...]:
+    """The classes this record adds, one per coverage rule (ADR-183)."""
+    return tuple(current().coverage)
+
+
 def failable() -> tuple[str, ...]:
     """The classes `fail_on` and `baseline` may name in this record: the
-    built-in ones, its pattern-backed ones and its programs'."""
-    return (FAILABLE + reported_patterns() + local_classes()
+    built-in ones, its pattern-backed ones, its coverage rules and its programs'."""
+    return (FAILABLE + reported_patterns() + coverage_rules() + local_classes()
             + extensions.classes())
 
 
 def mutable() -> tuple[str, ...]:
     """The classes `mute` may name in this record."""
-    return (MUTABLE + reported_patterns() + local_classes()
+    return (MUTABLE + reported_patterns() + coverage_rules() + local_classes()
             + extensions.classes())
 
 
@@ -739,6 +744,12 @@ def status_sections(quick: bool = False
             "undescribed-schemes",
             "a scheme does not say what its family is for",
             undescribed))
+    # The same gap one level down, where a record has asked for it
+    # (`lint.describe`, ADR-184): a disclosure, so off until named.
+    from . import undescribed as described
+    if bare := described.rows():
+        sections.append(("undescribed-fields", described.headline(len(bare)),
+                         bare))
 
     if result.unlinted:
         sections.append((
@@ -977,6 +988,15 @@ def status_sections(quick: bool = False
             sections.append((name, logic_programs.headline(name, len(found)),
                              found))
 
+    # A record's coverage rules, one class per rule: a value of a vocabulary
+    # no document names (`coverage.py`, ADR-183).
+    from . import coverage
+    uncovered = coverage.findings()
+    for name in coverage_rules():
+        if found := uncovered.rows.get(name):
+            sections.append((name, coverage.headline(name, len(found)),
+                             found))
+
     # What rests on an undecided document, only where `reliance:` names the
     # fields that carry dependence (`reliance.py`).
     from . import reliance
@@ -991,6 +1011,7 @@ def status_sections(quick: bool = False
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
         + stale_targets + pins.flag_problems() + shaped.stale \
+        + uncovered.stale \
         + [line for r in found_by_extensions for line in r.stale]
     # `unexempt:` and `unlinted` govern the bare-reference check, so they
     # are read where it reads.
@@ -1188,8 +1209,8 @@ def _apply(errors: list[str], sections, asked: set[str], fail: set[str],
 # read as a full one (DP-015): every status class that reads more than one
 # hop from the citing file.
 QUICK_SKIPS = ("every status warning but unresolved-codes and "
-               "foreign-temp-codes, reported patterns, the record's own "
-               "programs and extensions' included",)
+               "foreign-temp-codes, reported patterns, coverage rules, the record's own programs and "
+               "extensions' included",)
 
 
 def run(quick: bool = False, explain: str | None = None,

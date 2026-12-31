@@ -17,11 +17,11 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**41 documents awaiting a decision.**
+**40 documents awaiting a decision.**
 
 ## ADRs
 
-40 of the 41.
+39 of the 40.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
@@ -64,14 +64,13 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
 | 2026-12-31 | Proposed | [ADR-183](../../record/decisions.d/ADR-183.md) | 1 | A record can declare that every value of a vocabulary is covered by a document |
 | 2026-12-31 | Proposed | [ADR-185](../../record/decisions.d/ADR-185.md) | 1 | A record can name its own clingo programs, whose derived atoms are findings |
-| 2026-12-31 | Proposed | [ADR-184](../../record/decisions.d/ADR-184.md) | 0 | A field, relation or vocabulary value with no blurb is reported |
 
 ## DPs
 
-1 of the 41.
+1 of the 40.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
 | 2026-09-29 | Proposed | [DP-018](../../record/principles.d/DP-018.md) | 7 | Make mutable premises explicit dependencies |
 
-**Cited nowhere at all** (13): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md), [ADR-184](../../record/decisions.d/ADR-184.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (12): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md) — these are the cheapest to close, since nothing depends on the answer.
