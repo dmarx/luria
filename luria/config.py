@@ -140,6 +140,9 @@ DEFAULTS: dict = {
     # Named path patterns a chain may walk in place of a field (#371). Empty
     # for a project whose lines all follow one reference field.
     "patterns": {},
+    # Coverage rules: every value of a vocabulary named by some document
+    # (ADR-183). Empty for a record that has declared no such promise.
+    "coverage": {},
     # Files that play a part by where they live — a pattern label (ADR-167).
     # Empty for a record whose patterns stand on documents alone.
     "roles": {},
@@ -2794,6 +2797,8 @@ class Config:
     journals: dict[str, Journal]
     chains: dict[str, Chain]
     patterns: dict[str, NamedPattern]
+    # Every value of a vocabulary is named by some document (ADR-183).
+    coverage: dict[str, "CoverageRule"]
     roles: dict[str, Role]
     # `checks:`: each bundle's members as written (ADR-182).
     bundles: dict[str, tuple[str, ...]]
@@ -3296,6 +3301,8 @@ def _load(root: Path | None, text: str | None,
         patterns=(patterns := _patterns(raw.get("patterns") or {},
                                         schemes, root, roles)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
+        coverage=_coverage(raw.get("coverage") or {}, schemes, vocabularies,
+                           vocabulary_meta, patterns),
         stale_days=int(raw.get("stale_days", 90)),
         pending=_pending(raw.get("pending"), schemes),
         user_agent=str(raw.get("user_agent")
@@ -3478,6 +3485,159 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
 
 
 LAYOUTS = ("outline", "table")
+
+
+@dataclass(frozen=True)
+class CoverageNamedBy:
+    """Which documents cover a value, in a coverage rule's `named_by:`: one
+    of `scheme` whose `field` holds the value, optionally only at a status
+    in `status` — words of the scheme's status vocabulary, or the name of a
+    group it declares on `status`, as a pattern takes."""
+    scheme: str
+    field: str
+    status: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CoverageRule:
+    """A promise that every value of a vocabulary is named by a document
+    (ADR-183):
+
+        coverage:
+          line_without_summary:
+            values: lines                 # the vocabulary
+            where: {status: [Active]}     # optional: the value's document's status
+            named_by:
+              scheme: EXEC
+              field: line
+              status: [Current]           # optional; a group name is accepted
+            blurb: An Active line with no current executive summary.
+
+    Each rule is a warning class named after it, reported by `luria lint`
+    and gated by `fail_on`, `baseline` and `mute` like a reported pattern.
+    A row names the value, at its source document when the vocabulary is
+    sourced (`source:`), and at `luria.yaml` when it is declared. It is
+    lowered to one stratified clingo rule over the logic core's facts
+    (`luria/logic/coverage.lp`).
+
+    Acknowledged by `coverage-ok: line_without_summary — reason` in the
+    value's source document. A declared vocabulary's value has no document,
+    so `mute` and `baseline` are its only acknowledgements.
+
+    Checked at load: the vocabulary, scheme and field must exist, the field
+    must draw from that vocabulary, and a status or group must be one the
+    scheme declares. `where` needs a sourced vocabulary, since only a
+    document has a status (DP-001)."""
+    name: str
+    values: str
+    named_by: CoverageNamedBy
+    # The statuses the value's source document must be at to be asked for,
+    # as `where: {status: [...]}`; empty asks for every value.
+    where: tuple[str, ...] = ()
+    blurb: str = ""
+
+
+def _coverage_statuses(scheme, raw, where: str) -> tuple[str, ...]:
+    """A rule's status list as words: each one the scheme's status
+    vocabulary holds, or a group it declares on `status`."""
+    from .pattern_groups import words
+    listed = [raw] if isinstance(raw, str) else raw
+    if not isinstance(listed, list) or not listed:
+        raise ValueError(f"{where}: list the statuses, as `[Active]`")
+    known = scheme.statuses
+    groups = {g.name for g in scheme.tag_groups if g.field == "status"}
+    out: list[str] = []
+    for word in map(str, listed):
+        if word in groups:
+            out += words(scheme, "status", word, where + ": ")
+        elif known and word not in known:
+            raise ValueError(
+                f"{where}: `{word}` is no status of {scheme.prefix} nor a "
+                f"group it declares on `status` (statuses: "
+                f"{', '.join(known)}; groups: "
+                f"{', '.join(sorted(groups)) or 'none'})")
+        else:
+            out.append(word)
+    return tuple(dict.fromkeys(out))
+
+
+def _coverage(raw: dict, schemes: dict, vocabularies: dict,
+              vocabulary_meta: dict, patterns: dict
+              ) -> dict[str, CoverageRule]:
+    """Every coverage rule, checked against what it names. A rule over a
+    name that does not exist would report nothing, and nothing reads as
+    full coverage (DP-015), so each is refused with what is declared."""
+    from .lint import BUILTIN_CLASSES
+    out: dict[str, CoverageRule] = {}
+    for name, spec in raw.items():
+        name, where = str(name), f"luria.yaml: coverage.{name}"
+        if not isinstance(spec, dict):
+            raise ValueError(f"{where}: a rule is a mapping with `values` "
+                             "and `named_by`")
+        if unknown := sorted(set(spec) - {"values", "where", "named_by",
+                                          "blurb"}):
+            raise ValueError(f"{where}: unknown key(s) {', '.join(unknown)};"
+                             f" a rule takes `values`, `where`, `named_by` "
+                             f"and `blurb`")
+        if name in BUILTIN_CLASSES or (name in patterns
+                                       and patterns[name].report):
+            raise ValueError(
+                f"{where}: a rule is a warning class named after it, and "
+                f"{name!r} is already "
+                f"{'a built-in class' if name in BUILTIN_CLASSES else 'a reported pattern'}"
+                f" — rename the rule")
+        vocab = str(spec.get("values") or "")
+        if vocab not in vocabularies:
+            raise ValueError(
+                f"{where}.values: no vocabulary {vocab!r} (vocabularies: "
+                f"{', '.join(sorted(vocabularies)) or 'none'})")
+        by = spec.get("named_by")
+        if not isinstance(by, dict) or not by.get("scheme") \
+                or not by.get("field"):
+            raise ValueError(f"{where}: `named_by` names the `scheme` and "
+                             f"`field` whose documents cover a value")
+        if unknown := sorted(set(by) - {"scheme", "field", "status"}):
+            raise ValueError(f"{where}.named_by: unknown key(s) "
+                             f"{', '.join(unknown)}; it takes `scheme`, "
+                             f"`field` and `status`")
+        prefix, field = str(by["scheme"]), str(by["field"])
+        if prefix not in schemes:
+            raise ValueError(f"{where}.named_by.scheme: no scheme {prefix!r}"
+                             f" (schemes: {', '.join(sorted(schemes))})")
+        scheme = schemes[prefix]
+        drawn = {v.field: v.name for v in scheme.vocabularies}
+        if field not in drawn:
+            raise ValueError(
+                f"{where}.named_by.field: {prefix} has no field `{field}` "
+                f"drawing from a vocabulary (its vocabulary fields: "
+                f"{', '.join(sorted(drawn)) or 'none'})")
+        if drawn[field] != vocab:
+            raise ValueError(
+                f"{where}.named_by.field: {prefix}.{field} draws from "
+                f"`{drawn[field]}`, not `{vocab}`, so it never names one of "
+                f"the values")
+        status = (_coverage_statuses(scheme, by["status"],
+                                     f"{where}.named_by.status")
+                  if "status" in by else ())
+        source = str((vocabulary_meta.get(vocab) or {}).get("source") or "")
+        gate: tuple[str, ...] = ()
+        if "where" in spec:
+            cond = spec["where"]
+            if not isinstance(cond, dict) or set(cond) != {"status"}:
+                raise ValueError(f"{where}.where: it takes `status`, as "
+                                 f"`where: {{status: [Active]}}`")
+            if not source:
+                raise ValueError(
+                    f"{where}.where: `{vocab}` is declared, not sourced from "
+                    f"a scheme's documents (`source:`), so a value has no "
+                    f"document to have a status")
+            gate = _coverage_statuses(schemes[source], cond["status"],
+                                      f"{where}.where.status")
+        out[name] = CoverageRule(
+            name=name, values=vocab,
+            named_by=CoverageNamedBy(prefix, field, status), where=gate,
+            blurb=str(spec.get("blurb") or "").strip())
+    return out
 
 
 def _reliance(raw, schemes: dict) -> tuple[str, ...]:
