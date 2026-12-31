@@ -5,6 +5,59 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 3.4.0 — 2026-12-31
+
+### Added
+
+- `luria mcp` serves luria's write operations to an agent over the Model
+  Context Protocol (stdio), beside mantle's read-only record server. Its
+  first two tools: `source_of(path, line)` names the views.yaml binding
+  that writes a generated file and the passage, and the line of it, that a
+  given line comes from (or says why it cannot); `edit_source(path, old,
+  new)` replaces text once in a record document or luria.yaml, refused in
+  luria's own words when luria would refuse the result. It never commits
+  or pushes ([ADR-188](record/decisions.d/ADR-188.md)).
+
+### Changed
+
+- `lint.check_document` holds a document's own frontmatter checks, which
+  `check_frontmatter` ran inline, so that an edit is checked by the same
+  code before it is written.
+
+### Added
+
+- A record can name its own clingo programs under `logic:`: a `.lp` file
+  in the repository, the fact families it reads, and the atoms it reports.
+  Each reported atom is a warning class `<program>.<predicate>`, gated by
+  `fail_on`, `baseline` and `mute`, and acknowledged by `pattern-ok:` in the
+  document its first argument names. A program with `#script` or
+  `#include` is refused at load. One that has other than one answer set is a
+  lint violation naming it ([ADR-185](record/decisions.d/ADR-185.md)).
+- `facts.INTERFACE` declares each fact family's predicates and arities, the
+  interface a record's program reads. Changing it is a breaking change.
+
+### Added
+
+- Coverage rules: a top-level `coverage:` table declares that every value of
+  a vocabulary (optionally only those whose source document is at a status)
+  is named in a field by some document of a scheme (optionally at a status
+  or status group). Each rule is a warning class named after it, gated by
+  `fail_on`, `baseline` and `mute`, and acknowledged by `coverage-ok:` in the
+  value's source document ([ADR-183](record/decisions.d/ADR-183.md)).
+
+### Added
+
+- `undescribed-fields`, a warning class beside `undescribed-schemes`: a plain
+  field, a vocabulary, a relation or a vocabulary value that declares no
+  `blurb`. Off by default; `lint.describe` names the kinds to check
+  (`fields`, `relations`, `values`), and `lint.describe_ok` excuses one with
+  its reason ([ADR-184](record/decisions.d/ADR-184.md)).
+
+### Fixed
+
+- The reference's list of warning classes named neither `derived-relations`
+  nor `divergent-relations`; a test now holds it to the classes the lint has.
+
 ## 3.3.1 — 2026-12-29
 
 ### Changed
