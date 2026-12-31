@@ -110,8 +110,8 @@ _lock = threading.Lock()
 
 
 def derive(*names: str, found: Iterable[Fact] | None = None,
-           extra: str = "", families: frozenset[str] = frozenset()
-           ) -> Derived:
+           extra: str = "", families: frozenset[str] = frozenset(),
+           label: str = "") -> Derived:
     """Run the named programs over the record's facts (or the facts given).
 
     `extra` is program text generated from the configuration rather than
@@ -123,8 +123,12 @@ def derive(*names: str, found: Iterable[Fact] | None = None,
     built, and the result is kept until those facts change: `facts()`
     returns the same list object while the documents are unchanged, so that
     identity is the key. Locked, because the render pool asks from several
-    threads and one solve serves them all."""
-    label = "solve " + "+".join(names) + ("+patterns" if extra else "")
+    threads and one solve serves them all.
+
+    `label` names the solve in the timings (`LURIA_TIMINGS`) where the
+    programs' names would not: a record's own program (`logic_programs`)."""
+    label = label or ("solve " + "+".join(names)
+                      + ("+patterns" if extra else ""))
     sources = [rules(n) for n in names] + ([extra] if extra else [])
     if found is not None:
         with timed(label):

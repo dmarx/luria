@@ -140,6 +140,9 @@ DEFAULTS: dict = {
     # Named path patterns a chain may walk in place of a field (#371). Empty
     # for a project whose lines all follow one reference field.
     "patterns": {},
+    # A record's own clingo programs, whose reported atoms are findings
+    # (ADR-185). Empty for a record whose checks are luria's keys alone.
+    "logic": {},
     # Coverage rules: every value of a vocabulary named by some document
     # (ADR-183). Empty for a record that has declared no such promise.
     "coverage": {},
@@ -2797,6 +2800,8 @@ class Config:
     journals: dict[str, Journal]
     chains: dict[str, Chain]
     patterns: dict[str, NamedPattern]
+    # A record's own clingo programs (ADR-185, `logic_programs.py`).
+    logic: dict[str, "LogicProgram"]
     # Every value of a vocabulary is named by some document (ADR-183).
     coverage: dict[str, "CoverageRule"]
     roles: dict[str, Role]
@@ -3301,6 +3306,7 @@ def _load(root: Path | None, text: str | None,
         patterns=(patterns := _patterns(raw.get("patterns") or {},
                                         schemes, root, roles)),
         chains=_chains(raw.get("chains", {}), schemes, root, patterns),
+        logic=_logic(raw.get("logic") or {}, root, patterns),
         coverage=_coverage(raw.get("coverage") or {}, schemes, vocabularies,
                            vocabulary_meta, patterns),
         stale_days=int(raw.get("stale_days", 90)),
@@ -3485,6 +3491,54 @@ def _patterns(raw: dict, schemes: dict, root: Path | None = None,
 
 
 LAYOUTS = ("outline", "table")
+
+
+@dataclass(frozen=True)
+class LogicProgram:
+    """A clingo program of the record's own, whose derived atoms are
+    findings (ADR-185):
+
+        logic:
+          orphans:
+            program: logic/orphans.lp   # in the repository
+            facts: [documents]          # the families it reads
+            report:                     # the atoms that are findings
+              uncited/1: A paper nothing cites.
+
+    The program is grounded alone, over the fact families `facts` names
+    (`luria facts` prints them; `facts.INTERFACE` lists each family's
+    predicates), and held to the rule luria's own programs keep: stratified
+    Datalog with exactly one answer set, which `logic.derive` refuses
+    otherwise, as a lint violation naming the program.
+
+    Each atom under `report`, written `predicate/arity`, is a warning class
+    `<program>.<predicate>`, gated by `fail_on`, `baseline` and `mute`. Its
+    rows are the atom's arguments; a row stands at the document its first
+    argument names, where `pattern-ok: orphans.uncited — reason`
+    acknowledges it, or at `luria.yaml` when that is no document.
+
+    Refused at load: `#script` or `#include` anywhere in the text, a program
+    that does not parse or lies outside the repository, a family luria does
+    not provide, a predicate of a family not named (it would read nothing),
+    and a reported atom the text never mentions."""
+    name: str
+    # The `.lp` file, relative to the repository root.
+    program: str
+    # The fact families the program reads; only these are built for it.
+    facts: tuple[str, ...]
+    # `predicate/arity` → what a finding of it means (the class headline).
+    report: dict[str, str] = dcfield(default_factory=dict)
+    _text: str = dcfield(default="", repr=False, compare=False)
+
+
+def _logic(raw: dict, root: Path, patterns: dict) -> dict[str, LogicProgram]:
+    """`logic:` read and checked (`logic_programs.declared`)."""
+    if not raw:
+        return {}
+    from .lint import BUILTIN_CLASSES
+    from .logic_programs import declared
+    return declared(raw, root, set(BUILTIN_CLASSES)
+                    | {n for n, p in patterns.items() if p.report})
 
 
 @dataclass(frozen=True)
