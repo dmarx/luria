@@ -17,15 +17,15 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**40 documents awaiting a decision.**
+**39 documents awaiting a decision.**
 
 ## ADRs
 
-39 of the 40.
+38 of the 39.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
-| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 18 | A logic core in clingo, behind a procedural shell |
+| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 19 | A logic core in clingo, behind a procedural shell |
 | 2026-10-07 | Proposed | [ADR-126](../../record/decisions.d/ADR-126.md) | 6 | A reference may name several schemes |
 | 2026-10-08 | Proposed | [ADR-128](../../record/decisions.d/ADR-128.md) | 0 | Configuration is the only source of relation semantics |
 | 2026-10-13 | Proposed | [ADR-129](../../record/decisions.d/ADR-129.md) | 19 | A chain may walk a named path pattern |
@@ -62,12 +62,11 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
 | 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
-| 2026-12-31 | Proposed | [ADR-183](../../record/decisions.d/ADR-183.md) | 1 | A record can declare that every value of a vocabulary is covered by a document |
 | 2026-12-31 | Proposed | [ADR-185](../../record/decisions.d/ADR-185.md) | 1 | A record can name its own clingo programs, whose derived atoms are findings |
 
 ## DPs
 
-1 of the 40.
+1 of the 39.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|

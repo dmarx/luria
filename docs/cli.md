@@ -408,7 +408,8 @@ lays out ([pending decisions](how-to/publishing.md#pending-decisions)):
 
 plus the classes of any [extension](#extensions) the record names, and
 one per pattern the record declares with `report: true`, named after the
-pattern. A citation of a document that is not in force is one of those:
+pattern, and one per coverage rule (`coverage:`), named after the rule
+([ADR-183](../record/decisions.d/ADR-183.md)). A citation of a document that is not in force is one of those:
 `retired-citations` in a record that declares it ([ADR-167](../record/decisions.d/ADR-167.md)), as
 `luria init` does.
 

@@ -740,6 +740,69 @@ out, and are declared here, beside the pattern they describe.
 | `layout` | `str` | `"outline"` |
 | `facet_by` | `tuple[str, ...]` | `('status',)` |
 
+## Coverage rules — `coverage.X`
+
+One entry per promise that every value of a vocabulary is named by some
+document: every line of inquiry has a current summary, every work a
+manuscript. Each rule is a warning class of its own, so it is enforced,
+held to a count or muted like any other.
+
+A promise that every value of a vocabulary is named by a document
+(ADR-183):
+
+```yaml
+coverage:
+  line_without_summary:
+    values: lines                 # the vocabulary
+    where: {status: [Active]}     # optional: the value's document's status
+    named_by:
+      scheme: EXEC
+      field: line
+      status: [Current]           # optional; a group name is accepted
+    blurb: An Active line with no current executive summary.
+```
+
+Each rule is a warning class named after it, reported by `luria lint`
+and gated by `fail_on`, `baseline` and `mute` like a reported pattern.
+A row names the value, at its source document when the vocabulary is
+sourced (`source:`), and at `luria.yaml` when it is declared. It is
+lowered to one stratified clingo rule over the logic core's facts
+(`luria/logic/coverage.lp`).
+
+Acknowledged by `coverage-ok: line_without_summary — reason` in the
+value's source document. A declared vocabulary's value has no document,
+so `mute` and `baseline` are its only acknowledgements.
+
+Checked at load: the vocabulary, scheme and field must exist, the field
+must draw from that vocabulary, and a status or group must be one the
+scheme declares. `where` needs a sourced vocabulary, since only a
+document has a status (DP-001).
+
+| key | type | default |
+|---|---|---|
+| `name` | `str` | *the table's own name* |
+| `values` | `str` | *required* |
+| `named_by` | `CoverageNamedBy` | *required* |
+| `where` | `tuple[str, ...]` | *unset* |
+| `blurb` | `str` | *unset* |
+
+## Covering documents — `coverage.X.named_by`
+
+Which documents count as covering a value: those of one scheme that name it
+in one field, optionally only while they are at a status, given as words or
+as a group the scheme declares on `status`.
+
+Which documents cover a value, in a coverage rule's `named_by:`: one
+of `scheme` whose `field` holds the value, optionally only at a status
+in `status` — words of the scheme's status vocabulary, or the name of a
+group it declares on `status`, as a pattern takes.
+
+| key | type | default |
+|---|---|---|
+| `scheme` | `str` | *required* |
+| `field` | `str` | *required* |
+| `status` | `tuple[str, ...]` | *unset* |
+
 ## Roles — `roles.X`
 
 One entry per set of files that play a part by where they live — briefs,
