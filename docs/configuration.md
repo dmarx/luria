@@ -803,6 +803,49 @@ group it declares on `status`, as a pattern takes.
 | `field` | `str` | *required* |
 | `status` | `tuple[str, ...]` | *unset* |
 
+## A record's own programs — `logic.X`
+
+One entry per clingo program the record keeps in its own repository, for a
+check no key says: a count, a comparison across documents, a rule that
+needs two negations. Each atom it reports is a warning class of its own,
+held to the same dials and acknowledgements as a reported pattern's.
+
+A clingo program of the record's own, whose derived atoms are
+findings (ADR-185):
+
+```yaml
+logic:
+  orphans:
+    program: logic/orphans.lp   # in the repository
+    facts: [documents]          # the families it reads
+    report:                     # the atoms that are findings
+      uncited/1: A paper nothing cites.
+```
+
+The program is grounded alone, over the fact families `facts` names
+(`luria facts` prints them; `facts.INTERFACE` lists each family's
+predicates), and held to the rule luria's own programs keep: stratified
+Datalog with exactly one answer set, which `logic.derive` refuses
+otherwise, as a lint violation naming the program.
+
+Each atom under `report`, written `predicate/arity`, is a warning class
+`<program>.<predicate>`, gated by `fail_on`, `baseline` and `mute`. Its
+rows are the atom's arguments; a row stands at the document its first
+argument names, where `pattern-ok: orphans.uncited — reason`
+acknowledges it, or at `luria.yaml` when that is no document.
+
+Refused at load: `#script` or `#include` anywhere in the text, a program
+that does not parse or lies outside the repository, a family luria does
+not provide, a predicate of a family not named (it would read nothing),
+and a reported atom the text never mentions.
+
+| key | type | default |
+|---|---|---|
+| `name` | `str` | *the table's own name* |
+| `program` | `str` | *required* |
+| `facts` | `tuple[str, ...]` | *required* |
+| `report` | `dict[str, str]` | *unset* |
+
 ## Roles — `roles.X`
 
 One entry per set of files that play a part by where they live — briefs,
