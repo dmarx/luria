@@ -610,15 +610,22 @@ def reported_patterns() -> tuple[str, ...]:
     return tuple(n for n, p in current().patterns.items() if p.report)
 
 
+def coverage_rules() -> tuple[str, ...]:
+    """The classes this record adds, one per coverage rule (ADR-183)."""
+    return tuple(current().coverage)
+
+
 def failable() -> tuple[str, ...]:
     """The classes `fail_on` and `baseline` may name in this record: the
-    built-in ones and its pattern-backed ones."""
-    return FAILABLE + reported_patterns() + extensions.classes()
+    built-in ones, its pattern-backed ones and its coverage rules."""
+    return (FAILABLE + reported_patterns() + coverage_rules()
+            + extensions.classes())
 
 
 def mutable() -> tuple[str, ...]:
     """The classes `mute` may name in this record."""
-    return MUTABLE + reported_patterns() + extensions.classes()
+    return (MUTABLE + reported_patterns() + coverage_rules()
+            + extensions.classes())
 
 
 def undescribed_schemes() -> list[str]:
@@ -962,6 +969,15 @@ def status_sections(quick: bool = False
             sections.append((name, pattern_report.headline(name, len(found)),
                              found))
 
+    # A record's coverage rules, one class per rule: a value of a vocabulary
+    # no document names (`coverage.py`, ADR-183).
+    from . import coverage
+    uncovered = coverage.findings()
+    for name in coverage_rules():
+        if found := uncovered.rows.get(name):
+            sections.append((name, coverage.headline(name, len(found)),
+                             found))
+
     # What rests on an undecided document, only where `reliance:` names the
     # fields that carry dependence (`reliance.py`).
     from . import reliance
@@ -976,6 +992,7 @@ def status_sections(quick: bool = False
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
         + stale_targets + pins.flag_problems() + shaped.stale \
+        + uncovered.stale \
         + [line for r in found_by_extensions for line in r.stale]
     # `unexempt:` and `unlinted` govern the bare-reference check, so they
     # are read where it reads.
@@ -1173,8 +1190,8 @@ def _apply(errors: list[str], sections, asked: set[str], fail: set[str],
 # read as a full one (DP-015): every status class that reads more than one
 # hop from the citing file.
 QUICK_SKIPS = ("every status warning but unresolved-codes and "
-               "foreign-temp-codes, reported patterns and extensions' "
-               "included",)
+               "foreign-temp-codes, reported patterns, coverage rules and "
+               "extensions' included",)
 
 
 def run(quick: bool = False, explain: str | None = None,

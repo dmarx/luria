@@ -137,6 +137,9 @@ MENTION_DIRECTIVE = "mention-ok"
 # judge, but a code it names is named, not cited, like every directive
 # above: read as a citation it would keep alive the match it answers for.
 PATTERN_DIRECTIVE = "pattern-ok"
+# A coverage rule's acknowledgement (`coverage`, ADR-183), masked for the
+# same reason: a code its reason names is commentary, not a citation.
+COVERAGE_DIRECTIVE = "coverage-ok"
 
 
 def _codes(spec: str) -> tuple[set[str], str]:
@@ -485,7 +488,7 @@ def _file_facts(path: Path, text: str) -> FileFacts:
     # be reported as a finding the directive cannot excuse (ADR-167).
     text = _blank(text, directives.shaped_spans(
         text, {DIRECTIVE, DANGLING_DIRECTIVE, MENTION_DIRECTIVE,
-               PATTERN_DIRECTIVE, remotes.URL_OK}, path))
+               PATTERN_DIRECTIVE, COVERAGE_DIRECTIVE, remotes.URL_OK}, path))
     # A code inside a URL is part of an address, not a citation. Linking
     # out to another project's ADR-013 is the *correct* way to name a
     # foreign document (ADR-009), and counting it as a local reference
