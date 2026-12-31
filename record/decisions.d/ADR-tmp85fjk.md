@@ -184,5 +184,13 @@ started in (or `LURIA_ROOT`'s). Reads stay with mantle's record server.
 - A new layout in mantle that luria should walk is a change to
   `luria/provenance.py`; until then its lines are matched by text and say
   so.
-- **First application,** on this repository's own CLAUDE.md, 2026-12-31:
-  see the devlog entry of the same day.
+- **First application,** on this repository's own CLAUDE.md, 2026-12-31,
+  over stdio in a scratch worktree: `source_of` placed line 34 (a working
+  agreement) on [SEC-002](../passages.d/SEC-002.md) line 18; `edit_source` refused CLAUDE.md itself,
+  wrote the change to [SEC-002](../passages.d/SEC-002.md), and refused a part renamed to a code that
+  resolves to nothing, in the contract's words; mantle's publish with
+  `--only bootloader` then wrote the changed line into CLAUDE.md. Every
+  non-blank line of CLAUDE.md and `docs/cli.md` is placed by the layout.
+  The devlog entry of the same day (`record/devlog.d/2026/12/31/230844.md`)
+  has the run. `tests/test_mcp.py` covers the transport, both verbs on a
+  controlled record, and `source_of` on this repository's CLAUDE.md.

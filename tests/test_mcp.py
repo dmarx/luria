@@ -7,11 +7,12 @@ two verbs of the first slice (`luria.provenance.source_of`,
 (`luria.mcp`). The verbs are tested on a controlled record whose generated
 file is written here as mantle lays it out, and `source_of` once more on
 this repository's own CLAUDE.md, the case it was built for.
-
-<!-- unresolved-ok-block: SEC-099 — a fixture's unresolvable code -->
 """
 
 from __future__ import annotations
+
+# unresolved-ok-file: SEC-099, SEC-000 — fixture codes naming no document:
+# a part that resolves to nothing, and a fixture's filename pattern
 
 import io
 import json
