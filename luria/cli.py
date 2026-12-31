@@ -28,6 +28,8 @@
     luria upgrade       carry a record across a version boundary; every
                         command under it is temporary and says what has to
                         be true before it is deleted
+    luria mcp           serve luria's write operations to an agent over MCP
+                        (stdio): `source_of` a generated line, `edit_source`
 
 Two more exist for CI, which is their only regular caller:
 
@@ -52,7 +54,7 @@ import sys
 import fire
 
 from . import (ack, collect, concretize, export, facts, init,
-               link_refs, lint, migrate, new, relate, release_notes, remotes,
+               link_refs, lint, mcp, migrate, new, relate, release_notes, remotes,
                repair, unconcretize, upgrade)
 
 COMMANDS = {
@@ -73,6 +75,7 @@ COMMANDS = {
     "collect": collect.run,
     "release-notes": release_notes.run,
     "upgrade": upgrade.run,
+    "mcp": mcp.run,
 }
 
 # Run by CI on every push; runnable by hand, but nothing in the contributor

@@ -288,7 +288,7 @@ def test_an_edit_refuses_text_that_is_not_there_or_not_unique(record):
     with pytest.raises(Refused, match="does not occur"):
         edit_source("record/passages.d/SEC-002.md", "nowhere", "x")
     with pytest.raises(Refused, match="occurs 2 times"):
-        edit_source("record/passages.d/SEC-002.md", "**", "__")
+        edit_source("record/passages.d/SEC-002.md", "- **", "* **")
     with pytest.raises(Refused, match="the same text"):
         edit_source("record/passages.d/SEC-002.md", "Branch", "Branch")
 
