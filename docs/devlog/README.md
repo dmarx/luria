@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [December 2026](2026-12.md)
 
+- [31 Dec 23:08 — luria mcp fired on this repository's CLAUDE.md](2026-12.md#luria-mcp-fired-on-this-repositorys-claudemd)
 - [31 Dec 19:21 — A record's own program fired on nucleation](2026-12.md#a-records-own-program-fired-on-nucleation)
 - [31 Dec 19:10 — Coverage rules fired on nucleation](2026-12.md#coverage-rules-fired-on-nucleation)
 - [31 Dec 18:58 — undescribed-fields fired on nucleation](2026-12.md#undescribed-fields-fired-on-nucleation)
@@ -70,11 +71,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-225 entries across 5 books, newest first.
+226 entries across 5 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 61 | 2026-12-05 | 2026-12-31 |
+| [2026-12](2026-12.md) | 62 | 2026-12-05 | 2026-12-31 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
 | [2026-09](2026-09.md) | 82 | 2026-09-03 | 2026-09-30 |
