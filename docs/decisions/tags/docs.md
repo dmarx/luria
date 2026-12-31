@@ -4,7 +4,7 @@
 
 **Documented** — cited by the documentation a reader browses — a hand-written page under `docs/`, or prose that renders into one — so retiring this decision changes what the docs claim and the page has to change with it.
 
-53 of 185 decisions. Back to the [full index](../README.md).
+53 of 187 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|

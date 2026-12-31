@@ -25,23 +25,23 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
-| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 19 | A logic core in clingo, behind a procedural shell |
+| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 20 | A logic core in clingo, behind a procedural shell |
 | 2026-10-07 | Proposed | [ADR-126](../../record/decisions.d/ADR-126.md) | 6 | A reference may name several schemes |
 | 2026-10-08 | Proposed | [ADR-128](../../record/decisions.d/ADR-128.md) | 0 | Configuration is the only source of relation semantics |
 | 2026-10-13 | Proposed | [ADR-129](../../record/decisions.d/ADR-129.md) | 19 | A chain may walk a named path pattern |
 | 2026-10-13 | Proposed | [ADR-132](../../record/decisions.d/ADR-132.md) | 9 | A named path pattern may render a page of its matches |
 | 2026-10-28 | Proposed | [ADR-133](../../record/decisions.d/ADR-133.md) | 0 | A pattern page nests its matches as an outline, and patterns may share one |
 | 2026-10-30 | Proposed | [ADR-135](../../record/decisions.d/ADR-135.md) | 15 | A pattern node may test its own field for inequality or membership |
-| 2026-10-30 | Proposed | [ADR-137](../../record/decisions.d/ADR-137.md) | 8 | A directed converse pair stores its primary side; the derived side is computed |
+| 2026-10-30 | Proposed | [ADR-137](../../record/decisions.d/ADR-137.md) | 9 | A directed converse pair stores its primary side; the derived side is computed |
 | 2026-10-30 | Proposed | [ADR-136](../../record/decisions.d/ADR-136.md) | 6 | luria repair writes what the committed sources imply; link --fix writes what the working tree's change implies |
 | 2026-11-04 | Proposed | [ADR-138](../../record/decisions.d/ADR-138.md) | 4 | luria repair prunes acknowledgements that excuse nothing only when asked, and checks the findings did not move |
-| 2026-11-04 | Proposed | [ADR-139](../../record/decisions.d/ADR-139.md) | 3 | The record description is rendered from a template luria ships, with its prose in the template and its facts from the config |
+| 2026-11-04 | Proposed | [ADR-139](../../record/decisions.d/ADR-139.md) | 4 | The record description is rendered from a template luria ships, with its prose in the template and its facts from the config |
 | 2026-11-04 | Proposed | [ADR-141](../../record/decisions.d/ADR-141.md) | 1 | luria unconcretize records the given-back code under formerly: by default, and --noformerly turns it off |
 | 2026-11-21 | Proposed | [ADR-142](../../record/decisions.d/ADR-142.md) | 0 | A hands-free regime for an assistant working on a record: the owner switches it on and off, and while it is on the assistant files what the work develops as it goes, reports each filing, merges into an integration branch when its checks pass, and reverts when the owner interjects; the owner's review moves to the one merge that reaches the default branch |
 | 2026-11-21 | Proposed | [ADR-143](../../record/decisions.d/ADR-143.md) | 0 | luria new refuses a title that cites a code, since the repair links the code in the heading and not in the title |
 | 2026-11-26 | Proposed | [ADR-148](../../record/decisions.d/ADR-148.md) | 5 | The site is a bespoke shell that renders the record in the browser, replacing Quartz |
 | 2026-11-26 | Proposed | [ADR-145](../../record/decisions.d/ADR-145.md) | 4 | A journal may be consumed into its books on the project's schedule, and consumption refuses entries a review still holds |
-| 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 2 | luria export writes the record as a LadybugDB graph |
+| 2026-11-26 | Proposed | [ADR-146](../../record/decisions.d/ADR-146.md) | 3 | luria export writes the record as a LadybugDB graph |
 | 2026-11-26 | Proposed | [ADR-144](../../record/decisions.d/ADR-144.md) | 0 | A scheme sets its H1's form with a heading template |
 | 2026-12-04 | Proposed | [ADR-150](../../record/decisions.d/ADR-150.md) | 0 | A view renders once per term of a vocabulary |
 | 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | A template reads relations from either side, as every other reader does |
