@@ -584,7 +584,7 @@ FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
             "pending-documents", "unlinted-files", "workflow-temp-codes",
-            "undescribed-schemes", "load-bearing")
+            "undescribed-schemes", "undescribed-fields", "load-bearing")
 
 # Classes `lint.mute` may suppress: every failable class, plus
 # `acknowledged-uniformity` — which is not failable (a project cannot promote
@@ -738,6 +738,12 @@ def status_sections(quick: bool = False
             "undescribed-schemes",
             "a scheme does not say what its family is for",
             undescribed))
+    # The same gap one level down, where a record has asked for it
+    # (`lint.describe`, ADR-184): a disclosure, so off until named.
+    from . import undescribed as described
+    if bare := described.rows():
+        sections.append(("undescribed-fields", described.headline(len(bare)),
+                         bare))
 
     if result.unlinted:
         sections.append((
