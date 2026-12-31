@@ -81,50 +81,57 @@ def check_frontmatter(errors: list[str]) -> None:
         # while its author still has the context loaded.
         for path in [*scheme.documents().values(),
                      *scheme.temp_documents().values()]:
-            rel = cfg.rel(path)
-            text = path.read_text(encoding="utf-8")
-            frontmatter_shape.check(errors, rel, text)
             # Read only, so the shared parse rather than one of its own.
             meta, body = builder.read_shared(path)
-            if not meta:
-                errors.append(f"{rel}: no YAML frontmatter (see _template.md)")
-                continue
-            check_title(errors, rel, meta, body)
-            check_formerly(errors, rel, meta, path.stem)
-            if config_mod.BODY in meta:
-                errors.append(
-                    f"{rel}: `{config_mod.BODY}:` is written in frontmatter, but "
-                    f"`{config_mod.BODY}` is the document's prose, the text beneath "
-                    f"the frontmatter — move it there, or rename the field")
-            status = statuses.of(meta, scheme)
-            if not status.value:
-                errors.append(f"{rel}: no `status:` in frontmatter")
-            elif statuses.combined(meta):
-                # The tree states both facts in one scalar; the remedy is
-                # the repair `luria repair` runs (ADR-031).
-                errors.append(
-                    f"{rel}: `status:` carries a note — `luria repair` moves "
-                    f"it to `status_note:`")
-            elif statuses.undeclared(scheme, status.value):
-                # Only when the scheme declares no `status` vocabulary, so
-                # nothing checks the word. Where it does declare one, the
-                # check is the vocabulary's, in `check_contracts` with every
-                # other controlled field — one implementation (DP-4).
-                errors.append(
-                    f"{rel}: status {status.value!r} is unchecked — the "
-                    f"{scheme.prefix} scheme declares no `status` "
-                    f"vocabulary, so any word passes and the absence looks "
-                    f"exactly like a clean check — declare one under "
-                    f"`schemes.{scheme.prefix}.fields.status.vocabulary`)")
-            # "Superseded names its successor" used to be a branch here.
-            # It is a `required_when` on the built-in field now, checked with
-            # every other obligation in `check_contracts` (ADR-071 stated
-            # with the mechanism rather than beside it).
-            # "Every entry carries tags" used to be a branch here, naming
-            # a field the code assumed. It is `required: true` on the axis
-            # field now, checked in `check_contracts` with every other
-            # obligation — one implementation, and a scheme with no axis is
-            # not told it is missing one (ADR-098).
+            check_document(errors, scheme, cfg.rel(path),
+                           path.read_text(encoding="utf-8"), meta, body)
+
+
+def check_document(errors: list[str], scheme, rel: str, text: str,
+                   meta: dict, body: str) -> None:
+    """One document's own frontmatter checks: its shape, its title, its
+    status. Separate from the walk over the record so that a write can be
+    checked before it is made, by the same code (`luria.source_edit`, DP-4)."""
+    frontmatter_shape.check(errors, rel, text)
+    if not meta:
+        errors.append(f"{rel}: no YAML frontmatter (see _template.md)")
+        return
+    check_title(errors, rel, meta, body)
+    check_formerly(errors, rel, meta, Path(rel).stem)
+    if config_mod.BODY in meta:
+        errors.append(
+            f"{rel}: `{config_mod.BODY}:` is written in frontmatter, but "
+            f"`{config_mod.BODY}` is the document's prose, the text beneath "
+            f"the frontmatter — move it there, or rename the field")
+    status = statuses.of(meta, scheme)
+    if not status.value:
+        errors.append(f"{rel}: no `status:` in frontmatter")
+    elif statuses.combined(meta):
+        # The tree states both facts in one scalar; the remedy is
+        # the repair `luria repair` runs (ADR-031).
+        errors.append(
+            f"{rel}: `status:` carries a note — `luria repair` moves "
+            f"it to `status_note:`")
+    elif statuses.undeclared(scheme, status.value):
+        # Only when the scheme declares no `status` vocabulary, so
+        # nothing checks the word. Where it does declare one, the
+        # check is the vocabulary's, in `check_contracts` with every
+        # other controlled field — one implementation (DP-4).
+        errors.append(
+            f"{rel}: status {status.value!r} is unchecked — the "
+            f"{scheme.prefix} scheme declares no `status` "
+            f"vocabulary, so any word passes and the absence looks "
+            f"exactly like a clean check — declare one under "
+            f"`schemes.{scheme.prefix}.fields.status.vocabulary`)")
+    # "Superseded names its successor" used to be a branch here.
+    # It is a `required_when` on the built-in field now, checked with
+    # every other obligation in `check_contracts` (ADR-071 stated
+    # with the mechanism rather than beside it).
+    # "Every entry carries tags" used to be a branch here, naming
+    # a field the code assumed. It is `required: true` on the axis
+    # field now, checked in `check_contracts` with every other
+    # obligation — one implementation, and a scheme with no axis is
+    # not told it is missing one (ADR-098).
 
 
 def check_form_text(errors: list[str]) -> None:
