@@ -398,12 +398,12 @@ lays out ([pending decisions](how-to/publishing.md#pending-decisions)):
 `inert-status` ·
 `legacy-spellings` · `split-codes` · `narrow-titles` · `stale-directives` ·
 `template-drift` · `broken-chains` · `one-sided-relations` ·
-`duplicate-relations` ·
+`duplicate-relations` · `derived-relations` · `divergent-relations` ·
 `unbound-relations` · `unbound-lines` ·
 `unrecorded-relations` · `unannotated-relations` ·
 `unexplained-relations` · `bad-annotations` ·
 `spent-upgrades` · `pending-documents` · `unlinted-files` ·
-`workflow-temp-codes` · `undescribed-schemes` ·
+`workflow-temp-codes` · `undescribed-schemes` · `undescribed-fields` ·
 `load-bearing`
 
 plus the classes of any [extension](#extensions) the record names, and
