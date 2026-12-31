@@ -17,15 +17,15 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**38 documents awaiting a decision.**
+**41 documents awaiting a decision.**
 
 ## ADRs
 
-37 of the 38.
+40 of the 41.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
-| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 16 | A logic core in clingo, behind a procedural shell |
+| 2026-10-07 | Proposed | [ADR-127](../../record/decisions.d/ADR-127.md) | 18 | A logic core in clingo, behind a procedural shell |
 | 2026-10-07 | Proposed | [ADR-126](../../record/decisions.d/ADR-126.md) | 6 | A reference may name several schemes |
 | 2026-10-08 | Proposed | [ADR-128](../../record/decisions.d/ADR-128.md) | 0 | Configuration is the only source of relation semantics |
 | 2026-10-13 | Proposed | [ADR-129](../../record/decisions.d/ADR-129.md) | 19 | A chain may walk a named path pattern |
@@ -47,7 +47,7 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-04 | Proposed | [ADR-151](../../record/decisions.d/ADR-151.md) | 0 | A template reads relations from either side, as every other reader does |
 | 2026-12-05 | Proposed | [ADR-152](../../record/decisions.d/ADR-152.md) | 0 | A plain field can be typed as a whole number, with a default and a range |
 | 2026-12-05 | Proposed | [ADR-153](../../record/decisions.d/ADR-153.md) | 0 | Relations and repeated fields are declared once, in a registry expanded into the schemes at load |
-| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 8 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
+| 2026-12-07 | Proposed | [ADR-156](../../record/decisions.d/ADR-156.md) | 9 | A vocabulary may read its terms from a scheme's documents, keeping its values as slugs |
 | 2026-12-07 | Proposed | [ADR-157](../../record/decisions.d/ADR-157.md) | 4 | A site page counts the backlinks a value's page lists, and links to it |
 | 2026-12-07 | Proposed | [ADR-158](../../record/decisions.d/ADR-158.md) | 2 | A field drawing from a sourced vocabulary is a relation to the documents its values spell |
 | 2026-12-07 | Proposed | [ADR-159](../../record/decisions.d/ADR-159.md) | 1 | A code split across a line at its hyphen is rejoined by the repair |
@@ -62,13 +62,16 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-20 | Proposed | [ADR-169](../../record/decisions.d/ADR-169.md) | 4 | A release is a collection point, and its notes are its changelog section |
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
 | 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
+| 2026-12-31 | Proposed | [ADR-183](../../record/decisions.d/ADR-183.md) | 1 | A record can declare that every value of a vocabulary is covered by a document |
+| 2026-12-31 | Proposed | [ADR-185](../../record/decisions.d/ADR-185.md) | 1 | A record can name its own clingo programs, whose derived atoms are findings |
+| 2026-12-31 | Proposed | [ADR-184](../../record/decisions.d/ADR-184.md) | 0 | A field, relation or vocabulary value with no blurb is reported |
 
 ## DPs
 
-1 of the 38.
+1 of the 41.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
 | 2026-09-29 | Proposed | [DP-018](../../record/principles.d/DP-018.md) | 7 | Make mutable premises explicit dependencies |
 
-**Cited nowhere at all** (12): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (13): [ADR-128](../../record/decisions.d/ADR-128.md), [ADR-133](../../record/decisions.d/ADR-133.md), [ADR-142](../../record/decisions.d/ADR-142.md), [ADR-143](../../record/decisions.d/ADR-143.md), [ADR-144](../../record/decisions.d/ADR-144.md), [ADR-150](../../record/decisions.d/ADR-150.md), [ADR-151](../../record/decisions.d/ADR-151.md), [ADR-152](../../record/decisions.d/ADR-152.md), [ADR-153](../../record/decisions.d/ADR-153.md), [ADR-160](../../record/decisions.d/ADR-160.md), [ADR-170](../../record/decisions.d/ADR-170.md), [ADR-176](../../record/decisions.d/ADR-176.md), [ADR-184](../../record/decisions.d/ADR-184.md) — these are the cheapest to close, since nothing depends on the answer.
