@@ -179,3 +179,33 @@ def test_a_misread_setting_is_refused(tmp_path, monkeypatch, table, says):
     project(tmp_path, monkeypatch, table)
     with pytest.raises(ValueError, match=says):
         config.current()
+
+
+def test_a_registered_relation_names_the_registry(tmp_path, monkeypatch):
+    """A relation declared once under `relations:` is described there, for
+    every scheme it reaches; the row says so, and that a scheme may narrow
+    it with its own (`registry.py`). Found firing on nucleation, where the
+    row first said to edit a scheme table the relation was never in."""
+    (tmp_path / "luria.yaml").write_text("""
+relations:
+  answers:
+    field: answers
+    converse: answered_by
+    derived: converse
+    many: true
+    required: false
+    between: {LIT: Q}
+schemes:
+  LIT: {dir: record/literature.d, title: Reading}
+  Q: {dir: record/questions.d, title: Questions}
+lint:
+  describe: [relations]
+""")
+    for d in ("literature.d", "questions.d"):
+        (tmp_path / "record" / d).mkdir(parents=True)
+    monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
+    config.reset()
+    rows = undescribed.rows()
+    assert [r.split(":")[0] for r in rows] == ["LIT.answers", "Q.answered_by"]
+    assert "`relations.answers.blurb`" in rows[0]
+    assert "`relations.answers.converse_blurb`" in rows[1]

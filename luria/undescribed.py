@@ -35,6 +35,40 @@ from __future__ import annotations
 from .config import current
 
 
+def _registered(cfg, prefix: str, field: str, shared: bool = False) -> str:
+    """Where a registry declares this scheme's field, so the remedy names
+    the one place that describes it everywhere: `relations.NAME.blurb` (or
+    `converse_blurb`, on the converse side), `fields.NAME.blurb` for a
+    shared field a scheme takes with `use:`. "" when the scheme declares it
+    alone (`registry.py`)."""
+    raw = cfg._raw or {}
+    if shared:
+        spec = raw.get("schemes", {}).get(prefix) or {}
+        return (f"`fields.{field}.blurb`"
+                if field in (raw.get("fields") or {}) and field
+                in (spec.get("fields") or {}) and "blurb" not in
+                ((raw.get("fields") or {}).get(field) or {}) else "")
+    for name, rel in (raw.get("relations") or {}).items():
+        if not isinstance(rel, dict):
+            continue
+        between = rel.get("between") or {}
+        if rel.get("field") == field and prefix in between:
+            return f"`relations.{name}.blurb`"
+        targets = {t for ts in between.values()
+                   for t in ([ts] if isinstance(ts, str) else ts)}
+        if rel.get("converse") == field and prefix in targets:
+            return f"`relations.{name}.converse_blurb`"
+    return ""
+
+
+def _remedy(cfg, prefix: str, field: str, table: str,
+            shared: bool = False) -> str:
+    local = f"`schemes.{prefix}.{table}.{field}`"
+    if registry := _registered(cfg, prefix, field, shared):
+        return f"add {registry}, or a `blurb` under {local} for {prefix} alone"
+    return f"add one under {local}"
+
+
 def _missing(cfg) -> dict[str, tuple[str, str]]:
     """key → (kind, row) for everything a checked kind finds undescribed."""
     kinds = set(cfg.describe)
@@ -44,8 +78,8 @@ def _missing(cfg) -> dict[str, tuple[str, str]]:
             for f in scheme.plain_fields:
                 if not f.blurb:
                     out[f"{prefix}.{f.field}"] = ("fields", (
-                        f"{prefix}.{f.field}: a field with no `blurb` — add "
-                        f"one under `schemes.{prefix}.fields.{f.field}`"))
+                        f"{prefix}.{f.field}: a field with no `blurb` — "
+                        + _remedy(cfg, prefix, f.field, "fields", True)))
         users: dict[str, list[str]] = {}
         for prefix, scheme in cfg.schemes.items():
             for v in scheme.vocabularies:
@@ -68,8 +102,7 @@ def _missing(cfg) -> dict[str, tuple[str, str]]:
                 if not ref.blurb:
                     out[f"{prefix}.{ref.field}"] = ("relations", (
                         f"{prefix}.{ref.field}: a relation with no `blurb` — "
-                        f"add one under `schemes.{prefix}.references."
-                        f"{ref.field}`"))
+                        + _remedy(cfg, prefix, ref.field, "references")))
     if "values" in kinds:
         for name in sorted(cfg.vocabularies):
             for value, term in (cfg.vocabularies[name] or {}).items():
