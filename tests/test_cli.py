@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 from luria import (ack, cli, collect, concretize, export, facts,
-                   init, link_refs, lint, migrate, new, relate, release_notes,
+                   init, link_refs, lint, mcp, migrate, new, relate, release_notes,
                    remotes, repair, upgrade, unconcretize)
 
 
@@ -26,7 +26,7 @@ def test_every_command_is_registered():
         "export": export.run, "facts": facts.run,
         "init": init.run,
         "collect": collect.run, "config": init.config_run,
-        "upgrade": upgrade.run,
+        "upgrade": upgrade.run, "mcp": mcp.run,
         "unconcretize": unconcretize.run,
         "release-notes": release_notes.run,
     }
