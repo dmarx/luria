@@ -3209,7 +3209,10 @@ def _load(root: Path | None, text: str | None,
         text = config_file.read_text(encoding="utf-8")
     if text is not None:
         parsed = yaml.safe_load(text) or {}
-        parsed = parsed.get("luria", parsed)
+        if isinstance(parsed, dict) and "luria" in parsed:
+            parsed = parsed["luria"] or {}
+        from . import config_shape
+        parsed = config_shape.normalize(parsed, DEFAULTS, FAMILIES)
         raw = _merge(DEFAULTS, parsed)
         # A declared family replaces the default one rather than merging into
         # it (ADR-047): its entries are named by the project, and "you get the
