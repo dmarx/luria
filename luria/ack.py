@@ -100,16 +100,52 @@ def _line_scope_line(rows: list[str], cited: int) -> int:
     return cited
 
 
-def _acknowledges(path: Path, rows: list[str], name: str, at: int,
+def _joined(path: Path, rows: list[str], at: int, name: str, code: str,
+            until: str, reason: str, yaml: bool) -> list[str] | None:
+    """`rows` with the acknowledgement added to the directive already on the
+    line above `at`, or None when there is none. A new line between that
+    directive and the citation would put the citation out of its reach.
+
+    Markdown holds two comments on one line. Elsewhere a comment runs to the
+    end of its line, so the code joins the directive that is there, if it is
+    the same kind with the same expiry; otherwise nothing is changed, and the
+    caller refuses the site."""
+    text = "".join(rows)
+    above = [d for d in directives.find(path, text)
+             if d.line == at - 1 and d.scope == directives.LINE]
+    if not above:
+        return None
+    line = rows[at - 2].rstrip("\n")
+    when = f" until {until}" if until else ""
+    new = _comment(path, f"{name}: {code}{when} — {reason}", yaml)
+    if new.startswith("<!--"):
+        line += f" {new}"
+    else:
+        [d, *more] = above
+        if more or d.name != name or (d.expires.isoformat() if d.expires
+                                      else "") != until:
+            return rows
+        m = re.search(rf"{re.escape(name)}:(?P<args>[^\n—]*)(?:—(?P<why>.*))?$",
+                      line)
+        if m is None:
+            return rows
+        why = (m.group("why") or "").strip()
+        why = why if why == reason else f"{why}; {code}: {reason}".lstrip("; ")
+        line = (f"{line[:m.start()]}{name}: {', '.join((*d.args, code))}"
+                f"{when} — {why}")
+    return [*rows[:at - 2], f"{line}\n", *rows[at - 1:]]
+
+
+def _acknowledges(path: Path, rows: list[str], name: str, code: str, at: int,
                   cited: list[int]) -> bool:
-    """Whether the directive just written on line `at` is read as one and
-    reaches each cited line. A comment marker inside a docstring or a fenced
+    """Whether the directive just written on line `at` is read as one, names
+    `code` and reaches each cited line. A comment marker inside a docstring or a fenced
     block is text, and acknowledges nothing (#320); asking the parser that
     will read it is the one test that cannot disagree with it."""
     text = "".join(rows)
     found = [*directives.find(path, text, {name}),
              *directives.find_expired(path, text, {name})]
-    return any(d.line == at and all(d.covers(n) for n in cited)
+    return any(d.line == at and code in d.args and all(d.covers(n) for n in cited)
                for d in found)
 
 
@@ -176,7 +212,7 @@ def write(code: str, reason: str, scope: str = "line",
     by_file: dict[Path, list[int]] = {}
     for c in sites:
         by_file.setdefault(c.path, []).append(c.line)
-    refused = []
+    refused, blocked = [], []
     for path, lines in by_file.items():
         text = path.read_text(encoding="utf-8")
         rows = text.splitlines(keepends=True)
@@ -190,14 +226,32 @@ def write(code: str, reason: str, scope: str = "line",
             indent = (_indent_of(rows[at - 1])
                       if scope == "line" and at <= len(rows) else "")
             comment = _comment(path, body, yaml=at < fence)
-            tried = [*rows[:at - 1], f"{indent}{comment}\n", *rows[at - 1:]]
-            if _acknowledges(path, tried, name, at, [n + 1 for n in cited]):
+            joined = (_joined(path, rows, at, name, code, until, reason,
+                              at < fence) if scope == "line" else None)
+            if joined is not None:
+                tried, on, reach = joined, at - 1, cited
+            else:
+                tried = [*rows[:at - 1], f"{indent}{comment}\n",
+                         *rows[at - 1:]]
+                on, reach = at, [n + 1 for n in cited]
+            if _acknowledges(path, tried, name, code, on, reach):
                 rows = tried
-                written.append(f"{cfg.rel(path)}:{at}")
+                written.append(f"{cfg.rel(path)}:{on}")
+            elif joined is not None:
+                blocked.append(f"{cfg.rel(path)}:{on}")
             else:
                 refused += [f"{cfg.rel(path)}:{n}" for n in cited]
         if (after := "".join(rows)) != text:
             writes.write_text(path, after)
+    if blocked:
+        raise SystemExit(
+            f"luria ack: {code} can't join the directive already at "
+            f"{', '.join(blocked)}, which is of another kind or has another "
+            f"expiry, and a line written below it would put the citation out "
+            f"of its reach. Use `--scope file`, or edit the two by hand."
+            + (f" Acknowledged: {', '.join(written)}." if written else "")
+            + (f" Also refused, inside a string or a code block: "
+               f"{', '.join(refused)}." if refused else ""))
     if refused:
         raise SystemExit(
             f"luria ack: no comment can go above the citation of {code} at "

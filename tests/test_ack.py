@@ -15,6 +15,8 @@ rather than write one.
 # no document: an unresolved code is what half these tests are about
 from pathlib import Path
 
+import pytest
+
 from _config import code_role, merged
 from _scheme import decision
 
@@ -204,3 +206,65 @@ def test_file_scope_lands_below_frontmatter(project):
     rows = page.read_text().splitlines()
     assert rows[:3] == ["---", "title: 'A page'", "---"]
     assert rows[3].startswith("<!-- unresolved-ok-file:")
+
+
+# ── Two on one line ──────────────────────────────────────────────────────
+
+
+def _unexcused() -> list[str]:
+    """Every unresolved code some citation of which nothing acknowledges."""
+    docs = ref_status.load_docs()
+    return [code for code, _, _ in
+            ref_status.dangling(ref_status.scan(docs=docs), docs)]
+
+
+def test_a_second_code_on_a_line_keeps_the_first_acknowledged(project):
+    """A line scope is the directive's own line and the next, so a second one
+    written between the first and the citation used to disarm it."""
+    decision(project, 1, "Active")
+    page = cited(project, "one\n\nper ADR-777 and ADR-919\n")
+    ack.write("ADR-777", "theirs")
+    ack.write("ADR-919", "an example")
+    assert _unexcused() == []
+    assert page.read_text().splitlines()[2] == (
+        "<!-- unresolved-ok: ADR-777 — theirs --> "
+        "<!-- unresolved-ok: ADR-919 — an example -->")
+
+
+def test_another_kind_of_directive_above_keeps_its_reach(project):
+    decision(project, 1, "Active")
+    page = cited(project, "<!-- url-ok: RFC-1 — by hand -->\nper ADR-777\n")
+    ack.write("ADR-777", "theirs")
+    first, second = page.read_text().splitlines()
+    assert "url-ok: RFC-1" in first and "unresolved-ok: ADR-777" in first
+    assert second == "per ADR-777"
+
+
+def _code(project, text: str) -> Path:
+    (project / "luria.yaml").write_text(
+        merged((project / "luria.yaml").read_text(), code_role("src/*.py")))
+    from luria import config
+    config.reset()
+    return cited(project, text, "src/a.py")
+
+
+def test_in_code_the_second_joins_the_first(project):
+    """A `#` comment runs to the end of its line, so there is no room beside
+    it for another."""
+    decision(project, 1, "Active")
+    page = _code(project, "x = 1\n# per ADR-777 and ADR-919\ny = 2\n")
+    ack.write("ADR-777", "theirs")
+    ack.write("ADR-919", "an example")
+    assert _unexcused() == []
+    assert page.read_text().splitlines()[1] == (
+        "# unresolved-ok: ADR-777, ADR-919 — theirs; ADR-919: an example")
+
+
+def test_in_code_a_different_expiry_is_refused_not_merged(project):
+    decision(project, 1, "Active")
+    page = _code(project, "# per ADR-777 and ADR-919\n")
+    ack.write("ADR-777", "theirs", until="2999-01-01")
+    before = page.read_text()
+    with pytest.raises(SystemExit, match="another expiry"):
+        ack.write("ADR-919", "an example")
+    assert page.read_text() == before
