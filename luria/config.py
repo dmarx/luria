@@ -999,7 +999,7 @@ class Scheme:
     # against by name.
     cite: str = "view"
     # When this scheme's numbers are assigned (ADR-049). "merge", the default
-    # (ADR-tmpnirkz), has `luria new` issue a temporary code
+    # (ADR-189), has `luria new` issue a temporary code
     # unresolved-ok: ADR-tmp47fje — ADR-049's example of the shape
     # (`ADR-tmp47fje`, visibly provisional and never a number), and
     # `luria concretize` — run wherever merges serialize — assigns the real
