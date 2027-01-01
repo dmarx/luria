@@ -17,11 +17,11 @@ hasn't written down.
 
 Not covered: DOC, SEC — no `undecided` group on their status.
 
-**39 documents awaiting a decision.**
+**40 documents awaiting a decision.**
 
 ## ADRs
 
-38 of the 39.
+39 of the 40.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|
@@ -63,10 +63,11 @@ Not covered: DOC, SEC — no `undecided` group on their status.
 | 2026-12-22 | Proposed | [ADR-170](../../record/decisions.d/ADR-170.md) | 0 | `body` is reserved for a document's prose: no field may take the name |
 | 2026-12-25 | Proposed | [ADR-176](../../record/decisions.d/ADR-176.md) | 0 | The status reports become a composition, and the two the lint already reports are dropped |
 | 2027-01-01 | Proposed | [ADR-189](../../record/decisions.d/ADR-189.md) | 5 | Schemes allocate at merge unless they say otherwise |
+| 2027-01-01 | Proposed | [ADR-190](../../record/decisions.d/ADR-190.md) | 4 | A title does not cite a code |
 
 ## DPs
 
-1 of the 39.
+1 of the 40.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|---|---|

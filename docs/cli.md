@@ -137,6 +137,11 @@ of a scheme document, the placeholder paragraph of a journal entry, or the
 whole of a fragment. The heading stays luria's — it is derived from the
 title — so a body that opens with one has it dropped rather than doubled.
 
+`--title`, `--summary`, `--status` and `--body` are filed exactly as typed,
+so `--title "One, two"` needs only the quotes the shell needs. A comma
+makes a list in `--tags` and in a scheme's own declared fields, whose values
+are read as lists or literals.
+
 `--draft FILE` files what a tool wrote instead of flags: one draft object
 (`{"scheme": "ADR", "title": …, "tags": […], "summary": …,
 "influenced_by": […], "body": …}`) or a `luria-drafts` document holding several
@@ -361,7 +366,8 @@ The contract, in two halves.
   `Active` with one) or undeclared in the scheme's vocabulary; a missing
   field the scheme `requires`, or one its `required_when` demands at the
   status the document is at; a field written where its `forbidden_when`
-  forbids it; a `title:` disagreeing with the body heading
+  forbids it; a `title:` disagreeing with the body heading,
+  or citing a code (in backticks it is a mention and passes)
 - a constraint the scheme declares, broken: tag-group rules
   (`exactly-one`, `at-most-one`, `excluded_by`), a field group's
   `at-least-one`, a value outside a closed vocabulary, a reference field
