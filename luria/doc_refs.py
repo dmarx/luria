@@ -881,11 +881,8 @@ def upgrade_legacy_spellings() -> list[Path]:
     rare prose that quotes a code — not a licence to repeat it in a command
     that runs long after the quotation was written deliberately.
 
-    The cost is that a quoted spelling is reported with no remedy, which is how
-    a warning class becomes wallpaper. That is the status quo rather than a
-    regression, and the fix for it is a `legacy-ok:` directive (#314) — an
-    acknowledgement, which is what the record already uses everywhere a check
-    is right to see something a fixer is right to leave.
+    A quoted spelling is cleared with a `legacy-ok:` directive instead (#314),
+    and one acknowledged that way is left here too, in a code span or not.
 
     `formerly:` is skipped for the reason `legacy_spellings()` skips it — that
     block is the alias record rather than a citation, and rewriting it would
@@ -910,6 +907,8 @@ def upgrade_legacy_spellings() -> list[Path]:
         keep = (_fence_spans(text) + _code_span_spans(text)
                 + [m.span() for m in
                    re.finditer(r"^formerly:(?:\n- .*)*", text, re.MULTILINE)])
+        oks = _legacy_oks(path, text)
+        keep += [d.span for d in oks]
         edits: list[tuple[int, int, str]] = []
         for scheme in cfg.schemes.values():
             # The temp pattern opens with the prefix and its hyphen.
@@ -919,6 +918,10 @@ def upgrade_legacy_spellings() -> list[Path]:
             live = None
             for m in scheme.temp_pattern.finditer(text):
                 if any(a <= m.start() < b for a, b in keep):
+                    continue
+                if any(m.group(0) in d.args
+                       and d.covers(text.count("\n", 0, m.start()) + 1)
+                       for d in oks):
                     continue
                 tail = m.group("tail")
                 if live is None:
@@ -938,7 +941,23 @@ def upgrade_legacy_spellings() -> list[Path]:
     return changed
 
 
+LEGACY_OK = "legacy-ok"
+
+
+def _legacy_oks(path: Path, text: str) -> list:
+    """The file's `legacy-ok:` directives. Their own text spells the old code,
+    so a caller skips their spans as well as what they cover (#314)."""
+    from . import directives
+    return (directives.find(path, text, {LEGACY_OK})
+            if LEGACY_OK in text else [])
+
+
 def legacy_spellings() -> list[str]:
+    """The unacknowledged rows of `legacy_findings`."""
+    return legacy_findings()[0]
+
+
+def legacy_findings() -> tuple[list[str], list[str]]:
     """Every citation still written in a concretized code's old spelling —
     `path:line CODE → CODE-NOW` — across the docs and the configured code
     globs (ADR-040's rung-1 warning class, `legacy-spellings`).
@@ -954,20 +973,26 @@ def legacy_spellings() -> list[str]:
     row here means an in-flight branch merged after a concretization pass
     (#309), and `luria repair` upgrades it — every shape but a quotation in a
     code span or a fenced block, which stays quoted and is acknowledged
-    instead (`upgrade_legacy_spellings`, #312; the directive, #314)."""
-    from . import bindings
+    instead (`upgrade_legacy_spellings`, #312; the directive, #314).
+
+    Second, the `legacy-ok:` directives that acknowledge nothing."""
+    from . import bindings, directives
     cfg = current()
     files = bindings.files("legacy-spellings")
     known: dict[tuple[str, str], int | None] = {}
     rows: list[str] = []
+    stale: list[str] = []
     seen: set[Path] = set()
     for path in files:
         if path in seen:
             continue
         seen.add(path)
         text = path.read_text(encoding="utf-8")
-        if "-tmp" not in text:          # no temporary spelling at all
+        # No temporary spelling at all, and no directive about one.
+        if "-tmp" not in text and LEGACY_OK not in text:
             continue
+        oks = _legacy_oks(path, text)
+        used: set[tuple[tuple[int, int], str]] = set()
         # The `formerly:` block is where an old spelling is SUPPOSED to
         # persist — it is the alias record, not a citation.
         formerly = [m.span() for m in
@@ -991,10 +1016,24 @@ def legacy_spellings() -> list[str]:
                 number = known[key]
                 if number is None:
                     continue
+                if any(d.span[0] <= m.start() < d.span[1] for d in oks):
+                    continue
                 line = text.count("\n", 0, m.start()) + 1
+                acks = [d for d in oks
+                        if d.covers(line) and m.group(0) in d.args]
+                if acks:
+                    used.update((d.span, m.group(0)) for d in acks)
+                    continue
                 rows.append(f"{cfg.rel(path)}:{line} {m.group(0)} → "
                             f"{scheme.code(number)}")
-    return sorted(rows)
+        for d in oks:
+            idle = [a for a in d.args if (d.span, a) not in used]
+            problem = directives.problems(d) or (
+                f"`{LEGACY_OK}: {', '.join(idle)}` matches no old spelling"
+                if idle else None)
+            if problem:
+                stale.append(f"{cfg.rel(path)}:{d.line}: {problem}")
+    return sorted(rows), stale
 
 
 def alias_number(scheme, tail: str) -> int | None:

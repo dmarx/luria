@@ -841,13 +841,13 @@ def status_sections(quick: bool = False
     # (ADR-040, ADR-049). The in-tree steady state is zero — the
     # concretizer's sweep is full — so a row here means an in-flight branch
     # merged after a concretization pass, and the remedy is mechanical.
-    legacy = doc_refs.legacy_spellings()
+    legacy, stale_legacy = doc_refs.legacy_findings()
     if legacy:
         sections.append((
             "legacy-spellings",
             f"{len(legacy)} citation(s) in a concretized code's old spelling "
             "(`luria repair` upgrades them; one quoted in a code span or a "
-            "fenced block stays quoted)", legacy))
+            "fenced block stays quoted, and `legacy-ok:` acknowledges it)", legacy))
 
     # A code a line wrap split at its hyphen: invisible to every other scan,
     # so never linked, checked or renumbered. Rejoined only when the joined
@@ -1025,7 +1025,7 @@ def status_sections(quick: bool = False
 
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
-        + stale_targets + pins.flag_problems() + shaped.stale \
+        + stale_targets + stale_legacy + pins.flag_problems() + shaped.stale \
         + uncovered.stale \
         + [line for r in found_by_extensions for line in r.stale]
     # `unexempt:` and `unlinted` govern the bare-reference check, so they
