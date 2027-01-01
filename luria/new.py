@@ -188,22 +188,14 @@ def _mint_tail(scheme) -> str:
 
 
 def _refuse_code_in_title(title: str | None) -> None:
-    """A title may not cite a code. The repair links the code where the
-    title is repeated as the body heading and leaves `title:` itself bare,
-    so the two stop agreeing and the lint fails on the first repair — a
-    trap that caught the same filer twice in one night. A code in backticks
-    is a mention and passes; so does a word that only looks like a code,
-    since only this project's schemes and remotes count."""
-    if not title:
-        return
-    from .doc_refs import find_refs
-    cited = [r.describe() for r in find_refs(title)]
-    if cited:
+    """Refuse at filing what `lint.check_title` reports later (ADR-tmply5ui)."""
+    from .doc_refs import codes_in_title
+    if title and (cited := codes_in_title(title)):
         raise SystemExit(
-            f"luria new: the title cites {', '.join(cited)} — a title may not "
-            "cite a code, because the repair links it in the heading and not "
-            "in `title:`, and the lint then finds them disagreeing. Name it "
+            f"luria new: the title cites {', '.join(cited)} — a code is an "
+            "address that may change, so a title does not carry one. Say it "
             "in words, or put it in backticks as a mention.")
+
 
 def new_scheme_doc(scheme, fields: dict[str, str],
                    allocate: str | None = None) -> Path:
