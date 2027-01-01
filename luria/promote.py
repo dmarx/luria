@@ -365,7 +365,9 @@ def _file_documents(p: Promotion) -> None:
         if blurb:
             values["summary"] = blurb
         scheme = current().schemes[p.prefix]
-        new_scheme_doc(scheme, values)
+        # Numbered here whatever the scheme's mode: the scheme is new, so no
+        # other branch claims its numbers, and the vocabulary's order is kept.
+        new_scheme_doc(scheme, values, allocate="filing")
 
 
 def _rewrite(path: Path, field: str, many: bool,

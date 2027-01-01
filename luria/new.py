@@ -205,9 +205,12 @@ def _refuse_code_in_title(title: str | None) -> None:
             "in `title:`, and the lint then finds them disagreeing. Name it "
             "in words, or put it in backticks as a mention.")
 
-def new_scheme_doc(scheme, fields: dict[str, str]) -> Path:
+def new_scheme_doc(scheme, fields: dict[str, str],
+                   allocate: str | None = None) -> Path:
+    """File one document. `allocate` overrides the scheme's own mode, for a
+    caller that fills a whole scheme at once (`luria promote`)."""
     _refuse_code_in_title(fields.get("title"))
-    if scheme.allocate == "merge":
+    if (allocate or scheme.allocate) == "merge":
         # Merge-allocated schemes don't claim a number from a branch — that
         # claim is what collides (ADR-049). The code is temporary, and
         # `luria concretize` assigns the real number where merges serialize.

@@ -168,9 +168,17 @@ def test_concretize_rewrites_history_too(merge_project):
     assert "Today we filed ADR-" in text
 
 
-def test_filing_allocation_is_untouched(project):
-    """The default dial: a scheme without `allocate = "merge"` still numbers
-    at creation, exactly as before."""
+def test_a_scheme_that_names_no_mode_allocates_at_merge(project):
+    cfg = project / "luria.yaml"
+    cfg.write_text(cfg.read_text().replace("allocate: filing", ""))
+    config.reset()
+    path = new.new_entry("adr", {"title": "Numbered later"}, None)
+    assert re.fullmatch(r"ADR-tmp[0-9a-z]{5}\.md", path.name)
+    assert "\nnumber:" not in path.read_text()
+
+
+def test_filing_allocation_numbers_at_creation(project):
+    """The other dial: a scheme with `allocate: filing` numbers on the spot."""
     (project / "record" / "decisions.d").mkdir(parents=True, exist_ok=True)
     path = new.new_entry("adr", {"title": "Numbered on the spot"}, None)
     assert path.name == "ADR-001.md"

@@ -50,6 +50,7 @@ def project(tmp_path, monkeypatch):
         schemes:
           ADR:
             dir: record/decisions.d
+            allocate: filing
             axis: tags
             fields:
               status:

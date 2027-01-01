@@ -69,7 +69,7 @@ TEMPLATE = _template_dir()
 GENERIC_TEMPLATE = """\
 ---
 # Copy this file to {PREFIX}-NNN.md — or run `luria new {prefix}`, which
-# computes the next free number and stamps the date. The filename is the code
+# assigns the code and stamps the date. The filename is the code
 # and nothing else; the title lives in `title:`, where correcting it costs an
 # edit rather than a rename plus every inbound link (LU-ADR-013).
 

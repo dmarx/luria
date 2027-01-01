@@ -998,16 +998,16 @@ class Scheme:
     # `tests/test_examples.py::test_every_example_stages_its_own_site` asserts
     # against by name.
     cite: str = "view"
-    # When this scheme's numbers are assigned (ADR-049). "filing" is today's
-    # behaviour: `luria new` takes the next free number on the spot — right
-    # for a single-writer record, and a distributed claim on a global counter
-    # the moment branches are concurrent. "merge" issues a temporary code
+    # When this scheme's numbers are assigned (ADR-049). "merge", the default
+    # (ADR-tmpnirkz), has `luria new` issue a temporary code
     # unresolved-ok: ADR-tmp47fje — ADR-049's example of the shape
-    # instead (`ADR-tmp47fje`, visibly provisional and never a number), and
+    # (`ADR-tmp47fje`, visibly provisional and never a number), and
     # `luria concretize` — run wherever merges serialize — assigns the real
     # numbers in merge order and records each temporary code as a permanent
-    # `aka:` alias.
-    allocate: str = "filing"
+    # `formerly:` alias. "filing" takes the next free number on the spot:
+    # right for a single-writer record, and a distributed claim on a global
+    # counter the moment branches are concurrent.
+    allocate: str = "merge"
     # Whether a title in this scheme must avoid `lint.narrow_terms`.
     # False everywhere by default, including for the shipped ADR scheme: a
     # decision is *about* something specific and naming it is correct. A
@@ -4150,7 +4150,7 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             influence=str(spec.get("influence", "") or ""),
             render=spec.get("render", ""),
             output=root / spec["output"] if spec.get("output") else None,
-            allocate=spec.get("allocate", "filing"),
+            allocate=spec.get("allocate", "merge"),
             cite=_cite(prefix, spec),
             alias=_alias_template(prefix, spec.get("alias", "")),
             titles_generalize=bool(spec.get("titles_generalize", False)),

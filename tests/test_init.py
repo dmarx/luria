@@ -31,6 +31,7 @@ issue_url: https://github.com/acme/team/issues/{n}
 schemes:
   RFC:
     dir: record/rfcs.d
+    allocate: filing
     fields:
       status:
         vocabulary: statuses
