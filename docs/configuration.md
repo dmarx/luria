@@ -248,11 +248,14 @@ would say nothing.
 
 The same table, for a field that carries no vocabulary: its type is "any
 truthy value" and what it adds over a `requires` entry is when the
-requirement applies.
+requirement applies. A `blurb` alone is a declaration too: the record
+description lists the field as optional and says what it is for, and nothing
+checks it.
 
 A field declared in the `fields` table that carries no vocabulary —
 its type is "any truthy value", the same as a `requires` entry, and what
-it adds is when the requirement applies.
+it adds is when the requirement applies. With only a `label` or `blurb`
+it is described and nothing checks it (#319).
 
 | key | type | default |
 |---|---|---|
