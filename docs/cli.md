@@ -481,7 +481,10 @@ wrote 1 directive(s)
 
 `--scope` is `line` (one directive per citation, the default) or `file`
 (one per file); `--until` gives the directive an expiry, after which every
-check behaves as though it had never been written. The directive syntax
+check behaves as though it had never been written. A citation in frontmatter
+gets a `#` comment above its field. One inside a docstring or a fenced block
+has nowhere a comment would be read, so `ack` names it and leaves it alone;
+`--scope file` covers it. The directive syntax
 itself is in [comment directives](directives.md).
 
 ## luria collect

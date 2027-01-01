@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [January 2027](2027-01.md)
 
+- [1 Jan 21:20 — ack asks the parser whether its comment is one](2027-01.md#ack-asks-the-parser-whether-its-comment-is-one)
 - [1 Jan 21:19 — The shape of luria.yaml is checked first](2027-01.md#the-shape-of-luriayaml-is-checked-first)
 - [1 Jan 21:19 — The scaffold stops offering what nobody may fill in](2027-01.md#the-scaffold-stops-offering-what-nobody-may-fill-in)
 - [1 Jan 19:13 — The linked heading was a symptom of the title](2027-01.md#the-linked-heading-was-a-symptom-of-the-title)
@@ -15,11 +16,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-232 entries across 6 books, newest first.
+233 entries across 6 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2027-01](2027-01.md) | 6 | 2027-01-01 | 2027-01-01 |
+| [2027-01](2027-01.md) | 7 | 2027-01-01 | 2027-01-01 |
 | [2026-12](2026-12.md) | 62 | 2026-12-05 | 2026-12-31 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
