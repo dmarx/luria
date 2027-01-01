@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [January 2027](2027-01.md)
 
+- [1 Jan 21:19 — The shape of luria.yaml is checked first](2027-01.md#the-shape-of-luriayaml-is-checked-first)
 - [1 Jan 19:13 — The linked heading was a symptom of the title](2027-01.md#the-linked-heading-was-a-symptom-of-the-title)
 - [1 Jan 19:11 — views.yaml joins a role by default](2027-01.md#viewsyaml-joins-a-role-by-default)
 - [1 Jan 19:08 — A title with a comma, filed as typed](2027-01.md#a-title-with-a-comma-filed-as-typed)
@@ -13,11 +14,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-230 entries across 6 books, newest first.
+231 entries across 6 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2027-01](2027-01.md) | 4 | 2027-01-01 | 2027-01-01 |
+| [2027-01](2027-01.md) | 5 | 2027-01-01 | 2027-01-01 |
 | [2026-12](2026-12.md) | 62 | 2026-12-05 | 2026-12-31 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
