@@ -50,9 +50,9 @@ from . import writes
 # and the two shapes cover every file a record scans. A `.js` or `.rs` file
 # takes `#` wrongly — but a role naming one is a project whose config
 # says so, and this fails visibly rather than writing a directive that parses
-# as nothing.
-def _comment(path: Path, body: str) -> str:
-    if path.suffix.lower() in (".md", ".markdown", ".html"):
+# as nothing. Frontmatter is YAML whatever the file, so it takes `#`.
+def _comment(path: Path, body: str, yaml: bool = False) -> str:
+    if not yaml and path.suffix.lower() in (".md", ".markdown", ".html"):
         return f"<!-- {body} -->"
     return f"# {body}"
 
@@ -68,12 +68,49 @@ def _file_scope_line(rows: list[str]) -> int:
     frontmatter, it is the document's first line and the frontmatter is gone.
     The scope is the whole file either way, so the directive loses nothing by
     sitting one block lower."""
+    if (fence := _fence_end(rows)):
+        return fence + 1
+    # A shebang is one only on the first line, and a coding line only on the
+    # first two.
+    at = 1
+    if rows and rows[0].startswith("#!"):
+        at = 2
+    if at <= len(rows) and re.match(r"#.*coding[:=]", rows[at - 1]):
+        at += 1
+    return at
+
+
+def _fence_end(rows: list[str]) -> int:
+    """The line closing the frontmatter, or 0 where there is none: no opening
+    fence, or one never closed, which is prose."""
     if not rows or rows[0].rstrip("\n") != "---":
-        return 1
-    for i, row in enumerate(rows[1:], start=2):
-        if row.rstrip("\n") == "---":
-            return i + 1
-    return 1                    # an unterminated fence: treat it as prose
+        return 0
+    return next((i for i, row in enumerate(rows[1:], start=2)
+                 if row.rstrip("\n") == "---"), 0)
+
+
+def _line_scope_line(rows: list[str], cited: int) -> int:
+    """Where a line-scoped directive for the citation on line `cited` goes:
+    the line above it, or in frontmatter the line above the key whose value
+    holds it. Inside the value a comment is text (#321), and one above the
+    key governs the whole entry."""
+    if cited < _fence_end(rows):
+        while cited > 2 and not re.match(r"[^\s#-][^:]*:", rows[cited - 1]):
+            cited -= 1
+    return cited
+
+
+def _acknowledges(path: Path, rows: list[str], name: str, at: int,
+                  cited: list[int]) -> bool:
+    """Whether the directive just written on line `at` is read as one and
+    reaches each cited line. A comment marker inside a docstring or a fenced
+    block is text, and acknowledges nothing (#320); asking the parser that
+    will read it is the one test that cannot disagree with it."""
+    text = "".join(rows)
+    found = [*directives.find(path, text, {name}),
+             *directives.find_expired(path, text, {name})]
+    return any(d.line == at and all(d.covers(n) for n in cited)
+               for d in found)
 
 
 def plan(code: str, docs=None, result=None) -> tuple[str, list[ref_status.Citation], str]:
@@ -118,7 +155,10 @@ def write(code: str, reason: str, scope: str = "line",
     where an acknowledgement belongs: it is a claim about *that* sentence.
     `file` writes one per file instead, at the top, for a page whose whole
     subject is the retired thing — the blunt tool, and the report counts it as
-    such."""
+    such.
+
+    A site where a comment would not be read as one is refused by name, after
+    the others are written."""
     if scope not in ("line", "file"):
         raise SystemExit(f"luria ack: unknown scope {scope!r} — "
                          f"write `line` or `file`")
@@ -136,17 +176,37 @@ def write(code: str, reason: str, scope: str = "line",
     by_file: dict[Path, list[int]] = {}
     for c in sites:
         by_file.setdefault(c.path, []).append(c.line)
+    refused = []
     for path, lines in by_file.items():
         text = path.read_text(encoding="utf-8")
         rows = text.splitlines(keepends=True)
-        at = ([_file_scope_line(rows)] if scope == "file"
-              else sorted(set(lines), reverse=True))
-        for line in at:
-            indent = (_indent_of(rows[line - 1])
-                      if scope == "line" and line <= len(rows) else "")
-            rows.insert(line - 1, indent + _comment(path, body) + "\n")
-            written.append(f"{cfg.rel(path)}:{line}")
-        writes.write_text(path, "".join(rows))
+        fence = _fence_end(rows)
+        places: dict[int, list[int]] = {}
+        for line in sorted(set(lines)):
+            at = (_file_scope_line(rows) if scope == "file"
+                  else _line_scope_line(rows, line))
+            places.setdefault(at, []).append(line)
+        for at, cited in sorted(places.items(), reverse=True):
+            indent = (_indent_of(rows[at - 1])
+                      if scope == "line" and at <= len(rows) else "")
+            comment = _comment(path, body, yaml=at < fence)
+            tried = [*rows[:at - 1], f"{indent}{comment}\n", *rows[at - 1:]]
+            if _acknowledges(path, tried, name, at, [n + 1 for n in cited]):
+                rows = tried
+                written.append(f"{cfg.rel(path)}:{at}")
+            else:
+                refused += [f"{cfg.rel(path)}:{n}" for n in cited]
+        if (after := "".join(rows)) != text:
+            writes.write_text(path, after)
+    if refused:
+        raise SystemExit(
+            f"luria ack: no comment can go above the citation of {code} at "
+            f"{', '.join(refused)} — it is inside a string or a code block, "
+            f"where a comment is text and acknowledges nothing. Use `--scope "
+            f"file`, or write `{name}-block:` above the definition or block "
+            f"that holds it."
+            + (f" Acknowledged the rest: {', '.join(written)}."
+               if written else ""))
     return written
 
 
