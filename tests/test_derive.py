@@ -386,3 +386,39 @@ def test_a_template_reading_nothing_is_refused(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, DERIVED.replace("'{tags[0]}'", "constant"))
     with pytest.raises(ValueError, match="reads no field"):
         config.current()
+
+
+FORM = """---
+status: Active
+title: 'A placeholder'
+# The first tag.
+primary_topic: optimizers
+tags:
+- stability
+---
+
+# LIT-NNN: A placeholder
+
+primary_topic: a line of prose, which stays.
+"""
+
+
+def test_the_scaffold_drops_one_the_form_carries(tmp_path, monkeypatch):
+    """A form that writes a derived field made every document filed from it
+    start in violation, on a line the filer never typed (#235)."""
+    root = project(tmp_path, monkeypatch)
+    write(root, "record/literature.d/_template.md", FORM)
+    path = new.new_entry("lit", {"title": "Filed"}, None)
+    head, body = path.read_text().split("\n---\n", 1)
+    assert "primary_topic:" not in head
+    assert "# The first tag." in head, "the form's comment is the author's"
+    assert "primary_topic: a line of prose, which stays." in body
+    assert findings(root, path) == []
+
+
+def test_a_form_without_one_leaves_the_body_alone(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    write(root, "record/literature.d/_template.md",
+          FORM.replace("primary_topic: optimizers\n", ""))
+    path = new.new_entry("lit", {"title": "Filed"}, None)
+    assert "primary_topic: a line of prose, which stays." in path.read_text()

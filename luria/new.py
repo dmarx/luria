@@ -135,9 +135,11 @@ def _sub_line(text: str, field: str, value, many: bool = False) -> str:
 
 def _drop_field(text: str, field: str) -> str:
     """Remove a frontmatter field and its continuation lines — the block
-    `_sub_line` would have replaced — leaving the comment above it."""
+    `_sub_line` would have replaced — leaving the comment above it. A line of
+    the body that looks like the field is prose, and stays."""
+    end = text.find("\n---\n", 3) + 1 if text.startswith("---\n") else 0
     pattern = re.compile(rf"^{field}:.*(?:\n(?:  |- ).*)*\n", re.MULTILINE)
-    return pattern.sub("", text, count=1)
+    return pattern.sub("", text[:end], count=1) + text[end:]
 
 
 def _append_field(text: str, block: str) -> str:
@@ -248,6 +250,14 @@ def new_scheme_doc(scheme, fields: dict[str, str],
     for field in PROSE_KEYS:
         if field not in fields:
             text = _drop_field(text, field)
+    # A derived field is filled from another one, so a line for it in the
+    # form is one nobody may fill in, and the lint rejects the document that
+    # carries it (#235). `declared_fields` offers no flag for the same reason.
+    from .contract import for_scheme
+    contract = for_scheme(scheme)
+    for field in contract.fields:
+        if contract.derivation(field.name) is not None:
+            text = _drop_field(text, field.name)
 
     # Identity written into the document, not left to the filename (#219).
     # Only for a scheme that allocates on filing: a merge-allocated one has

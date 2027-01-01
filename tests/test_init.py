@@ -66,10 +66,14 @@ def test_a_fresh_default_init_lints_clean(tmp_path, monkeypatch, capsys):
     caught two template defects the day it was first automated — a bare
     LU-ADR-048 and a bare DP-1, both invisible until scheme-driven reference
     detection existed — so it stays as the guard for that whole class."""
-    from luria import lint
+    from luria import ack, lint
     init.run(into=str(tmp_path))
     repoint(tmp_path, monkeypatch)
     lint.run()                            # raises SystemExit on any violation
+    capsys.readouterr()
+    ack.run()                             # the whole scan, workflows included
+    assert "nothing to acknowledge" in capsys.readouterr().out, \
+        "a scaffolded file cites luria's own decisions with the LU- prefix"
 
 
 def test_init_config_scaffolds_the_declared_shape(tmp_path, monkeypatch):

@@ -63,7 +63,7 @@ on:
     # A run started by hand does what a push or the schedule does, so a
     # stranded push run (an Actions outage, 2026-12-07) can be replaced.
     # The docs jobs run on the default branch only, where codes are
-    # concretized (ADR-049); collecting commits too, so it is asked for.
+    # concretized (LU-ADR-049); collecting commits too, so it is asked for.
     inputs:
       docs:
         description: "Repair, regenerate and lint, as a push to the default branch does"
