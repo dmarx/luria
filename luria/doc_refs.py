@@ -1155,6 +1155,28 @@ def _frontmatter_survives(old: str, new: str) -> bool:
                str(before.get(k, "")) for k in PROSE_KEYS)
 
 
+def codes_in_title(title: str) -> list[str]:
+    """The codes `title` cites, this project's and its remotes'. A code is
+    how an address is displayed today, and may change, so a title does not
+    carry one (ADR-tmply5ui). In backticks it is a mention and passes; an issue
+    number is not a code."""
+    return [r.text for r in find_refs(title)
+            if r.kind in ("scheme", "remote")]
+
+
+_ANY_HEADING_RE = re.compile(r"^#+ .*$", re.MULTILINE)
+
+
+def _title_heading(text: str) -> tuple[int, int] | None:
+    """The H1 that repeats a document's `title:`: the first heading, when it
+    is a level-one one under frontmatter."""
+    fm = _frontmatter_span(text)
+    if not fm:
+        return None
+    heading = _ANY_HEADING_RE.search(text, fm[1])
+    return heading.span() if heading and heading[0].startswith("# ") else None
+
+
 def rewritable_refs(text: str, source: Path, adrs: dict[int, Path],
                     anchors: dict[int, str]) -> list[Ref]:
     """The references `linkify` will actually turn into links — what the linter
@@ -1163,6 +1185,10 @@ def rewritable_refs(text: str, source: Path, adrs: dict[int, Path],
         return []
     refs = [r for r in find_refs(text, source)
             if resolve(r, source, adrs, anchors, text) is not None]
+    # The H1 is a copy of `title:`, which is never linked: a link in the
+    # copy alone is what made the two disagree (#393).
+    if (h1 := _title_heading(text)) is not None:
+        refs = [r for r in refs if not h1[0] <= r.start < h1[1]]
     spans = prose_spans(text)
     if not spans or not any(in_prose(spans, r.start) for r in refs):
         return refs

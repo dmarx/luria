@@ -526,9 +526,8 @@ def test_the_flags_a_kind_takes_still_work(project, capsys):
 
 
 # ── A code in a title (#402's follow-up) ──────────────────────────────────
-# The repair links a code in the body heading and leaves the `title:` bare,
-# so a title that cites a code scaffolds a document the title-matches-heading
-# lint rejects after the first repair. Refused at the door instead.
+# A code is an address that may change, so a title does not carry one
+# (ADR-tmply5ui). Refused at the door, before the lint reports it.
 
 def _adr_template(project):
     scheme = current().schemes["ADR"]

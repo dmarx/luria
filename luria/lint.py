@@ -164,6 +164,14 @@ def check_title(errors: list[str], rel: str, meta: dict, body: str) -> None:
     if not title:
         errors.append(f"{rel}: no `title:` in frontmatter (see ADR-013)")
         return
+    # A code is an address that may change (ADR-tmply5ui). Reported alone: a
+    # heading that was linked by an earlier repair disagrees because of it.
+    if cited := doc_refs.codes_in_title(title):
+        errors.append(
+            f"{rel}: the title cites {', '.join(cited)} — a code is an "
+            f"address that may change, so say it in words in `title:` and "
+            f"the heading, or put it in backticks as a mention")
+        return
     first = next((ln for ln in body.splitlines() if ln.startswith("#")), "")
     # `# CODE: Title` and `# Title` both agree with `title: Title` (#405): the
     # property guarded is the agreement, not the prefix. Only the document's
