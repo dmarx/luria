@@ -164,7 +164,7 @@ def check_title(errors: list[str], rel: str, meta: dict, body: str) -> None:
     if not title:
         errors.append(f"{rel}: no `title:` in frontmatter (see ADR-013)")
         return
-    # A code is an address that may change (ADR-tmply5ui). Reported alone: a
+    # A code is an address that may change (ADR-190). Reported alone: a
     # heading that was linked by an earlier repair disagrees because of it.
     if cited := doc_refs.codes_in_title(title):
         errors.append(

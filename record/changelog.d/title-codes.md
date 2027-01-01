@@ -3,7 +3,7 @@
 - `luria lint` fails a scheme document whose `title:` cites a code, this
   project's or a remote's. Reword the title and its heading, or put the code in
   backticks if it is only mentioned; cite it in the body or a reference field.
-  Journal titles are not checked ([ADR-tmply5ui](record/decisions.d/ADR-tmply5ui.md), [#393](https://github.com/dmarx/luria/issues/393)).
+  Journal titles are not checked ([ADR-190](record/decisions.d/ADR-190.md), [#393](https://github.com/dmarx/luria/issues/393)).
 
 ### Fixed
 

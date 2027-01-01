@@ -1158,7 +1158,7 @@ def _frontmatter_survives(old: str, new: str) -> bool:
 def codes_in_title(title: str) -> list[str]:
     """The codes `title` cites, this project's and its remotes'. A code is
     how an address is displayed today, and may change, so a title does not
-    carry one (ADR-tmply5ui). In backticks it is a mention and passes; an issue
+    carry one (ADR-190). In backticks it is a mention and passes; an issue
     number is not a code."""
     return [r.text for r in find_refs(title)
             if r.kind in ("scheme", "remote")]

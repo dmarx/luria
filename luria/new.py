@@ -188,7 +188,7 @@ def _mint_tail(scheme) -> str:
 
 
 def _refuse_code_in_title(title: str | None) -> None:
-    """Refuse at filing what `lint.check_title` reports later (ADR-tmply5ui)."""
+    """Refuse at filing what `lint.check_title` reports later (ADR-190)."""
     from .doc_refs import codes_in_title
     if title and (cited := codes_in_title(title)):
         raise SystemExit(
