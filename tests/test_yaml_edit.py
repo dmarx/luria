@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from luria import yaml_edit
@@ -162,3 +163,45 @@ def test_deleting_a_key_after_a_nested_mapping_keeps_its_comment():
     out = yaml_edit.dump(doc)
     assert "# About alias." in out and "render" not in out
     assert yaml_edit.load(out) == {"a": {"fields": {"f": 1}, "alias": "y"}}
+
+
+# ── The file keeps its own indentation (#523) ─────────────────────────────
+
+STYLES = {
+    "flush lists": "a:\n- x\n- y\nb:\n  c: 1\n  d:\n  - z\n",
+    "indented lists": "a:\n  - x\n  - y\nb:\n  c: 1\n  d:\n    - z\n",
+    "four spaces": "a:\n    - x\n    - y\nb:\n    c: 1\n    d:\n        - z\n",
+    "four spaces, flush lists": "a:\n- x\nb:\n    c: 1\n    d:\n    - z\n",
+    "mappings in a list": "a:\n  - b: 1\n    c: 2\n  - b: 3\n    c: 4\n",
+    "a wide dash": "a:\n-   x\n-   y\n",
+    "a flow list and a comment": "# top\na: [x, y]\nb:\n    c: 1  # why\n",
+}
+
+
+@pytest.mark.parametrize("text", STYLES.values(), ids=STYLES)
+def test_a_document_written_in_one_style_round_trips(text):
+    assert yaml_edit.dump(yaml_edit.load(text)) == text
+
+
+@pytest.mark.parametrize("style", ["indented lists", "four spaces"])
+def test_an_edit_touches_only_its_own_line(style):
+    text = STYLES[style]
+    data = yaml_edit.load(text)
+    yaml_edit.delete(data["b"], "c")
+    assert yaml_edit.dump(data) == "".join(
+        line for line in text.splitlines(keepends=True) if "c: 1" not in line)
+
+
+def test_a_new_entry_is_written_in_the_file_s_style():
+    data = yaml_edit.load(STYLES["four spaces"])
+    yaml_edit.merge_into(data, {"e": {"f": ["g"]}})
+    assert yaml_edit.dump(data).endswith("e:\n    f:\n        - g\n")
+
+
+def test_a_mixed_file_takes_the_style_it_uses_most():
+    text = "a:\n    b: 1\nc:\n    d: 1\ne:\n  f: 1\n"
+    assert yaml_edit.dump(yaml_edit.load(text)) == text.replace("  f", "    f").replace("      f", "    f")
+
+
+def test_an_empty_document_still_loads_and_dumps():
+    assert yaml_edit.dump(yaml_edit.load("")) == "{}\n"
