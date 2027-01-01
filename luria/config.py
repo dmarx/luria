@@ -236,6 +236,10 @@ DEFAULTS: dict = {
         # What `undescribed-fields` excuses, each with its reason: a key per
         # thing — `SCHEME.field`, a vocabulary's name, `vocabulary.value`.
         "describe_ok": {},
+        # Globs, from the repository root, whose stamped pages are not
+        # reported as left behind (`stamps.py`, #531): a committed copy of a
+        # generated page, kept to be looked at.
+        "stamps_exclude": [],
     },
     # The standing values of `luria repair`'s flags (ADR-138). A flag
     # only on the command line is one the CI repair never passes, so a record
@@ -2838,6 +2842,7 @@ class Config:
     # which costs the whole report its credibility (DP-1).
     mute: tuple[str, ...]               # warning classes suppressed entirely
     narrow_terms: tuple[str, ...]       # this project's nouns (narrow-titles)
+    stamps_exclude: tuple[str, ...]     # globs `stamps.check` passes over
     # Components this record opts into, name → their own settings, which
     # core passes through unread (`luria/extensions.py`).
     extensions: dict[str, dict]
@@ -3326,6 +3331,7 @@ def _load(root: Path | None, text: str | None,
         baseline={str(k): int(v) for k, v in raw["lint"]["baseline"].items()},
         mute=tuple(raw["lint"]["mute"]),
         narrow_terms=tuple(raw["lint"].get("narrow_terms", [])),
+        stamps_exclude=_stamps_exclude(raw["lint"]["stamps_exclude"]),
         extensions=_extensions(raw),
         divergent_relations=_divergent(raw["lint"].get("divergent_relations")),
         **_describe(raw["lint"]),
@@ -3716,6 +3722,16 @@ def _reliance(raw, schemes: dict) -> tuple[str, ...]:
             f"field any scheme declares (declared: "
             f"{', '.join(sorted(declared)) or 'none'})")
     return tuple(dict.fromkeys(str(f) for f in fields))
+
+
+def _stamps_exclude(raw) -> tuple[str, ...]:
+    """`lint.stamps_exclude` as globs. A bare string would be read as one
+    glob per letter, and `*` among them would switch the check off."""
+    if not (isinstance(raw, list)
+            and all(isinstance(g, str) and g.strip() for g in raw)):
+        raise ValueError(f"luria.yaml: lint.stamps_exclude: {raw!r} is not a "
+                         f"list of globs — write `[previews/**]`")
+    return tuple(raw)
 
 
 def _load_bearing(raw, reliance: tuple[str, ...]) -> int | None:
