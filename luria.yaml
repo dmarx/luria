@@ -262,6 +262,8 @@ roles:
     # on main and left `luria-sources` citing one by its temporary code.
     - extensions/**/*.py
     - extensions/**/*.md
+    # Its blurbs and comments cite decisions (#510).
+    - views.yaml
     # Code cites the record, so its references are checked; its links are
     # not, since the templates' relative links resolve in the project
     # `luria init` writes, not here (ADR-182).
