@@ -22,10 +22,12 @@ from __future__ import annotations
 
 import io
 import json
+from collections import Counter
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, NamedTuple
 
 from ruamel.yaml import YAML
+from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 
 def _rt() -> YAML:
@@ -39,14 +41,62 @@ def _rt() -> YAML:
     return yaml
 
 
+class Indent(NamedTuple):
+    """How a document is indented: a nested mapping's columns past its key,
+    a list's dash past its key, and an item's text past the dash."""
+    mapping: int = 2
+    dash: int = 0
+    item: int = 2
+
+
+#: Where `load` leaves the document's indentation for `dump` to find.
+_INDENT = "_luria_indent"
+
+
 def load(text: str) -> Any:
-    return _rt().load(text) or {}
+    data = _rt().load(text) or {}
+    if isinstance(data, CommentedMap):
+        setattr(data, _INDENT, indentation(data))
+    return data
 
 
 def dump(data: Any) -> str:
+    """The document as text, in the indentation it was loaded with (#523).
+    A file that mixes several comes out in the one it uses most, since the
+    emitter knows one for the whole document."""
+    style = getattr(data, _INDENT, Indent())
+    yaml = _rt()
+    yaml.indent(mapping=style.mapping, sequence=style.dash + style.item,
+                offset=style.dash)
     buf = io.StringIO()
-    _rt().dump(data, buf)
+    yaml.dump(data, buf)
     return buf.getvalue()
+
+
+def indentation(data: Any) -> Indent:
+    """The indentation `data` was written in, by majority of what it nests."""
+    seen: dict[str, Counter[int]] = {k: Counter() for k in Indent._fields}
+    stack = [data]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, CommentedSeq):
+            stack.extend(node)
+        if not isinstance(node, CommentedMap) or node.fa.flow_style():
+            continue
+        for key, value in node.items():
+            at_ = node.lc.data.get(key) if node.lc.data else None
+            stack.append(value)
+            if at_ is None or not value or getattr(
+                    value, "fa", None) is None or value.fa.flow_style():
+                continue
+            if isinstance(value, CommentedMap) and value.lc.data:
+                first = next(iter(value.lc.data.values()))
+                seen["mapping"][first[1] - at_[1]] += 1
+            elif isinstance(value, CommentedSeq) and value.lc.data:
+                dash = value.lc.col
+                seen["dash"][dash - at_[1]] += 1
+                seen["item"][value.lc.data[0][1] - dash] += 1
+    return Indent(**{k: n.most_common(1)[0][0] for k, n in seen.items() if n})
 
 
 def scalar(value: Any) -> str:
