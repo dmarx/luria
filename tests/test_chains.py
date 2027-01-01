@@ -136,6 +136,45 @@ def test_a_sibling_joins_the_chain_without_joining_the_spine(
     assert [d.code for d in line.alongside] == ["LIT-003"]
 
 
+def _lines() -> list[tuple[list[str], list[str]]]:
+    return [([d.code for d in ln.spine], [d.code for d in ln.alongside])
+            for ln in chains.walk()]
+
+
+def test_a_rival_from_another_line_shows_in_both_and_joins_neither(
+        tmp_path, monkeypatch):
+    """One comparison across two families used to fuse them into one section
+    under the wrong root (#210)."""
+    root = project(tmp_path, monkeypatch)
+    note(root, 1, "One line")
+    note(root, 2, "Its step", extends=["LIT-001"])
+    note(root, 3, "Another line")
+    note(root, 4, "Its step", extends=["LIT-003"], compared_against=["LIT-001"])
+    assert _lines() == [(["LIT-001", "LIT-002"], ["LIT-004"]),
+                        (["LIT-003", "LIT-004"], ["LIT-001"])]
+
+
+def test_a_rival_on_no_line_shows_in_each_it_is_compared_with(
+        tmp_path, monkeypatch):
+    """With what it is joined to off any line, which has no other place."""
+    root = project(tmp_path, monkeypatch)
+    note(root, 1, "One line")
+    note(root, 2, "Its step", extends=["LIT-001"])
+    note(root, 3, "Another line")
+    note(root, 4, "Its step", extends=["LIT-003"])
+    note(root, 5, "The rival", compared_against=["LIT-002", "LIT-003"])
+    note(root, 6, "The rival's rival", compared_against=["LIT-005"])
+    assert _lines() == [(["LIT-001", "LIT-002"], ["LIT-005", "LIT-006"]),
+                        (["LIT-003", "LIT-004"], ["LIT-005", "LIT-006"])]
+
+
+def test_a_rival_within_a_line_is_not_shown_again(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    note(root, 1, "The original")
+    note(root, 2, "Its step", extends=["LIT-001"], compared_against=["LIT-001"])
+    assert _lines() == [(["LIT-001", "LIT-002"], [])]
+
+
 def test_a_chain_of_siblings_alone_still_renders(tmp_path, monkeypatch):
     """Two papers that only compare themselves to each other are a
     comparison, which is the fact the field exists to record."""

@@ -500,3 +500,28 @@ def test_declaring_nothing_reports_nothing(tmp_path, monkeypatch):
     named = {name for name, _, _ in lint.status_sections()}
     assert "unbound-relations" not in named
     assert "unbound-lines" not in named
+
+
+# --- a rival from another line (#210) ---------------------------------------
+
+def test_a_rival_from_another_line_does_not_unbind_either(tmp_path, monkeypatch):
+    """The edge between them is still checked: that is what the sibling
+    relation asserts. The lines are two, and each keeps its own subject."""
+    root = project(tmp_path, monkeypatch)
+    note(root, 1, ["x"])
+    note(root, 2, ["x"], extends=["LIT-001"])
+    note(root, 3, ["y"])
+    note(root, 4, ["y"], extends=["LIT-003"], compared_against=["LIT-002"])
+    assert invariants.paths(chain()) == []
+    assert [h.codes for h in invariants.edges(chain())] == [("LIT-002", "LIT-004")]
+
+
+def test_a_rival_on_no_line_is_a_member_of_each(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    note(root, 1, ["x"])
+    note(root, 2, ["x"], extends=["LIT-001"])
+    note(root, 3, ["x", "y"])
+    note(root, 4, ["y"], extends=["LIT-003"])
+    note(root, 5, ["y", "z"], compared_against=["LIT-002", "LIT-004"])
+    assert [h.codes for h in invariants.paths(chain())] == [
+        ("LIT-001", "LIT-002", "LIT-005")]

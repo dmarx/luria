@@ -38,7 +38,8 @@ reader has to look at the whole line to judge it. A report, never a failure.
   a practice and the paper it rests on are joined by exactly one relation and
   sit in no sequence together (ADR-106, #272).
 - `chains.<name>.invariant` asserts the edge *and the line*: every member of
-  a component holds one value in common. Only a chain can say that, because
+  a line holds one value in common. A rival from another line is not a
+  member, though the edge to it is still checked (#210). Only a chain can say that, because
   transitivity is what a chain is.
 
 Declared both ways on one field, they are one assertion and report once.
