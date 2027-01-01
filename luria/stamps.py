@@ -20,10 +20,14 @@ said so on every run; with that command retired (ADR-181) the lint
 does.
 
 A violation, not a report: it is always wrong, and the upgrade (or the
-deletion) fixes it.
+deletion) fixes it. The exception is a page copied to be looked at, such as a
+committed preview, and the record names where it keeps those in
+`lint.stamps_exclude` (#531). Not a check roles bind (ADR-182): a role may not
+name a generated page, and what this looks for is pages no role knows of.
 """
 from __future__ import annotations
 
+import fnmatch
 import os
 import re
 import subprocess
@@ -81,6 +85,9 @@ def check(errors: list[str]) -> None:
                                  if r[0] == path or r[0] in path.parents)
         if path in ours or owner.publishes(path):
             continue
+        if any(fnmatch.fnmatchcase(path.relative_to(cfg.root).as_posix(), g)
+               for g in cfg.stamps_exclude):
+            continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -94,8 +101,9 @@ def check(errors: list[str]) -> None:
         elif MANTLE_RE.search(text):
             errors.append(
                 f"{cfg.rel(path)}: stamped as written by `mantle publish`, but "
-                f"no views.yaml binding writes it any more — delete it, or "
-                f"bind it again")
+                f"no views.yaml binding writes it any more — delete it, "
+                f"bind it again, or name it in `lint.stamps_exclude` if it "
+                f"is a copy kept on purpose")
     readme = cfg.root / "README.md"
     try:
         regions = sorted(set(REGION_RE.findall(readme.read_text(encoding="utf-8"))))
