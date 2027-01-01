@@ -4,77 +4,17 @@
 
 The narrative that doesn't fit a changelog entry: root-cause archaeology, failed approaches, verification details, and the traps the next person would otherwise rediscover. Generated from the entries in `record/devlog.d/` — file one with `luria new`.
 
-## Currently — [December 2026](2026-12.md)
+## Currently — [January 2027](2027-01.md)
 
-- [31 Dec 23:08 — luria mcp fired on this repository's CLAUDE.md](2026-12.md#luria-mcp-fired-on-this-repositorys-claudemd)
-- [31 Dec 19:21 — A record's own program fired on nucleation](2026-12.md#a-records-own-program-fired-on-nucleation)
-- [31 Dec 19:10 — Coverage rules fired on nucleation](2026-12.md#coverage-rules-fired-on-nucleation)
-- [31 Dec 18:58 — undescribed-fields fired on nucleation](2026-12.md#undescribed-fields-fired-on-nucleation)
-- [29 Dec 18:12 — A fallback made an existing note into a description](2026-12.md#a-fallback-made-an-existing-note-into-a-description)
-- [27 Dec 23:40 — Check bundles: parity by file set, not by lint output](2026-12.md#check-bundles-parity-by-file-set-not-by-lint-output)
-- [27 Dec 08:05 — The docs index is a binding, and paths.docs goes](2026-12.md#the-docs-index-is-a-binding-and-pathsdocs-goes)
-- [27 Dec 05:43 — Retiring luria index](2026-12.md#retiring-luria-index)
-- [27 Dec 03:05 — The last three pages move to mantle](2026-12.md#the-last-three-pages-move-to-mantle)
-- [26 Dec 23:54 — The configuration reference's prose moved into the record](2026-12.md#the-configuration-references-prose-moved-into-the-record)
-- [26 Dec 21:42 — luria stopped reading docs/, and the tests had been using it as scratch space](2026-12.md#luria-stopped-reading-docs-and-the-tests-had-been-using-it-as-scratch-space)
-- [25 Dec 07:26 — The 2.x status reports were the one page no stamp check saw](2026-12.md#the-2x-status-reports-were-the-one-page-no-stamp-check-saw)
-- [25 Dec 07:12 — README regions removed: luria writes no part of a README](2026-12.md#readme-regions-removed-luria-writes-no-part-of-a-readme)
-- [25 Dec 03:26 — Dropping luria site: what the record lost, and the one guard that went with it](2026-12.md#dropping-luria-site-what-the-record-lost-and-the-one-guard-that-went-with-it)
-- [25 Dec 03:13 — The README as a document: a page that does not open on a heading](2026-12.md#the-readme-as-a-document-a-page-that-does-not-open-on-a-heading)
-- [25 Dec 02:58 — The docs move into the record, and come back out byte for byte](2026-12.md#the-docs-move-into-the-record-and-come-back-out-byte-for-byte)
-- [25 Dec 02:27 — Pending decisions as a composition, and two reports that were already the lint](2026-12.md#pending-decisions-as-a-composition-and-two-reports-that-were-already-the-lint)
-- [25 Dec 01:08 — Nucleation upgraded on luria 3.0, dry run](2026-12.md#nucleation-upgraded-on-luria-30-dry-run)
-- [24 Dec 20:03 — Removing luria's renderers at parity](2026-12.md#removing-lurias-renderers-at-parity)
-- [24 Dec 19:10 — The devlog books and the passages index move to mantle](2026-12.md#the-devlog-books-and-the-passages-index-move-to-mantle)
-- [24 Dec 19:09 — Repair and lint stop rereading the record](2026-12.md#repair-and-lint-stop-rereading-the-record)
-- [24 Dec 07:39 — A chain's page may be mantle's: output optional, published files unscanned](2026-12.md#a-chains-page-may-be-mantles-output-optional-published-files-unscanned)
-- [24 Dec 06:23 — luria's decision index and value pages handed to mantle](2026-12.md#lurias-decision-index-and-value-pages-handed-to-mantle)
-- [24 Dec 04:39 — Edges stated once: completion opt-in, duplicates dropped](2026-12.md#edges-stated-once-completion-opt-in-duplicates-dropped)
-- [24 Dec 02:22 — CLAUDE.md moved from luria to mantle in CI](2026-12.md#claudemd-moved-from-luria-to-mantle-in-ci)
-- [24 Dec 01:51 — CLAUDE.md composed from passages: two guards fired, one gap found](2026-12.md#claudemd-composed-from-passages-two-guards-fired-one-gap-found)
-- [22 Dec 00:41 — The registry upgrade put comments over the wrong keys, because ruamel files a comment under the key before it](2026-12.md#the-registry-upgrade-put-comments-over-the-wrong-keys-because-ruamel-files-a-comment-under-the-key-before-it)
-- [21 Dec 07:55 — A sourced vocabulary is described by its scheme](2026-12.md#a-sourced-vocabulary-is-described-by-its-scheme)
-- [20 Dec 06:06 — 3.0 prep: refusals without a traceback, overdue upgrades deleted](2026-12.md#30-prep-refusals-without-a-traceback-overdue-upgrades-deleted)
-- [20 Dec 05:50 — Release notes that say what breaks](2026-12.md#release-notes-that-say-what-breaks)
-- [20 Dec 04:29 — Patterns: AND and OR on a node](2026-12.md#patterns-and-and-or-on-a-node)
-- [20 Dec 01:41 — P6: the status keys are gone](2026-12.md#p6-the-status-keys-are-gone)
-- [20 Dec 00:07 — P4: the last built-in status meanings become configuration](2026-12.md#p4-the-last-built-in-status-meanings-become-configuration)
-- [19 Dec 23:32 — A code's prefix has no upper bound](2026-12.md#a-codes-prefix-has-no-upper-bound)
-- [19 Dec 22:19 — Migration notes, and the upgrade order they turned into a guard](2026-12.md#migration-notes-and-the-upgrade-order-they-turned-into-a-guard)
-- [19 Dec 22:01 — The reliance check is a dated pattern](2026-12.md#the-reliance-check-is-a-dated-pattern)
-- [19 Dec 20:11 — This record's retired-citation check, narrowed](2026-12.md#this-records-retired-citation-check-narrowed)
-- [19 Dec 19:23 — P5b: the retired-citation check is the record's own](2026-12.md#p5b-the-retired-citation-check-is-the-records-own)
-- [19 Dec 18:39 — P5 starts: pattern-ok names codes, and the retired-citations class leaves core next](2026-12.md#p5-starts-pattern-ok-names-codes-and-the-retired-citations-class-leaves-core-next)
-- [19 Dec 15:46 — Label alternation in patterns, and where it stops: the successor exception across schemes](2026-12.md#label-alternation-in-patterns-and-where-it-stops-the-successor-exception-across-schemes)
-- [19 Dec 15:26 — The successor rule reads the declaration it duplicated (P3 of #448)](2026-12.md#the-successor-rule-reads-the-declaration-it-duplicated-p3-of-448)
-- [19 Dec 14:36 — The pending report selects a declared group (P3 of #448)](2026-12.md#the-pending-report-selects-a-declared-group-p3-of-448)
-- [19 Dec 13:58 — Phase 3 of #448 begins: a feature that needs a status meaning is declared](2026-12.md#phase-3-of-448-begins-a-feature-that-needs-a-status-meaning-is-declared)
-- [19 Dec 09:21 — Prose citations as pattern edges, and roles for files that are not documents (phase 2 of #448)](2026-12.md#prose-citations-as-pattern-edges-and-roles-for-files-that-are-not-documents-phase-2-of-448)
-- [19 Dec 09:05 — Patterns and views name a declared group (phase 1 of #448)](2026-12.md#patterns-and-views-name-a-declared-group-phase-1-of-448)
-- [19 Dec 07:58 — Sharing the scan and the solves between lint and verify](2026-12.md#sharing-the-scan-and-the-solves-between-lint-and-verify)
-- [19 Dec 06:58 — Rendering and linting, separated](2026-12.md#rendering-and-linting-separated)
-- [19 Dec 05:32 — A quick lint for every commit](2026-12.md#a-quick-lint-for-every-commit)
-- [19 Dec 05:19 — A lint is one read pass; where nucleation's remaining lint time goes](2026-12.md#a-lint-is-one-read-pass-where-nucleations-remaining-lint-time-goes)
-- [19 Dec 03:33 — Most of the view render time was the same work repeated per page](2026-12.md#most-of-the-view-render-time-was-the-same-work-repeated-per-page)
-- [19 Dec 01:30 — The identifier check leaves core as luria-sources](2026-12.md#the-identifier-check-leaves-core-as-luria-sources)
-- [19 Dec 00:05 — The fact cache: what made a fact impure, and what a warm lint on nucleation saves](2026-12.md#the-fact-cache-what-made-a-fact-impure-and-what-a-warm-lint-on-nucleation-saves)
-- [18 Dec 23:09 — Measuring nucleation: storage, lint time, and where a relations database would and would not help](2026-12.md#measuring-nucleation-storage-lint-time-and-where-a-relations-database-would-and-would-not-help)
-- [8 Dec 05:30 — Field views now expand through one function](2026-12.md#field-views-now-expand-through-one-function)
-- [8 Dec 04:35 — Value pages became views; the upgrade was fired on every test project](2026-12.md#value-pages-became-views-the-upgrade-was-fired-on-every-test-project)
-- [7 Dec 23:31 — Split codes, fired on nucleation: the one-line form was a wrap artifact too, but only in frontmatter](2026-12.md#split-codes-fired-on-nucleation-the-one-line-form-was-a-wrap-artifact-too-but-only-in-frontmatter)
-- [7 Dec 21:29 — Value pages migrated to a template; site backlinks deferred to them](2026-12.md#value-pages-migrated-to-a-template-site-backlinks-deferred-to-them)
-- [7 Dec 20:55 — Tags as edges, fired on nucleation: a two-level hierarchy reached 29 claims none of which carries an ancestor tag](2026-12.md#tags-as-edges-fired-on-nucleation-a-two-level-hierarchy-reached-29-claims-none-of-which-carries-an-ancestor-tag)
-- [7 Dec 18:44 — also_citable: what it touches and what it leaves](2026-12.md#also_citable-what-it-touches-and-what-it-leaves)
-- [7 Dec 09:43 — Shared-field promotion and sourced vocabularies, fired on nucleation: three faults main's promotion had there, one guard caught](2026-12.md#shared-field-promotion-and-sourced-vocabularies-fired-on-nucleation-three-faults-mains-promotion-had-there-one-guard-caught)
-- [5 Dec 18:00 — The relation registry fired on nucleation: three wrong first cuts, each found by the equivalence check or by reading its notes](2026-12.md#the-relation-registry-fired-on-nucleation-three-wrong-first-cuts-each-found-by-the-equivalence-check-or-by-reading-its-notes)
-- [5 Dec 12:00 — divergent-relations fired on nucleation: three fields declared as two relations each, all three the drift #423 predicted](2026-12.md#divergent-relations-fired-on-nucleation-three-fields-declared-as-two-relations-each-all-three-the-drift-423-predicted)
+- [1 Jan 18:54 — A pattern over a defaulted field missed every document that omitted it](2027-01.md#a-pattern-over-a-defaulted-field-missed-every-document-that-omitted-it)
 
 ## All books
 
-226 entries across 5 books, newest first.
+227 entries across 6 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
+| [2027-01](2027-01.md) | 1 | 2027-01-01 | 2027-01-01 |
 | [2026-12](2026-12.md) | 62 | 2026-12-05 | 2026-12-31 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
