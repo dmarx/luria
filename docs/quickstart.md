@@ -96,8 +96,14 @@ A decision:
 
 ```console
 $ luria new adr --title "Public API errors are RFC 7807 problem documents"
-record/decisions.d/ADR-001.md
+record/decisions.d/ADR-tmp47fje.md
 ```
+
+The code is temporary on purpose: two branches filing at once must not claim
+the same number. CI assigns the real one, here `ADR-001`, when the branch
+reaches the default branch, and rewrites every citation. Working alone? Run
+`luria concretize` yourself, or [number at filing](how-to/merge-allocation.md). The rest of this
+page writes `ADR-001`.
 
 A changelog fragment (collected into `CHANGELOG.md` later — no shared file,
 no merge conflict):

@@ -116,8 +116,8 @@ kinds this record scaffolds and the flags each one takes, read from
 project's `luria.yaml` gives the machinery, lower-cased:
 
 - a **scheme** prefix (`adr`, `rfc`, …) — scaffolds the next document from
-  the scheme's `_template.md`, with the number allocated (or a temporary
-  code minted, if the scheme allocates on merge) and today's date stamped;
+  the scheme's `_template.md`, with a temporary code minted (or the next
+  number allocated, if the scheme sets `allocate: filing`) and today's date stamped;
 - a **journal** name (`devlog`, `incidents`, …) — creates
   `dir/yyyy/mm/dd/hhmmss.md` stamped with the current time;
 - a **fragment** directory's short name (`changelog` for
@@ -526,7 +526,7 @@ luria concretize [--check]
 ```
 
 <!-- unresolved-ok-block: ADR-tmp3kf9x — an illustrative temporary code, not a citation -->
-For schemes with `allocate = "merge"`: assign each temporary code
+For every scheme that does not set `allocate: filing`: assign each temporary code
 (`ADR-tmp3kf9x`) the next real number, rename the file, rewrite every
 reference in docs and scanned code, and record the old spelling under
 `formerly:` so stale spellings keep resolving. Run it where merges

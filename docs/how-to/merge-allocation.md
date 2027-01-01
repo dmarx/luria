@@ -6,16 +6,16 @@ Sequential numbers are globally ordered. Distributed branches are not.
 
 If several branches can create records concurrently, allocating permanent numbers at filing time can produce collisions.
 
-Luria can represent provisional identity explicitly.
+So Luria allocates at merge by default ([ADR-189](../../record/decisions.d/ADR-189.md)): a new entry is provisional until it reaches the default branch.
 
-## Configure merge allocation
+## Choose when a scheme numbers
 
-For a scheme:
+Merge allocation needs no configuration. A record with one writer, who wants the number at once, sets it per scheme:
 
 ```yaml
 schemes:
   ADR:
-    allocate: merge
+    allocate: filing    # the default is merge
 ```
 
 ## Create records normally
@@ -49,6 +49,8 @@ It renders no view. The generated pages show the new codes once mantle's publish
 ```console
 $ luria concretize --check
 ```
+
+The generate action runs this check on every default-branch run, whether or not it was asked to concretize.
 
 Use this where a temporary code on the serialized branch should be considered mechanically fixable and therefore inadmissible.
 

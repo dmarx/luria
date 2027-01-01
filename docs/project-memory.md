@@ -515,8 +515,8 @@ reported and enforced, per class, without ever silencing the account.
 
 <!-- unresolved-ok-block: ADR-158, ADR-tmp3kf9x — illustrative codes, not citations -->
 Sequential numbers collide: two branches both file `ADR-158`, and one of
-them is renumbering after the merge. A scheme with `allocate = "merge"`
-sidesteps this — `luria new` mints a **temporary code**
+them is renumbering after the merge. Luria sidesteps this
+unless the scheme sets `allocate: filing` — `luria new` mints a **temporary code**
 (`ADR-tmp3kf9x`), the work merges under it, and `luria concretize`,
 run where merges serialize (the push-to-main CI job), assigns the next real
 number and rewrites every reference in the repository.

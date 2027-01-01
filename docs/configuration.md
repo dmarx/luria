@@ -184,7 +184,7 @@ Without it, `docs/record.md` could say a scheme's codes look like
 | `render` | `str` | *unset* |
 | `output` | `Path \| None` | *unset* |
 | `cite` | `str` | `"view"` |
-| `allocate` | `str` | `"filing"` |
+| `allocate` | `str` | `"merge"` |
 | `titles_generalize` | `bool` | `False` |
 | `heading` | `str` | `"{code}: {title}"` |
 | `requires` | `tuple[str, ...]` | *unset* |
