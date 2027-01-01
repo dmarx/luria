@@ -94,7 +94,9 @@ def rows() -> list[str]:
                     f"{where}:{line}: `{field.name}:` is scaffolded as one "
                     f"value, but the contract declares it `many` — a document "
                     f"copied from this form starts single-valued {cite}")
-            elif listed and not field.many:
+            elif listed and not field.many and (
+                    field.type or field.vocabulary or field.reference):
+                # An untyped field holds any value, a list included.
                 found.append(
                     f"{where}:{line}: `{field.name}:` is scaffolded as a list, "
                     f"but the contract declares it one value — a document "
