@@ -62,7 +62,8 @@ a `% facts:` line at its head, so a run builds only those: `schema` (what
 `luria.yaml` declares), `documents` (`doc`, `status`, `ref_value`,
 `holds`), `values` (`value`), `graph` (`edge`), `head` (`head_value`,
 which costs a read of HEAD) and `citations` (`cites`, `role`, which cost
-the reference scan). `luria facts` prints all of them.
+the reference scan). `luria facts` prints all of them. `value` and `holds`
+say a field's `default` where the document leaves the field out.
 
 Every fact comes through the record's own readers — `load_scheme`, the
 compiled contract, `edges.graph` — never a second parse, for the reason
@@ -83,7 +84,7 @@ from pathlib import Path
 
 from .adr_index import load_scheme, parse_frontmatter
 from .config import current
-from .contract import codes_of, for_scheme
+from .contract import codes_of, for_scheme, values_of
 from . import writes
 
 
@@ -211,6 +212,18 @@ def _invariant_fields(cfg) -> set[str]:
             | {c.invariant for c in cfg.chains.values() if c.invariant})
 
 
+def as_read(contract, meta: dict) -> dict:
+    """The frontmatter with each absent field's `default` filled in, as
+    `Contract.reading` reads it: a field with a default is never absent
+    (ADR-076). Read raw, a pattern over such a field missed exactly the
+    documents that leave it out (#410). `luria export`'s `fields` table
+    does not take this: it is what the document wrote."""
+    defaults = {f.name: list(f.default) for f in contract.fields
+                if f.default is not None
+                and values_of(f, meta.get(f.name)) == []}
+    return {**meta, **defaults} if defaults else meta
+
+
 def document_facts(cfg=None, families: Iterable[str] = FAMILIES
                    ) -> Iterator[Fact]:
     """What every document says, as facts — the families asked for."""
@@ -225,16 +238,16 @@ def document_facts(cfg=None, families: Iterable[str] = FAMILIES
             from .vocabulary_source import codes, typed
             sourced = typed(scheme)
             for adr in load_scheme(scheme):
+                read = as_read(contract, adr.meta)
                 if "values" in families:
-                    for code, field, i, value in field_rows(adr.code,
-                                                            adr.meta):
+                    for code, field, i, value in field_rows(adr.code, read):
                         yield Fact("value", (code, field, i, value))
                 if "documents" not in families:
                     continue
                 yield Fact("doc", (adr.code, prefix))
                 yield Fact("status", (adr.code, adr.status_value))
                 for field in shared:
-                    for member in members(adr.meta.get(field)):
+                    for member in members(read.get(field)):
                         yield Fact("holds", (adr.code, field, member))
                 for field in references:
                     for target in codes_of(field, adr.meta.get(field.name)):
