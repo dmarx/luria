@@ -14,15 +14,32 @@ issue_url: https://github.com/acme/research/issues/{n}
 schemes:
   NOTE:
     dir: record/notes.d
-    output: docs/notes
     fields:
       status:
         vocabulary: note-statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
         closed: false
     axis: tags
+    successor: superseded_by
+    references:
+      superseded_by:
+        scheme: NOTE
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
 remotes:
   ARXIV:
     name: arXiv
@@ -37,5 +54,25 @@ remotes:
     name: CVE
     uid: \d{4}-\d{4,7}
     url: https://nvd.nist.gov/vuln/detail/CVE-{uid}
-site:
-  title: External citations
+pending: undecided
+roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

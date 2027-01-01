@@ -27,33 +27,38 @@ touch them at all. That was wrong by one step: the constraint is about the
 completes perfectly well — into its converse, where the fact is true.
 
 So the author states the relation once, on whichever document they were
-holding, and `luria link --fix` writes the other side. A one-sided pair stays
-a finding, the way `legacy-spellings` is a finding with a fixer named in it.
-The one thing the fixer will not touch is a *contradiction* — a document
-standing in both directions of the same pair to another — because there is
-no side to write and which reading was meant is not in the data.
+holding, and every reader gets the other reading by querying (`edges()`,
+`held/4`): a converse is presentation, not a second fact (ADR-174). Nothing
+writes it, and an edge stored on both documents is one copy too many, which
+`luria repair` drops (`normalize.lp`).
+
+A relation declared `complete` is the exception, for a record whose readers
+open the files: `luria link --fix` writes the other side, and a one-sided
+pair stays a finding, the way `legacy-spellings` is a finding with a fixer
+named in it. The one thing the fixer will not touch is a *contradiction* — a
+document standing in both directions of the same pair to another — because
+there is no side to write and which reading was meant is not in the data.
 """
 
 from __future__ import annotations
 
-import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from .adr_index import Adr, load_scheme, parse_frontmatter, read_document
+from .adr_index import Adr, load_scheme, read_document
 from .config import current
-from .contract import (ANY_SCHEME, codes_of, for_scheme, resolvable,
-                       violations)
+from .contract import for_scheme, resolvable, targets, violations
+from .facts import listed
 from .aliases import readable
 from .field_edit import add_to_field, drop_from_field
+from . import writes
 
 
 @dataclass(frozen=True)
 class Repair:
     """One edit that makes a declared pair agree: add `code` to `path`'s
     `field`, or remove it. Which of the two depends on what *changed* — see
-    `_intents`."""
+    `_decided`."""
     path: Path
     field: str
     code: str
@@ -70,53 +75,26 @@ def pairs() -> list[tuple[str, str, str, str]]:
     field on `LIT` (#253).
 
     Both directions appear, so a caller iterating this sees each edge from
-    the side that declares it. A self-converse relation appears once."""
+    the side that declares it. A self-converse relation appears once. A
+    remote target appears in none: there is no far side to hold."""
+    cfg = current()
     out = []
-    for prefix, scheme in current().schemes.items():
+    for prefix, scheme in cfg.schemes.items():
         for ref in scheme.references:
             if ref.converse:
-                out.append((prefix, ref.field, ref.converse, ref.scheme))
+                # One pair per scheme the field may name (#160): each target
+                # holds its own half, and completing one says nothing about
+                # the others. A remote's scheme holds no half: its documents
+                # are another record's (ADR-016), so a relation that may name
+                # them has a far side only on its local targets.
+                out.extend((prefix, ref.field, ref.converse, far)
+                           for far in ref.scheme if far in cfg.schemes)
     return sorted(set(out))
-
-
-def _codes(doc: Adr, name: str, contract) -> list[str]:
-    """The codes one relation field holds. A shape the contract rejects is
-    the lint's finding, not this reading's."""
-    spec = next((f for f in contract.fields if f.name == name), None)
-    if spec is None:
-        return []
-    return codes_of(spec, doc.meta.get(name))
 
 
 def _documents(prefix: str) -> dict[str, Adr]:
     """Every document of one scheme, by code."""
     return {d.code: d for d in load_scheme(current().schemes[prefix])}
-
-
-def _reads(owner: str, field: str, target: dict[str, Adr]) -> dict[str, set[str]]:
-    """What each document of `owner` declares in `field`, filtered to codes
-    that land in `target` — the scheme whose codes the field holds.
-
-    Filtering against the *target* rather than the owner is what makes this
-    work when the relation crosses: a reference outside the scheme it names
-    is the contract's finding, not an edge here, and which scheme that is
-    depends on the field."""
-    scheme = current().schemes[owner]
-    contract = for_scheme(scheme)
-    return {c: {x for x in _codes(d, field, contract) if x in target}
-            for c, d in _documents(owner).items()}
-
-
-def _held(prefix: str, field: str, back: str, far: str
-          ) -> tuple[dict[str, Adr], dict[str, Adr], dict[str, dict[str, set[str]]]]:
-    """Both sides of one pair: the near documents, the far documents, and
-    what each side declares. For a relation that does not cross, the two
-    document sets are the same object and this is the old behaviour."""
-    near_docs = _documents(prefix)
-    far_docs = near_docs if far == prefix else _documents(far)
-    held = {field: _reads(prefix, field, far_docs),
-            back: _reads(far, back, near_docs)}
-    return near_docs, far_docs, held
 
 
 def edges(prefix: str, field: str) -> dict[str, set[str]]:
@@ -126,22 +104,50 @@ def edges(prefix: str, field: str) -> dict[str, set[str]]:
     The union is why a one-sided declaration still reads correctly before
     anyone runs the fixer. Completion makes the two agree on disk; this makes
     them agree in every reading meanwhile. A field with no declared converse
-    is simply itself."""
-    spec = next((r for r in current().schemes[prefix].references
-                 if r.field == field), None)
-    far = spec.scheme if spec else prefix
-    docs = _documents(prefix)
-    far_docs = docs if far == prefix else _documents(far)
+    is simply itself.
 
-    out = _reads(prefix, field, far_docs)
-    back = converse_of(prefix, field)
-    if back:
-        # The far side names this one, so its reading inverts into this
-        # scheme's code space whether or not the relation crosses.
-        for code, others in _reads(far, back, docs).items():
-            for other in others:
-                out.setdefault(other, set()).add(code)
+    Decided by `luria/logic/relations.lp` (`held/4`), over every relation at
+    once; this keys the answer the way callers read it — every document of
+    the scheme, related to nothing or to something."""
+    from . import logic
+    out: dict[str, set[str]] = {d.code: set()
+                                for d in _documents(prefix).values()}
+    for s, f, code, other in logic.derive("relations").get("held", ()):
+        if s == prefix and f == field:
+            out.setdefault(code, set()).add(other)
     return out
+
+
+@dataclass(frozen=True)
+class Held:
+    """Every relation `held/4` derives, indexed both ways: by the document
+    that stands in it, as (field, other), and by the document it lands on,
+    as (field, document). Both lists are in code order, field order within
+    a code."""
+    outbound: dict[str, list[tuple[str, str]]]
+    inbound: dict[str, list[tuple[str, str]]]
+
+
+_held: dict = {"rows": None, "index": None}
+
+
+def held() -> Held:
+    """The record's relations read from either side (`relations.lp`), the
+    reading chains, patterns, invariants and reliance share, indexed for a
+    reader asking about one document at a time: a template. Rebuilt only
+    when the derivation is: `logic.derive` returns the same rows while the
+    facts are unchanged."""
+    from . import logic
+    rows = logic.derive("relations").get("held", ())
+    if _held["rows"] is not rows:
+        out: dict[str, list[tuple[str, str]]] = {}
+        into: dict[str, list[tuple[str, str]]] = {}
+        for _, field, code, other in sorted(rows, key=lambda r: (
+                r[2], r[1], r[3])):
+            out.setdefault(code, []).append((field, other))
+            into.setdefault(other, []).append((field, code))
+        _held.update(rows=rows, index=Held(out, into))
+    return _held["index"]
 
 
 def converse_of(prefix: str, field: str) -> str:
@@ -149,105 +155,13 @@ def converse_of(prefix: str, field: str) -> str:
     return next((c for p, f, c, _ in pairs() if p == prefix and f == field), "")
 
 
-def converse_scheme_of(prefix: str, field: str) -> str:
-    """Which scheme that converse field lives on — `prefix` itself unless the
-    relation crosses."""
-    return next((s for p, f, _, s in pairs() if p == prefix and f == field), "")
+Pair = tuple[str, str, str, str]
 
 
-def _contradictions(field: str, back: str, held: dict) -> set[tuple[str, str]]:
-    """Pairs already standing in both directions of one relation.
-
-    Two shapes, and only for a directed pair — for a symmetric relation both
-    documents holding the fact is the *completed* state, not a clash. A
-    document naming another in both `field` and its converse says that other
-    is at once before and after it; two documents each naming the other in
-    `field` say the same thing from opposite ends. Either way nothing is
-    missing: two incompatible things are present."""
-    if back == field:
-        return set()
-    clash: set[tuple[str, str]] = set()
-    forward, backward = held[field], held[back]
-    for code, others in forward.items():
-        for other in others:
-            if other in backward.get(code, ()) or code in forward.get(other, ()):
-                clash.add((min(code, other), max(code, other)))
-    return clash
-
-
-def _at_head(prefix: str, fields: set[str]) -> dict[str, str] | None:
-    """The committed text of every document of this scheme that declared one
-    of these fields at HEAD, keyed by path relative to the root.
-
-    `None` means there is no baseline to compare against — no repository, or
-    no commit yet. Narrowed with `git grep` because the answer only depends
-    on documents that declared a relation, which is a handful of a corpus."""
-    cfg = current()
-    if not fields:
-        return {}
-    args = ["git", "grep", "-l", "-E",
-            f"^({'|'.join(sorted(re.escape(f) for f in fields))}):",
-            "HEAD", "--", str(cfg.schemes[prefix].dir)]
-    found = subprocess.run(args, cwd=cfg.root, capture_output=True, text=True)
-    if found.returncode > 1:          # 1 is "no matches", which is an answer
-        return None
-    out = {}
-    for line in found.stdout.splitlines():
-        _, _, rel = line.partition(":")
-        blob = subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=cfg.root,
-                              capture_output=True, text=True)
-        if blob.returncode == 0:
-            out[rel] = blob.stdout
-    return out
-
-
-def _side_at_head(prefix: str, field: str) -> dict[str, list[str]] | None:
-    """What each of one scheme's documents declared in one field at HEAD."""
-    texts = _at_head(prefix, {field})
-    if texts is None:
-        return None
-    return {Path(rel).stem: _listed(parse_frontmatter(text)[0].get(field))
-            for rel, text in texts.items()}
-
-
-def _committed(prefix: str, field: str, back: str,
-               far: str) -> tuple[set, set] | None:
-    """The two edge sets as HEAD held them: declared forward, and declared
-    from the converse side. `None` when there is no baseline.
-
-    Each side is read out of its own scheme's directory, which is the same
-    directory twice unless the relation crosses."""
-    near = _side_at_head(prefix, field)
-    far_held = _side_at_head(far, back)
-    if near is None or far_held is None:
-        return None
-    forward = {(a, b) for a, codes in near.items() for b in codes}
-    reverse = {(a, b) for b, codes in far_held.items() for a in codes}
-    return forward, reverse
-
-
-def _listed(value) -> list[str]:
-    """Codes from a raw frontmatter value, list or scalar. Deliberately not
-    contract-resolved: HEAD's config is not necessarily this one's, and all
-    that is wanted here is what the text said."""
-    if value is None:
-        return []
-    if isinstance(value, list):
-        return [str(v).strip() for v in value]
-    return [str(value).strip()]
-
-
-def _now(field: str, back: str, held: dict) -> tuple[set, set]:
-    """The same two edge sets as the working tree holds them."""
-    forward = {(a, b) for a, others in held[field].items() for b in others}
-    reverse = {(a, b) for b, others in held[back].items() for a in others}
-    return forward, reverse
-
-
-def _intents(prefix: str, field: str, back: str, far: str,
-             docs: dict, far_docs: dict, held: dict
-             ) -> tuple[list[Repair], list[tuple[str, str]]]:
-    """What to do about every edge either side declares, and the conflicts.
+def _decided() -> dict[Pair, tuple[list[Repair],
+                                  list[tuple[Path, str, str, str]]]]:
+    """What to do about every edge either side of each pair declares, and
+    the conflicts — per pair, as (repairs, clashes).
 
     The rule is about *change*, not about state. A one-sided edge means one
     of two opposite things — somebody wrote it and the other side has not
@@ -258,70 +172,46 @@ def _intents(prefix: str, field: str, back: str, far: str,
     Added on either side wins by being written to both. Removed on either
     side wins by being taken from both. Added on one side while removed on
     the other is two deliberate edits that contradict: reported, never
-    resolved, because writing either loses the other.
+    resolved, because writing either loses the other. A directed relation
+    asserted both ways is a contradiction whichever fields carry it — A
+    extends B and B extends A leaves neither earlier — and completing it
+    would only write the second half of the cycle.
 
     An edge nothing has touched falls through to adding, which is what a
     corpus predating the fixer needs. That reading can be wrong — a deletion
     committed before the fixer ran looks like nothing changed — but it is
-    self-correcting: delete it once more and the deletion *is* a change."""
-    now_f, now_b = _now(field, back, held)
-    base = _committed(prefix, field, back, far)
-    was_f, was_b = base if base else (set(), set())
-    repairs: list[Repair] = []
-    clashes: list[tuple[str, str]] = []
-    # A directed relation asserted both ways is a contradiction whichever
-    # fields carry it: A extends B and B extends A leaves neither earlier.
-    # Completing it would only write the second half of the cycle.
-    #
-    # A crossing relation cannot express one: every edge runs from a document
-    # of one scheme to a document of another, so the reversed edge is never in
-    # the set. Guarded on the scheme rather than left to fall out, because
-    # "it happens not to match" and "it cannot match" read the same in a set
-    # comprehension and only the second is a reason not to check.
-    both_ways = ({e for e in now_f | now_b if e[::-1] in (now_f | now_b)}
-                 if field != back and far == prefix else set())
-    for a, b in sorted(now_f | now_b | was_f | was_b):
-        if a not in docs or b not in far_docs:
-            continue
-        edge = (a, b)
-        if edge in both_ways:
-            if a < b:
-                clashes.append(edge)
-            continue
-        added = ((edge in now_f and edge not in was_f)
-                 or (edge in now_b and edge not in was_b))
-        gone = ((edge in was_f and edge not in now_f)
-                or (edge in was_b and edge not in now_b))
-        if added and gone:
-            clashes.append(edge)
-        elif gone:
-            if edge in now_f:
-                repairs.append(Repair(docs[a].path, field, b, "remove"))
-            if edge in now_b:
-                repairs.append(Repair(far_docs[b].path, back, a, "remove"))
-        else:
-            if edge not in now_f:
-                repairs.append(Repair(docs[a].path, field, b, "add"))
-            if edge not in now_b:
-                repairs.append(Repair(far_docs[b].path, back, a, "add"))
-    return repairs, clashes
+    self-correcting: delete it once more and the deletion *is* a change.
 
-
-def _mutual(field: str, back: str, held: dict,
-            edge: tuple[str, str]) -> bool:
-    """Whether this clash is the relation asserted in both directions, as
-    opposed to one side withdrawn while the other was asserted."""
-    if field == back:
-        return False
-    now_f, now_b = _now(field, back, held)
-    return edge[::-1] in (now_f | now_b)
+    Decided by `luria/logic/converse.lp` over the working tree and HEAD's
+    `head_value/4`. The two sides of a pair are kept apart by which side
+    they are, never by field name, so a symmetric relation that crosses
+    schemes reads both of its halves (#358). This turns the answer into
+    edits in the order the fixer has always made them: by edge, the near
+    side first."""
+    from . import logic
+    derived = logic.derive("converse")
+    docs: dict[str, Adr] = {}
+    for prefix in {p[i] for p in pairs() for i in (0, 3)}:
+        if prefix in current().schemes:
+            docs.update(_documents(prefix))
+    out: dict[Pair, tuple[list, list]] = {}
+    for *pair, a, x, side, op in sorted(derived.get("repair", ()),
+                                         key=lambda r: (r[:6], r[6] != "near")):
+        prefix, field, back, far = pair
+        repair = (Repair(docs[a].path, field, x, op) if side == "near"
+                  else Repair(docs[x].path, back, a, op))
+        out.setdefault(tuple(pair), ([], []))[0].append(repair)
+    for *pair, a, x, kind in sorted(derived.get("clash", ())):
+        out.setdefault(tuple(pair), ([], []))[1].append(
+            (docs[a].path, a, x, kind))
+    return out
 
 
 def _applied(meta: dict, entries: list[Repair]) -> dict:
     """`meta` as it would read after these repairs, without touching disk."""
     out = dict(meta)
     for entry in entries:
-        held = _listed(out.get(entry.field))
+        held = listed(out.get(entry.field))
         if entry.op == "add":
             held = held + [entry.code]
         else:
@@ -369,8 +259,8 @@ def _blocked(prefix: str, docs: dict, repairs: list[Repair]
             continue
         # `superseded_by` names any scheme, which has no one set of codes to
         # resolve against — the same exemption the lint makes.
-        known = {f.reference: resolvable(f.reference) for f in contract.fields
-                 if f.reference and f.reference != ANY_SCHEME}
+        known = {t: resolvable(t) for f in contract.fields
+                 for t in targets(f)}
         rel = current().rel(path)
         meta = read_document(path)[0]
         was = set(violations(contract, rel, meta, known))
@@ -387,11 +277,8 @@ def _all_repairs() -> tuple[list[Repair], list[tuple[Repair, str]]]:
     """Every edit the declared pairs need, and every one held back."""
     out: list[Repair] = []
     stopped: list[tuple[Repair, str]] = []
-    for prefix, field, back, far in pairs():
-        docs, far_docs, held = _held(prefix, field, back, far)
-        safe, blocked = _blocked(
-            prefix, docs,
-            _intents(prefix, field, back, far, docs, far_docs, held)[0])
+    for pair, (repairs, _) in sorted(_decided().items()):
+        safe, blocked = _blocked(pair[0], {}, repairs)
         out += safe
         stopped += blocked
     return out, stopped
@@ -417,20 +304,19 @@ def rows() -> list[str]:
             f"({breach.split(': ', 1)[-1]}), so the pair is left one-sided — "
             f"the relation and the contract disagree, and which gives is a "
             f"person's call")
-    for prefix, field, back, far in pairs():
-        docs, far_docs, held = _held(prefix, field, back, far)
-        repairs, clashes = _intents(prefix, field, back, far,
-                                    docs, far_docs, held)
-        repairs = _blocked(prefix, docs, repairs)[0]
-        for a, b in clashes:
-            if _mutual(field, back, held, (a, b)):
+    for (prefix, field, back, far), (repairs, clashes) in sorted(
+            _decided().items()):
+        repairs = _blocked(prefix, {}, repairs)[0]
+        for where, a, b, kind in clashes:
+            path = cfg.rel(where)
+            if kind == "mutual":
                 found.append(
-                    f"{cfg.rel(docs[a].path)}: {a} and {b} each stand before "
+                    f"{path}: {a} and {b} each stand before "
                     f"the other in `{field}`/`{back}` — one of the two "
                     f"declarations is wrong and the data does not say which")
             else:
                 found.append(
-                    f"{cfg.rel(docs[a].path)}: `{field}: {b}` was withdrawn "
+                    f"{path}: `{field}: {b}` was withdrawn "
                     f"on one side and asserted on the other since the last "
                     f"commit — two deliberate edits contradict, and resolving "
                     f"it either way discards one of them")
@@ -471,8 +357,234 @@ def complete(fix: bool = False) -> list[Repair]:
                 else:
                     for spelling in {entry.code, readable(entry.code)}:
                         text = drop_from_field(text, entry.field, spelling)
-            path.write_text(text, encoding="utf-8")
+            writes.write_text(path, text)
     return todo
+
+
+# --- a directed pair stores its primary side alone --------------------------
+#
+# A pair marking one side `derived` is one fact with one home (DP-2, DP-3):
+# the primary side is stored, and the derived side is computed for every
+# reader by `edges()`. The derived field may still be written — it is how an
+# author states the relation from the document they happen to be holding —
+# and `luria repair` moves what is written there. Unlike completion, the
+# answer is a function of the sources alone: no HEAD baseline, because
+# nothing ever writes the derived side back, so a deletion from the primary
+# pattern-ok: retired-citations ADR-084 — the rule this replaces for directed pairs
+# side cannot be undone by a stale copy (the ambiguity ADR-084 resolved
+# against HEAD does not arise).
+
+
+@dataclass(frozen=True)
+class Move:
+    """One entry filed on a derived side, made right. `drop` takes `source`
+    out of `back` on the derived document, because the primary side already
+    holds the edge; `move` also writes `target` into `field` on the primary
+    document."""
+    kind: str
+    primary: Path
+    field: str
+    target: str
+    derived: Path
+    back: str
+    source: str
+
+    def edits(self) -> list[Repair]:
+        out = [Repair(self.derived, self.back, self.source, "remove")]
+        if self.kind == "move":
+            out.insert(0, Repair(self.primary, self.field, self.target, "add"))
+        return out
+
+
+def _paired_documents() -> dict[str, Adr]:
+    docs: dict[str, Adr] = {}
+    for prefix in {p[i] for p in pairs() for i in (0, 3)}:
+        if prefix in current().schemes:
+            docs.update(_documents(prefix))
+    return docs
+
+
+def _normalizing():
+    """Every move and drop the directed pairs need, the ones the contract
+    holds back (each with the breach it would cause), and the derived
+    entries left alone: contradictions and codes naming nothing.
+
+    Decided by `luria/logic/normalize.lp`. A move is judged as a unit — the
+    add and the removal together — so a move the far document's contract
+    refuses never loses the edge by removing it from the near one."""
+    from . import logic
+    from .contract import is_remote
+    derived = logic.derive("normalize")
+    docs = _paired_documents()
+    moves = [Move(kind, docs[a].path, f, x, docs[x].path, b, a)
+             for kind in ("move", "drop")
+             for s, f, b, t, a, x in sorted(derived.get(kind, ()))]
+    # A second copy of an edge stated once (ADR-174): X comes out of A's F,
+    # and X's B, which also holds the edge, is the copy kept.
+    moves += [Move("duplicate", docs[x].path, b, a, docs[a].path, f, x)
+              for s, f, b, t, a, x in sorted(derived.get("duplicate", ()))]
+    ok: list[Move] = []
+    held_back: list[tuple[Move, str]] = []
+    for move in moves:
+        blocked = _blocked("", {}, move.edits())[1]
+        if blocked:
+            held_back.append((move, blocked[0][1]))
+        else:
+            ok.append(move)
+    # Safe one at a time is not safe together when two land in one file, so
+    # judge the survivors as the batch they will be written as, and hold
+    # back any move one of whose edits the batch would break.
+    while ok:
+        blocked = {(r.path, r.field, r.code, r.op): why for r, why in
+                   _blocked("", {}, [e for m in ok for e in m.edits()])[1]}
+        stop = [m for m in ok if any((e.path, e.field, e.code, e.op) in blocked
+                                     for e in m.edits())]
+        if not stop:
+            break
+        for move in stop:
+            why = next(blocked[k] for k in ((e.path, e.field, e.code, e.op)
+                                            for e in move.edits())
+                       if k in blocked)
+            held_back.append((move, why))
+        ok = [m for m in ok if m not in stop]
+    clashes = [(docs[x].path, b, a, f, x) for s, f, b, t, a, x
+               in sorted(derived.get("clash", ()))]
+    dangling = [(docs[x].path, b, v) for t, b, x, v
+                in sorted(derived.get("dangling", ())) if not is_remote(v)]
+    return ok, held_back, clashes, dangling
+
+
+def normalizations() -> list[Move]:
+    """Every move and drop a directed pair needs and the contract permits,
+    ordered so a run is reproducible. Empty when nothing is filed on a
+    derived side."""
+    return sorted(_normalizing()[0], key=lambda m: (
+        str(m.derived), m.back, m.source, m.kind))
+
+
+def derived_rows() -> list[str]:
+    """An entry filed on a derived side, said in the record's own paths and
+    naming what `luria repair` does about it — or why it does nothing."""
+    cfg = current()
+    ok, held_back, clashes, dangling = _normalizing()
+    ok = [m for m in ok if m.kind != "duplicate"]
+    held_back = [(m, b) for m, b in held_back if m.kind != "duplicate"]
+    found: list[str] = []
+    for m in ok:
+        where = f"{cfg.rel(m.derived)}: `{m.back}: {m.source}` is filed on " \
+                f"the derived side of `{m.field}`"
+        if m.kind == "drop":
+            found.append(f"{where}, and {m.source} already holds "
+                         f"`{m.field}: {m.target}` — the copy is redundant "
+                         f"(`luria repair` drops it)")
+        else:
+            found.append(f"{where} — the relation is stored as "
+                         f"`{m.field}: {m.target}` on {m.source} "
+                         f"(`luria repair` moves it there)")
+    for m, breach in held_back:
+        did = "writing" if m.kind == "move" else "removing"
+        found.append(
+            f"{cfg.rel(m.derived)}: `{m.back}: {m.source}` is filed on the "
+            f"derived side of `{m.field}`, and {did} it would leave a "
+            f"document in breach of its scheme "
+            f"({breach.split(': ', 1)[-1]}), so it is left as filed — the "
+            f"relation and the contract disagree, and which gives is a "
+            f"person's call")
+    for path, back, a, field, x in clashes:
+        found.append(
+            f"{cfg.rel(path)}: `{back}: {a}` would make {a} and {x} each "
+            f"stand before the other in `{field}` — both directions are "
+            f"asserted, one of them is wrong and the data does not say "
+            f"which, so it is left as filed")
+    for path, back, code in dangling:
+        found.append(
+            f"{cfg.rel(path)}: `{back}: {code}` names no document `{back}` "
+            f"may hold, so there is no primary side to move it to — left as "
+            f"filed")
+    return sorted(set(found))
+
+
+def duplicate_rows() -> list[str]:
+    """An edge stored on both documents of a pair that states it once
+    (ADR-174), said where the copy `luria repair` drops is — or why it
+    leaves it."""
+    cfg = current()
+    ok, held_back, _, _ = _normalizing()
+    found: list[str] = []
+    for m in ok:
+        if m.kind == "duplicate":
+            found.append(
+                f"{cfg.rel(m.derived)}: `{m.back}: {m.source}` is a second "
+                f"copy — {m.source} already holds `{m.field}: {m.target}`, "
+                f"and an edge is stated once (`luria repair` drops this "
+                f"copy)")
+    for m, breach in held_back:
+        if m.kind == "duplicate":
+            found.append(
+                f"{cfg.rel(m.derived)}: `{m.back}: {m.source}` is a second "
+                f"copy of `{m.field}: {m.target}` on {m.source}, and removing "
+                f"it would leave this document in breach of its scheme "
+                f"({breach.split(': ', 1)[-1]}), so both copies stay — the "
+                f"relation and the contract disagree, and which gives is a "
+                f"person's call")
+    return sorted(set(found))
+
+
+def _drop_code(text: str, field: str, code: str) -> str:
+    """Take `code` out of `field` in whichever spelling it was written: a
+    readable alias and the code it names are one value (#219)."""
+    from .adr_index import parse_frontmatter
+    from .contract import reference_code
+    for raw in listed(parse_frontmatter(text)[0].get(field)):
+        if (reference_code(raw) or raw) == code:
+            text = drop_from_field(text, field, raw)
+    return text
+
+
+def normalize(fix: bool = False) -> list[Path]:
+    """Move every entry filed on a derived side to the primary side, or drop
+    it where the primary already holds it. Returns the files that change —
+    or would, without `fix`. Each file is written once."""
+    edits: dict[Path, list[Repair]] = {}
+    for move in normalizations():
+        for entry in move.edits():
+            edits.setdefault(entry.path, []).append(entry)
+    if fix:
+        for path, entries in edits.items():
+            text = path.read_text(encoding="utf-8")
+            for entry in entries:
+                if entry.op == "add":
+                    text = add_to_field(text, entry.field,
+                                        readable(entry.code))
+                else:
+                    text = _drop_code(text, entry.field, entry.code)
+            writes.write_text(path, text)
+    return sorted(edits, key=str)
+
+
+def direction(prefix: str, field: str) -> str:
+    """How a declared relation is stored: `derived` (computed, never
+    stored), `primary` (stored alone; its converse is derived), `complete`
+    (written on both documents and kept in step by `link --fix`),
+    `symmetric` (its own converse, stated once on either document) or
+    `undirected` (a pair naming no derived side, stated once on either
+    document). "" for no converse."""
+    cfg = current()
+    refs = {(p, r.field): r for p, s in cfg.schemes.items()
+            for r in s.references}
+    ref = refs.get((prefix, field))
+    if ref is None or not ref.converse:
+        return ""
+    if ref.derived:
+        return "derived"
+    far = [refs.get((t, ref.converse)) for t in ref.scheme]
+    if any(f is not None and f.derived for f in far):
+        return "primary"
+    if ref.complete or any(f is not None and f.complete for f in far):
+        return "complete"
+    if ref.converse == field and prefix in ref.scheme:
+        return "symmetric"
+    return "undirected"
 
 
 def relation_spans(path, text: str) -> list[tuple[int, int]]:
@@ -520,3 +632,95 @@ def relation_spans(path, text: str) -> list[tuple[int, int]]:
             spans.append((at, at + len(line)))
         at += len(line)
     return spans
+
+
+def _reading(ref) -> str:
+    """What a reference declaration says the relation is, beyond where it
+    points and how many it holds: its converse, direction, explanation and
+    invariant. Two declarations of one field that read alike are one
+    relation."""
+    parts = [f"converse {ref.converse}" if ref.converse else "no converse"]
+    if ref.derived:
+        parts.append("derived")
+    if ref.explain:
+        parts.append(f"explain {ref.explain}")
+    if ref.invariant:
+        parts.append(f"invariant {ref.invariant}")
+    return ", ".join(parts)
+
+
+def divergent_rows() -> list[str]:
+    """One reference field declared on several schemes that reads as a
+    different relation on some of them (#423), once per field.
+
+    Opt-in (`lint.divergent_relations`). Targets and cardinality may differ
+    from scheme to scheme without the relation changing; a converse,
+    direction, explanation or invariant may not, and a copy that was not
+    updated is the usual reason one does.
+
+    An acknowledgement that names its converses excuses those and nothing
+    else: a converse outside them is reported, and so is any other
+    difference among the declarations that share one. One that is a reason
+    alone excuses the whole field. Either is reported once it excuses
+    nothing."""
+    cfg = current()
+    acknowledged = cfg.divergent_relations
+    if acknowledged is None:
+        return []
+    refs: dict[str, list[tuple[str, object]]] = {}
+    for prefix, scheme in cfg.schemes.items():
+        for ref in scheme.references:
+            refs.setdefault(ref.field, []).append((prefix, ref))
+    found: list[str] = []
+    for field in sorted(refs):
+        variants: dict[str, list[str]] = {}
+        for prefix, ref in refs[field]:
+            variants.setdefault(_reading(ref), []).append(prefix)
+        ack = acknowledged.get(field)
+        declared = {ref.converse or None for _, ref in refs[field]}
+        if ack is None:
+            if len(variants) > 1:
+                found.append(_divergent_row(field, variants))
+            continue
+        if ack.converses is None:
+            if len(variants) < 2:
+                found.append(_stale_ack(field, "whose declarations no longer "
+                                        "differ"))
+            continue
+        outside = declared - ack.converses
+        split = any(len({_reading(r) for _, r in refs[field]
+                         if (r.converse or None) == c}) > 1 for c in declared)
+        if outside or split:
+            found.append(_divergent_row(
+                field, variants,
+                f" Only converses {_converse_list(ack.converses)} are "
+                f"acknowledged, and each must read alike."))
+        if missing := ack.converses - declared:
+            found.append(_stale_ack(
+                field, f"accepting converses {_converse_list(missing)} that "
+                "are no longer named by any declaration"))
+    for field in sorted(set(acknowledged) - set(refs)):
+        found.append(_stale_ack(field, "which no scheme declares"))
+    return found
+
+
+def _converse_list(converses) -> str:
+    return ", ".join(sorted(c or "none" for c in converses))
+
+
+def _divergent_row(field: str, variants: dict[str, list[str]],
+                   note: str = "") -> str:
+    held = sum(len(v) for v in variants.values())
+    said = "; ".join(
+        f"{reading} on {', '.join(sorted(schemes))}"
+        for reading, schemes in sorted(
+            variants.items(), key=lambda kv: (-len(kv[1]), kv[0])))
+    return (f"luria.yaml: `{field}` is declared on {held} schemes as "
+            f"{len(variants)} different relations — {said}.{note} Make the "
+            f"declarations agree, or say why they differ under "
+            f"`lint.divergent_relations`")
+
+
+def _stale_ack(field: str, why: str) -> str:
+    return (f"luria.yaml: `lint.divergent_relations` acknowledges `{field}`, "
+            f"{why} — remove or narrow the acknowledgement")

@@ -61,20 +61,50 @@ schemes:
     fields:
       status:
         vocabulary: value-statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: in force — what a citation should normally point at
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
         closed: false
     axis: tags
+    successor: superseded_by
+    references:
+      superseded_by:
+        scheme: VALUE
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
   PRACTICE:
     dir: record/practices.d
-    output: docs/practices
-    render: index
     references:
       grounds:
         scheme: VALUE
         many: true
         required: true
+      superseded_by:
+        scheme: BOUNDARY
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
     fields:
       surface:
         vocabulary: surfaces
@@ -83,34 +113,64 @@ schemes:
         - conversation
       status:
         vocabulary: value-statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: in force — what a citation should normally point at
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: practice-tags
         many: true
         required: true
         closed: false
     axis: tags
+    successor: superseded_by
   BOUNDARY:
     dir: record/boundaries.d
-    output: docs/boundaries
-    render: index
     references:
       overrides:
-        scheme: PRACTICE
+        scheme: [PRACTICE, BOUNDARY]
         many: true
         required: false
       grounds:
         scheme: VALUE
         many: true
         required: true
+      superseded_by:
+        scheme: BOUNDARY
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
     fields:
       status:
         vocabulary: value-statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: in force — what a citation should normally point at
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: boundary-tags
         many: true
         required: true
         closed: false
     axis: tags
+    successor: superseded_by
 journals:
   sessions:
     dir: record/sessions.d
@@ -118,5 +178,33 @@ journals:
     granularity: month
     title: Session log
     blurb: 'What happened in a conversation, written by the participant with the worse memory of it. Entries persist: a dated observation stays true even after the practice it describes is superseded.'
-site:
-  title: A constitution as a record
+roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads, as the built-in citation check did
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:VALUE|PRACTICE|BOUNDARY WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was
+pending: undecided
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

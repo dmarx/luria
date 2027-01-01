@@ -15,7 +15,35 @@ on:
     # Weekly fragment collection. The only wrong cadence is "every merge" — a
     # per-merge bot commit races in-flight rebases (ADR-002).
     - cron: "0 9 * * 1"
+  release:
+    # A published release collects the changelog under its version and
+    # leads its notes with that section (the release-notes job).
+    types: [published]
   workflow_dispatch:
+    # A run started by hand does what a push or the schedule does, so a
+    # stranded push run (an Actions outage, 2026-12-07) can be replaced.
+    # The docs jobs run on the default branch only, where codes are
+    # concretized (ADR-049); collecting commits too, so it is asked for.
+    inputs:
+      docs:
+        description: "Repair, regenerate and lint, as a push to the default branch does"
+        type: boolean
+        default: true
+      collect:
+        description: "Collect changelog fragments, as the weekly run does"
+        type: boolean
+        default: false
+
+# On a pull request, a newer push cancels the run it overtakes: the newer
+# push's run repeats its tests and its docs-check, whose repair rebases onto
+# the branch before it pushes, so the older run's work is wasted. Every other
+# run gets a group of its own, so nothing on the default branch is cancelled
+# or queued behind another run: concretizing and regenerating views there must
+# serialize, and a shared group would drop a queued run even without
+# cancel-in-progress.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.head_ref) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Where merges serialize, the sources are repaired, the views regenerated,
@@ -26,12 +54,15 @@ jobs:
   # writing no view — so branches never carry the decision index or the
   # devlog book, and two branches cannot conflict on them.
   docs-generate:
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.docs &&
+      github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     permissions:
       contents: write
     outputs:
-      sha: ${{ steps.generate.outputs.sha }}
+      sha: ${{ steps.publish.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,13 +76,40 @@ jobs:
           pip-spec: -e .
           # Concretize only where merges serialize (ADR-049).
           concretize: "true"
+      # CLAUDE.md, the decision index and its pages per tag and per status,
+      # the passages index and the devlog's books are not luria's views:
+      # mantle writes them (views.yaml `files`, CLAUDE.md
+      # composed from the SEC passages), from the commit the views just landed
+      # on, and it is committed the same way, as the bot, where merges
+      # serialize. Pinned to a mantle commit, so a change there reaches this
+      # record by a pull request here.
+      - uses: dmarx/mantle/publish@8e209b57048528caae1766fc16f6ed746b11cdcd
+        with:
+          mode: write
+      # `add -A`, as the generate action stages: a new value's first page is
+      # a file git has never seen, which `commit -a` would leave behind.
+      - id: publish
+        run: |
+          git add -A
+          if git diff --staged --quiet; then
+            echo "sha=${{ steps.generate.outputs.sha }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -qm "docs: publish mantle files [skip ci]"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # `needs:` + the sha output is the load-bearing handoff: a push made with
   # GITHUB_TOKEN does not retrigger workflows, so a lint reading any other
   # commit would fail on staleness the bot just repaired — or, worse, never
   # re-run to clear it.
   docs-lint:
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.docs &&
+      github.ref_name == github.event.repository.default_branch)
     needs: docs-generate
     runs-on: ubuntu-latest
     steps:
@@ -94,9 +152,16 @@ jobs:
       - uses: ./actions/lint
         with:
           pip-spec: ""
+      # Lays out the files mantle writes, so a passage tree that no longer
+      # composes (a part that resolves to nothing, a query views.yaml does
+      # not define) fails here, not on main. Nothing is committed: like
+      # luria's views, the files are written on main only.
+      - uses: dmarx/mantle/publish@8e209b57048528caae1766fc16f6ed746b11cdcd
+        with:
+          mode: write
 
   test:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -105,14 +170,46 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - run: python -m pytest tests -q
+      # The identifier check ships as its own package (the decision that took
+      # it out of core is in record/decisions.d), tested
+      # against this checkout's luria.
+      - run: pip install -e extensions/luria-sources
+      - run: python -m pytest extensions/luria-sources/tests -q
+
+  # The tests run from an editable install, which reads `luria/logic/*.lp`
+  # out of the checkout; this proves the wheel carries them. Built, installed
+  # into a clean environment, and run from outside the checkout, with git
+  # and without (tools/wheel_smoke.py).
+  wheel:
+    if: github.event_name != 'schedule' && github.event_name != 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # the version is read from git tags
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build --wheel --outdir dist
+      - run: python -m venv /tmp/wheel-env
+      - run: /tmp/wheel-env/bin/pip install dist/*.whl
+      - run: python tools/wheel_smoke.py --python /tmp/wheel-env/bin/python
 
   collect:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # After docs-generate, from the branch tip, so the two bot pushes do not
+    # race; `!cancelled()` lets it run when docs-generate was skipped.
+    needs: docs-generate
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.collect)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -122,3 +219,40 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
       - run: luria collect --commit
       - run: git push
+
+  release-notes:
+    # A release is a collection point (#464): the changelog gets a section
+    # headed by the version, holding the fragments the tag's tree holds,
+    # with every `### Breaking` section first. The release page then leads
+    # with that section, above the forge's own list, so what breaks and
+    # what to run or read is the first thing a reader moving across it sees.
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The default branch, where the section is committed; full
+          # history, so `--at` can read the tag's tree.
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - run: luria collect --version "$TAG" --at "$TAG" --date "${PUBLISHED%%T*}" --commit
+        env:
+          PUBLISHED: ${{ github.event.release.published_at }}
+      - run: git pull --rebase && git push
+      - run: |
+          gh release view "$TAG" --json body --jq .body > body.md
+          luria release-notes "$TAG" --body body.md \
+            --link-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/" > notes.md
+          gh release edit "$TAG" --notes-file notes.md

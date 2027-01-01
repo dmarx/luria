@@ -43,12 +43,12 @@ from collections import Counter
 from dataclasses import dataclass
 
 import yaml
+from . import writes
 
 # ADR-003's five, kept as the DEFAULT rather than the law (ADR-085).
 # A project whose decisions are `Accepted` and `Withdrawn` says so in its own
-# `statuses.yaml`, and every check follows its words. What generic code needs
-# is not a word but a role: which status means *in force*, and that is
-# `active` on the scheme, declared and defaulted long before this.
+# `statuses.yaml`, and every check follows its words. What a word MEANS is
+# the record's to say too, in the status groups it declares (ADR-167).
 # The frontmatter key a scheme may back with a vocabulary (#181). Named
 # once because two places now reason about it *as a declared field* —
 # whether the scheme declared one, and whether a generic loop over the
@@ -110,10 +110,25 @@ def parse(raw) -> Status:
 
 
 def successor_field(scheme=None) -> str:
-    """The field a retiring document names its replacement in. The scheme's
-    where one is given, the default otherwise — this module is called from
-    places that have no scheme in hand, and defaulting is the whole point."""
-    return getattr(scheme, "successor", None) or "superseded_by"
+    """The field a retiring document names its replacement in: the scheme's
+    `successor` role, which names a reference `luria.yaml` declares. "" when
+    there is no scheme in hand or the scheme declares no successor — a name
+    this module assumed would be a relation nobody declared."""
+    return getattr(scheme, "successor", "") or ""
+
+
+def retiring(scheme=None) -> tuple[str, ...]:
+    """The statuses that retire a document: those the successor field's own
+    `required_when` names on `status`, in the order it lists them — what the
+    record already declares, on the field that holds the successor
+    (ADR-167); () when it states no status rule, or there is none."""
+    field = successor_field(scheme)
+    ref = next((r for r in getattr(scheme, "references", ())
+                if r.field == field), None) if field else None
+    rule = getattr(ref, "required_when", None)
+    if rule is not None and rule.on == "status" and rule.values:
+        return tuple(rule.values)
+    return ()
 
 
 def of(meta: dict, scheme=None) -> Status:
@@ -122,12 +137,12 @@ def of(meta: dict, scheme=None) -> Status:
     `status_note:` wins when present; a note still riding in `status:` is
     read too, so nothing breaks between the field arriving and the file
     being moved. `scheme` says what the successor field is called; without
-    one the default name is read, which is what every project not renaming
-    it uses."""
+    one, or with no successor role declared, no successor is read."""
     meta = meta or {}
     parsed = parse(meta.get("status"))
     note = str(meta.get("status_note") or "").strip()
-    raw = meta.get(successor_field(scheme))
+    field = successor_field(scheme)
+    raw = meta.get(field) if field else None
     codes = raw if isinstance(raw, list) else ([raw] if raw not in (None, "") else [])
     return Status(parsed.value, note or parsed.note,
                   tuple(str(c).strip() for c in codes if str(c).strip()))
@@ -165,7 +180,11 @@ def combined(meta: dict) -> bool:
 # continuation lines.
 _STATUS_BLOCK_RE = re.compile(r"^status:.*(?:\n[ \t]+.*)*", re.MULTILINE)
 _NOTE_BLOCK_RE = re.compile(r"^status_note:.*(?:\n[ \t]+.*)*\n?", re.MULTILINE)
-_BY_BLOCK_RE = re.compile(r"^superseded_by:.*(?:\n(?:[ \t]+|- ).*)*\n?", re.MULTILINE)
+def _block_re(field: str) -> re.Pattern:
+    """A top-level `field:` block — scalar or list, with any indented or
+    `- ` continuation lines."""
+    return re.compile(rf"^{re.escape(field)}:.*(?:\n(?:[ \t]+|- ).*)*\n?",
+                      re.MULTILINE)
 # The old canonical note, `by CODE …`: the shape `luria migrate` used to
 # write, read once more so the repair can turn it into the field.
 _BY_RE = re.compile(r"^by\s+")
@@ -181,8 +200,14 @@ def set_status(text: str, value: str, note: str = "",
     duplicated."""
     lines = f"status: {value}"
     fields = {}
+    field = successor_field(scheme)
     if superseded_by:
-        fields[successor_field(scheme)] = [str(c) for c in superseded_by]
+        if not field:
+            raise ValueError(
+                f"{getattr(scheme, 'prefix', 'this scheme')} declares no "
+                f"`successor` role, so there is no field to name a "
+                f"replacement in")
+        fields[field] = [str(c) for c in superseded_by]
     if note:
         fields["status_note"] = note
     if fields:
@@ -190,7 +215,8 @@ def set_status(text: str, value: str, note: str = "",
                                 default_flow_style=False, sort_keys=False)
         lines += "\n" + dumped.rstrip("\n")
     text = _NOTE_BLOCK_RE.sub("", text, count=1)
-    text = _BY_BLOCK_RE.sub("", text, count=1)
+    if field:
+        text = _block_re(field).sub("", text, count=1)
     return _STATUS_BLOCK_RE.sub(lambda _: lines, text, count=1)
 
 
@@ -212,22 +238,25 @@ def successor_in(note: str) -> str | None:
     return refs[0].describe()
 
 
-def repair(text: str) -> str | None:
+def repair(text: str, scheme=None, meta: dict | None = None) -> str | None:
     """A document's text brought to the three-field form, or None when it
     is there already: a note riding in `status:` moves to `status_note:`,
     and a Superseded document whose old-form note opens with `by CODE` gets
     `superseded_by:` — the note dropped when it said only that, kept
     verbatim when it said more. Reads the values through YAML rather than
-    by eye, so a quoted multi-line note comes through intact."""
-    from .adr_index import parse_frontmatter
-    meta, _ = parse_frontmatter(text)
+    by eye, so a quoted multi-line note comes through intact. `meta`, when
+    given, is `text`'s frontmatter already parsed, and is only read."""
+    if meta is None:
+        from .adr_index import parse_frontmatter
+        meta, _ = parse_frontmatter(text)
     if not meta:
         return None
-    status = of(meta)
+    status = of(meta, scheme)
     changed = combined(meta)
     successors = status.superseded_by
     note = status.note
-    if status.value == "Superseded" and not successors:
+    if (successor_field(scheme) and status.value in retiring(scheme)
+            and not successors):
         if code := successor_in(note):
             successors = (code,)
             changed = True
@@ -237,13 +266,13 @@ def repair(text: str) -> str | None:
                 note = ""
     if not changed:
         return None
-    return set_status(text, status.value, note, successors)
+    return set_status(text, status.value, note, successors, scheme)
 
 
-def split(text: str) -> str | None:
+def split(text: str, scheme=None) -> str | None:
     """Kept as the name the split was introduced under; `repair` is the
     whole operation."""
-    return repair(text)
+    return repair(text, scheme)
 
 
 def populate(scheme) -> list:
@@ -254,8 +283,11 @@ def populate(scheme) -> list:
     moved = []
     for path in [*scheme.documents().values(), *scheme.temp_documents().values()]:
         text = path.read_text(encoding="utf-8")
-        if (fresh := repair(text)) is not None:
-            path.write_text(fresh, encoding="utf-8")
+        # The parse every reader shares (`adr_index._parsed`), keyed on the
+        # file's stat, not a parse of its own per document per scheme.
+        from .adr_index import _parsed
+        if (fresh := repair(text, scheme, _parsed(path)[0])) is not None:
+            writes.write_text(path, fresh)
             moved.append(path)
     return moved
 
@@ -281,27 +313,6 @@ def vocabulary(scheme) -> tuple[str, ...]:
     return tuple(declared(scheme)) or DEFAULT_STATUSES
 
 
-def problems(scheme) -> list[str]:
-    """The one thing a declared vocabulary cannot leave out.
-
-    The words are the project's now, but `active` is how every check decides
-    what is in force — it is the role the whole citation apparatus rests on.
-    A vocabulary omitting it means nothing is ever in force, which silences
-    the retired-citation check completely while looking like a working
-    configuration. That is the failure this guard exists for; inventing a
-    word is not."""
-    from .config import current
-    words = vocabulary(scheme)
-    if scheme.active in words:
-        return []
-    where = (f"vocabulary {scheme.statuses_vocab!r}" if declared(scheme)
-             else "the default vocabulary")
-    return [f"luria.yaml: schemes.{scheme.prefix}.active is "
-            f"{scheme.active!r}, which {where} does not contain — the "
-            f"vocabulary has to hold the word that means in force, or no "
-            f"document ever is (have: {', '.join(words)})"]
-
-
 def undeclared(scheme, status: str) -> bool:
     """True when nothing is checking this scheme's status word.
 
@@ -315,31 +326,6 @@ def undeclared(scheme, status: str) -> bool:
     that predates it, so it ships with the command that writes one."""
     del status
     return not any(v.field == FIELD for v in scheme.vocabularies)
-
-
-def legend(scheme) -> str:
-    """The declared statuses as a markdown table, or `''` when none are.
-
-    Rendered above the index table rather than behind a stub placeholder, so
-    that adopting the file is enough to make the meaning visible. A legend
-    nobody added a placeholder for is a legend nobody reads, which is the
-    failure this exists to fix.
-    """
-    from . import vocabularies
-    vocab = declared(scheme)
-    if not vocab:
-        return ""
-    rows = []
-    for status, meta in vocab.items():
-        label = vocabularies.label_of(meta, status)
-        blurb = meta.get("blurb", "")
-        # Sentence-case the first letter only; `str.capitalize()` lowercases
-        # everything after it and mangles anything capitalised in the blurb.
-        text = f"{blurb[:1].upper()}{blurb[1:]}" if blurb else ""
-        rows.append(f"| `{status}` | {label} | {text} |")
-    return ("What the status column means in this scheme — the words are "
-            "luria's, the meanings are this project's.\n\n"
-            "| Status | | Means |\n|---|---|---|\n" + "\n".join(rows) + "\n")
 
 
 # Below the floor a uniform status is not evidence of anything: three records
@@ -375,8 +361,8 @@ def uniform(scheme) -> tuple[str, int, int] | None:
 
     A status field where every record agrees is indistinguishable from no
     status field, and the difference matters because other machinery reads it:
-    `active` decides what counts as retired, and `retired-citations` fires off
-    that. A scheme in this state has an enforcement mechanism that cannot fire,
+    the status groups a record's patterns select on decide what counts as
+    retired, and a check like `retired-citations` fires off that. A scheme in this state has an enforcement mechanism that cannot fire,
     and the build is green *because* nothing is being judged (#104).
 
     "Every record" was the original test, on the argument that a corpus whose
@@ -429,7 +415,7 @@ def acknowledged_rows() -> list[str]:
     uniform — nothing there is being judged, and the citation checks still
     cannot fire — so the fact does not stop being true when someone explains
     it. It stops being a *finding* and becomes a note, which is the same
-    bargain `inactive-ok:` strikes at a citation site: the reason is
+    bargain `pattern-ok:` strikes at a matched site: the reason is
     mandatory, and it renders where the finding would have.
     """
     from .config import current

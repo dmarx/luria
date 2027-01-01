@@ -2,10 +2,9 @@ vocabularies:
   # The words this record's documents may use, and what each means.
   #
   # A DEFAULT, not a law: rename these, drop the ones you do not want,
-  # add your own. Every check reads this. The one rule is that a
-  # scheme's `active` word has to appear here — it is how everything
-  # decides what is in force, so a vocabulary without it means no
-  # document ever is.
+  # add your own. Every check reads this; what each word MEANS is said
+  # by the status groups a scheme declares below (ADR-tmp8hp25 for the
+  # vocabulary, LU-ADR-167 for the meanings).
   #
   # Named once and referenced by every scheme that uses it, so two
   # schemes sharing a vocabulary cannot drift apart (ADR-tmp8hp25).
@@ -31,11 +30,12 @@ vocabularies:
       label: Process
       blurb: how the machinery is adopted, run, and reported on
 issue_url: ''
+# The status group the pending report selects, declared on each scheme's
+# `status` field. What counts as undecided is this record's to say (ADR-167).
+pending: undecided
 paths:
-  docs: docs
   decisions: record/decisions.d
   design_principles: docs/design-principles.md
-  reports: docs/reports
 fragments:
   record/changelog.d: CHANGELOG.md
 journals:
@@ -45,41 +45,91 @@ journals:
     granularity: month
     title: Development log
 code:
-  globs: []
   historical:
   - CHANGELOG.md
 schemes:
   ADR:
+    title: Decisions
+    blurb: >-
+      A decision about how the project works, with the alternatives it
+      rejected. It is superseded when the choice changes, and corrected in
+      place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
-    output: docs/decisions
-    active: Active
-    render: index
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        # The statuses a citation may lean on. The name is this record's;
+        # the `retired-citations` pattern below is what reads it.
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: in force — what a citation should normally point at
+          # What the pending report selects, named by `pending:` below.
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: adr-tags
         many: true
         required: true
         closed: false
     axis: tags
+    references:
+      superseded_by:
+        scheme: ADR
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
   DP:
+    title: Design principles
+    blurb: >-
+      A standing value that decisions cite by number, stated as a claim
+      someone could disagree with. Read as one page.
     dir: record/principles.d
-    active: Active
     render: document
     output: docs/design-principles.md
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        # The statuses a citation may lean on. The name is this record's;
+        # the `retired-citations` pattern below is what reads it.
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: in force — what a citation should normally point at
+          # What the pending report selects, named by `pending:` below.
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
         closed: false
     axis: tags
+    references:
+      superseded_by:
+        scheme: DP
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
 remotes:
   LU:
     name: luria
@@ -92,6 +142,44 @@ remotes:
   FX:
     name: fixtures
     url: https://github.com/dmarx/luria/blob/main/docs/directives.md#fixture-codes
+# Which text checks read which files (LU-ADR-tmpuydai). A bundle names
+# checks, or other bundles; a role names files and the bundles they get.
+# luria builds none of this in, so what is checked is what is written here.
+checks:
+  # What the reference scan reports: codes naming nothing, another branch's
+  # temporary codes, and URLs written by hand where luria would build one.
+  cited: [unresolved-codes, foreign-temp-codes, hand-written-urls]
+  # For code that cites the record: its citations, but not its links.
+  code: [cited, legacy-spellings, split-codes]
+  # For prose: everything, links included.
+  prose: [code, bare-references, wikilinks, broken-targets, anchors]
+  workflow: [workflow-temp-codes]
+# A role names a set of files: what checks they get, and a label a pattern
+# can start from.
+roles:
+  # The record's own sources (every scheme, journal and fragment), read
+  # from their declarations, and the agent-facing files beside them.
+  sources:
+    sources: true
+    paths: [README.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md]
+    checks: prose
+  # Add your code here, e.g. paths: ["src/**/*.py"], with `checks: code`.
+  workflows:
+    paths: [".github/workflows/*.y*ml"]
+    checks: workflow
+  # Every file the reference scan reads.
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads
+# A check this record declares (LU-ADR-167): citing a document that is not
+# `citable` is reported, and `pattern-ok: retired-citations CODE — why`
+# at the citing document acknowledges a deliberate one. Add a scheme's
+# prefix to the label list when you add the scheme.
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:ADR|DP WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`
 lint:
   fail_on:
   - workflow-temp-codes

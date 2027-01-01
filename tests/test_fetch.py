@@ -5,25 +5,20 @@ import urllib.request
 from importlib import metadata
 
 from _config import merged
-from luria import config, fetch, remotes, sources
+from luria import config, fetch, remotes
 
 BASE = """
 paths:
   record: record
-  docs: docs
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     title: Literature
 remotes:
   ARXIV:
     name: arXiv
     uid: '(\\d{4})[.:](\\d{4,5})'
     url: https://arxiv.example/abs/{1}.{2}
-    uris:
-      title: https://export.example/api?id={1}.{2}
-    title_re: '<title>(.*?)</title>'
 """
 
 def _default() -> str:
@@ -96,13 +91,6 @@ def _capture(monkeypatch, module):
 
     monkeypatch.setattr(module.urllib.request, "urlopen", fake)
     return seen
-
-
-def test_the_identifier_check_sends_it(project, monkeypatch):
-    _project(project)
-    seen = _capture(monkeypatch, sources)
-    sources._once("https://example.test/x", "<title>(.*?)</title>")
-    assert seen["agent"] == _default()
 
 
 def test_remote_discovery_sends_it(project, monkeypatch):

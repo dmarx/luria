@@ -1,9 +1,9 @@
 ---
 # Don't copy this file by hand — run `luria new adr`, which assigns the
 # identity and fills in the fields a machine can compute. WHICH identity
-# depends on the scheme's `allocate` mode: `filing` (the default) takes the
-# next free number on the spot, `merge` mints a temporary code that
-# `luria concretize` numbers where merges serialize (ADR-049). The kinds are the
+# depends on the scheme's `allocate` mode: `merge` (the default) mints a
+# temporary code that `luria concretize` numbers where merges serialize
+# (ADR-049), `filing` takes the next free number on the spot. The kinds are the
 # config: every scheme, fragment directory and journal in luria.toml is one, so
 # `luria new <kind>` works for a scheme the moment it is declared.
 #
@@ -13,8 +13,8 @@
 # (ADR-013).
 #
 # This frontmatter is the ONLY place these facts live. The index and the per-tag
-# pages are generated from it (ADR-004) — never edit them by hand; run
-# `luria index`.
+# pages are generated from it (ADR-004) — never edit them by hand; mantle
+# rebuilds them on the default branch.
 
 # Active | Proposed | Deferred | Superseded | Rejected. Supersede when the
 # CHOICE changes: set the old one to `status: Superseded`, name the successor

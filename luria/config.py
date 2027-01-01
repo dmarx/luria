@@ -43,7 +43,7 @@ Every key has a default, so a project with the conventional layout needs a
 defaults alone, which is what makes `luria init` able to bootstrap.
 
 Two merge rules, split by what a table *is* (ADR-047). A settings table —
-`paths`, `code`, `lint`, `site` — merges per key: setting `docs` does not
+`paths`, `code`, `lint` — merges per key: setting `docs` does not
 clear `reports`. A **family** table — `schemes`, `fragments`, `journals`,
 `remotes` — is replaced whole the moment the project declares it: the entries
 are named by the project, so a family you write is yours entirely, and the
@@ -63,12 +63,13 @@ from __future__ import annotations
 
 from . import __version__
 
+import hashlib
 import os
 import re
 from contextlib import contextmanager
 from dataclasses import dataclass, field as dcfield, fields as dcfields
 import yaml
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import ClassVar, cast
 
 from omegaconf import OmegaConf
@@ -97,18 +98,13 @@ def _own_version() -> str:
 DEFAULTS: dict = {
     "issue_url": "",
     "paths": {
-        "docs": "docs",
         "decisions": "record/decisions.d",
         "design_principles": "docs/design-principles.md",
-        # Committed with the other views rather than left in a build dir, so a
-        # README badge has somewhere real to point (#35).
-        "reports": "docs/reports",
     },
     "fragments": {
         "record/changelog.d": "CHANGELOG.md",
     },
     "code": {
-        "globs": [],
         # Dated records: true about the day they were written, forever. Scanning
         # them for stale references produces permanent, unactionable noise. A
         # journal is one too, and is covered without being listed here — see
@@ -116,13 +112,48 @@ DEFAULTS: dict = {
         "historical": ["CHANGELOG.md"],
     },
     "schemes": {
-        "ADR": {"dir": "record/decisions.d", "output": "docs/decisions",
-                "active": "Active", "render": "index"},
+        # Every relation the default scheme has is written here, where a
+        # reader of the configuration reference can see it — none is
+        # supplied by the code (the ADR on explicit relations).
+        "ADR": {"dir": "record/decisions.d",
+                "title": "Decisions",
+                "blurb": ("A decision about how the project works, with the "
+                          "alternatives it rejected. It is superseded when "
+                          "the choice changes, and corrected in place, with "
+                          "its version bumped, when only a reason was "
+                          "wrong."),
+                "successor": "superseded_by",
+                "influence": "influenced_by",
+                "references": {
+                    "superseded_by": {
+                        "scheme": "ADR", "many": True, "required": False,
+                        "required_when": {"status": ["Superseded"]},
+                        "forbidden_when": {"status": ["Active"]}},
+                    "influenced_by": {
+                        "scheme": "ADR", "many": True, "required": False},
+                }},
     },
     # Sequences rendered from a relation the schemes already declare
     # (ADR-011 in the consumer record, #171). Empty for a project that
     # declares no relation worth walking, which is every project today.
     "chains": {},
+    # Named path patterns a chain may walk in place of a field (#371). Empty
+    # for a project whose lines all follow one reference field.
+    "patterns": {},
+    # A record's own clingo programs, whose reported atoms are findings
+    # (ADR-185). Empty for a record whose checks are luria's keys alone.
+    "logic": {},
+    # Coverage rules: every value of a vocabulary named by some document
+    # (ADR-183). Empty for a record that has declared no such promise.
+    "coverage": {},
+    # Files that play a part by where they live — a pattern label (ADR-167).
+    # Empty for a record whose patterns stand on documents alone.
+    "roles": {},
+    # Bundles of text checks, which roles name (ADR-182). Empty by
+    # default, and no file set is built in: a record states its own.
+    "checks": {},
+    # Jinja templates rendered over the record into any file (ADR-130).
+    # Empty for a project whose every view is one luria already generates.
     # Other projects whose records this one cites, keyed by a short prefix. A
     # reference then composes: `LU-ADR-013` is that remote's decision 13
     # (ADR-016).
@@ -139,6 +170,18 @@ DEFAULTS: dict = {
         },
     },
     "stale_days": 90,
+    # The status group, on each scheme's status field, that marks a document
+    # undecided for the pending report. Empty keeps the built-in words until
+    # the upgrade step declares them.
+    "pending": "",
+    # The reference fields that carry dependence: a document holding one of
+    # these names a document it rests on. Empty is today's behaviour — the
+    # pending report ranks by age and citation count, and nothing counts
+    # what rests on an undecided document. Named, it adds that count.
+    "reliance": [],
+    # The dependents at which an undecided document is reported as
+    # `load-bearing`. Unset, the class never fires.
+    "load_bearing": None,
     # What luria announces when it opens a socket. The stdlib default is
     # `Python-urllib/3.x`, which names the language and nothing else — not
     # the tool, not the project, not a way to be reached — and is the shape
@@ -179,46 +222,45 @@ DEFAULTS: dict = {
         # fires, which is the right behaviour for a project that has not
         # thought about it (ADR-035's warn-first posture, one step further).
         "narrow_terms": [],
-        # May `luria lint` reach the network to check what an identifier
-        # actually is? "auto" fetches only what the lockfile has no answer
-        # for — usually the one citation a contribution just added — and
-        # falls back to reporting it unchecked when the network is not
-        # there. "never" is the hermetic build, answering only from the
-        # lockfile. "require" makes an unreachable remote a finding, which
-        # is what CI wants: a green build then means the references were
-        # verified rather than merely remembered.
-        "network": "auto",
+        # One reference field declared on several schemes that names a
+        # different converse, direction, explanation or invariant on some of
+        # them (`divergent-relations`, #423). Off: a project may mean the
+        # difference, and per-scheme declarations are how luria has always
+        # been written. `true` turns it on; a mapping of field name to
+        # reason turns it on and acknowledges those fields' differences.
+        "divergent_relations": False,
+        # The kinds `undescribed-fields` holds to a `blurb` (ADR-184):
+        # `fields`, `relations`, `values`. Empty: a disclosure, so a record
+        # that has not asked hears nothing (DP-010).
+        "describe": [],
+        # What `undescribed-fields` excuses, each with its reason: a key per
+        # thing — `SCHEME.field`, a vocabulary's name, `vocabulary.value`.
+        "describe_ok": {},
+    },
+    # The standing values of `luria repair`'s flags (ADR-138). A flag
+    # only on the command line is one the CI repair never passes, so a record
+    # that wants it everywhere would have to edit a workflow. Every flag of
+    # `repair.run` has a key here, and the command line overrides it for one
+    # run. All off: a repair a person did not ask for is not mechanical.
+    # Components this record opts into, by entry-point name, each with its
+    # own settings (`luria/extensions.py`). Empty: core ships none turned on.
+    "extensions": {},
+    "repair": {
+        # Also remove acknowledgement codes that answer for no site
+        # (`luria.prune`, #385).
+        "prune_stale": False,
     },
     # Whole records nested inside this one (ADR-077, ADR-078). Empty for the
     # ordinary project, which contains no others.
     "include_records": [],
-    # The published site (ADR-042). Every key is derivable from `issue_url`
-    # for a GitHub project, so the conventional case needs no `site`
-    # table at all — a default nobody has to read the docs to get.
-    "site": {
-        # Whether this record is published on the web at all. True because
-        # every key below derives for a GitHub project and publishing is the
-        # conventional case; `publish = false` is for a record that lives
-        # only in its repository, and is how such a project turns off the
-        # finding that its README names no site (DP-10).
-        "publish": True,
-        "title": "",
-        "base_url": "",
-        "source_url": "",
-        "exclude": [],
-        # Branding. All optional: unset means the generator's own look.
-        "icon": "",
-        "logo": "",
-        "logo_dark": "",
-        "theme": {},
-    },
+    # The relation registry and shared field definitions (#423). Empty is
+    # the per-scheme config every record has had: each scheme declares its
+    # own references and fields. Expanded into the schemes at load
+    # (`registry.py`).
+    "relations": {},
+    "fields": {},
 }
 
-# `https://github.com/owner/repo/issues/{n}` → ("owner", "repo"). The one
-# fact the site defaults are derived from, so a GitHub project that already
-# configured issue links gets a title, a Pages URL and a source base free.
-GITHUB_ISSUE_RE = re.compile(
-    r"https?://github\.com/([^/]+)/([^/]+)/issues\b")
 
 
 def find_root(start: Path | None = None) -> Path:
@@ -258,6 +300,12 @@ def _merge(base: dict, override: dict) -> dict:
 # false-matching six-letter English after a prefix — `[a-z][a-z0-9]{5}`, the
 # first shape, read "the ADR-review process" as a temporary reference.
 TEMP_TAIL = r"tmp[a-z0-9]{5}"
+
+# A scheme prefix as every generic reader of a code spells it: two letters or
+# more. `schemes:` sets no upper bound, so neither does this — a cap of ten
+# made `DISTINCTION-005` a citation the per-scheme pattern found and a code
+# no directive, alias or remote reader could name.
+PREFIX = r"[A-Za-z]{2,}"
 
 # The fixture namespace (ADR-093). `FX` is the remote prefix whose every
 # composed code resolves to the note saying it is an example (ADR-034); the
@@ -396,6 +444,67 @@ class PlainField:
     # available had none.
     label: str = ""
     blurb: str = ""
+    # What the value is, when it is one thing a check can test: `integer`,
+    # a whole number, is the one type so far. A vocabulary names its values;
+    # this is for a field a project orders by — a lead's rank — where the
+    # values are a range rather than a list.
+    type: str = ""
+    # The value an absent field is read as, as a vocabulary's default is
+    # (ADR-076): the source is never touched. Typed fields only.
+    default: int | None = None
+    # Inclusive bounds on an `integer` field; either may be left open.
+    min: int | None = None
+    max: int | None = None
+
+
+# The types a plain field can declare.
+FIELD_TYPES = ("integer",)
+
+
+def whole(value) -> bool:
+    """A whole number as YAML reads one: `True` is an int to Python and
+    `yes` is True to YAML, so a boolean is not one."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _typed(where: str, spec: dict, required: bool, many: bool
+           ) -> tuple[str, int | None, int | None, int | None]:
+    """A plain field's `type`, `default`, `min` and `max`, checked against
+    each other. Every refusal names the line to change."""
+    kind = str(spec.get("type") or "")
+    bounds = {k: spec.get(k) for k in ("default", "min", "max")
+              if spec.get(k) is not None}
+    if not kind:
+        if bounds:
+            raise ValueError(
+                f"{where}: declares no type for "
+                f"{', '.join(f'`{k}`' for k in bounds)} to be read against "
+                f"— `type: integer` for a whole number, or `vocabulary` for "
+                f"a named value")
+        return "", None, None, None
+    if kind not in FIELD_TYPES:
+        raise ValueError(f"{where}: `type: {kind}` is not a type a field can "
+                         f"declare (types: {', '.join(FIELD_TYPES)})")
+    for key, value in bounds.items():
+        if not whole(value):
+            raise ValueError(f"{where}: `{key}: {value}` is not a whole "
+                             f"number")
+    if many:
+        raise ValueError(f"{where}: `many` with `type: {kind}` — a typed "
+                         f"field holds one value to order by; declare one "
+                         f"field per value")
+    if required and "default" in bounds:
+        raise ValueError(f"{where}: `required` and `default` are exclusive — "
+                         f"a field with a default is never absent")
+    low, high = bounds.get("min"), bounds.get("max")
+    default = bounds.get("default")
+    if low is not None and high is not None and low > high:
+        raise ValueError(f"{where}: `min: {low}` is above `max: {high}`")
+    if default is not None and ((low is not None and default < low)
+                                or (high is not None and default > high)):
+        raise ValueError(f"{where}: `default: {default}` is outside the "
+                         f"field's own range, {low} to {high}")
+    return kind, default, low, high
 
 
 @dataclass(frozen=True)
@@ -438,6 +547,81 @@ FIELD_RULES = ("at-least-one", "exactly-one", "at-most-one")
 
 
 @dataclass(frozen=True)
+class RegisteredRelation:
+    """One relation, declared once with both ends (#423).
+
+        relations:
+          supersession:
+            field: superseded_by
+            converse: supersedes
+            derived: converse
+            many: true
+            required: false
+            label: Superseded by
+            converse_label: Supersedes
+            between:
+              CLAIM: [CLAIM, ARG]
+              TERM: TERM
+
+    Luria writes `superseded_by` on CLAIM and TERM, and `supersedes` on
+    CLAIM, ARG and TERM, each naming the schemes that point at it. Per
+    scheme, a relation used by many schemes was a copy on each, both ends,
+    and nothing kept the copies in step: a converse named on five schemes
+    and forgotten on eleven was valid on every one. Here there is one copy
+    to forget nothing from.
+
+    `between` maps each source scheme to the scheme or schemes it points
+    at. A target in a remote's namespace is named and takes no converse,
+    since the other record is not this one's to write into. `derived` says
+    which side is computed: `converse`, `field`, or neither, for a pair
+    that stores both. A scheme may still declare a registered field to
+    narrow it there (`required`, `required_when`, `forbidden_when`,
+    `label`, `blurb`); declaring it as anything else is refused, because
+    then it would not be one relation. Expanded at load (`registry.py`),
+    so everything downstream reads the per-scheme tables it always did."""
+    field: str
+    between: dict[str, tuple[str, ...]]
+    converse: str = ""
+    derived: str = ""
+    many: bool = False
+    required: bool = True
+    label: str = ""
+    blurb: str = ""
+    explain: str = ""
+    invariant: str = ""
+    converse_label: str = ""
+    converse_blurb: str = ""
+    # Both sides written and kept in step by `link --fix` (ADR-174); see
+    # `Reference.complete`.
+    complete: bool = False
+    # Whether views group documents by the forward field, a page per target,
+    # as a reference's own `group` does. What a vocabulary field shared under
+    # `fields:` becomes when the vocabulary is promoted to a scheme.
+    group: bool = False
+
+
+@dataclass(frozen=True)
+class FieldUse:
+    """How a scheme takes a field declared once under `fields:` (#423).
+
+        fields:
+          tags: {vocabulary: topics, closed: true, many: true, required: true}
+        schemes:
+          CLAIM:
+            use: [tags]
+          TERM:
+            use: [tags]
+            fields:
+              tags: {required: false}
+
+    A shared definition is a field table like any scheme's own. A scheme's
+    own `fields.<name>`, where it has one, is laid over the shared
+    definition key by key, so TERM above takes `tags` optional. Naming a
+    field `fields:` does not define is refused."""
+    use: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Reference:
     """A frontmatter field that holds a code from a named scheme.
 
@@ -466,6 +650,25 @@ class Reference:
     finding; a relation with no declared converse is left entirely alone,
     because its reverse edge would be a guess (#178).
 
+    `derived` marks one side of a directed pair as computed rather than
+    stored. Only the other side — the primary — is ever written down; every
+    reader gets the derived side from the converse (`relations.edges()`),
+    and `luria repair` moves an entry written on the derived side to the
+    primary side of the other document, or drops it where the primary
+    already holds it. Exactly one side of a directed pair may say so, and a
+    self-converse relation never does, since it is both of its own sides.
+
+    A pair that marks neither side, and a symmetric relation, is stated once
+    (ADR-174): on whichever document the author wrote it in, read from both
+    by every reader. `luria repair` drops a second copy of an edge stored on
+    both documents, keeping the one in the document whose code sorts first.
+
+    `complete` opts a relation out of that, for a record whose readers open
+    the files themselves: the edge is written on both documents, `luria
+    link --fix` writes the missing side, and a one-sided pair is the
+    `one-sided-relations` finding. A derived side is never stored, so a
+    directed pair cannot be complete.
+
     `many` says the field holds a list of codes rather than one. Without it
     a list was stringified and its first code checked, the rest ignored —
     structured input coerced to prose and half-read, with no finding. A
@@ -486,12 +689,29 @@ class Reference:
     and takes the citation as serving the relation. `stated` also asks that
     each citation carry a `ref::` statement of the relation. A code the body
     never explains is `unexplained-relations`, a report and not a fix,
-    because the explanation is prose only a person can write (#333, ADR-123)."""
+    because the explanation is prose only a person can write (#333, ADR-123).
+
+    `scheme` names one scheme or a list of them: a relation whose legitimate
+    targets span several families — a claim resting on a paper or a case, a
+    boundary overriding a practice or another boundary — is one relation, and
+    a field per target family would put the type system's job in the field
+    name (#160). A code passes if it belongs to any scheme named. A converse
+    is then a field of the same name on every one of them, each naming this
+    scheme back, and a chain still refuses the relation unless its only
+    target is the chain's own scheme."""
     field: str
-    scheme: str
+    # Every scheme whose codes the field may hold, in declared order; a
+    # single string in `luria.yaml` is a tuple of one.
+    scheme: tuple[str, ...]
     required: bool = True
     many: bool = False
     converse: str = ""
+    # This side of a converse pair is computed, never stored — see above.
+    derived: bool = False
+    # This relation is written on both documents and `luria link --fix`
+    # keeps the copies in step (ADR-174). Off by default: an edge is stated
+    # once, and every reader gets its reverse by querying.
+    complete: bool = False
     # The field both ends must hold a value in — see the class docstring.
     # Unset asserts nothing, which is the default because most relations
     # assert no shared field.
@@ -572,6 +792,10 @@ class Vocabulary:
     # The values, resolved from the central `vocabularies:` table at load.
     # Was a Path to `<name>.yaml` beside the records (ADR-098).
     values_by_name: dict[str, dict] = dcfield(default_factory=dict)
+    # The scheme whose documents are this vocabulary's terms, when it is
+    # sourced (ADR-156): the field is then also a relation to them, read by
+    # the graph, patterns and chains as a reference field is. "" otherwise.
+    source: str = ""
     many: bool = False
     required: bool = False
     # Normalised to a tuple of values whatever the shape declared; None when
@@ -710,14 +934,15 @@ class Scheme:
     dir: Path
     title: str = ""
     blurb: str = ""
-    active: str = "Active"
-    # The retirement pair, defaults rather than laws (ADR-085). A
-    # project whose decisions are `Supplanted` and point at their
-    # replacement through `supplanted_by:` says so here, and every check,
-    # edge and rendering follows its words. `active` set the precedent long
-    # before: which word means in force was already the project's to choose.
-    successor: str = "superseded_by"
-    retires_on: str = "Superseded"
+    # The retirement role (the ADR on explicit relations): `successor`
+    # names a reference the scheme declares, unset unless luria.yaml sets
+    # it. WHICH statuses retire a document is that reference's
+    # `required_when`, not a word luria reads (ADR-167).
+    successor: str = ""
+    # The declared reference naming what shaped a document, which the
+    # index renders as "shaped by …" (ADR-012). A role like `successor`:
+    # it names a reference the scheme declares, and is unset unless set.
+    influence: str = ""
     # A second spelling this scheme's documents answer to, rendered from each
     # document's own frontmatter (#219):
     #
@@ -730,20 +955,15 @@ class Scheme:
     # Unlike `formerly:`, the fixer leaves a rendered alias alone — the point
     # is to keep it written.
     alias: str = ""
-    # How this scheme's generated view is built. "index" is a table of links
-    # plus per-tag pages — right when the documents are browsed and read one at
-    # a time. "document" concatenates the bodies into one page — right when the
-    # set is read as a whole, which is what a principles doc is (ADR-012).
-    render: str = "index"
-    # Where the generated view lands. For `render = "document"` this is the
-    # assembled page itself; for `render = "index"` it is the directory the
-    # index and its tag pages render into. Unset means the view renders beside
-    # the sources — the collocated shape every project had before the
-    # read/write boundary existed (ADR-021), kept so adoption never starts
-    # with a move. Omission genuinely unsets it for every scheme, the shipped
-    # `ADR` included: a declared `schemes` family replaces the defaults
-    # rather than merging into them (ADR-047), so there is nothing left to
-    # inherit the key from.
+    # How luria renders this scheme, if it does: "document" concatenates the
+    # bodies into one page — right when the set is read as a whole, which is
+    # what a principles doc is (ADR-012). Unset, luria renders nothing: an
+    # index of the documents and a page per value are mantle's (views.yaml,
+    # ADR-171), and `render: index` is refused (`rendering_keys`).
+    render: str = ""
+    # Where a `render: document` scheme's page lands. No other scheme names
+    # one: where its index goes is a views.yaml binding (ADR-171), and an
+    # `output` on it is refused (`rendering_keys`).
     output: Path | None = None
     # Where a CITATION of one of this scheme's codes points. Only a
     # `render = "document"` scheme has the choice: its sources have two
@@ -778,22 +998,29 @@ class Scheme:
     # `tests/test_examples.py::test_every_example_stages_its_own_site` asserts
     # against by name.
     cite: str = "view"
-    # When this scheme's numbers are assigned (ADR-049). "filing" is today's
-    # behaviour: `luria new` takes the next free number on the spot — right
-    # for a single-writer record, and a distributed claim on a global counter
-    # the moment branches are concurrent. "merge" issues a temporary code
+    # When this scheme's numbers are assigned (ADR-049). "merge", the default
+    # (ADR-189), has `luria new` issue a temporary code
     # unresolved-ok: ADR-tmp47fje — ADR-049's example of the shape
-    # instead (`ADR-tmp47fje`, visibly provisional and never a number), and
+    # (`ADR-tmp47fje`, visibly provisional and never a number), and
     # `luria concretize` — run wherever merges serialize — assigns the real
     # numbers in merge order and records each temporary code as a permanent
-    # `aka:` alias.
-    allocate: str = "filing"
+    # `formerly:` alias. "filing" takes the next free number on the spot:
+    # right for a single-writer record, and a distributed claim on a global
+    # counter the moment branches are concurrent.
+    allocate: str = "merge"
     # Whether a title in this scheme must avoid `lint.narrow_terms`.
     # False everywhere by default, including for the shipped ADR scheme: a
     # decision is *about* something specific and naming it is correct. A
     # scheme whose documents claim to transfer — principles, values — is where
     # this earns its keep.
     titles_generalize: bool = False
+    # How this scheme's documents write their H1, as a template over
+    # `{code}` and `{title}` (#405). The default keeps the code, as every
+    # record has; `"{title}"` drops it, which the lint accepts because the
+    # property it guards is the H1's agreement with `title:`, not the prefix.
+    # `luria new` derives the heading from this, so a scaffold matches the
+    # record's own form.
+    heading: str = "{code}: {title}"
     # Frontmatter fields this scheme demands beyond the standard set. What
     # makes a CROSS-SCHEME move safe to automate (ADR-040): `luria migrate`
     # moves the file, and the document then fails lint until a human supplies
@@ -865,15 +1092,6 @@ class Scheme:
     uniform_share: float = 1.0
 
     @property
-    def view(self) -> Path:
-        """The directory an index-rendered scheme's view lives in."""
-        return self.output or self.dir
-
-    @property
-    def index_path(self) -> Path:
-        return self.view / "README.md"
-
-    @property
     def grouped_fields(self) -> tuple[str, ...]:
         """Every field whose values a view groups by, axis first.
 
@@ -890,24 +1108,6 @@ class Scheme:
         named += [r.field for r in self.references
                   if r.group and r.field != self.axis]
         return tuple(([self.axis] if self.axis else []) + named)
-
-    @property
-    def tag_dir(self) -> Path:
-        """Where the axis's per-value pages render. `<view>/<axis>/`, so a
-        scheme whose axis is `tags` keeps the path it has always had."""
-        return self.view / (self.axis or "tags")
-
-    def vocab_dir(self, field: str) -> Path:
-        """Where a grouped field's per-value pages render — the axis's among
-        them, since it is a declared field like any other (ADR-098).
-
-        Keyed on the FIELD, not on the vocabulary's name: a name is a config
-        detail and a published path is not, so sharing a vocabulary between
-        two schemes — or renaming one — must not move anybody's pages
-        (ADR-098). Two schemes naming one vocabulary still render their
-        own pages, under their own views.
-        """
-        return self.view / field
 
     # The stub and the tag metadata are *authored*, so they live with the
     # sources — the view directory holds only what the generator wrote, which
@@ -1080,6 +1280,30 @@ def _fold_uris(spec: dict, where: str) -> dict[str, str]:
     return declared
 
 
+def _code_title_template(where: str, raw, what: str) -> str:
+    """A template over `{code}` and `{title}`, checked: it must place
+    `{title}`, and may use `{code}` and nothing else, since those are the only
+    values it is written from (#405). `what` names the thing it writes."""
+    if raw is None:
+        return "{code}: {title}"
+    template = str(raw)
+    names = set(re.findall(r"{([^{}]*)}", template))
+    if "title" not in names:
+        raise ValueError(f"{where}: {template!r} has no `{{title}}` — the "
+                         f"{what} repeats the title, so it has to place it")
+    if strangers := sorted(names - {"code", "title"}):
+        raise ValueError(f"{where}: {template!r} uses "
+                         f"{', '.join('{' + s + '}' for s in strangers)} — a "
+                         f"{what} is written from `{{code}}` and `{{title}}` only")
+    return template
+
+
+def _heading_template(prefix: str, raw) -> str:
+    """A scheme's `heading:` template (#405, part 2)."""
+    return _code_title_template(f"luria.yaml: schemes.{prefix}.heading", raw,
+                                "heading")
+
+
 @dataclass(frozen=True)
 class RemoteScheme:
     """How one of a remote's code families constructs (ADR-023).
@@ -1210,13 +1434,6 @@ class Remote:
     # vouch that a URL is content-stable; unset, only a GitHub file
     # construction can be pinned.
     pin_url: str = ""
-    # How to read a title out of what `uris.title` serves: a regex whose first
-    # group is the title. Declared rather than derived, for the same reason
-    # `pin_url` is — only the project can vouch that a URL serves metadata in
-    # a shape worth trusting, and guessing per host would be magic that fails
-    # silently when a provider changes its response. The two recipes that
-    # matter are in the documentation; both are one line.
-    title_re: str = ""
     # Content-pin every cited reference to this remote (#135). Set here it
     # covers the whole namespace; set on one of the remote's schemes, just
     # that code family. Registration in config rather than per code, because
@@ -1435,6 +1652,11 @@ class VocabularyTable:
     # commonest thing a vocabulary's own values are called, which is what made
     # the ambiguity below worth a refusal in the first place.
     terms: dict[str, dict] = dcfield(default_factory=dict)
+    # Or the terms are a scheme's documents, one per document, spelled by
+    # its `slug` (`vocabulary_source.py`): `source: TOPIC`, or
+    # `{scheme: TOPIC, key: slug, label: title, blurb: summary}` to name
+    # the fields read. The values entries hold stay bare slugs.
+    source: str | dict = ""
 
     KEYS: ClassVar[frozenset[str]]
     META: ClassVar[frozenset[str]]
@@ -1569,59 +1791,25 @@ def _field_groups(prefix: str, raw: dict) -> tuple[FieldGroup, ...]:
     return tuple(groups)
 
 
-def _checked_converses(prefix: str, refs: tuple, schemes: dict) -> tuple:
-    """Refuse a converse declaration that cannot mean what it says.
-
-    A relation's converse is the relation read backwards: if A `extends` B
-    then B is `extended_by` A. Declaring the pair is what lets the fixer
-    complete one side from the other, and symmetry is simply the case where
-    a relation is its own converse.
-
-    **The converse lives on the scheme whose codes the field holds**, which
-    is the declaring scheme itself only when the relation does not cross one.
-    `SOTA.introduced_by` holds `LIT` codes, so its converse `introduces` is a
-    field on `LIT` holding `SOTA` codes — and until ADR-097 that could
-    not be declared at all, so a crossing relation was sayable from one end
-    and unreachable from the other (#253).
-
-    Four things have to hold, and each of them fails silently otherwise —
-    a pair that never completes looks exactly like a record with nothing
-    missing (DP-15)."""
-    for ref in refs:
-        if not ref.converse:
-            continue
-        where = f"luria.yaml: schemes.{prefix}.references.{ref.field}.converse"
-        far = schemes.get(ref.scheme)
-        by_name = {r.field: r for r in far.references} if far else {}
-        other = by_name.get(ref.converse)
-        if other is None:
-            raise ValueError(
-                f"{where}: {ref.converse!r} is not a reference {ref.scheme} "
-                f"declares — {ref.field!r} holds {ref.scheme} codes, so the "
-                f"same relation read backwards is a field on {ref.scheme}, "
-                f"and it has to exist to be written into "
-                f"(declared: {', '.join(sorted(by_name)) or 'none'})")
-        if other.scheme != prefix:
-            raise ValueError(
-                f"{where}: {ref.field!r} is on {prefix} and "
-                f"{ref.scheme}.{ref.converse!r} holds {other.scheme} codes — "
-                f"the same relation read backwards points back at {prefix}")
-        if other.converse != ref.field:
-            raise ValueError(
-                f"{where}: {ref.converse!r} does not name {ref.field!r} back "
-                f"— a converse is mutual, and half a pair completes in one "
-                f"direction only "
-                f"(saw: {ref.converse}.converse = {other.converse or 'unset'!r})")
-        for side in (ref, other):
-            if not side.many:
-                raise ValueError(
-                    f"{where}: {side.field!r} needs `many = true` — either "
-                    f"side of a pair is written into, and several documents "
-                    f"can stand in one relation to the same one")
-    return refs
+def spelled(prefixes) -> str:
+    """Schemes as a sentence names them: `LIT`, `LIT or CASE`, `LIT, CASE or
+    NOTE` — the words a finding uses for what a reference may hold."""
+    names = list(prefixes)
+    if len(names) <= 1:
+        return "".join(names)
+    return f"{', '.join(names[:-1])} or {names[-1]}"
 
 
 CITE_TARGETS = ("page", "view")
+
+
+def _words(value) -> tuple[str, ...]:
+    """A list of words, or one bare word read as a list of one."""
+    if not value:
+        return ()
+    if isinstance(value, str):
+        return (value,)
+    return tuple(str(w) for w in value)
 
 
 def _cite(prefix: str, spec: dict) -> str:
@@ -1635,7 +1823,7 @@ def _cite(prefix: str, spec: dict) -> str:
     a request that cannot be honoured — there is no assembled document to
     anchor into — and quietly resolving to the page anyway would answer a
     question the project did not ask (DP-1)."""
-    render = str(spec.get("render", "index"))
+    render = str(spec.get("render", ""))
     # Unset resolves to the scheme's EXISTING behaviour, so adding this key
     # changes nothing for a project that does not set it.
     value = str(spec.get("cite") or ("view" if render == "document" else "page"))
@@ -1652,6 +1840,20 @@ def _cite(prefix: str, spec: dict) -> str:
     return value
 
 
+# A document's prose, the text beneath its frontmatter: what `luria new --body`
+# writes and the export's `documents.body` holds (ADR-117). A field by that
+# name would be a second body beside the first, so none may take it.
+BODY = "body"
+
+
+def _refuse_body(where: str, field) -> None:
+    if str(field) == BODY:
+        raise ValueError(
+            f"{where}: `{BODY}` is the document's prose, the text beneath its "
+            f"frontmatter (`luria new --body`), so a field by that name would "
+            f"be a second body beside it — rename the field")
+
+
 def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
     """Read a scheme's `schemes.X.references` table."""
     found = []
@@ -1659,8 +1861,16 @@ def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
         if not isinstance(spec, dict) or not spec.get("scheme"):
             raise ValueError(
                 f"luria.yaml: schemes.{prefix}.references.{field} needs a "
-                f"`scheme` — it names which scheme's codes the field holds")
+                f"`scheme` — it names which scheme's codes the field holds, "
+                f"or a list of the schemes it may draw from")
         where = f"luria.yaml: schemes.{prefix}.references.{field}"
+        _refuse_body(where, field)
+        if str(field) == CITES:
+            raise ValueError(
+                f"{where}: `{CITES}` is the prose-citation hop a pattern "
+                f"writes as `-[:{CITES}]->`, so a field by that name would "
+                f"make one hop mean two things — rename the field")
+        targets = _targets(where, spec["scheme"])
         # A relation is stated in prose as `<!-- ref::<field>: X -->` (#333),
         # and a directive's scope is a suffix on its name: a field ending in
         # one would read as a narrower statement of a different field.
@@ -1671,10 +1881,12 @@ def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
                 f"of a different field")
         required = bool(spec.get("required", True))
         found.append(Reference(field=str(field),
-                               scheme=str(spec["scheme"]).upper(),
+                               scheme=targets,
                                required=required,
                                many=bool(spec.get("many", False)),
                                converse=str(spec.get("converse", "")),
+                               derived=_flag(where, spec, "derived"),
+                               complete=_flag(where, spec, "complete"),
                                label=str(spec.get("label", "")),
                                blurb=str(spec.get("blurb", "")),
                                invariant=str(spec.get("invariant", "")).strip(),
@@ -1685,6 +1897,29 @@ def _references(prefix: str, raw: dict) -> tuple[Reference, ...]:
                                explain=_explain(where, spec),
                                group=bool(spec.get("group", False))))
     return tuple(found)
+
+
+def _flag(where: str, spec: dict, key: str) -> bool:
+    """A boolean key, refused when it is anything else: `derived: "no"`
+    read as truthy would move every entry of a field its author meant to
+    keep."""
+    value = spec.get(key, False)
+    if not isinstance(value, bool):
+        raise ValueError(f"{where}.{key} must be true or false, "
+                         f"not {value!r}")
+    return value
+
+
+def _targets(where: str, raw) -> tuple[str, ...]:
+    """`scheme:` as the tuple of prefixes a reference may name (#160). A
+    string is one; a list is several, each named once — a repeat would read
+    as though order or weight meant something, and neither does."""
+    names = [str(s).upper() for s in (raw if isinstance(raw, list) else [raw])]
+    for name in names:
+        if names.count(name) > 1:
+            raise ValueError(f"{where}.scheme names {name} twice — a code "
+                             f"belongs to a scheme or it does not")
+    return tuple(names)
 
 
 EXPLAIN_CITED, EXPLAIN_STATED = "cited", "stated"
@@ -1803,6 +2038,7 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
     taken = {r.field for r in references}
     for field, spec in raw.items():
         where = f"luria.yaml: schemes.{prefix}.fields.{field}"
+        _refuse_body(where, field)
         if field in taken:
             raise ValueError(f"{where}: `{field}` is also declared under "
                              f"`references`; a field has one declaration")
@@ -1855,15 +2091,18 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
             many = bool(spec.get("many", False))
             when = _required_when(where, spec, required)
             forbid = _forbidden_when(where, spec, required, when)
+            kind, default, low, high = _typed(where, spec, required, many)
             # `many` types a field too: it says the field holds a list, which
             # is what makes it nameable in a derivation or a chain and gives
             # the record page something to print. That is exactly what being
             # built in used to say about `tags` (ADR-098).
             if (when is None and forbid is None and not required
-                    and rule is None
+                    and rule is None and not kind
                     and not declares_groups and not many and not unique):
                 raise ValueError(f"{where}: declares no type — `vocabulary = "
-                                 f"\"NAME\"` types the field, `derive` says "
+                                 f"\"NAME\"` types the field, `type = "
+                                 f"\"integer\"` makes it a whole number, "
+                                 f"`derive` says "
                                  f"where its value comes from, `many` says it "
                                  f"holds a list, `unique` says no two "
                                  f"documents share a value, `required_when` "
@@ -1875,7 +2114,9 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
                                     many=many, required_when=when,
                                     forbidden_when=forbid, unique=unique,
                                     label=str(spec.get("label", "")).strip(),
-                                    blurb=str(spec.get("blurb", "")).strip()))
+                                    blurb=str(spec.get("blurb", "")).strip(),
+                                    type=kind, default=default,
+                                    min=low, max=high))
             # No vocabulary to derive membership from, so every group here
             # lists its own values — which `_tag_groups` already requires.
             groups.extend(_tag_groups(prefix, str(field),
@@ -1922,6 +2163,7 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
                     f"{name!r} (values: {', '.join(values)})")
         found.append(Vocabulary(field=str(field), name=name,
                                 values_by_name=values,
+                                source=str(meta.get("source") or ""),
                                 many=many, required=required,
                                 default=defaults,
                                 closed=bool(spec.get("closed", True)),
@@ -1959,6 +2201,474 @@ def _fragment(spec) -> Fragment:
 
 
 @dataclass(frozen=True)
+class DivergenceAck:
+    """One field's entry under `lint.divergent_relations`: why its
+    declarations differ, and, when scoped, which converses are meant.
+
+    `converses` None excuses the field whatever it comes to say, the first
+    form, kept for the configs written in it. A set names the readings the
+    project means, None in it standing for "no converse", so a later copy
+    that adds another is still reported."""
+    why: str
+    converses: frozenset[str | None] | None = None
+
+
+def _extensions(raw: dict) -> dict[str, dict]:
+    """`extensions:`, checked for shape only: each value is the extension's
+    own settings, and only the extension knows what they mean.
+
+    Also where the identifier check's old spellings are refused. They are
+    not ignored, because a dial that silently does nothing would read as a
+    check that ran clean (DP-001). The check moved out of core into
+    `luria-sources` (ADR-164), and each message says where its
+    setting went."""
+    if "network" in (raw.get("lint") or {}):
+        raise ValueError(
+            "luria.yaml: `lint.network` moved to `extensions.sources.network` "
+            "— the identifier check is the `luria-sources` extension now "
+            "(`extensions/luria-sources` in luria's repository), and core "
+            "lint never reaches the network (ADR-164)")
+    for prefix, spec in (raw.get("remotes") or {}).items():
+        if isinstance(spec, dict) and "title_re" in spec:
+            raise ValueError(
+                f"luria.yaml: `remotes.{prefix}.title_re` moved to "
+                f"`extensions.sources.titles.{str(prefix).upper()}.pattern`, "
+                f"beside the URL it reads (`url`, formerly `uris.title`) — the "
+                "identifier check is the `luria-sources` extension now "
+                "(`extensions/luria-sources` in luria's repository, "
+                "ADR-164)")
+    declared = raw.get("extensions") or {}
+    if not isinstance(declared, dict):
+        raise ValueError("luria.yaml: `extensions` maps an extension's name "
+                         f"to its settings, not {declared!r}")
+    out: dict[str, dict] = {}
+    for name, settings in declared.items():
+        settings = {} if settings is None else settings
+        if not isinstance(settings, dict):
+            raise ValueError(
+                f"luria.yaml: `extensions.{name}` takes a mapping of that "
+                f"extension's settings (`{{}}` for none), not {settings!r}")
+        out[str(name)] = settings
+    return out
+
+
+def _divergent(raw) -> dict[str, DivergenceAck] | None:
+    """`lint.divergent_relations` read: off, on, or on with acknowledgements.
+
+    An acknowledgement carries its reason, as a directive does: a field
+    excused in silence reads the same as one nobody looked at. It is either
+    the reason alone, excusing the whole field, or a mapping with `why` and
+    the `converses` it accepts."""
+    if raw is None or raw is False:
+        return None
+    if raw is True:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(
+            "lint.divergent_relations: give `true`, `false`, or a mapping of "
+            f"field name to the reason its declarations differ, not {raw!r}")
+    out: dict[str, DivergenceAck] = {}
+    for field, spec in raw.items():
+        where = f"lint.divergent_relations.{field}"
+        if isinstance(spec, dict):
+            unknown = set(spec) - {"why", "converses"}
+            if unknown:
+                raise ValueError(f"{where}: unknown key(s) {sorted(unknown)}; "
+                                 "an acknowledgement takes `why` and "
+                                 "`converses`")
+            why, converses = spec.get("why"), spec.get("converses")
+            if not isinstance(converses, list) or not converses:
+                raise ValueError(
+                    f"{where}.converses: list the converses the field may "
+                    "name, `null` for none")
+            accepted = frozenset(
+                None if c is None else str(c) for c in converses)
+        else:
+            why, accepted = spec, None
+        if not isinstance(why, str) or not why.strip():
+            raise ValueError(f"{where}: an acknowledgement needs a reason "
+                             "(`why`), as a directive does")
+        out[str(field)] = DivergenceAck(why.strip(), accepted)
+    return out
+
+
+# The kinds `lint.describe` may name (ADR-184).
+DESCRIBE_KINDS = ("fields", "relations", "values")
+
+
+def _describe(lint: dict) -> dict:
+    """`lint.describe` and `lint.describe_ok`, read and checked.
+
+    A kind that does not exist would check nothing, and an acknowledgement
+    with no kind turned on would excuse nothing, both in silence (DP-001),
+    so both are refused. An acknowledgement carries its reason, as a
+    directive does."""
+    kinds = lint.get("describe") or []
+    if not isinstance(kinds, list):
+        raise ValueError(
+            "lint.describe: give a list of the kinds to hold to a `blurb` "
+            f"({', '.join(DESCRIBE_KINDS)}), not {kinds!r}")
+    if unknown := [str(k) for k in kinds if k not in DESCRIBE_KINDS]:
+        raise ValueError(
+            f"lint.describe: no kind {', '.join(unknown)} — the kinds are "
+            f"{', '.join(DESCRIBE_KINDS)}")
+    acks = lint.get("describe_ok") or {}
+    if not isinstance(acks, dict):
+        raise ValueError(f"lint.describe_ok: give a mapping of what is "
+                         f"excused to the reason, not {acks!r}")
+    if acks and not kinds:
+        raise ValueError(
+            "lint.describe_ok excuses rows of `undescribed-fields`, which "
+            "`lint.describe` does not turn on — name the kinds it checks "
+            f"({', '.join(DESCRIBE_KINDS)}), or drop the acknowledgements")
+    out = {}
+    for key, why in acks.items():
+        if not isinstance(why, str) or not why.strip():
+            raise ValueError(f"lint.describe_ok.{key}: an acknowledgement "
+                             "needs a reason, as a directive does")
+        out[str(key)] = why.strip()
+    return {"describe": tuple(dict.fromkeys(kinds)), "describe_ok": out}
+
+
+def _repair(raw: dict) -> dict[str, bool]:
+    """The `repair:` table, every flag present and each one true or false.
+
+    Refused rather than ignored, either way: a misspelt flag reads exactly
+    like a flag left off (DP-15), and `"yes"` is not a value YAML or Fire
+    agrees on."""
+    known = DEFAULTS["repair"]
+    if unknown := sorted(set(raw) - set(known)):
+        raise ValueError(f"luria.yaml: repair: unknown key(s) "
+                         f"{', '.join(unknown)} (the flags of `luria repair` "
+                         f"are {', '.join(sorted(known))})")
+    out = {**known, **raw}
+    for key, value in out.items():
+        if not isinstance(value, bool):
+            raise ValueError(f"luria.yaml: repair.{key} is true or false, "
+                             f"not {value!r}")
+    return out
+
+
+PLACEHOLDER = "{term}"
+
+
+# The hop a pattern writes for a prose citation (`-[:CITES]->`). Spelled
+# in capitals, as Cypher spells a relationship type, so that it cannot be
+# read as one of the reference fields a record declares, which are not.
+CITES = "CITES"
+
+_ROLE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+@dataclass(frozen=True)
+class Role:
+    """Files that play a part by where they live, named once (ADR-167).
+
+        roles:
+          working: [".claude/briefs/**/*.md", "record/views.d/*.j2"]
+
+    A brief, a skill or a view template is not a document — no code, no
+    frontmatter — and what it cites still matters: it is what a reader acts
+    on. A role makes those files nodes a pattern can stand on, as
+    `(w:working)-[:CITES]->(c:CLAIM)`, and adds them to the reference scan.
+    A role is also how a file gets text checks: `checks:` names the bundles
+    (`checks:` at the top level) its files get (ADR-182). A document a
+    role's globs match is that
+    document's node, with the role besides. Which files play which part is
+    the record's to say; luria interprets no role name.
+
+    The value is the list of globs, or a table with `paths:`, `checks:`
+    and a `blurb:`. `sources: true` adds the record's own sources (every
+    scheme, journal and fragment directory, read from their declarations),
+    beside any `paths:`. A generated file is never a role's. A role's name is a pattern label, so it is letters, digits
+    and underscores, and is not also a scheme's prefix.
+
+    `scanned: true` in place of `paths:` names every file the reference
+    scan reads — the files bound to its checks outside `code.historical`
+    and templates, and every other role's files — read from the scan
+    itself, so it cannot drift from the other roles and `historical` the
+    way a copy of their globs would (DP-003). It names no checks and no
+    paths. It is what a declared `retired-citations` check reads over."""
+
+    name: str
+    paths: tuple[str, ...]
+    blurb: str = ""
+    scanned: bool = False
+    # The record's own sources, read from its schemes, journals and
+    # fragments rather than copied as globs (ADR-182).
+    sources: bool = False
+    # The bundles (`checks:`) this role's files get.
+    checks: tuple[str, ...] = ()
+
+
+def _pending(raw, schemes: dict) -> str:
+    """The `pending:` group's name, refused when no scheme declares it on
+    `status`: a report selecting nothing reads as a record with every
+    question decided (DP-015)."""
+    name = str(raw or "").strip()
+    if not name:
+        return ""
+    if not any(g.name == name and g.field == "status"
+               for s in schemes.values() for g in s.tag_groups):
+        have = sorted({g.name for s in schemes.values()
+                       for g in s.tag_groups if g.field == "status"})
+        raise ValueError(
+            f"luria.yaml: pending: no scheme declares a group `{name}` on "
+            f"`status`, so the pending report would select nothing — "
+            f"declare it under `schemes.X.fields.status.groups` "
+            f"(status groups declared: {', '.join(have) or 'none'})")
+    return name
+
+
+def _roles(raw: dict, schemes: dict) -> dict[str, Role]:
+    out: dict[str, Role] = {}
+    for name, spec in raw.items():
+        name = str(name)
+        where = f"luria.yaml: roles.{name}"
+        if not _ROLE_NAME.match(name):
+            raise ValueError(
+                f"{where}: a role's name is a pattern label, so it is "
+                f"letters, digits and underscores — `{name}` is not")
+        if name in schemes:
+            raise ValueError(
+                f"{where}: `{name}` is also a scheme, so `({name})` in a "
+                f"pattern would mean two things — rename the role")
+        table = spec if isinstance(spec, dict) else {"paths": spec}
+        if unknown := set(table) - {"paths", "blurb", "scanned", "sources",
+                                    "checks"}:
+            raise ValueError(
+                f"{where}: {', '.join(sorted(unknown))} is not a key — a "
+                f"role is its `paths:`, `sources: true` or `scanned: true`, "
+                f"with optional `checks:` and `blurb:`")
+        flags = {}
+        for flag in ("scanned", "sources"):
+            flags[flag] = table.get(flag, False)
+            if not isinstance(flags[flag], bool):
+                raise ValueError(f"{where}: `{flag}` is true or false, not "
+                                 f"{flags[flag]!r}")
+        scanned, sources = flags["scanned"], flags["sources"]
+        paths = table.get("paths") or ()
+        paths = (paths,) if isinstance(paths, str) else tuple(
+            str(g) for g in paths)
+        names = table.get("checks") or ()
+        names = (names,) if isinstance(names, str) else tuple(
+            str(b) for b in names)
+        if scanned and (paths or sources):
+            raise ValueError(
+                f"{where}: names `scanned: true` beside `paths:` or "
+                f"`sources: true` — a scanned role is the files the "
+                f"reference scan reads, so it names none of its own")
+        if scanned and names:
+            raise ValueError(
+                f"{where}: a `scanned: true` role names the files the "
+                f"reference scan reads, which follow from the bindings, so "
+                f"it cannot name `checks:` itself (ADR-182)")
+        if not paths and not scanned and not sources:
+            raise ValueError(f"{where}: names no paths, so it names no files")
+        out[name] = Role(name=name, paths=paths, scanned=scanned,
+                         sources=sources, checks=names,
+                         blurb=str(table.get("blurb", "")).strip())
+    return out
+
+
+def _bundles(raw: dict, roles: dict[str, Role]) -> dict[str, tuple[str, ...]]:
+    """`checks:`, each bundle's members as written: check names or other
+    bundles' names (ADR-182). Refused here, before anything reads a
+    binding: an unknown name, an empty bundle, a cycle, a bundle no role
+    reaches, and a role naming a bundle that does not exist."""
+    from .check_names import TEXT_CHECKS
+    if not isinstance(raw, dict):
+        raise ValueError("luria.yaml: checks: is a table of bundles, each a "
+                         "list of checks or bundles")
+    out: dict[str, tuple[str, ...]] = {}
+    known = ", ".join(sorted(TEXT_CHECKS))
+    for name, members in raw.items():
+        name, where = str(name), f"luria.yaml: checks.{name}"
+        if name in TEXT_CHECKS:
+            raise ValueError(
+                f"{where}: `{name}` is a check's name, so a bundle of that "
+                f"name would mean two things — rename the bundle")
+        members = (members,) if isinstance(members, str) else tuple(
+            str(m) for m in (members or ()))
+        if not members:
+            raise ValueError(f"{where}: names no check, so it binds nothing")
+        out[name] = members
+    for name, members in out.items():
+        for member in members:
+            if member not in TEXT_CHECKS and member not in out:
+                raise ValueError(
+                    f"luria.yaml: checks.{name}: `{member}` is neither a "
+                    f"check nor a bundle (checks: {known}; bundles: "
+                    f"{', '.join(sorted(out))})")
+
+    def walk(name: str, path: tuple[str, ...]) -> None:
+        if name in path:
+            cycle = " → ".join(path[path.index(name):] + (name,))
+            raise ValueError(f"luria.yaml: checks: the bundles form a cycle "
+                             f"({cycle}), so none of them resolves")
+        for member in out[name]:
+            if member in out:
+                walk(member, path + (name,))
+    for name in out:
+        walk(name, ())
+
+    for role in roles.values():
+        for bundle in role.checks:
+            if bundle in out:
+                continue
+            if bundle in TEXT_CHECKS:
+                raise ValueError(
+                    f"luria.yaml: roles.{role.name}: `{bundle}` is a check, "
+                    f"and a role names bundles — list it in a bundle under "
+                    f"`checks:` and name that")
+            raise ValueError(
+                f"luria.yaml: roles.{role.name}: names the bundle "
+                f"`{bundle}`, which `checks:` does not declare (bundles: "
+                f"{', '.join(sorted(out)) or 'none'})")
+    reached: set[str] = set()
+
+    def reach(name: str) -> None:
+        if name in reached:
+            return
+        reached.add(name)
+        for member in out[name]:
+            if member in out:
+                reach(member)
+    for role in roles.values():
+        for bundle in role.checks:
+            reach(bundle)
+    for name in out:
+        if name not in reached:
+            raise ValueError(
+                f"luria.yaml: checks.{name}: no role names this bundle, "
+                f"directly or through another, so it binds nothing — name "
+                f"it in a role's `checks:` or delete it")
+    return out
+
+
+@dataclass(frozen=True)
+class NamedPattern:
+    """A named path pattern: a relation between documents that no single
+    field holds, written in Cypher's pattern syntax (#371).
+
+        patterns:
+          follows_from: (b:CLAIM)<-[:concludes]-(i:INF)<-[:premise_of]-(a:CLAIM)
+
+    A node's label is a scheme and an edge's type is a reference field
+    declared on the node the arrow leaves; the hop holds exactly when the
+    relation does, read from either side as a chain reads a field. The
+    pattern above relates a claim to the claims it follows from, through the
+    inference that concludes it — a step two fields state between them and
+    neither states alone.
+
+    A chain names a pattern in `relation` or `sibling` wherever it names a
+    field. It reads like the field it stands in for: the first node is the
+    step, the last node the one it builds on, so `follows_from` nests a
+    conclusion under its premises. A named inner node (`i`) is shown as what
+    the step went *through*; an anonymous one (`(:INF)`) is matched and not
+    shown.
+
+    The subset: one label per node, or several with `|` between them
+    (`(r:CLAIM|LEAD)`, a node of either scheme), or a bare `(c)` naming a
+    node bound earlier; directed typed hops with `|` between fields, variable length on
+    one hop (`-[:extends*]->`, `*2..`, `*..3`), literal equality on a node's
+    frontmatter (`{status: 'Active'}`), comparisons of a node's own fields
+    inside it (`(p:CLAIM WHERE p.status <> 'Active')`, `... IN ['Proposed',
+    'Open']`, `NOT ... IN [...]`) joined by `AND` and `OR`, with `AND`
+    binding tighter and parentheses to group (`(r:LIT WHERE r.status IN
+    retired AND NOT r.status IN citable)`), and `WHERE NOT` followed by a
+    fixed path. A node whose comparisons, or one `OR` alternative of them,
+    can match no document is refused at load. In place of a list, `IN` may
+    name a group the node's scheme declares on that field (`p.status IN retired`): the group says what the
+    words mean, so the pattern need not repeat them, and a group the
+    scheme does not declare on that field is refused at load. A label may
+    also be a role (`roles:`), which stands on the files it names, and
+    `-[:CITES]->` is the hop from a document or a file to each document its
+    text cites — the citations the reference scan reads. A file has no
+    frontmatter and holds no field, so a role node takes no property or
+    test, leaves only by `CITES`, and is never cited. An alternation reads
+    as one pattern per label, every combination of them, each checked on
+    its own: a hop, a property or a group is refused naming the one label
+    that cannot take it, and a group named in a test resolves in each
+    label's own scheme — `(r:CLAIM|LEAD WHERE r.status IN retired)` means
+    whatever each declares `retired` to be. A label named twice, or more
+    than 256 combinations, is refused. Inside a `WHERE NOT` a node may
+    go unlabelled, `(s)` or `()`, and stands on any document: alternations
+    multiply independently, so a successor exception written across
+    schemes — `WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)` — leaves
+    the successor's scheme to the field. Hops land on such a node but none
+    leaves it, and it reads no field, since no scheme says what it holds.
+    A document without the field
+    matches no comparison, as Cypher's
+    null; on a list field `IN` holds when any value is listed, and `<>` and
+    `NOT ... IN` when none is. `MATCH`, `RETURN`, `OPTIONAL MATCH`, undirected and named edges,
+    shortest paths and writes are refused at load, by name. Every label,
+    hop and property is checked against the schemes then too — a pattern
+    over a field nothing declares matches nothing, and nothing looks exactly
+    like a record with nothing to say (DP-15).
+
+    The value is the pattern itself, or a table with `match:` and a `blurb:`
+    when the pattern wants a sentence of explanation.
+
+    **A pattern as a finding.** `report: true` makes every match a row of a
+    warning class named after the pattern, so a shape the record should not
+    contain becomes configuration rather than a luria release:
+
+        patterns:
+          inverted_premise:
+            match: "(c:CLAIM {status: 'Active'})-[:rests_on]->(p:CLAIM {status: 'Proposed'})"
+            report: true
+            blurb: An Active claim resting on a Proposed one.
+
+    (Quoted, because a property map's `: ` is not allowed in a plain YAML
+    scalar.)
+
+    The class `inverted_premise` is then reported by `luria lint` and named
+    in `lint.fail_on`, `lint.mute` and `lint.baseline` like any built-in
+    one. A row names the match's first node's document, and that document
+    acknowledges its rows with `pattern-ok: inverted_premise — reason`
+    (any scope; one that answers for no row is reported stale). Codes after
+    the name narrow it to the matches holding one of them,
+    `pattern-ok: inverted_premise CLAIM-001 — reason`, and a code in no
+    match is reported stale too. A pattern
+    named like a built-in class is refused at load: one name, one class.
+
+    `acknowledgement: dated` makes a shape tolerable for a while and never
+    for good: only a `pattern-ok` carrying `until <date>` answers for its
+    matches, and an undated one is reported stale saying so. The default,
+    `any`, takes either. Whether a finding may be waved through for good is
+    a property of the check, so it is declared beside it (ADR-167).
+
+    **A pattern as a page.** mantle writes a pattern's matches as a page
+    (an `outline` binding in views.yaml, luria ADR-171); `title:`,
+    `layout:` (`outline`, or `table`) and `facet_by:` say how it lays them
+    out, and are declared here, beside the pattern they describe."""
+    name: str
+    match: str
+    blurb: str = ""
+    report: bool = False
+    # `acknowledgement: dated`: only a `pattern-ok` with `until <date>`
+    # answers for a match.
+    dated: bool = False
+    title: str = ""
+    # How the page arranges its matches: `outline` nests them by shared
+    # prefix, `table` lists one row per match.
+    layout: str = "outline"
+    # What each step of an outline shows beside its title, as on a chain.
+    facet_by: tuple[str, ...] = ("status",)
+    # The keys the table set, so a page several patterns share can tell a
+    # value one of them chose from a default.
+    _set: frozenset = dcfield(default=frozenset(), compare=False, repr=False)
+    # The parse, done once at load so a malformed pattern is a config error
+    # rather than a page that fails to render.
+    _parsed: object = dcfield(default=None, compare=False, repr=False)
+
+    @property
+    def parsed(self):
+        return self._parsed
+
+
+@dataclass(frozen=True)
 class Chain:
     """A relation walked transitively and rendered as sequences (#171).
 
@@ -1967,7 +2677,6 @@ class Chain:
             scheme: LIT
             relation: extends
             sibling: compared_against
-            output: docs/lineage.md
             title: Lines of work
     `relation` takes one field or several — `["extends", "corrects"]` — and
     several are walked as one spine (#211). That is not a convenience: a
@@ -1994,7 +2703,6 @@ class Chain:
     # as `relation = "extends"`, which is why the key stays singular: it
     # names the concept, not the count. `facet_by` takes either shape too.
     relation: tuple[str, ...]
-    output: Path
     sibling: str = ""
     title: str = ""
     # A second field to show beside each step's status (#173). A record can
@@ -2069,55 +2777,6 @@ class Journal:
 
 
 @dataclass(frozen=True)
-class Site:
-    """How the record publishes as a browsable site (ADR-042).
-
-        site:
-          title: Luria
-          base_url: dmarx.github.io/luria
-          source_url: https://github.com/dmarx/luria/blob/HEAD
-          exclude:
-          - template/**
-
-    Only `exclude` is genuinely per-project: the rest default off `issue_url`,
-    because a project that told Luria where its issues live has already told
-    it which GitHub repository it is (DP-3 — derive the projection).
-
-    `source_url` is where a link lands when its target is a repository file
-    the site does not publish: a workflow, a template, the licence. Empty
-    means "leave those links alone", and `luria site` says how many it left.
-
-    The branding keys are the project's own artwork, cited by path:
-
-        site:
-          icon: assets/brand/icon.svg     # favicon, any square image
-          logo: assets/brand/lockup.svg   # shown in place of the title
-          logo_dark: assets/brand/lockup-inverted.svg   # optional
-
-        site:
-          theme:
-            light:
-              light: "#f4f1e8"          # any of Quartz's colour names
-
-    `logo_dark` is only needed when the artwork can't invert itself. A logo
-    whose SVG exposes a `--luria-ink` custom property — the convention this
-    project's own kit uses — is re-inked to the theme automatically, and one
-    that doesn't is used as it is in both modes."""
-    title: str
-    base_url: str
-    source_url: str
-    exclude: tuple[str, ...] = ()
-    # Whether this record is published. `base_url` derives for every GitHub
-    # project whether or not anyone deploys, so it cannot answer the question
-    # on its own; this can, and it defaults to the conventional case.
-    publish: bool = True
-    icon: Path | None = None
-    logo: Path | None = None
-    logo_dark: Path | None = None
-    theme: dict = dcfield(default_factory=dict)
-
-
-@dataclass(frozen=True)
 class Config:
     root: Path
     # Every named vocabulary, defined once and referenced by name. Was a
@@ -2132,18 +2791,26 @@ class Config:
     # read before.
     vocabulary_meta: dict[str, dict]
     issue_url: str
-    docs: Path
     decisions: Path
     design_principles: Path
-    reports: Path
     fragments: dict[str, Fragment]      # fragment dir name → how it assembles
-    code_globs: tuple[str, ...]
     historical: frozenset[Path]
     schemes: dict[str, Scheme]
     remotes: dict[str, Remote]
     journals: dict[str, Journal]
     chains: dict[str, Chain]
+    patterns: dict[str, NamedPattern]
+    # A record's own clingo programs (ADR-185, `logic_programs.py`).
+    logic: dict[str, "LogicProgram"]
+    # Every value of a vocabulary is named by some document (ADR-183).
+    coverage: dict[str, "CoverageRule"]
+    roles: dict[str, Role]
+    # `checks:`: each bundle's members as written (ADR-182).
+    bundles: dict[str, tuple[str, ...]]
     stale_days: int
+    # The status group the pending report selects (`pending:`); "" for the
+    # built-in `Proposed` and `Deferred`, until the upgrade step declares it.
+    pending: str
     user_agent: str                     # what every request announces
     fail_on: tuple[str, ...]            # warning classes promoted to failures
     # Per-class standing counts (#307). A class at or below its number reports
@@ -2165,22 +2832,52 @@ class Config:
     # which costs the whole report its credibility (DP-1).
     mute: tuple[str, ...]               # warning classes suppressed entirely
     narrow_terms: tuple[str, ...]       # this project's nouns (narrow-titles)
-    network: str                        # "auto" | "never" | "require"
+    # Components this record opts into, name → their own settings, which
+    # core passes through unread (`luria/extensions.py`).
+    extensions: dict[str, dict]
+    # `divergent-relations` (#423): None is off; a mapping is on, naming the
+    # fields whose differing declarations the project means, each with why.
+    # `luria repair`'s flags as this record sets them (`repair:`): flag name →
+    # value, every flag present. The command line overrides one for one run.
+    repair: dict[str, bool]
     # Whole records nested inside this one — directory globs, each match
     # holding its own `luria.yaml` (ADR-077, relocated by ADR-078).
     #
     # This lived under `site` for as long as publishing was the only
     # thing that needed it. It isn't a site fact: it says this project contains
-    # other projects, which is what `luria index` needs in order to regenerate
-    # their views and what `--check` needs in order to notice a stale one. A
-    # key that `index` has to reach into the site table to read is DP-16's
-    # awkwardness — a distinction the layout had stopped expressing.
+    # other projects, which is what the lint needs in order to read them as
+    # records of their own. A key that a command has to reach into the site
+    # table to read is DP-16's awkwardness — a distinction the layout had
+    # stopped expressing.
     include_records: tuple[str, ...] = ()
-    site: Site = None  # type: ignore[assignment]
+    # The reference fields that carry dependence, and the dependents at which
+    # an undecided document is `load-bearing` (`reliance.py`).
+    reliance: tuple[str, ...] = ()
+    load_bearing: int | None = None
+    # `divergent-relations` (#423): None is off; a mapping is on, naming the
+    # fields whose differing declarations the project means, each with why.
+    divergent_relations: dict[str, DivergenceAck] | None = None
+    # The kinds `undescribed-fields` checks, and what it excuses (ADR-184).
+    describe: tuple[str, ...] = ()
+    describe_ok: dict[str, str] = dcfield(default_factory=dict)
+    # A digest of the config text this was loaded from: what the per-file
+    # fact cache keys on, so a fact read under one config is never served
+    # under another (ADR-162). The text, not the file, because a
+    # migration loads a stand-in that is not on disk.
+    source_digest: str = ""
+    # The files mantle's publication binds (views.yaml `files:`, ADR-171):
+    # each file's (or directory's) path to its binding, and a value-page binding's pages by
+    # the field they enumerate. luria writes, checks and sweeps none of
+    # them, and links a value to its page where mantle writes one.
+    published: dict[Path, str] = dcfield(default_factory=dict)
+    published_values: dict[tuple[str, str], Path] = dcfield(default_factory=dict)
+    # A scheme-index binding's page, by the scheme it indexes: where the
+    # scheme's `README.stub` is read as prose, so where its links resolve.
+    published_indexes: dict[str, Path] = dcfield(default_factory=dict)
     # The families this record left to the shipped default (ADR-047): named
     # in `FAMILIES`, absent from `luria.yaml`. They still apply; this is what
-    # lets a view say so rather than present them as written, and what keeps
-    # `luria collect` from consuming a directory nobody declared (#136).
+    # lets the record description say so, and what keeps `luria collect`
+    # from consuming a directory nobody declared (#136).
     inherited: frozenset[str] = frozenset()
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
@@ -2188,10 +2885,10 @@ class Config:
         """Directories matched by `include_records` that are really records.
 
         One authoritative answer, because three callers need it and they must
-        agree: `luria index` regenerates these, `luria index --check` compares
-        them, and `luria site` mounts them. Two implementations of "which
-        directories are nested records" would drift into a state where a record
-        is published but never regenerated (DP-4).
+        agree: the lint reads these and the stamp check accounts for their
+        pages. Two implementations of "which directories are nested records"
+        would drift into a state where a record is read by one and not the
+        other (DP-4).
 
         A match without a `luria.yaml` is skipped rather than failed —
         `examples/*` is the natural way to write "every example", and a stray
@@ -2206,52 +2903,33 @@ class Config:
                     out.append(path)
         return out
 
+    def publishes(self, path: Path) -> bool:
+        """Whether mantle's publication writes `path`: a file it binds, or
+        one under a directory it binds (a journal's books), which it owns
+        whole and sweeps itself, or a page of a binding written once per
+        value of a field or term of a vocabulary (ADR-171)."""
+        import fnmatch
+        per_page = [p for p in self.published if PLACEHOLDER in p.name]
+        return (path in self.published
+                or any(d in self.published for d in path.parents)
+                or any(path.parent == p.parent and fnmatch.fnmatchcase(
+                           path.name, p.name.replace(PLACEHOLDER, "*"))
+                       for p in [*self.published_values.values(), *per_page]))
+
+    def value_page(self, prefix: str, field: str, value: str) -> Path | None:
+        """Where a value's page is, or None when mantle's publication writes
+        no page per value of the field — so nothing links to a page that is
+        not there (ADR-171)."""
+        pattern = self.published_values.get((prefix, field))
+        return (None if pattern is None else
+                pattern.with_name(pattern.name.replace(PLACEHOLDER, str(value))))
+
     def unmatched_record_patterns(self) -> list[str]:
         """Patterns in `include_records` that name no record at all."""
         import fnmatch
         found = {p.relative_to(self.root).as_posix() for p in self.nested_records()}
         return [pat for pat in self.include_records
                 if not any(fnmatch.fnmatch(rel, pat) for rel in found)]
-
-    def _index_scheme(self):
-        return next((s for s in self.schemes.values() if s.render == "index"),
-                    None)
-
-    @property
-    def index(self) -> Path:
-        s = self._index_scheme()
-        return s.index_path if s else self.decisions / "README.md"
-
-    @property
-    def stub(self) -> Path:
-        s = self._index_scheme()
-        return s.stub if s else self.decisions / "README.stub"
-
-    @property
-    def tags(self) -> dict[str, dict]:
-        """The index scheme's tag vocabulary."""
-        s = self._index_scheme()
-        return s.tags if s else {}
-
-    @property
-    def tag_dir(self) -> Path:
-        s = self._index_scheme()
-        return s.tag_dir if s else self.decisions / "tags"
-
-    @property
-    def config_doc(self) -> Path:
-        """Where the generated configuration reference lands."""
-        return self.docs / "configuration.md"
-
-    @property
-    def record_doc(self) -> Path:
-        """Where the generated description of *this* project's record lands.
-
-        Distinct from `config_doc` because they answer different questions and
-        only one of them is about this repository: the reference is the schema
-        (identical wherever Luria is installed), this page is the shape a
-        particular project gave it."""
-        return self.docs / "record.md"
 
     @property
     def owns_schema(self) -> bool:
@@ -2281,34 +2959,24 @@ class Config:
 
     def is_generated(self, path: Path) -> bool:
         """A view the generator owns. Rewriting one is pointless — the next
-        build undoes it — so the reference fixer skips them.
+        build undoes it — so the reference fixer skips them."""
+        files, dirs = self._generated
+        # `publishes` also matches a page written once per term, which no
+        # fixed path names (ADR-180).
+        return path in files or path.parent in dirs or self.publishes(path)
 
-        The status reports count too (#35): they *list* retired and dangling
-        codes, so scanning them would report the report — every flagged code
-        would gain a citation site inside the page that flags it, and the
-        view could never converge."""
-        if path.parent == self.reports:
-            return True
-        # The configuration reference (`luria index` renders it from this
-        # module's own dataclasses). Generated for the usual reason — a
-        # hand-written copy of a schema drifts — and flagged here for a second
-        # one: the page is *made* of example codes, and `doc_refs.doc_files`
-        # filters on this method, so the bare-reference lint and the fixer
-        # both leave it alone.
-        if path == self.config_doc:
-            return True
-        # The record description, generated from this config for the same two
-        # reasons: a hand-written "how our record works" drifts, and the page
-        # is made of example codes.
-        if path == self.record_doc:
-            return True
-        # A chain page (#171). Generated for the usual reason, and excluded
-        # here for a sharper one: its whole job is to show a line *including*
-        # its retired steps, so scanning it would report every superseded
-        # document in every chain as an unacknowledged citation — at a site
-        # the reader must not edit, in a file the next build overwrites.
-        if any(path == c.output for c in self.chains.values()):
-            return True
+    @cached_property
+    def _generated(self) -> tuple[frozenset[Path], frozenset[Path]]:
+        """What `is_generated` matches, as (files, parent directories) —
+        derived from the config once, because the scanners ask about every
+        file in the record and each ask used to compare the path against
+        every view and every vocabulary directory in turn.
+
+        A page the publication writes counts too: a report such as pending
+        decisions *lists* codes, so scanning it would count the report as a
+        citation of everything it lists, and the page could never converge."""
+        files: set[Path] = set()
+        dirs: set[Path] = set()
         for s in self.schemes.values():
             # The index, and a page per value of every field it groups by —
             # the axis's among them, on the same template and in the same
@@ -2322,15 +2990,18 @@ class Config:
             # `inactive-ok:` written there is erased by the next build.
             # Worse, the page is written in the same pass that renders the
             # report, so the report saw the *previous* run's copy and
-            # `luria index` stopped converging.
-            if s.render == "index" and (
-                    path == s.index_path
-                    or any(path.parent == s.vocab_dir(f)
-                           for f in s.grouped_fields)):
-                return True
-            if s.output == path:
-                return True
-        return any(path.parent == j.output for j in self.journals.values())
+            # the build stopped converging.
+            files.add(s.output)
+        dirs.update(j.output for j in self.journals.values())
+        # What mantle's publication writes is generated as much as what
+        # luria wrote in its place (ADR-175): a chain page lists every
+        # retired step of its line, and a value page names retired values.
+        # A binding whose output is no file (a journal's books) is a directory.
+        files.update(p for p in self.published if p.suffix == ".md")
+        dirs.update(p for p in self.published if p.suffix != ".md")
+        dirs.update(p.parent for p in self.published_values.values())
+        # An unset output is None, which no path equals.
+        return frozenset(files - {None}), frozenset(dirs - {None})
 
     def is_template(self, path: Path) -> bool:
         """A scheme's `_template.md` — a form, not a document.
@@ -2351,7 +3022,7 @@ class Config:
     def is_historical(self, path: Path) -> bool:
         """A dated record: true about the day it was written, and never
         updated to stay true. Scanning one for stale references produces
-        permanent, unactionable rows, so the status report skips it.
+        permanent, unactionable rows, so the reference scan skips it.
 
         Three shapes qualify: a file listed in `code.historical`, an
         uncollected fragment (it is about to *become* one), and anything in a
@@ -2361,10 +3032,19 @@ class Config:
         journal directory."""
         if path in self.historical:
             return True
-        if path.parent in {self.root / d for d in self.fragments}:
+        fragment_dirs, journal_dirs = self._historical_dirs
+        if path.parent in fragment_dirs:
             return True
-        return any(j.dir in path.parents or j.output in path.parents
-                   for j in self.journals.values())
+        return not journal_dirs.isdisjoint(path.parents)
+
+    @cached_property
+    def _historical_dirs(self) -> tuple[frozenset[Path], frozenset[Path]]:
+        """(fragment directories, journal directories) for `is_historical`,
+        derived once: it is asked about every scanned file on every scan."""
+        journals = self.journals.values()
+        return (frozenset(self.root / d for d in self.fragments),
+                frozenset([*(j.dir for j in journals),
+                           *(j.output for j in journals)]))
 
     def link_base(self, path: Path) -> Path:
         """The directory a link written in `path` resolves against.
@@ -2373,24 +3053,60 @@ class Config:
         lives somewhere else, so a link relative to the fragment's own directory
         breaks the moment it is collected (ADR-005). Two kinds of fragment
         qualify — a changelog/devlog fragment, and a document-rendered scheme's
-        source, which is the same relationship wearing a different name."""
-        for name, fragment in self.fragments.items():
-            if path.parent == self.root / name:
-                return (self.root / fragment.target).parent
-        for scheme in self.schemes.values():
-            if scheme.render == "document" and scheme.output \
-                    and path.parent == scheme.dir:
-                return scheme.output.parent
-            # An index scheme's stub is authored beside the sources but IS the
-            # view's prose, so its links resolve from where the index renders.
-            # The documents themselves resolve from where they sit — they are
-            # read in place, arrived at by link (ADR-021).
-            if scheme.render == "index" and path == scheme.stub:
-                return scheme.view
+        source, which is the same relationship wearing a different name.
+
+        Remembered per path: it is a function of the config and the path
+        alone, and linking one view's output asks it once per code on the
+        page, 116,000 times on nucleation's views, where walking
+        `path.parents` for each journal was a fifth of rendering them."""
+        memo = self._link_base_memo
+        if (hit := memo.get(path)) is None:
+            hit = memo[path] = self._link_base(path)
+        return hit
+
+    @cached_property
+    def _link_base_memo(self) -> dict[Path, Path]:
+        return {}
+
+    def _link_base(self, path: Path) -> Path:
+        fragments, sources, stubs = self._link_bases
+        if (base := fragments.get(path.parent)) is not None:
+            return base
+        # The first scheme in declaration order wins, as a walk would find it.
+        hits = [hit for hit in (sources.get(path.parent), stubs.get(path))
+                if hit is not None]
+        if hits:
+            return min(hits)[1]
         for journal in self.journals.values():
             if journal.dir in path.parents:
                 return journal.output
         return path.parent
+
+    @cached_property
+    def _link_bases(self) -> tuple[dict[Path, Path],
+                                   dict[Path, tuple[int, Path]],
+                                   dict[Path, tuple[int, Path]]]:
+        """`link_base`'s rules, indexed once rather than walked per call:
+        fragment directory → base, and a document-rendered scheme's source
+        directory or an index scheme's stub → (the scheme's position, base).
+        The first rule to match wins, so a key keeps its first entry."""
+        fragments: dict[Path, Path] = {}
+        for name, fragment in self.fragments.items():
+            fragments.setdefault(self.root / name,
+                                 (self.root / fragment.target).parent)
+        sources: dict[Path, tuple[int, Path]] = {}
+        stubs: dict[Path, tuple[int, Path]] = {}
+        for i, scheme in enumerate(self.schemes.values()):
+            if scheme.render == "document" and scheme.output:
+                sources.setdefault(scheme.dir, (i, scheme.output.parent))
+            # An indexed scheme's stub is authored beside the sources but IS
+            # the index's prose, so its links resolve from where mantle's
+            # publication writes the index (ADR-171). The documents
+            # themselves resolve from where they sit — they are read in
+            # place, arrived at by link (ADR-021).
+            if (index := self.published_indexes.get(scheme.prefix)) is not None:
+                stubs.setdefault(scheme.stub, (i, index.parent))
+        return fragments, sources, stubs
 
     def rel(self, path: Path) -> str:
         try:
@@ -2398,10 +3114,69 @@ class Config:
         except ValueError:
             return str(path)
 
+    def bundle_checks(self, name: str) -> frozenset[str]:
+        """The checks a bundle resolves to, through the bundles it names."""
+        out: set[str] = set()
+        for member in self.bundles[name]:
+            out |= self.bundle_checks(member) if member in self.bundles \
+                else {member}
+        return frozenset(out)
+
+    def role_checks(self, name: str) -> frozenset[str]:
+        """The checks a role's files get: the union of its bundles'."""
+        return frozenset().union(*(self.bundle_checks(b)
+                                   for b in self.roles[name].checks))
+
+    def bound_checks(self) -> frozenset[str]:
+        """Every check some role binds to its files."""
+        return frozenset().union(*(self.role_checks(r) for r in self.roles))
+
+    def role_files(self) -> dict[str, list[Path]]:
+        """Each role's files, as its globs find them now, sorted. Read from
+        the tree at each call: a role names paths, not a fixed list."""
+        out = self.globbed_role_files()
+        if any(role.scanned for role in self.roles.values()):
+            from . import ref_status
+            every = ref_status.scanned_files()
+            out.update({name: list(every) for name, role in self.roles.items()
+                        if role.scanned})
+        return {name: out[name] for name in self.roles}
+
+    def globbed_role_files(self) -> dict[str, list[Path]]:
+        """`role_files` for the roles that name globs: what the scan adds
+        to its own set, which a `scanned: true` role is read from."""
+        out: dict[str, list[Path]] = {}
+        for name, role in self.roles.items():
+            if role.scanned:
+                continue
+            # A generated page is never read, whatever names it (ADR-180);
+            # `luria lint` reports a role whose paths reach one.
+            found = sorted({p for g in role.paths for p in self.root.glob(g)
+                            if p.is_file() and not self.is_generated(p)})
+            if role.sources:
+                from . import doc_refs
+                seen = set(found)
+                found += [p for p in doc_refs.source_files() if p not in seen]
+            out[name] = found
+        return out
+
 
 # The tables whose entries a project names, as opposed to the settings tables
 # whose keys Luria names. The distinction decides the merge rule (ADR-047).
-FAMILIES = ("schemes", "fragments", "journals", "remotes", "chains")
+FAMILIES = ("schemes", "fragments", "journals", "remotes", "chains",
+            "patterns", "roles", "checks")
+
+
+class ConfigError(ValueError):
+    """A `luria.yaml` luria refuses to load. Its message says what to write
+    instead; the command line prints it without a traceback (`cli.main`),
+    because a refusal is an instruction, not a crash. Still a `ValueError`,
+    so every caller that caught a refusal before catches it now."""
+
+
+# Where a refusal sends a reader for a how-to: the record's own tree does
+# not hold luria's docs, so a relative path would name nothing there.
+DOCS_URL = "https://github.com/dmarx/luria/blob/main/docs/"
 
 
 def load(root: Path | None = None, text: str | None = None,
@@ -2410,11 +3185,31 @@ def load(root: Path | None = None, text: str | None = None,
 
     `text` exists for `luria init --config`: the scaffold has to be planned
     from a config that is not on disk yet (and, under `--dry-run`, never will
-    be), so the parser is reachable without a write."""
+    be), so the parser is reachable without a write.
+
+    A refusal — any `ValueError` whose message names `luria.yaml`, which is
+    how every check here words one — is raised as a `ConfigError`. Any
+    other exception is a defect and keeps its traceback."""
+    try:
+        return _load(root, text, scaffolding)
+    except ConfigError:
+        raise
+    except yaml.YAMLError as why:
+        raise ConfigError(f"luria.yaml: not valid YAML — {why}") from None
+    except ValueError as why:
+        if str(why).startswith("luria.yaml"):
+            raise ConfigError(str(why)) from why
+        raise
+
+
+def _load(root: Path | None, text: str | None,
+          scaffolding: bool) -> Config:
     root = root or find_root()
     raw = DEFAULTS
     parsed: dict = {}
     config_file = root / CONFIG_NAME
+    if text is None:
+        text = _STAND_IN.get(Path(root).resolve())
     if text is None and config_file.exists():
         text = config_file.read_text(encoding="utf-8")
     if text is not None:
@@ -2428,24 +3223,47 @@ def load(root: Path | None = None, text: str | None = None,
             if family in parsed:
                 raw[family] = parsed[family]
 
+    # `code.globs` named files luria checked for codes but not links; the
+    # roles and bundles that say which checks a file gets replace it
+    # (ADR-182), and the upgrade writes them.
+    from . import bundles_upgrade
+    if bundles_upgrade.stale(parsed):
+        raise ValueError(bundles_upgrade.REFUSAL)
+
+    # A key that asks luria for a page it no longer writes is refused before
+    # anything reads it, with the binding that writes the page now (ADR-171).
+    from . import rendering_keys
+    # Scaffolding, `init` is about to write the views.yaml that binds a page
+    # read as one (`init.publication`), so an unbound one is not yet missing.
+    if found := rendering_keys.moves(parsed, None if scaffolding
+                                     else rendering_keys.bound(root)):
+        raise ValueError(rendering_keys.refusal(found, DOCS_URL))
+
+    # The relation registry and shared fields become per-scheme tables
+    # here, before anything reads a scheme (#423).
+    from .registry import expand as expand_registry
+    raw = expand_registry(raw)
+
     paths = raw["paths"]
-    vocabularies, vocabulary_meta = _vocabulary_tables(
-        raw.get("vocabularies") or {})
-    return Config(
+    # A sourced vocabulary's terms are its scheme's documents, read in here
+    # so everything after reads one table (`vocabulary_source.py`).
+    from .vocabulary_source import resolve as resolve_sources
+    vocabularies, vocabulary_meta = _vocabulary_tables(resolve_sources(
+        raw.get("vocabularies") or {}, raw.get("schemes") or {}, root))
+    cfg = Config(
         root=root,
         vocabularies=vocabularies,
         vocabulary_meta=vocabulary_meta,
         issue_url=raw.get("issue_url", ""),
-        docs=root / paths["docs"],
         decisions=root / paths["decisions"],
         design_principles=root / paths["design_principles"],
-        reports=root / paths["reports"],
         fragments={k: _fragment(v) for k, v in raw["fragments"].items()},
         inherited=frozenset(f for f in FAMILIES if f not in parsed),
-        code_globs=tuple(raw["code"]["globs"]),
         historical=frozenset(root / p for p in raw["code"]["historical"]),
         schemes=(schemes := _schemes(raw["schemes"], root, scaffolding,
-                                     vocabularies, vocabulary_meta)),
+                                     vocabularies, vocabulary_meta,
+                                     remotes=tuple(str(r).upper() for r in
+                                                   raw.get("remotes") or {}))),
         remotes={
             prefix.upper(): Remote(
                 prefix.upper(),
@@ -2458,7 +3276,6 @@ def load(root: Path | None = None, text: str | None = None,
                 delim=spec.get("delim", "-"),
                 uid=spec.get("uid", ""),
                 pin_url=spec.get("pin_url", ""),
-                title_re=spec.get("title_re", ""),
                 pin=bool(spec.get("pin", False)),
                 uris=_fold_uris(spec, f"remotes.{prefix.upper()}"),
                 schemes={
@@ -2490,19 +3307,98 @@ def load(root: Path | None = None, text: str | None = None,
             )
             for name, spec in raw.get("journals", {}).items()
         },
-        chains=_chains(raw.get("chains", {}), schemes, root),
+        roles=(roles := _roles(raw.get("roles") or {}, schemes)),
+        bundles=_bundles(raw.get("checks") or {}, roles),
+        patterns=(patterns := _patterns(raw.get("patterns") or {},
+                                        schemes, root, roles)),
+        chains=_chains(raw.get("chains", {}), schemes, root, patterns),
+        logic=_logic(raw.get("logic") or {}, root, patterns),
+        coverage=_coverage(raw.get("coverage") or {}, schemes, vocabularies,
+                           vocabulary_meta, patterns),
         stale_days=int(raw.get("stale_days", 90)),
+        pending=_pending(raw.get("pending"), schemes),
         user_agent=str(raw.get("user_agent")
                        or DEFAULTS["user_agent"]),
         fail_on=tuple(raw["lint"]["fail_on"]),
         baseline={str(k): int(v) for k, v in raw["lint"]["baseline"].items()},
         mute=tuple(raw["lint"]["mute"]),
         narrow_terms=tuple(raw["lint"].get("narrow_terms", [])),
-        network=str(raw["lint"].get("network", "auto")),
+        extensions=_extensions(raw),
+        divergent_relations=_divergent(raw["lint"].get("divergent_relations")),
+        **_describe(raw["lint"]),
+        repair=_repair(raw.get("repair") or {}),
         include_records=tuple(raw.get("include_records", ())),
-        site=_site(raw, root),
+        reliance=(reliance := _reliance(raw.get("reliance") or [], schemes)),
+        load_bearing=_load_bearing(raw.get("load_bearing"), reliance),
+        source_digest=hashlib.blake2b((text or "").encode("utf-8"),
+                                      digest_size=16).hexdigest(),
+        **_publication(root, schemes),
         _raw=raw,
     )
+    _check_rendered(cfg)
+    return cfg
+
+
+# mantle's publication, beside luria.yaml (mantle's own default path).
+PUBLICATION = "views.yaml"
+
+
+def _placed(root: Path, scheme, field: str) -> list[Path]:
+    """The files a `documents` binding writes `scheme`'s documents to: each
+    document's own `field` (mantle's documents.js decides the rest, and
+    refuses what it cannot write)."""
+    out = []
+    for doc in sorted(scheme.dir.glob("*.md")) if scheme.dir.is_dir() else ():
+        text = doc.read_text(encoding="utf-8")
+        end = text.find("\n---\n", 3) if text.startswith("---\n") else -1
+        meta = yaml.safe_load(text[4:end]) if end != -1 else None
+        value = meta.get(field) if isinstance(meta, dict) else None
+        if isinstance(value, str) and value:
+            out.append(root / value)
+    return out
+
+
+def _publication(root: Path, schemes: dict | None = None) -> dict:
+    """Which files mantle's publication writes, read from its `files:` only.
+
+    luria does not interpret the publication: what a binding lays out is
+    mantle's to say and to check. It reads where each file lands, so that
+    the lint does not report mantle's copy as a stray, and a `render:
+    document` scheme is refused while nothing writes its page (ADR-171,
+    ADR-180). The
+    alternative, naming the same paths again in luria.yaml, is a
+    hand-maintained projection of views.yaml (DP-003). A `documents` binding
+    names no file of its own: each of its scheme's documents names where it
+    is written (`path:`, or the binding's `field`), so those are read here."""
+    path = root / PUBLICATION
+    if not path.is_file():
+        return {"published": {}, "published_values": {}, "published_indexes": {}}
+    files = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("files") or {}
+    if not isinstance(files, dict):
+        raise ValueError(f"{PUBLICATION}: `files` is a mapping of binding names to files, "
+                         f"not {type(files).__name__}")
+    published: dict[Path, str] = {}
+    values: dict[tuple[str, str], Path] = {}
+    indexes: dict[str, Path] = {}
+    for name, spec in files.items():
+        if (spec or {}).get("layout") == "documents":
+            scheme = (schemes or {}).get(str(spec.get("scheme") or "").upper())
+            if scheme is not None:
+                published.update((p, str(name)) for p in _placed(root, scheme, str(spec.get("field") or "path")))
+            continue
+        output = str((spec or {}).get("output") or "")
+        if not output:
+            continue
+        each = str(spec.get("each") or "")
+        if PLACEHOLDER in output and "." in each:
+            prefix, field = each.split(".", 1)
+            values[(prefix.upper(), field)] = root / output
+        else:
+            published[root / output] = str(name)
+            if spec.get("layout") == "scheme-index" and spec.get("scheme"):
+                indexes.setdefault(str(spec["scheme"]).upper(), root / output)
+    return {"published": published, "published_values": values,
+            "published_indexes": indexes}
 
 
 def nameable(scheme) -> set[str]:
@@ -2519,86 +3415,380 @@ def nameable(scheme) -> set[str]:
             | set(scheme.requires) | {"status"})
 
 
-def _chains(raw: dict, schemes: dict, root: Path) -> dict[str, Chain]:
+# What may answer for a reported pattern's match: any `pattern-ok`, or only
+# one that expires.
+ACKNOWLEDGEMENTS = ("any", "dated")
+
+
+def _patterns(raw: dict, schemes: dict, root: Path | None = None,
+              roles: dict | None = None) -> dict[str, NamedPattern]:
+    """Every declared pattern, parsed and checked against the schemes.
+
+    Parsing refuses what is outside the subset (`patterns.parse`); the
+    checks against the schemes — labels, hops, properties — are
+    `consistency.check_patterns`, beside the other cross-scheme refusals."""
+    from .pattern_groups import resolve as resolve_groups
+    from .patterns import parse
+    root = root or Path(".")
+    out: dict[str, NamedPattern] = {}
+    for name, spec in raw.items():
+        name = str(name)
+        table = spec if isinstance(spec, dict) else {"match": spec}
+        if unknown := set(table) - {"match", "blurb", "report",
+                                    "title", "layout", "facet_by",
+                                    "acknowledgement"}:
+            raise ValueError(
+                f"luria.yaml: patterns.{name}: {', '.join(sorted(unknown))} "
+                f"is not a key — a pattern is its `match:`, an optional "
+                f"`blurb:`, `report:`, `acknowledgement:`, and how mantle "
+                f"lays its page out: `title:`, `layout:` and `facet_by:`")
+        report = table.get("report", False)
+        if not isinstance(report, bool):
+            raise ValueError(
+                f"luria.yaml: patterns.{name}.report: {report!r} is not true "
+                f"or false")
+        if report:
+            # A pattern-backed class shares the dials' namespace with the
+            # built-in ones, so a name both could mean is refused rather
+            # than resolved (DP-1).
+            from .lint import BUILTIN_CLASSES
+            if name in BUILTIN_CLASSES:
+                raise ValueError(
+                    f"luria.yaml: patterns.{name}: `report: true` would make "
+                    f"a warning class named {name!r}, which is already a "
+                    f"built-in class — rename the pattern")
+        ack = table.get("acknowledgement", "any")
+        if ack not in ACKNOWLEDGEMENTS:
+            raise ValueError(
+                f"luria.yaml: patterns.{name}: `acknowledgement` is {ack!r} — "
+                f"it is `any` (the default) or `dated`, an acknowledgement "
+                f"that must carry `until <date>`")
+        if "acknowledgement" in table and not report:
+            raise ValueError(
+                f"luria.yaml: patterns.{name}: `acknowledgement` says what "
+                f"answers for a finding, and the pattern has no "
+                f"`report: true` to make its matches findings")
+        source = str(table.get("match") or "")
+        parsed = resolve_groups(parse(name, source), schemes,
+                                f"luria.yaml: patterns.{name}: ")
+        title = str(table.get("title") or "").strip()
+        where = f"luria.yaml: patterns.{name}: "
+        layout = str(table.get("layout") or "outline")
+        if layout not in LAYOUTS:
+            raise ValueError(where + f"`layout` is {layout!r} — it is "
+                             "`outline` (the default) or `table`")
+        facets = table.get("facet_by", ("status",))
+        facet_by = tuple(str(f) for f in (
+            [facets] if isinstance(facets, str) else facets or ()))
+        if "facet_by" in table and layout == "table":
+            raise ValueError(where + "`facet_by` annotates an outline's "
+                             "steps, and a `layout: table` page has none — "
+                             "drop it, or the `layout`")
+        out[name] = NamedPattern(name=name, match=source.strip(),
+                                 blurb=str(table.get("blurb", "")).strip(),
+                                 report=report, dated=ack == "dated",
+                                 title=title,
+                                 layout=layout, facet_by=facet_by,
+                                 _set=frozenset(table), _parsed=parsed)
+    if out:
+        from . import consistency
+        consistency.check_patterns(out, schemes, roles or {})
+    return out
+
+
+LAYOUTS = ("outline", "table")
+
+
+@dataclass(frozen=True)
+class LogicProgram:
+    """A clingo program of the record's own, whose derived atoms are
+    findings (ADR-185):
+
+        logic:
+          orphans:
+            program: logic/orphans.lp   # in the repository
+            facts: [documents]          # the families it reads
+            report:                     # the atoms that are findings
+              uncited/1: A paper nothing cites.
+
+    The program is grounded alone, over the fact families `facts` names
+    (`luria facts` prints them; `facts.INTERFACE` lists each family's
+    predicates), and held to the rule luria's own programs keep: stratified
+    Datalog with exactly one answer set, which `logic.derive` refuses
+    otherwise, as a lint violation naming the program.
+
+    Each atom under `report`, written `predicate/arity`, is a warning class
+    `<program>.<predicate>`, gated by `fail_on`, `baseline` and `mute`. Its
+    rows are the atom's arguments; a row stands at the document its first
+    argument names, where `pattern-ok: orphans.uncited — reason`
+    acknowledges it, or at `luria.yaml` when that is no document.
+
+    Refused at load: `#script` or `#include` anywhere in the text, a program
+    that does not parse or lies outside the repository, a family luria does
+    not provide, a predicate of a family not named (it would read nothing),
+    and a reported atom the text never mentions."""
+    name: str
+    # The `.lp` file, relative to the repository root.
+    program: str
+    # The fact families the program reads; only these are built for it.
+    facts: tuple[str, ...]
+    # `predicate/arity` → what a finding of it means (the class headline).
+    report: dict[str, str] = dcfield(default_factory=dict)
+    _text: str = dcfield(default="", repr=False, compare=False)
+
+
+def _logic(raw: dict, root: Path, patterns: dict) -> dict[str, LogicProgram]:
+    """`logic:` read and checked (`logic_programs.declared`)."""
+    if not raw:
+        return {}
+    from .lint import BUILTIN_CLASSES
+    from .logic_programs import declared
+    return declared(raw, root, set(BUILTIN_CLASSES)
+                    | {n for n, p in patterns.items() if p.report})
+
+
+@dataclass(frozen=True)
+class CoverageNamedBy:
+    """Which documents cover a value, in a coverage rule's `named_by:`: one
+    of `scheme` whose `field` holds the value, optionally only at a status
+    in `status` — words of the scheme's status vocabulary, or the name of a
+    group it declares on `status`, as a pattern takes."""
+    scheme: str
+    field: str
+    status: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CoverageRule:
+    """A promise that every value of a vocabulary is named by a document
+    (ADR-183):
+
+        coverage:
+          line_without_summary:
+            values: lines                 # the vocabulary
+            where: {status: [Active]}     # optional: the value's document's status
+            named_by:
+              scheme: EXEC
+              field: line
+              status: [Current]           # optional; a group name is accepted
+            blurb: An Active line with no current executive summary.
+
+    Each rule is a warning class named after it, reported by `luria lint`
+    and gated by `fail_on`, `baseline` and `mute` like a reported pattern.
+    A row names the value, at its source document when the vocabulary is
+    sourced (`source:`), and at `luria.yaml` when it is declared. It is
+    lowered to one stratified clingo rule over the logic core's facts
+    (`luria/logic/coverage.lp`).
+
+    Acknowledged by `coverage-ok: line_without_summary — reason` in the
+    value's source document. A declared vocabulary's value has no document,
+    so `mute` and `baseline` are its only acknowledgements.
+
+    Checked at load: the vocabulary, scheme and field must exist, the field
+    must draw from that vocabulary, and a status or group must be one the
+    scheme declares. `where` needs a sourced vocabulary, since only a
+    document has a status (DP-001)."""
+    name: str
+    values: str
+    named_by: CoverageNamedBy
+    # The statuses the value's source document must be at to be asked for,
+    # as `where: {status: [...]}`; empty asks for every value.
+    where: tuple[str, ...] = ()
+    blurb: str = ""
+
+
+def _coverage_statuses(scheme, raw, where: str) -> tuple[str, ...]:
+    """A rule's status list as words: each one the scheme's status
+    vocabulary holds, or a group it declares on `status`."""
+    from .pattern_groups import words
+    listed = [raw] if isinstance(raw, str) else raw
+    if not isinstance(listed, list) or not listed:
+        raise ValueError(f"{where}: list the statuses, as `[Active]`")
+    known = scheme.statuses
+    groups = {g.name for g in scheme.tag_groups if g.field == "status"}
+    out: list[str] = []
+    for word in map(str, listed):
+        if word in groups:
+            out += words(scheme, "status", word, where + ": ")
+        elif known and word not in known:
+            raise ValueError(
+                f"{where}: `{word}` is no status of {scheme.prefix} nor a "
+                f"group it declares on `status` (statuses: "
+                f"{', '.join(known)}; groups: "
+                f"{', '.join(sorted(groups)) or 'none'})")
+        else:
+            out.append(word)
+    return tuple(dict.fromkeys(out))
+
+
+def _coverage(raw: dict, schemes: dict, vocabularies: dict,
+              vocabulary_meta: dict, patterns: dict
+              ) -> dict[str, CoverageRule]:
+    """Every coverage rule, checked against what it names. A rule over a
+    name that does not exist would report nothing, and nothing reads as
+    full coverage (DP-015), so each is refused with what is declared."""
+    from .lint import BUILTIN_CLASSES
+    out: dict[str, CoverageRule] = {}
+    for name, spec in raw.items():
+        name, where = str(name), f"luria.yaml: coverage.{name}"
+        if not isinstance(spec, dict):
+            raise ValueError(f"{where}: a rule is a mapping with `values` "
+                             "and `named_by`")
+        if unknown := sorted(set(spec) - {"values", "where", "named_by",
+                                          "blurb"}):
+            raise ValueError(f"{where}: unknown key(s) {', '.join(unknown)};"
+                             f" a rule takes `values`, `where`, `named_by` "
+                             f"and `blurb`")
+        if name in BUILTIN_CLASSES or (name in patterns
+                                       and patterns[name].report):
+            raise ValueError(
+                f"{where}: a rule is a warning class named after it, and "
+                f"{name!r} is already "
+                f"{'a built-in class' if name in BUILTIN_CLASSES else 'a reported pattern'}"
+                f" — rename the rule")
+        vocab = str(spec.get("values") or "")
+        if vocab not in vocabularies:
+            raise ValueError(
+                f"{where}.values: no vocabulary {vocab!r} (vocabularies: "
+                f"{', '.join(sorted(vocabularies)) or 'none'})")
+        by = spec.get("named_by")
+        if not isinstance(by, dict) or not by.get("scheme") \
+                or not by.get("field"):
+            raise ValueError(f"{where}: `named_by` names the `scheme` and "
+                             f"`field` whose documents cover a value")
+        if unknown := sorted(set(by) - {"scheme", "field", "status"}):
+            raise ValueError(f"{where}.named_by: unknown key(s) "
+                             f"{', '.join(unknown)}; it takes `scheme`, "
+                             f"`field` and `status`")
+        prefix, field = str(by["scheme"]), str(by["field"])
+        if prefix not in schemes:
+            raise ValueError(f"{where}.named_by.scheme: no scheme {prefix!r}"
+                             f" (schemes: {', '.join(sorted(schemes))})")
+        scheme = schemes[prefix]
+        drawn = {v.field: v.name for v in scheme.vocabularies}
+        if field not in drawn:
+            raise ValueError(
+                f"{where}.named_by.field: {prefix} has no field `{field}` "
+                f"drawing from a vocabulary (its vocabulary fields: "
+                f"{', '.join(sorted(drawn)) or 'none'})")
+        if drawn[field] != vocab:
+            raise ValueError(
+                f"{where}.named_by.field: {prefix}.{field} draws from "
+                f"`{drawn[field]}`, not `{vocab}`, so it never names one of "
+                f"the values")
+        status = (_coverage_statuses(scheme, by["status"],
+                                     f"{where}.named_by.status")
+                  if "status" in by else ())
+        source = str((vocabulary_meta.get(vocab) or {}).get("source") or "")
+        gate: tuple[str, ...] = ()
+        if "where" in spec:
+            cond = spec["where"]
+            if not isinstance(cond, dict) or set(cond) != {"status"}:
+                raise ValueError(f"{where}.where: it takes `status`, as "
+                                 f"`where: {{status: [Active]}}`")
+            if not source:
+                raise ValueError(
+                    f"{where}.where: `{vocab}` is declared, not sourced from "
+                    f"a scheme's documents (`source:`), so a value has no "
+                    f"document to have a status")
+            gate = _coverage_statuses(schemes[source], cond["status"],
+                                      f"{where}.where.status")
+        out[name] = CoverageRule(
+            name=name, values=vocab,
+            named_by=CoverageNamedBy(prefix, field, status), where=gate,
+            blurb=str(spec.get("blurb") or "").strip())
+    return out
+
+
+def _reliance(raw, schemes: dict) -> tuple[str, ...]:
+    """The fields that carry dependence, each one a reference some scheme
+    declares. A field nothing declares would count nothing, and a count of
+    nothing reads exactly like a record where nothing depends on anything
+    (DP-15)."""
+    fields = [raw] if isinstance(raw, str) else list(raw)
+    declared = {r.field for s in schemes.values() for r in s.references}
+    if unknown := sorted({str(f) for f in fields} - declared):
+        raise ValueError(
+            f"luria.yaml: reliance: {', '.join(unknown)} is no reference "
+            f"field any scheme declares (declared: "
+            f"{', '.join(sorted(declared)) or 'none'})")
+    return tuple(dict.fromkeys(str(f) for f in fields))
+
+
+def _load_bearing(raw, reliance: tuple[str, ...]) -> int | None:
+    """The dependents at which an undecided document is `load-bearing`. A
+    threshold over a count nothing computes is a dial set to nothing, so it
+    is refused without `reliance` (DP-1)."""
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        raise ValueError(f"luria.yaml: load_bearing: {raw!r} is not a "
+                         f"positive whole number of dependents")
+    if not reliance:
+        raise ValueError("luria.yaml: load_bearing is set but `reliance` "
+                         "names no field, so there are no dependents to "
+                         "count — name the fields that carry dependence")
+    return raw
+
+
+def _chains(raw: dict, schemes: dict, root: Path,
+            patterns: dict | None = None) -> dict[str, Chain]:
     """Every declared chain, checked against the schemes it walks.
 
     Validated here for the reason every other declaration is: a chain over a
     scheme nothing declares, or over a field that is not a reference, renders
     an empty page — and an empty page is indistinguishable from a correct
-    one (DP-15)."""
-    out = {}
-    for name, spec in raw.items():
-        where = f"luria.yaml: chains.{name}"
-        prefix = str(spec.get("scheme", "")).upper()
-        if prefix not in schemes:
-            raise ValueError(f"{where}: scheme {prefix!r} is not declared "
-                             f"(have: {', '.join(sorted(schemes))})")
-        declared = {r.field for r in schemes[prefix].references}
-        raw_facets = spec.get("facet_by", ("status",))
-        facet_by = tuple(str(f) for f in (
-            [raw_facets] if isinstance(raw_facets, str) else raw_facets))
-        known = nameable(schemes[prefix])
-        for field in facet_by:
-            if field not in known:
-                raise ValueError(
-                    f"{where}: `facet_by` names {field!r}, which {prefix} "
-                    f"does not declare, so every step would render it blank "
-                    f"(nameable: {', '.join(sorted(known))})")
-        raw_spine = spec.get("relation", "")
-        spine = tuple(str(f) for f in (
-            [raw_spine] if isinstance(raw_spine, str) else raw_spine))
-        for key, fields in (("relation", spine),
-                            ("sibling", (str(spec.get("sibling", "")),))):
-            for field in fields:
-                if key == "sibling" and not field:
-                    continue
-                if field not in declared:
-                    raise ValueError(
-                        f"{where}: `{key}` names {field!r}, which is not a "
-                        f"reference {prefix} declares — a chain over a field "
-                        f"nothing types walks no edges and renders an empty "
-                        f"page (declared: "
-                        f"{', '.join(sorted(declared)) or 'none'})")
-                # A chain is a sequence within one scheme. Walking a relation
-                # that leaves it used to reach a target the walker had never
-                # loaded and raise `KeyError` mid-render (#272); refusing here
-                # says which key is wrong, and where the assertion belongs.
-                far = next(r.scheme for r in schemes[prefix].references
-                           if r.field == field)
-                if far != prefix:
-                    raise ValueError(
-                        f"{where}: `{key}` names {field!r}, which points at "
-                        f"{far} rather than {prefix} — a chain is a sequence "
-                        f"within one scheme, so there is no line to walk "
-                        f"across the boundary. To assert a shared field over "
-                        f"this relation, declare `invariant` on "
-                        f"schemes.{prefix}.references.{field} instead")
-        if not spec.get("output"):
-            raise ValueError(f"{where}: needs an `output` — the page the "
-                             f"sequences render to")
-        invariant = str(spec.get("invariant", ""))
-        if invariant and invariant not in known:
+    one (DP-15). The checks are `consistency.check_chains`."""
+    def listed(value) -> tuple[str, ...]:
+        return tuple(str(f) for f in (
+            [value] if isinstance(value, str) else value))
+
+    specs = {name: {"scheme": str(spec.get("scheme", "")).upper(),
+                    "facet_by": listed(spec.get("facet_by", ("status",))),
+                    "relation": listed(spec.get("relation", "")),
+                    "sibling": str(spec.get("sibling", "")),
+                    "invariant": str(spec.get("invariant", ""))}
+             for name, spec in raw.items()}
+    from . import consistency
+    consistency.check_chains(specs, schemes, patterns or {})
+    return {name: Chain(name=name, scheme=s["scheme"],
+                        relation=s["relation"],
+                        sibling=s["sibling"],
+                        facet_by=s["facet_by"],
+                        invariant=s["invariant"],
+                        blurb=str(raw[name].get("blurb", "")).strip(),
+                        title=str(raw[name].get("title", "")) or name.title())
+            for name, s in specs.items()}
+
+
+def claims(cfg: "Config") -> list[tuple[Path, str, str]]:
+    """(path, owner, key) for every path a `luria.yaml` key places a page
+    at: a `render: document` scheme's `output`. mantle writes it; the key
+    still says where its codes' anchors are (ADR-180)."""
+    claimed = []                                    # (path, owner, key)
+    for prefix, s in cfg.schemes.items():
+        key = f"schemes.{prefix}"
+        claimed += [(s.output, key, key)] if s.output else []
+    return claimed
+
+
+def _check_rendered(cfg: "Config") -> None:
+    """Refuse two renderers writing one path, naming both: whichever wins
+    looks exactly like a correct page (DP-15). Every renderer is gathered
+    here, so none is checked against only some of the others."""
+    taken: dict[Path, str] = {}
+    for path, owner, key in claims(cfg):
+        path = Path(os.path.normpath(path))
+        if taken.setdefault(path, owner) != owner:
             raise ValueError(
-                f"{where}: `invariant` names {invariant!r}, which {prefix} "
-                f"does not declare — a chain asserting a shared value in a "
-                f"field nothing holds reports every line and means nothing "
-                f"(nameable: {', '.join(sorted(known))})")
-        out[name] = Chain(name=name, scheme=prefix,
-                          relation=spine,
-                          sibling=str(spec.get("sibling", "")),
-                          output=root / str(spec["output"]),
-                          facet_by=facet_by,
-                          invariant=invariant,
-                          blurb=str(spec.get("blurb", "")).strip(),
-                          title=str(spec.get("title", "")) or name.title())
-    return out
+                f"luria.yaml: {key}: `output` {cfg.rel(path)} is already "
+                f"where {taken[path]} renders")
 
 
 # `status` alone, and only because it has a vocabulary a scheme need not
-# declare: `statuses.vocabulary` falls back to the default five, and
-# `superseded_by` is a rule `contract.built_in` writes for every scheme. Any
-# other field — `tags` included since ADR-098 — is nameable exactly when
-# the scheme declares it.
+# declare: `statuses.vocabulary` falls back to the default five. Any other
+# field — `tags` since ADR-098, the successor since the ADR on explicit
+# relations — is nameable exactly when the scheme declares it.
 BUILT_IN_CONDITION_FIELDS = ("status",)
 
 
@@ -2644,31 +3834,6 @@ def _check_conditions(prefix: str, scheme) -> None:
                 f"`{when.on}` takes, so the condition can never hold and "
                 f"`{field}` is never {key.split('_')[0]} "
                 f"(values: {', '.join(allowed)})")
-
-
-def _check_invariants(prefix: str, scheme, schemes: dict) -> None:
-    """Every `references.<field>.invariant` against both ends of the relation.
-
-    Both ends, because the assertion is symmetric: `invariant = "tags"` says
-    the two documents share a tag, and a far scheme that cannot hold `tags` at
-    all makes every single edge a finding. That is the same failure the chain
-    check refuses — a declaration that reports everything says nothing — and
-    it is easier to make here, where the near scheme holding the field looks
-    like enough."""
-    for ref in scheme.references:
-        if not ref.invariant:
-            continue
-        where = (f"luria.yaml: schemes.{prefix}.references.{ref.field}"
-                 f".invariant")
-        for end, target in ((prefix, scheme), (ref.scheme, schemes[ref.scheme])):
-            known = nameable(target)
-            if ref.invariant not in known:
-                raise ValueError(
-                    f"{where}: names {ref.invariant!r}, which {end} does not "
-                    f"declare — a relation asserting a shared value in a "
-                    f"field one end cannot hold reports every edge and means "
-                    f"nothing (nameable on {end}: "
-                    f"{', '.join(sorted(known))})")
 
 
 def _check_derivations(prefix: str, scheme, schemes=None) -> None:
@@ -2791,28 +3956,35 @@ def _check_target_fields(where: str, rule, ref, schemes, many: bool = False) -> 
     *during* load, and asking the loader for the config it is still assembling
     recurses until the stack ends.
 
+    A field naming several schemes (#160) follows into whichever one the code
+    names, so the template is checked against each: a source only some of
+    them can hold resolves to nothing on every document that lands in the
+    others, which reads exactly like a record with nothing to derive.
+
     Skipped when the target is a scheme this project does not declare — a
     remote, or a prefix configured elsewhere — because there is nothing local
     to check the names against and refusing would forbid a legitimate shape."""
-    target = (schemes or {}).get(ref.scheme)
-    if target is None:
-        return
-    nameable = {*BUILT_IN_CONDITION_FIELDS, "number", *target.requires,
-                *(r.field for r in target.references),
-                *(v.field for v in target.vocabularies),
-                *(f.field for f in target.plain_fields),
-                *(d.field for d in target.derived)}
-    for name in rule.sources:
-        if name not in nameable:
-            raise ValueError(
-                f"{where}: `{name}` is not a field {ref.scheme} declares, and "
-                f"`from = \"{rule.follow}\"` reads a {ref.scheme} document — "
-                f"so `{rule.field}` resolves to nothing on every document "
-                f"(nameable: {', '.join(sorted(nameable))})")
-    # Against the TARGET's cardinality, which is the whole reason this is a
-    # declaration rather than an inference: the scheme holding the source is
-    # not this one, and is not necessarily assembled yet when it is compiled.
-    _check_cardinality(where, rule, plural_fields(target), many, ref.scheme)
+    for prefix in ref.scheme:
+        target = (schemes or {}).get(prefix)
+        if target is None:
+            continue
+        nameable = {*BUILT_IN_CONDITION_FIELDS, "number", *target.requires,
+                    *(r.field for r in target.references),
+                    *(v.field for v in target.vocabularies),
+                    *(f.field for f in target.plain_fields),
+                    *(d.field for d in target.derived)}
+        for name in rule.sources:
+            if name not in nameable:
+                raise ValueError(
+                    f"{where}: `{name}` is not a field {prefix} declares, and "
+                    f"`from = \"{rule.follow}\"` reads a {prefix} document — "
+                    f"so `{rule.field}` resolves to nothing on every document "
+                    f"(nameable: {', '.join(sorted(nameable))})")
+        # Against the TARGET's cardinality, which is the whole reason this is
+        # a declaration rather than an inference: the scheme holding the
+        # source is not this one, and is not necessarily assembled yet when
+        # it is compiled.
+        _check_cardinality(where, rule, plural_fields(target), many, prefix)
 
 
 def _alias_template(prefix: str, raw) -> str:
@@ -2869,9 +4041,61 @@ def _conditions(scheme):
                     yield entry.field, key, when
 
 
+def _no_templates(prefix: str, raw) -> None:
+    """`schemes.X.templates`, from 1.23.0, is gone: a value page is a view's
+    page now, and only a view's (ADR-147). Refused with the replacement
+    rather than ignored, which would quietly drop the project's pages."""
+    if raw:
+        raise ValueError(
+            f"luria.yaml: schemes.{prefix}.templates is gone — a value page "
+            "exists only because a view renders it. Declare one per field: "
+            f"`views: {{NAME: {{template: luria:scheme-value.md.j2, each: "
+            f"{prefix}.FIELD, output: <dir>/{{term}}.md}}}}`, naming your own "
+            "template in place of luria's")
+
+
+# The keys that gave a status word a meaning luria read (ADR-167), and
+# what a record writes instead. Refused rather than ignored, so a record
+# still naming one hears that the meaning moved (DP-001).
+def _refuse_meaning_keys(raw: dict) -> None:
+    """Refuse every old status key at once, grouped by key: a record that
+    still names them fixes them all from one run, not one per run."""
+    found: dict[str, list[str]] = {}
+    for prefix, spec in raw.items():
+        for gone in _NO_MEANING:
+            if isinstance(spec, dict) and gone in spec:
+                found.setdefault(gone, []).append(f"schemes.{prefix}.{gone}")
+    if not found:
+        return
+    lines = [f"  - {', '.join(where)}: "
+             f"{_NO_MEANING[gone].format(prefix='<PREFIX>')}"
+             for gone, where in found.items()]
+    raise ValueError(
+        "luria.yaml: these keys are refused — no status word has built-in "
+        "meaning (ADR-167):\n" + "\n".join(lines) + "\n"
+        "luria's `2.2.x` branch has the `luria upgrade` that writes each one "
+        "as a declaration; "
+        "run it there, then delete the keys. How, either way: "
+        f"{DOCS_URL}how-to/declared-meanings.md")
+
+
+_NO_MEANING = {
+    "active": "name the words in force in a status group "
+              "(`schemes.{prefix}.fields.status.groups`) and select that group "
+              "where a view or pattern reads it",
+    "also_citable": "the citation check is a reported pattern the record "
+                    "declares — a `citable` status group and a pattern named "
+                    "`retired-citations`",
+    "retires_on": "state which statuses retire a document on the successor "
+                  "reference, as `schemes.{prefix}.references.<successor>."
+                  "required_when: {{status: [...]}}`",
+}
+
+
 def _schemes(raw: dict, root: Path, scaffolding: bool = False,
              vocabularies: dict | None = None,
-             vocabulary_meta: dict | None = None) -> dict[str, Scheme]:
+             vocabulary_meta: dict | None = None,
+             remotes: tuple[str, ...] = ()) -> dict[str, Scheme]:
     """Every declared scheme, with the cross-scheme checks that need them all.
 
     A reference naming a scheme that does not exist is a config error, and it
@@ -2879,6 +4103,7 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
     rather than in `_references`, which sees one table at a time."""
     schemes = {}
     vocabularies = vocabularies or {}
+    _refuse_meaning_keys(raw)
     for prefix, spec in raw.items():
         # `tags` is a field too. A scheme names WHICH of its fields is its
         # primary taxonomy — the one whose values head the index and get a
@@ -2920,21 +4145,22 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
                 f"{spec['statuses']}`")
         statuses_vocab = str(((spec.get("fields") or {}).get("status") or {})
                              .get("vocabulary", "") or "")
+        _no_templates(prefix, spec.get("templates"))
         schemes[prefix] = Scheme(
             prefix=prefix,
             dir=root / spec["dir"],
             title=str(spec.get("title", "")).strip(),
             blurb=str(spec.get("blurb", "")).strip(),
-            active=spec.get("active", "Active"),
             axis=axis,
-            successor=str(spec.get("successor", "superseded_by")),
-            retires_on=str(spec.get("retires_on", "Superseded")),
-            render=spec.get("render", "index"),
+            successor=str(spec.get("successor", "") or ""),
+            influence=str(spec.get("influence", "") or ""),
+            render=spec.get("render", ""),
             output=root / spec["output"] if spec.get("output") else None,
-            allocate=spec.get("allocate", "filing"),
+            allocate=spec.get("allocate", "merge"),
             cite=_cite(prefix, spec),
             alias=_alias_template(prefix, spec.get("alias", "")),
             titles_generalize=bool(spec.get("titles_generalize", False)),
+            heading=_heading_template(prefix, spec.get("heading")),
             requires=tuple(spec.get("requires", ())),
             statuses_vocab=statuses_vocab,
             vocab_values=vocabularies,
@@ -2949,49 +4175,19 @@ def _schemes(raw: dict, root: Path, scaffolding: bool = False,
             uniform_ok=(spec.get("uniform_ok") or None),
             uniform_share=float(spec.get("uniform_share", 1.0)),
         )
+    # Which cross-scheme declarations are wrong is decided by rules
+    # (`luria/consistency.py`); the order they are raised in is this loop's.
+    from . import consistency
+    unknown = consistency.unknown_targets(schemes, remotes)
     for prefix, scheme in schemes.items():
         _check_conditions(prefix, scheme)
         _check_derivations(prefix, scheme, schemes)
-        for ref in scheme.references:
-            if ref.scheme not in schemes:
-                raise ValueError(
-                    f"luria.yaml: schemes.{prefix}.references.{ref.field} "
-                    f"names scheme {ref.scheme!r}, which is not declared "
-                    f"(have: {', '.join(sorted(schemes))})")
+        if prefix in unknown:
+            raise ValueError(unknown[prefix])
     # After the loop above, so that a converse naming an undeclared scheme is
     # reported as the missing scheme rather than as a missing field on it.
-    for prefix, scheme in schemes.items():
-        _checked_converses(prefix, scheme.references, schemes)
-        _check_invariants(prefix, scheme, schemes)
+    consistency.check_references(schemes, remotes)
     return schemes
-
-
-def _site(raw: dict, root: Path) -> Site:
-    """The site settings, with every unset key derived from `issue_url`.
-
-    A non-GitHub (or absent) issue URL derives nothing: the title falls back
-    to the directory name and the two URLs stay empty, which `luria site`
-    reports rather than guessing at."""
-    spec = raw.get("site", {})
-    m = GITHUB_ISSUE_RE.match(raw.get("issue_url", "") or "")
-    owner, repo = m.groups() if m else ("", "")
-    return Site(
-        title=spec.get("title") or repo or root.name,
-        # GitHub Pages' own default for a project site. Quartz wants it
-        # without the scheme.
-        base_url=spec.get("base_url")
-        or (f"{owner.lower()}.github.io/{repo}" if owner else ""),
-        # `HEAD` rather than a branch name: one fewer projection to keep in
-        # step with whatever the default branch is called (DP-3).
-        source_url=spec.get("source_url")
-        or (f"https://github.com/{owner}/{repo}/blob/HEAD" if owner else ""),
-        exclude=tuple(spec.get("exclude", ())),
-        publish=bool(spec.get("publish", True)),
-        icon=root / spec["icon"] if spec.get("icon") else None,
-        logo=root / spec["logo"] if spec.get("logo") else None,
-        logo_dark=root / spec["logo_dark"] if spec.get("logo_dark") else None,
-        theme=spec.get("theme", {}) or {},
-    )
 
 
 @lru_cache(maxsize=1)
@@ -3007,8 +4203,13 @@ def reset() -> None:
     forget_documents()
 
 
+# Config text standing in for a root's `luria.yaml` while `rooted(root, text)`
+# runs: a migration reads a record through a config it has not written yet.
+_STAND_IN: dict[Path, str] = {}
+
+
 @contextmanager
-def rooted(root: Path):
+def rooted(root: Path, text: str | None = None):
     """Run a block with `root` as the current project, then put it back.
 
     `load(root)` already builds any project's config, but that is not enough
@@ -3020,13 +4221,19 @@ def rooted(root: Path):
     than have callers set the environment variable and hope.
 
     Reentrant by construction: the previous value is captured and restored,
-    including its absence."""
+    including its absence. `text`, when given, is read as the project's
+    config in place of its `luria.yaml` for the length of the block — how
+    a migration reads a record through the config it is about to write."""
     before = os.environ.get("LURIA_ROOT")
-    os.environ["LURIA_ROOT"] = str(Path(root).resolve())
+    resolved = Path(root).resolve()
+    os.environ["LURIA_ROOT"] = str(resolved)
+    if text is not None:
+        _STAND_IN[resolved] = text
     reset()
     try:
         yield current()
     finally:
+        _STAND_IN.pop(resolved, None)
         if before is None:
             os.environ.pop("LURIA_ROOT", None)
         else:

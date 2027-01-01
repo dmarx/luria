@@ -35,9 +35,6 @@ schemes:
   # Proposals, one per change.
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    active: Active
-    render: index
     axis: area
     fields:
       status: {vocabulary: statuses}
@@ -46,9 +43,6 @@ schemes:
         many: true
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    active: Active
-    render: index
     fields:
       status: {vocabulary: statuses}
       area:
@@ -101,7 +95,11 @@ def test_the_vocabulary_becomes_a_scheme(tmp_path, monkeypatch):
     assert "area" not in raw["vocabularies"]
     area = raw["schemes"]["AREA"]
     assert area["dir"] == "record/areas.d"
-    assert area["output"] == "docs/areas"
+    assert "output" not in area and "render" not in area
+    # Its index is mantle's, bound where luria rendered it (ADR-171).
+    bound = yaml.safe_load((root / "views.yaml").read_text())["files"]
+    assert bound["area-index"] == {"output": "docs/areas/README.md",
+                                   "layout": "scheme-index", "scheme": "AREA"}
     assert area["fields"]["status"] == {"vocabulary": "statuses"}
     # The value's old spelling is kept on the document it became, and can
     # name only one: it was an identity.
@@ -185,17 +183,17 @@ def test_documents_keep_a_readable_spelling(tmp_path, monkeypatch):
     assert "area: this line is prose" in (rfcs / "RFC-001.md").read_text()
 
 
-def test_the_promoted_record_lints_and_keeps_its_views(tmp_path, monkeypatch):
+def test_the_promoted_record_lints_and_binds_its_index(tmp_path, monkeypatch):
+    """The new scheme's index is mantle's to write (ADR-171): promotion
+    binds it in views.yaml where luria used to render it."""
     root = project(tmp_path, monkeypatch)
     migrate.run("0001")
     config.reset()
     errors: list[str] = []
     lint.check_contracts(errors)
     assert errors == [], errors
-    out = builder.outputs()
-    page = out[root / "docs/rfcs/area/AREA-001.md"]
-    assert "Runtime" in page and "RFC-001" in page and "RFC-002" in page
-    assert root / "docs/notes/area/AREA-002.md" in out
+    assert config.current().published_indexes["AREA"] == \
+        root / "docs/areas/README.md"
 
 
 def test_a_dry_run_writes_nothing(tmp_path, monkeypatch, capsys):
@@ -219,7 +217,7 @@ def test_the_paths_can_be_named(tmp_path, monkeypatch):
 
 def test_an_existing_scheme_is_not_overwritten(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch,
-            extra="  AREA:\n    dir: record/x.d\n    output: docs/x\n")
+            extra="  AREA:\n    dir: record/x.d\n")
     with pytest.raises(SystemExit, match="already exists"):
         migrate.run("0001")
 
@@ -336,3 +334,19 @@ def test_a_forbidden_when_rides_the_promotion(tmp_path, monkeypatch):
     raw = yaml.safe_load(cfg.read_text())
     assert raw["schemes"]["RFC"]["references"]["area"]["forbidden_when"] == {
         "status": ["Superseded"]}
+
+
+def test_the_documents_status_is_named_with_status(tmp_path, monkeypatch):
+    """The promoted documents' status is named, not read as a word meaning
+    in force; the scheme written carries no `active:` (ADR-167)."""
+    root = project(tmp_path, monkeypatch, spec_extra="  status: Superseded\n")
+    migrate.run("0001")
+    assert "active" not in yaml.safe_load(
+        (root / "luria.yaml").read_text())["schemes"]["AREA"]
+    assert _front(root / "record/areas.d/AREA-001.md")["status"] == "Superseded"
+
+
+def test_an_active_option_is_refused(tmp_path, monkeypatch):
+    project(tmp_path, monkeypatch, spec_extra="  active: Active\n")
+    with pytest.raises(SystemExit, match="`status:` names"):
+        migrate.run("0001")

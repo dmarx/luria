@@ -96,13 +96,12 @@ def scan(documents: dict[Path, str], generated=None, base=None) -> list[Finding]
     Content rather than paths, and this is the whole of what CI taught this
     check. Read from disk, it reports the COMMITTED views — and a branch
     carries the default branch's copies of those and is forbidden to update
-    them (ADR-018), so the check failed every pull request that touched an
+    them (ADR-068), so the check failed every pull request that touched an
     anchor and named a repair the author was not allowed to make. Handed the
     render instead, it asks the question that is actually about this source
     tree: will the views this record produces contain a fragment nothing can
-    scroll to? `check_view_dirs` has always worked this way, and its
-    docstring says why — "a branch carries the default branch's copies and
-    has nothing to be stale against".
+    scroll to? A branch carries the default branch's copies and has nothing
+    to be stale against.
 
     `generated` answers "is this path a view?" and `base` answers "where
     does this prose render?" — `Config.is_generated` and `Config.link_base`
@@ -132,7 +131,7 @@ def scan(documents: dict[Path, str], generated=None, base=None) -> list[Finding]
         where = Path(base(path))
         for m in FRAGMENT_LINK_RE.finditer(text):
             # Normalized textually rather than resolved: `..` through a
-            # directory `luria index` has not created yet fails on the
+            # directory the build has not created yet fails on the
             # filesystem and reads fine, which is what a renderer does.
             target = Path(os.path.normpath(where / m.group(1)))
             frag, line = m.group(2), text.count("\n", 0, m.start()) + 1
@@ -167,21 +166,18 @@ def repair(text: str, fragments: set[str]) -> str:
     return NAME_ANCHOR_RE.sub(swap, text)
 
 
-def documents(rendered: dict[Path, str] | None = None) -> dict[Path, str]:
-    """What the anchor check reads: every source, and every view AS THE
-    GENERATOR WOULD WRITE IT — never the committed copy.
+def documents() -> dict[Path, str]:
+    """What the anchor check reads: every source document.
 
-    The motivating case is a journal index linking into a journal book, and
-    both are generated, so sources alone cannot see it. The committed copies
-    cannot be used either: on a branch they are the default branch's, which
-    this record deliberately does not update there (ADR-018)."""
-    from . import doc_refs
-    from .adr_index import outputs
+    It used to add every view as the generator would write it, because a
+    journal index linked into a journal book and both were luria's. luria
+    writes no view now (ADR-180), and a page mantle writes is mantle's to
+    check (ADR-171), so the sources are the whole of it."""
+    from . import bindings
     out: dict[Path, str] = {}
-    for path in doc_refs.doc_files():
+    for path in bindings.files("anchors"):
         try:
             out[path] = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-    out.update(outputs() if rendered is None else rendered)
     return out

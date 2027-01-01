@@ -34,7 +34,6 @@ issue_url: https://example.test/{n}
 schemes:
   ADR:
     dir: record/decisions.d
-    output: docs/decisions
 """
 
 

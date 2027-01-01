@@ -17,7 +17,7 @@ so a practice citing a decision, or a sentence, fails. The paper's own source
 is a field *group* — `arxiv`, `doi` or `url`, any one of which will do —
 because a report never posted to arXiv is a paper all the same.
 
-The configuration is `luria.toml`, commented throughout; the sources are under
+The configuration is `luria.yaml`, commented throughout; the sources are under
 `record/`, each family with its own `statuses.yaml`. The generated views:
 [literature](docs/literature/README.md), [practices](docs/practices/README.md),
 and [the front door](docs/README.md).

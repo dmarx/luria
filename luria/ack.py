@@ -7,9 +7,9 @@
     luria ack ADR-012 --reason "..." --until 2026-12-01
 
 An acknowledgement is the record's answer to a check that is right to see
-something a person is right to leave: `inactive-ok:` for a deliberate citation
-of a retired document, `unresolved-ok:` for a code that names nothing on
-purpose. They are the escape hatch under `lint.fail_on`, so they are also the
+something a person is right to leave: `unresolved-ok:` for a code that names
+nothing on purpose. (A citation of a retired document is a reported
+pattern's row now, which `pattern-ok:` acknowledges — ADR-167.) They are the escape hatch under `lint.fail_on`, so they are also the
 one place where a mistake is silent — a directive naming a code that does not
 exist suppresses nothing and reports nothing.
 
@@ -28,20 +28,27 @@ without it. A generated reason vouches for nothing, which is the failure the
 directives exist to prevent — so there is no `--fix` that writes these in
 bulk, and `luria repair` does not do it. `repair`'s contract is that a second
 run changes nothing, which a judgement can never satisfy.
+
+A code nothing cites any more is not a mechanical case; the citation may
+have moved, and where the directive belongs is a judgement. `luria repair
+--prune_stale` (`luria.prune`) is a person making that judgement for the
+whole tree at once.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 from . import directives, ref_status
 from .config import current
+from . import writes
 
 # `<!--` for prose, `#` for everything else. Crude and deliberate: a directive
 # has to OPEN its comment, so the only question is which marker opens one here,
 # and the two shapes cover every file a record scans. A `.js` or `.rs` file
-# takes `#` wrongly — but `code.globs` naming one is a project whose config
+# takes `#` wrongly — but a role naming one is a project whose config
 # says so, and this fails visibly rather than writing a directive that parses
 # as nothing.
 def _comment(path: Path, body: str) -> str:
@@ -82,12 +89,14 @@ def plan(code: str, docs=None, result=None) -> tuple[str, list[ref_status.Citati
     result = ref_status.scan(docs=docs) if result is None else result
 
     if code in result.cited:
-        doc = docs[code]
-        if doc.active:
-            return "", [], (f"{code} is {doc.status} — a directive over a "
-                            f"document in force acknowledges nothing, and is "
-                            f"itself a `stale-directives` finding")
-        name, sites = ref_status.DIRECTIVE, result.cited[code]
+        # Which citations of which documents are findings is the record's
+        # own reported pattern now (ADR-167), and a pattern's row is
+        # acknowledged in the file it stands on, by name.
+        return "", [], (f"{code} names a document, and whether citing it is "
+                        f"a finding is a reported pattern's to say — "
+                        f"acknowledge that pattern's row with "
+                        f"`pattern-ok: <pattern> {code} — <reason>` in the "
+                        f"citing file")
     elif code in result.dangling:
         name, sites = ref_status.DANGLING_DIRECTIVE, result.dangling[code]
     else:
@@ -137,8 +146,66 @@ def write(code: str, reason: str, scope: str = "line",
                       if scope == "line" and line <= len(rows) else "")
             rows.insert(line - 1, indent + _comment(path, body) + "\n")
             written.append(f"{cfg.rel(path)}:{line}")
-        path.write_text("".join(rows), encoding="utf-8")
+        writes.write_text(path, "".join(rows))
     return written
+
+
+# ── The converse: a code whose document went Active ──────────────────────
+
+
+def _head(text: str, ann: "ref_status.Annotation") -> "re.Match[str] | None":
+    """The directive's `<name>[-scope]:` and its arguments, in the file.
+
+    Searched from where the comment opens, because the parser's span starts
+    at the comment and not at the name inside it. The arguments end where the
+    parser ends them: at the reason's dash, the comment's close, or the line."""
+    d = ann.directive
+    return re.compile(
+        rf"{re.escape(ann.kind)}(?:-block|-file)?:(?P<args>[^\n]*?)"
+        r"(?=\s*(?:—|-->|\*/|$))", re.IGNORECASE | re.MULTILINE,
+    ).search(text, d.span[0])
+
+
+def _comment_extent(text: str, start: int) -> tuple[int, int]:
+    """Where the comment holding the directive at `start` begins and ends:
+    `directives.comment_extent`, the one reading of a comment's reach, or
+    the rest of the line when no comment opens before it."""
+    if (extent := directives.comment_extent(text, start)) is not None:
+        return extent
+    end = text.find("\n", start)
+    return start, len(text) if end == -1 else end
+
+
+def _without(text: str, begin: int, end: int) -> str:
+    """`text` less one comment, and less its line(s) if nothing else was on
+    them."""
+    line_start = text.rfind("\n", 0, begin) + 1
+    line_end = text.find("\n", end)
+    line_end = len(text) if line_end == -1 else line_end + 1
+    if not (text[line_start:begin] + text[end:line_end]).strip():
+        return text[:line_start] + text[line_end:]
+    head = text[:begin]
+    if not text[end:line_end].strip():
+        head = head.rstrip(" \t")
+    return head + text[end:]
+
+
+def _trim_one(text: str, ann: "ref_status.Annotation",
+              settled: set[str]) -> str:
+    m = _head(text, ann)
+    if m is None:
+        return text
+    raw = m.group("args")
+    tokens = [t for t in re.split(r"[,\s]+", raw) if t]
+    kept = [t for t in tokens
+            if not (codes := ref_status._codes(t)[0]) or not codes <= settled]
+    if not any(ref_status._codes(t)[0] for t in kept):
+        return _without(text, *_comment_extent(text, m.start()))
+    sep = ", " if "," in raw else " "
+    lead = raw[:len(raw) - len(raw.lstrip())] or " "
+    # An expiry is `until <date>`, two tokens that must stay one phrase.
+    body = sep.join(kept).replace(f"until{sep}", "until ")
+    return text[:m.start("args")] + lead + body + text[m.end("args"):]
 
 
 def _survey() -> None:
@@ -150,8 +217,6 @@ def _survey() -> None:
     cfg = current()
     rows = 0
     for label, codes in (
-            ("cited but not in force", [d.code for d, _, _ in
-                                        ref_status.flagged(result, docs)]),
             ("resolves to no document", [c for c, _, _ in
                                          ref_status.dangling(result, docs)]),
             ("not minted here", [c for c, _, _ in

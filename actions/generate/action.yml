@@ -1,5 +1,6 @@
 # The generation half of the recommended docs workflow (ADR-029): repair the
-# sources, regenerate luria's views, commit each where it belongs as the bot,
+# sources, concretize and resolve where merges serialize, commit each where it
+# belongs as the bot,
 # and hand the checking job the SHA it must read. This action is the single
 # authoritative implementation of the commit/push/handoff logic — the template
 # workflow and luria's own CI both use it rather than restating it, because a
@@ -8,9 +9,10 @@
 # Two commit points (LU-ADR-068). A source repair — a bare code linked,
 # a journal entry's `created:` filled from its path — touches only the files
 # a branch itself authored, so it is committed onto the branch, where the
-# review reads it. A view — the decision index, the devlog book — is a shared
-# file every branch would rewrite, so it is committed on the default branch
-# only, and two branches never conflict on one.
+# review reads it. A shared file every branch would rewrite — a renumbering,
+# the lockfile — is committed on the default branch only, and two branches
+# never conflict on one. luria writes no view (LU-ADR-180): mantle's publish
+# action, run after this one, writes every page.
 #
 # Caller contract:
 #   - Check out the repository FIRST, on a branch the bot can push to: the
@@ -26,14 +28,14 @@
 #     with GITHUB_TOKEN does not retrigger workflows, so a lint in a separate
 #     workflow would keep a red it can never clear.
 #   - On a pull request, pass `views: "false"` and run the lint action in
-#     the SAME job: the repairs are pushed, no view is written, and the lint
-#     reads sources (LU-ADR-068).
+#     the SAME job: the repairs are pushed and the lint reads sources
+#     (LU-ADR-068).
 name: luria docs generate
 description: >-
   Run luria's source repairs (`luria repair`) and, on the default branch,
-  regenerate its derived views (`luria index`), committing each where it
-  belongs as github-actions[bot]: repairs onto the branch that authored the
-  sources, views on the default branch only (LU-ADR-068). Outputs the SHA a
+  its concretize and resolve steps, committing each where it belongs as
+  github-actions[bot]: repairs onto the branch that authored the sources,
+  the rest on the default branch only (LU-ADR-068). Outputs the SHA a
   downstream checking job must read.
 inputs:
   pip-spec:
@@ -48,35 +50,49 @@ inputs:
       numbers to any merge-allocated temporary codes (LU-ADR-049). Pass true
       ONLY where merges serialize — the push-to-default-branch run — and
       never on pull-request runs: concretizing on a branch is exactly the
-      premature number claim the temporary codes exist to avoid. A project
-      with no merge-allocated schemes can pass true harmlessly; the command
-      is a no-op with nothing pending.
+      premature number claim the temporary codes exist to avoid. Schemes
+      allocate at merge unless they set `allocate: filing`, so a record
+      wants this true unless all of its schemes do; with nothing pending the
+      command is a no-op. Left false, a default-branch run fails when it
+      finds a temporary code.
     default: "false"
   resolve:
     description: >-
-      "true" runs `luria remotes --resolve` before the views are written, so
-      what upstream says each identifier is gets recorded in
-      `remotes.lock.json` and committed with them. Pass true ONLY where merges
+      "true" runs `luria-sources resolve`, so what upstream says each
+      identifier is gets recorded in `remotes.lock.json` and committed in
+      the default-branch commit. Pass true ONLY where merges
       serialize — the push-to-default-branch run — for the same reason
       `concretize` is passed there and nowhere else (DP-002): the lockfile is
       a shared artifact, and a branch that writes it is a branch every other
       branch conflicts with. The lint still ASKS about identifiers the
       lockfile cannot answer, on every run, so a wrong citation is still
       caught on the pull request that adds it — what moved is the write, not
-      the check. A project whose remotes declare no way to ask can pass true
-      harmlessly; the command has nothing to do.
+      the check. Needs the `luria-sources` extension named under
+      `extensions.sources` in luria.yaml: the identifier check is not part of
+      core luria (ADR-164), and a record that does not name it fails
+      the step rather than passing it with nothing checked.
     default: "false"
+  sources-pip-spec:
+    description: >-
+      pip requirement spec for the `luria-sources` extension, installed when
+      `resolve` is "true". The default, "bundled", installs the copy in this
+      action's own checkout, so the extension is the same revision as the
+      action. Any other value is passed to pip as written ("-e
+      extensions/luria-sources" inside luria's own repository). Empty string
+      skips the install for callers that installed it already.
+    default: "bundled"
   views:
     description: >-
-      "true" regenerates the views and commits and pushes them together with
-      the repairs — the push-to-default-branch shape, where merges serialize.
-      "false" — the pull-request shape — commits and pushes the source
-      repairs alone and writes no view: a branch carries none and is not
-      checked for one; run the lint action in the SAME job afterwards.
+      "true" is the push-to-default-branch shape, where merges serialize:
+      the repairs and whatever concretize and resolve wrote are committed
+      and pushed together. The name is from when luria wrote views here;
+      it writes none now (LU-ADR-180). "false" — the pull-request shape —
+      commits and pushes the source repairs alone; run the lint action in
+      the SAME job afterwards.
     default: "true"
   commit-message:
     description: >-
-      Commit message for the default-branch commit (repairs and views). The
+      Commit message for the default-branch commit (repairs, renumbering, lockfile). The
       default carries GitHub's skip marker so the bot's push does not trigger
       a fresh workflow run; keep that property if you override it.
     default: "docs: regenerate views [skip ci]"
@@ -88,6 +104,14 @@ inputs:
       it is the check on the head that will merge, and `luria repair` is
       idempotent, so it repairs nothing and pushes nothing.
     default: "docs: repair sources"
+  cache:
+    description: >-
+      "true" restores luria's per-file fact cache (`.luria`, relative to
+      the working directory) before running and saves it afterwards, so a run
+      rescans only the files that changed since the last one (LU-ADR-162).
+      A stale entry is never served: every fact is keyed by the file's content,
+      the config and luria's own source. "false" scans everything.
+    default: "true"
 outputs:
   sha:
     description: The commit the checking job must check out.
@@ -98,6 +122,14 @@ runs:
     - if: ${{ inputs.pip-spec != '' }}
       shell: bash
       run: pip install ${{ inputs.pip-spec }}
+    # The fact cache (LU-ADR-162): any earlier run's is safe to start
+    # from, since a fact is only served for the content it was computed on.
+    - if: ${{ inputs.cache == 'true' }}
+      uses: actions/cache/restore@v4
+      with:
+        path: .luria
+        key: luria-facts-${{ runner.os }}-${{ github.sha }}
+        restore-keys: luria-facts-${{ runner.os }}-
     - if: ${{ inputs.concretize == 'true' }}
       shell: bash
       run: luria concretize
@@ -121,30 +153,46 @@ runs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git commit -m "$MSG"
+          checkout=$(git rev-parse HEAD~1)
           git pull --rebase origin "$(git rev-parse --abbrev-ref HEAD)"
+          # A newer push landed while this run worked. The rebase brought
+          # its commits in unrepaired, and the lint after this step reads
+          # this tree, so repair them too rather than lint them red.
+          if [ "$(git rev-parse HEAD~1)" != "$checkout" ]; then
+            luria repair
+            git add -A
+            git diff --staged --quiet || git commit -m "$MSG"
+          fi
           git push
         fi
-    # Before the views, so the lockfile it writes is staged into the same
-    # commit rather than left dirty for the next run to find.
+    # Before the commit, so the lockfile it writes is staged into it rather
+    # than left dirty for the next run to find.
+    - if: ${{ inputs.resolve == 'true' && inputs.sources-pip-spec != '' }}
+      shell: bash
+      env:
+        SPEC: ${{ inputs.sources-pip-spec }}
+      run: |
+        if [ "$SPEC" = "bundled" ]; then
+          pip install "$GITHUB_ACTION_PATH/../../extensions/luria-sources"
+        else
+          pip install $SPEC
+        fi
     - if: ${{ inputs.resolve == 'true' }}
       shell: bash
-      run: luria remotes --resolve
-    - if: ${{ inputs.views == 'true' }}
-      shell: bash
-      run: luria index
+      run: luria-sources resolve
     - id: commit
       shell: bash
       env:
         # A fork PR's GITHUB_TOKEN is read-only; pushing would 403 on
         # something that is not the contributor's fault. Skipping the commit
-        # leaves HEAD at the un-regenerated SHA, which is exactly what makes
-        # the staleness check downstream fire for forks.
+        # leaves HEAD at the checked-out SHA, and the lint downstream reads
+        # the tree as the fork wrote it.
         CAN_PUSH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         COMMIT: ${{ inputs.views }}
         MSG: ${{ inputs.commit-message }}
       run: |
         if [ "$COMMIT" != "true" ]; then
-          echo "luria views neither written nor committed on a branch (views: false)."
+          echo "nothing committed beyond the repairs on a branch (views: false)."
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           exit 0
         fi
@@ -152,9 +200,9 @@ runs:
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git add -A
         if git diff --staged --quiet; then
-          echo "luria views already current — nothing to commit."
+          echo "luria changed nothing — nothing to commit."
         elif [ "$CAN_PUSH" != "true" ]; then
-          echo "::warning::luria views are stale and this is a fork PR — run 'luria index' and commit the result"
+          echo "::warning::luria changed files on this fork PR and cannot push them — run 'luria repair' and commit the result"
           git reset -q
         else
           git commit -m "$MSG"
@@ -164,15 +212,18 @@ runs:
           git push
         fi
         echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-    # The generator itself is the thing that can still fail: stale immediately
-    # after regenerating means luria is broken or non-idempotent. This is the
-    # one staleness check there is (LU-ADR-068) — the lint reads sources.
-    - if: ${{ inputs.views == 'true' }}
-      shell: bash
-      run: luria index --check
     # The trunk's guard (LU-ADR-049): where concretization runs, a temporary
     # code surviving it means the concretizer is broken — fail here, at the
-    # serialization point, not in some later reader's checkout.
-    - if: ${{ inputs.concretize == 'true' }}
+    # serialization point, not in some later reader's checkout. A default-branch
+    # run that does not concretize is checked too: merge allocation is the
+    # default, and temporary codes nothing numbers would pile up unreported.
+    - if: ${{ inputs.concretize == 'true' || inputs.views == 'true' }}
       shell: bash
       run: luria concretize --check
+    # Saved under a key no other step or run uses: two saves under one key
+    # collide, and the generate and lint actions often share a job.
+    - if: ${{ always() && inputs.cache == 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: .luria
+        key: luria-facts-${{ runner.os }}-${{ github.sha }}-generate-${{ github.job }}-${{ github.run_attempt }}

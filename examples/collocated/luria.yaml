@@ -11,18 +11,54 @@ vocabularies:
     Rejected:
       blurb: no longer in force and nothing replaced it — kept because a rejection is worth being able to point at
 issue_url: https://github.com/acme/monolith/issues/{n}
-paths:
-  docs: docs
 schemes:
   ADR:
     dir: decisions
     fields:
       status:
         vocabulary: adr-statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
         closed: false
     axis: tags
-site:
-  title: Collocated views
+    successor: superseded_by
+    references:
+      superseded_by:
+        scheme: ADR
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
+pending: undecided
+roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

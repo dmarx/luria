@@ -44,8 +44,10 @@ directory its links must resolve from.
 # acknowledge. Naming it in this sentence would put one back.
 from __future__ import annotations
 
+from bisect import bisect_right
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import yaml  # noqa: F401  (re-exported for callers that parse frontmatter)
@@ -53,6 +55,7 @@ import yaml  # noqa: F401  (re-exported for callers that parse frontmatter)
 from . import aliases, directives, remotes
 from .adr_index import parse_frontmatter
 from .config import Config, current
+from . import writes
 
 
 # ── Reference patterns ───────────────────────────────────────────────────
@@ -224,8 +227,20 @@ def in_prose(spans: list[tuple[int, int]], pos: int) -> bool:
     return any(a <= pos < b for a, b in spans)
 
 
+# The masks every scanner builds ask for the same file's fences and code spans
+# several times over — `masked` alone asks for the fences twice — so each is
+# kept for the last few texts. Keyed on the text itself, so an edit is a miss;
+# a copy goes to each caller, so none can change another's spans.
+_SPAN_MEMO = 64
+
+
 def _fence_spans(text: str) -> list[tuple[int, int]]:
     """Spans covered by fenced code blocks, including their fence lines."""
+    return list(_fence_spans_of(text))
+
+
+@lru_cache(maxsize=_SPAN_MEMO)
+def _fence_spans_of(text: str) -> tuple[tuple[int, int], ...]:
     spans: list[tuple[int, int]] = []
     open_at: int | None = None
     marker = ""
@@ -239,10 +254,15 @@ def _fence_spans(text: str) -> list[tuple[int, int]]:
             open_at = None
     if open_at is not None:            # unclosed fence runs to EOF
         spans.append((open_at, len(text)))
-    return spans
+    return tuple(spans)
 
 
 def _code_span_spans(text: str) -> list[tuple[int, int]]:
+    return list(_code_span_spans_of(text))
+
+
+@lru_cache(maxsize=_SPAN_MEMO)
+def _code_span_spans_of(text: str) -> tuple[tuple[int, int], ...]:
     """Inline code spans, paired *within a paragraph*.
 
     Pairing backticks across the whole document is what a first pass did, and it
@@ -271,7 +291,7 @@ def _code_span_spans(text: str) -> list[tuple[int, int]]:
                 for m in CODE_SPAN_RE.finditer(part):
                     spans.append((offset + m.start(), offset + m.end()))
             offset += len(part)
-    return spans
+    return tuple(spans)
 
 
 def html_block_spans(text: str) -> list[tuple[int, int]]:
@@ -388,16 +408,19 @@ def masked(text: str, path: Path = ANY_MD) -> list[bool]:
     """One flag per character: True where a reference must be ignored."""
     mask = [False] * len(text)
 
+    # Slices rather than a loop per character: the mask is built for every
+    # file the scanners read, and a per-character loop was most of the cost.
     def cover(start: int, end: int) -> None:
-        for i in range(max(0, start), min(len(text), end)):
-            mask[i] = True
+        start, end = max(0, start), min(len(text), end)
+        if start < end:
+            mask[start:end] = [True] * (end - start)
 
     fm = _frontmatter_span(text)
     if fm:
         cover(*fm)
-        for span in prose_spans(text):    # …except the prose keys
-            for i in range(*span):
-                mask[i] = False
+        for start, end in prose_spans(text):    # …except the prose keys
+            if start < end:
+                mask[start:end] = [False] * (end - start)
     for span in _fence_spans(text):
         cover(*span)
     for span in _code_span_spans(text):
@@ -423,13 +446,27 @@ def masked(text: str, path: Path = ANY_MD) -> list[bool]:
             cover(m.start(), m.end())
     # …and last, put back whatever an `unexempt:` directive asked for.
     for start, end in unexempt_spans(text, path):
-        for i in range(max(0, start), min(len(text), end)):
-            mask[i] = False
+        start, end = max(0, start), min(len(text), end)
+        if start < end:
+            mask[start:end] = [False] * (end - start)
     return mask
 
 
 def find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
-    """All unlinked references in `text`, in source order."""
+    """All unlinked references in `text`, in source order.
+
+    A fact of the file, kept between runs (ADR-162) — unless an
+    `unexempt:` in it carries a date, since then the mask depends on the day
+    as well as the text."""
+    if path is ANY_MD or any(
+            d.expires for d in directives._parse(path, text, {"unexempt"})):
+        return _find_refs(text, path)
+    from . import fact_cache
+    return list(fact_cache.memo("refs", path, text,
+                                lambda t: _find_refs(t, path)))
+
+
+def _find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
     mask = masked(text, path)
     line_of = _line_index(text)
     claimed = [False] * len(text)
@@ -437,10 +474,9 @@ def find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
 
     def take(kind: str, num: int, start: int, end: int,
              prefix: str = "") -> bool:
-        if any(mask[i] or claimed[i] for i in range(start, end)):
+        if any(mask[start:end]) or any(claimed[start:end]):
             return False
-        for i in range(start, end):
-            claimed[i] = True
+        claimed[start:end] = [True] * (end - start)
         refs.append(Ref(kind, num, start, end, text[start:end], line_of(start),
                         prefix=prefix))
         return True
@@ -449,11 +485,9 @@ def find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
     # ADR pattern reads the tail out of the middle of it and links a foreign
     # reference to a local file (ADR-016).
     for rref in remotes.references(text):
-        span = range(rref.start, rref.end)
-        if any(mask[i] or claimed[i] for i in span):
+        if any(mask[rref.start:rref.end]) or any(claimed[rref.start:rref.end]):
             continue
-        for i in span:
-            claimed[i] = True
+        claimed[rref.start:rref.end] = [True] * (rref.end - rref.start)
         # A scheme-shaped tail carries a number; a uid need not (ADR-024) —
         # `num` is display-only for remote refs, so 0 is a placeholder, not
         # a claim.
@@ -489,12 +523,19 @@ def find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
     patterns += [("issue", "", ISSUE_RE)]
 
     for kind, prefix, regex in patterns:
+        # A scheme's code and temp-code patterns both open with the literal
+        # prefix, so a text without it cannot match either. Checked before
+        # the regex because a record with many schemes runs two per scheme
+        # over every file, and most files name few of them. `DP_RE` is
+        # exempt: it matches the prose spelling, which has no prefix.
+        if (kind == "scheme" and regex is not DP_RE
+                and prefix not in text and re.escape(prefix) == prefix):
+            continue
         for m in regex.finditer(text):
             start, end = m.start(), m.end()
-            if any(mask[i] or claimed[i] for i in range(start, end)):
+            if any(mask[start:end]) or any(claimed[start:end]):
                 continue
-            for i in range(start, end):
-                claimed[i] = True
+            claimed[start:end] = [True] * (end - start)
             tail = m.groupdict().get("tail") or ""
             if kind == "remote-issue":
                 refs.append(Ref(kind, int(m.group("num")), start, end,
@@ -519,19 +560,14 @@ def find_refs(text: str, path: Path = ANY_MD) -> list[Ref]:
 
 def _line_index(text: str):
     starts = [0]
-    for i, ch in enumerate(text):
-        if ch == "\n":
-            starts.append(i + 1)
+    i = text.find("\n")
+    while i != -1:
+        starts.append(i + 1)
+        i = text.find("\n", i + 1)
 
     def line_of(pos: int) -> int:
-        lo, hi = 0, len(starts) - 1
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            if starts[mid] <= pos:
-                lo = mid
-            else:
-                hi = mid - 1
-        return lo + 1
+        # The last line starting at or before `pos`, counted from 1.
+        return max(bisect_right(starts, pos), 1)
 
     return line_of
 
@@ -857,10 +893,9 @@ def upgrade_legacy_spellings() -> list[Path]:
     one, destroying exactly the provenance the field exists to hold. In-tree
     the question never arises, since `concretize` writes `formerly:` after its
     sweep; it arises here because this command runs long afterwards."""
+    from . import bindings
     cfg = current()
-    files = list(doc_files())
-    for pattern in cfg.code_globs:
-        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
+    files = bindings.files("legacy-spellings")
     changed: list[Path] = []
     seen: set[Path] = set()
     for path in files:
@@ -868,11 +903,19 @@ def upgrade_legacy_spellings() -> list[Path]:
             continue
         seen.add(path)
         text = path.read_text(encoding="utf-8")
+        # Every temporary spelling is `PREFIX-tmp…` (`Scheme.temp_pattern`),
+        # so a file without one holds none, and its spans are not computed.
+        if "-tmp" not in text:
+            continue
         keep = (_fence_spans(text) + _code_span_spans(text)
                 + [m.span() for m in
                    re.finditer(r"^formerly:(?:\n- .*)*", text, re.MULTILINE)])
         edits: list[tuple[int, int, str]] = []
         for scheme in cfg.schemes.values():
+            # The temp pattern opens with the prefix and its hyphen.
+            if (f"{scheme.prefix}-" not in text
+                    and re.escape(scheme.prefix) == scheme.prefix):
+                continue
             live = None
             for m in scheme.temp_pattern.finditer(text):
                 if any(a <= m.start() < b for a, b in keep):
@@ -890,7 +933,7 @@ def upgrade_legacy_spellings() -> list[Path]:
             continue
         for start, end, replacement in sorted(edits, reverse=True):
             text = text[:start] + replacement + text[end:]
-        path.write_text(text, encoding="utf-8")
+        writes.write_text(path, text)
         changed.append(path)
     return changed
 
@@ -912,10 +955,9 @@ def legacy_spellings() -> list[str]:
     (#309), and `luria repair` upgrades it — every shape but a quotation in a
     code span or a fenced block, which stays quoted and is acknowledged
     instead (`upgrade_legacy_spellings`, #312; the directive, #314)."""
+    from . import bindings
     cfg = current()
-    files = list(doc_files())
-    for pattern in cfg.code_globs:
-        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
+    files = bindings.files("legacy-spellings")
     known: dict[tuple[str, str], int | None] = {}
     rows: list[str] = []
     seen: set[Path] = set()
@@ -924,11 +966,17 @@ def legacy_spellings() -> list[str]:
             continue
         seen.add(path)
         text = path.read_text(encoding="utf-8")
+        if "-tmp" not in text:          # no temporary spelling at all
+            continue
         # The `formerly:` block is where an old spelling is SUPPOSED to
         # persist — it is the alias record, not a citation.
         formerly = [m.span() for m in
                     re.finditer(r"^formerly:(?:\n- .*)*", text, re.MULTILINE)]
         for scheme in cfg.schemes.values():
+            # The temp pattern opens with the prefix and its hyphen.
+            if (f"{scheme.prefix}-" not in text
+                    and re.escape(scheme.prefix) == scheme.prefix):
+                continue
             live = None
             for m in scheme.temp_pattern.finditer(text):
                 if any(a <= m.start() < b for a, b in formerly):
@@ -1175,24 +1223,25 @@ def _apply(text: str, refs: list[Ref], source: Path, adrs: dict[int, Path],
     return "".join(out)
 
 
-def doc_files() -> list[Path]:
-    """Every file the reference rules apply to.
+def source_files() -> list[Path]:
+    """The record's own sources: what a role's `sources: true` names
+    (ADR-182). Every fragment target, and the files in every scheme,
+    fragment and journal directory, less generated ones — read from those
+    declarations, so a new scheme is a source the moment it is declared
+    rather than when someone remembers to add its glob (DP-003)."""
+    from . import read_pass
+    return list(read_pass.shared(("source_files", str(current().root)),
+                                 _source_files, every_write=True))
 
-    `*.stub` counts. A stub is the one hand-written part of a generated view,
-    and its prose lands in a page the lint then skips *because* it is
-    generated — so a bare reference written there was invisible to both checks
-    at once. `link_base` already knows where a stub renders (ADR-016)."""
+
+def _source_files() -> list[Path]:
     cfg = current()
-    # CONTRIBUTING.md joins the three agent-facing files, and is the reason
-    # this list is worth stating rather than deriving: it is prose that asserts
-    # this project's rules to a reader, so a reference in it is a claim like
-    # any other. It was invisible here for as long as the list was "the files
-    # an agent bootstraps from" — and it states DP-8, DP-6 and DP-3 almost
-    # verbatim while citing none of them, which is what being unscanned buys.
-    paths = [cfg.root / name for name in
-             ("README.md", "CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md")]
-    paths += [cfg.root / f.target for f in cfg.fragments.values()]
-    paths += sorted(cfg.docs.rglob("*.md")) + sorted(cfg.docs.rglob("*.stub"))
+    paths = [cfg.root / f.target for f in cfg.fragments.values()]
+    # Not `paths.docs`: everything there is a page luria or mantle writes
+    # (ADR-021, ADR-177), so reading it only bought files to subtract, and a
+    # subtraction list that missed one let `repair` edit mantle's page
+    # behind it (ADR-180). Hand-written prose belongs in the record, or in
+    # a role's `paths:` (ADR-182).
     # A scheme's directory need not sit under docs/ — the record layout puts
     # sources in `record/` (ADR-021) — so it is scanned on its own account
     # rather than by happening to be a descendant of somewhere else.
@@ -1209,3 +1258,115 @@ def doc_files() -> list[Path]:
             seen.add(path)
             out.append(path)
     return out
+
+
+# A wrapper that breaks at hyphens leaves `CLAIM-` ending one line and `1081`
+# opening the next. The continuation may be indented (a folded YAML scalar, a
+# list item's hang), and the code's tail is a number or a temporary tail. A
+# folded scalar written back by a YAML dumper turns that line break into a
+# space, so in frontmatter `CLAIM- 1081` on one line is the same defect; in
+# the body it is how a record quotes the defect, and is left.
+def _split_re(scheme) -> re.Pattern:
+    return re.compile(rf"(?<![\w-]){re.escape(scheme.prefix)}-"
+                      rf"(?P<gap>[ \t]*\n[ \t]*|[ \t]+)"
+                      rf"(?P<tail>\d+|{scheme.TEMP_TAIL})(?![\w-])")
+
+
+def _split_matches(text: str, path: Path | None = None
+                   ) -> list[tuple[int, int, str]]:
+    """`(start, end, code)` for each code split across a line at its hyphen
+    whose rejoined spelling names a document or a former spelling of one.
+
+    The candidates are a fact of the file, kept between runs when `path` is
+    given (ADR-162); whether one names a document is asked every run."""
+    if path is None:
+        candidates = _split_candidates(text)
+    else:
+        from . import fact_cache
+        candidates = fact_cache.memo("split-codes", path, text,
+                                     _split_candidates)
+    cfg = current()
+    found: list[tuple[int, int, str]] = []
+    for start, end, prefix, tail in candidates:
+        scheme = cfg.schemes[prefix]
+        if tail.isdigit():
+            named = int(tail) in scheme.documents()
+        else:
+            named = tail in scheme.temp_documents()
+        if named or alias_number(scheme, tail) is not None:
+            found.append((start, end, f"{prefix}-{tail}"))
+    return found
+
+
+def _split_candidates(text: str) -> list[tuple[int, int, str, str]]:
+    """Every code-shaped split, `(start, end, prefix, tail)`, before asking
+    whether the joined code names anything."""
+    cfg = current()
+    keep = (_fence_spans(text) + _code_span_spans(text)
+            + [m.span() for m in
+               re.finditer(r"^formerly:(?:\n- .*)*", text, re.MULTILINE)])
+    front = _frontmatter_span(text) or (0, 0)
+    found: list[tuple[int, int, str, str]] = []
+    for scheme in cfg.schemes.values():
+        if f"{scheme.prefix}-" not in text:
+            continue
+        for m in _split_re(scheme).finditer(text):
+            if any(a <= m.start() < b for a, b in keep):
+                continue
+            if "\n" not in m.group("gap") and not (
+                    front[0] <= m.start() < front[1]):
+                continue
+            found.append((m.start(), m.end(), scheme.prefix, m.group("tail")))
+    return found
+
+
+def _reference_files() -> list[Path]:
+    """What the split-code check reads, and its repair rewrites."""
+    from . import bindings
+    return bindings.files("split-codes")
+
+
+def split_codes() -> list[str]:
+    """Every code a line wrap split at its hyphen, as `path:line CODE-⏎TAIL →
+    CODE` (the `split-codes` warning class).
+
+    No scan reads `CLAIM-` at a line's end and `1081` at the next line's start
+    as a code, so such a citation is never linked, never checked and never
+    renumbered by concretization. Python's `textwrap` makes it by default
+    (`break_on_hyphens`), and nucleation found 81 in one pass. A tail is
+    rejoined only when the joined code names a document or one of its former
+    spellings, so a hyphenated word that happens to end a line is left.
+
+    `CODE- tail` on one line is reported in frontmatter only. There a YAML
+    dumper writing back a wrapped folded scalar turns the line break into a
+    space (nucleation had two). In the body no tool writes it, and where a
+    record has it, it is a quotation of this defect (nucleation had two of
+    those). Fenced blocks, code spans and `formerly:` lists are skipped, as
+    `legacy_spellings()` skips them."""
+    cfg = current()
+    rows: list[str] = []
+    for path in _reference_files():
+        text = path.read_text(encoding="utf-8")
+        for start, end, code in _split_matches(text, path):
+            line = text.count("\n", 0, start) + 1
+            prefix, tail = code.rsplit("-", 1)
+            gap = "⏎" if "\n" in text[start:end] else " "
+            rows.append(f"{cfg.rel(path)}:{line} {prefix}-{gap}{tail} → {code}")
+    return sorted(rows)
+
+
+def rejoin_split_codes() -> list[Path]:
+    """Rejoin every code `split_codes()` reports, and return the files that
+    changed. The repair runs it before the link fixer, so a rejoined code is
+    linked in the same pass."""
+    changed: list[Path] = []
+    for path in _reference_files():
+        text = path.read_text(encoding="utf-8")
+        edits = _split_matches(text, path)
+        if not edits:
+            continue
+        for start, end, code in sorted(edits, reverse=True):
+            text = text[:start] + code + text[end:]
+        writes.write_text(path, text)
+        changed.append(path)
+    return changed

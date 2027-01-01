@@ -10,7 +10,7 @@ demand, and why?"
 
 from __future__ import annotations
 
-from _config import merged
+from _config import merged, successor
 
 from pathlib import Path
 
@@ -56,8 +56,9 @@ def sota() -> contract.Contract:
 
 
 def declared(c: contract.Contract) -> list:
-    """The scheme's own fields — every scheme also carries the built-ins."""
-    return [f for f in c.fields if not f.builtin]
+    """The scheme's fields — all of them declared: nothing is built in (the
+    ADR on explicit relations)."""
+    return list(c.fields)
 
 
 # --- compilation ----------------------------------------------------------
@@ -88,7 +89,7 @@ def test_a_reference_compiles_to_a_typed_field(tmp_path, monkeypatch):
             """)
     field, = declared(sota())
     assert field.name == "source"
-    assert field.required and field.reference == "LIT"
+    assert field.required and field.reference == ("LIT",)
 
 
 def test_an_optional_reference_is_typed_but_not_required(tmp_path, monkeypatch):
@@ -102,7 +103,7 @@ def test_an_optional_reference_is_typed_but_not_required(tmp_path, monkeypatch):
                     required: false
             """)
     field, = declared(sota())
-    assert not field.required and field.reference == "LIT"
+    assert not field.required and field.reference == ("LIT",)
 
 
 def test_a_field_in_both_tables_is_one_obligation(tmp_path, monkeypatch):
@@ -121,7 +122,7 @@ def test_a_field_in_both_tables_is_one_obligation(tmp_path, monkeypatch):
                     scheme: LIT
             """)
     field, = declared(sota())
-    assert field.required and field.reference == "LIT"
+    assert field.required and field.reference == ("LIT",)
     assert len(field.because) == 2
 
 
@@ -236,11 +237,23 @@ def test_the_shipped_record_is_clean_through_the_contract():
     "nothing beyond the standard fields" and neither was readable from the
     record at all."""
     for scheme in config.current().schemes.values():
-        declared = [f.name for f in contract.for_scheme(scheme).fields
-                    if not f.builtin]
-        # ADR declares its tag axis; DP renders as one document and has none.
-        assert declared in (["status"], ["status", "tags"]), \
-            (scheme.prefix, declared)
+        declared = [f.name for f in contract.for_scheme(scheme).fields]
+        # Every shipped scheme of decisions and principles declares its
+        # successor and, where the record uses it, `influenced_by`; ADR its
+        # tag axis too. A passage (SEC) is revised in place and declares the
+        # parts it composes instead, and the part of the configuration
+        # reference it describes (ADR-180).
+        if scheme.prefix == "SEC":
+            assert sorted(declared) == ["configuration", "parts", "status"], declared
+            continue
+        # A documentation page (DOC) is revised in place and names the file
+        # mantle writes it to.
+        if scheme.prefix == "DOC":
+            assert sorted(declared) == ["path", "status"], declared
+            continue
+        assert [f for f in declared if f not in ("superseded_by", "influenced_by")] \
+            in (["status"], ["status", "tags"]), (scheme.prefix, declared)
+        assert "superseded_by" in declared, (scheme.prefix, declared)
     errors: list[str] = []
     lint.check_contracts(errors)
     assert errors == []
@@ -400,7 +413,7 @@ def test_a_reference_declares_whether_it_holds_one_code_or_many(tmp_path, monkey
     ref, = config.current().schemes["SCENE"].references
     assert ref.many
     field, = declared(contract.for_scheme(config.current().schemes["SCENE"]))
-    assert field.many and field.reference == "SCENE"
+    assert field.many and field.reference == ("SCENE",)
 
 
 def test_the_default_is_one(tmp_path, monkeypatch):
@@ -556,7 +569,7 @@ def test_describe_lists_the_group_with_its_provenance(tmp_path, monkeypatch):
 
 # --- remote codes in reference fields --------------------------------------
 
-REMOTES = """
+REMOTES = r"""
 remotes:
   ARXIV:
     uid: (\d{4})[.:](\d{4,5})
@@ -593,11 +606,15 @@ def _retire(path: Path) -> None:
                                              "status: Superseded", 1))
 
 
+LIT_RETIRES_INTO_PAPERS = {"schemes": {"LIT": successor(
+    "LIT", targets=["LIT", "ARXIV", "DOI"])}}
+
+
 def test_superseded_by_may_name_remote_documents(tmp_path, monkeypatch):
-    """The docstring always said "or a remote code"; the reader truncated it
-    before the check could see it, so a paper superseded by a paper failed
-    as "names no scheme or remote"."""
-    root = project(tmp_path, monkeypatch, REMOTES)
+    """A paper superseded by a paper: a remote code passes where the
+    successor reference declares that remote as a target — said in the
+    config, not assumed for every reference."""
+    root = project(tmp_path, monkeypatch, merged(REMOTES, LIT_RETIRES_INTO_PAPERS))
     doc(root, "record/literature.d/LIT-001.md", code="LIT-001", tags=["record"],
         extra="superseded_by:\n- ARXIV-2110.08058\n- DOI:10.1145/3600006.3613165")
     _retire(root / "record/literature.d/LIT-001.md")
@@ -607,10 +624,24 @@ def test_superseded_by_may_name_remote_documents(tmp_path, monkeypatch):
 
 
 def test_an_undeclared_prefix_in_superseded_by_is_still_a_finding(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, REMOTES)
+    root = project(tmp_path, monkeypatch, merged(REMOTES, LIT_RETIRES_INTO_PAPERS))
     doc(root, "record/literature.d/LIT-001.md", code="LIT-001", tags=["record"],
         extra="superseded_by: FAKE-2110.08058")
     _retire(root / "record/literature.d/LIT-001.md")
     errors: list[str] = []
     lint.check_contracts(errors)
-    assert any("superseded_by" in e and "names no scheme or remote" in e for e in errors), errors
+    assert any("superseded_by" in e and "is not a LIT, ARXIV or DOI code" in e
+               for e in errors), errors
+
+
+def test_a_remote_the_reference_does_not_name_is_a_finding(tmp_path, monkeypatch):
+    """Remotes are targets like schemes: declared per reference, not
+    accepted everywhere because one reference somewhere wanted them."""
+    root = project(tmp_path, monkeypatch, merged(
+        REMOTES, {"schemes": {"LIT": successor("LIT", targets=["LIT", "ARXIV"])}}))
+    doc(root, "record/literature.d/LIT-001.md", code="LIT-001", tags=["record"],
+        extra="superseded_by: DOI:10.1145/3600006.3613165")
+    _retire(root / "record/literature.d/LIT-001.md")
+    errors: list[str] = []
+    lint.check_contracts(errors)
+    assert any("is not a LIT or ARXIV code" in e for e in errors), errors

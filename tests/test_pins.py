@@ -15,7 +15,7 @@ from luria import config, pins, remotes
 
 
 def cite(project, text: str) -> None:
-    (project / "docs" / "notes.md").write_text(text)
+    (project / "CONTRIBUTING.md").write_text(text)
 
 
 def pinfile(project) -> dict:

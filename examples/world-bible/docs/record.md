@@ -14,25 +14,22 @@ meanings, see [Luria's configuration reference](https://github.com/dmarx/luria/b
 
 A code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.
 
-| a code looks like | filed in | rendered to | in force when status is |
-|---|---|---|---|
-| `SCENE-001` | `record/scenes.d/` | `docs/scenes/README.md` + tag pages | `Active` |
-
-## What each family is
-
-A scheme's own account of itself, where it gives one — `title` and `blurb` on `schemes.X`. The table above says where a family's files live and how its codes are spelled; this says what the family is for, which is the part a reader needs first and the part a config could not previously state (#279).
-
+| a code looks like | filed in | rendered to |
+|---|---|---|
+| `SCENE-001` | `record/scenes.d/` | `docs/scenes/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
-Every entry carries `title`, `tags` and `date`, and one standard field is conditional: a retiring document names its successor — `superseded_by:` when `status` is `Superseded` — and a document in force names none: the field is forbidden while `status` is `Active`. Both follow the scheme's own words where it renames them (ADR-071, ADR-125). `status` itself is listed below rather than assumed: the words are the scheme's own, declared like any other controlled vocabulary. Beyond those, what each scheme's entries must carry — compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.
+Every entry carries `title` and `date`. Everything else is listed below rather than assumed: `status` and the axis are controlled fields the scheme declares, and every relation — the successor a retiring document names included — is a reference the scheme declares, with the conditions it states (ADR-071, ADR-125). What each scheme's entries must carry, compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.
 
 **`SCENE`**
 
 - `follows` — optional, one or more `SCENE` codes when present (luria.yaml: schemes.SCENE.references.follows)
+- `superseded_by` — required when `status` is `Superseded`, one or more `SCENE` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.SCENE.references.superseded_by)
 - `worlds` — one or more of `A`, `B`, `C`; absent means `B` (luria.yaml: schemes.SCENE.fields.worlds; vocabulary 'worlds': values)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SCENE.fields.status; vocabulary 'scene-statuses': values)
 - `tags` — required, one or more of `court`, `road` (luria.yaml: schemes.SCENE.fields.tags; vocabulary 'scene-tags': values)
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.SCENE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals
 
@@ -42,8 +39,6 @@ Dated observations. An entry is true about the day it was written and is never r
 |---|---|---|---|---|
 | `devlog` | `record/devlog.d/` `yyyy/mm/dd/hhmmss.md` | `docs/devlog/` | month | Development log |
 
-*Luria's shipped default: `luria.yaml` declares no `journals:`. Declaring the family replaces this; an empty `journals: {}` says there are none.*
-
 ## Fragment directories
 
 One file per contribution, assembled into a single document and then consumed. The point is the absence of a shared file to conflict on: every contributor writes a new path.
@@ -51,8 +46,6 @@ One file per contribution, assembled into a single document and then consumed. T
 | directory | assembled into | style |
 |---|---|---|
 | `record/changelog.d/` | `CHANGELOG.md` | append |
-
-*Luria's shipped default: `luria.yaml` declares no `fragments:`. Declaring the family replaces this; an empty `fragments: {}` says there are none.*
 
 ## Other projects this record cites
 
@@ -78,7 +71,7 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/acme/bible/issues/{n}` | *empty* |
-| `site.title` | `World bible` | *empty* |
+| `pending` | `undecided` | *empty* |
 | `vocabularies.scene-tags` | *2 keys set* | *unset* |
 | `vocabularies.scene-statuses` | *5 keys set* | *unset* |
 | `vocabularies.worlds` | *3 keys set* | *unset* |

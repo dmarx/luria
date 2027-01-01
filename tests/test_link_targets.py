@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from _config import merged
 from luria import config, lint, link_targets
 
 
@@ -33,19 +34,17 @@ def _project(root: Path, monkeypatch) -> None:
     (root / "record" / "log.d").mkdir(parents=True, exist_ok=True)
     (root / "docs").mkdir(parents=True, exist_ok=True)
     (root / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
         schemes:
           NT:
             dir: record/notes.d
-            render: index
-            output: docs/notes
         journals:
           log:
             dir: record/log.d
             output: docs/log
             granularity: day
-        """)
+        """))
     monkeypatch.setenv("LURIA_ROOT", str(root))
     config.reset()
 

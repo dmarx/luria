@@ -1,4 +1,6 @@
-"""The record description is derived from the loaded config, not transcribed.
+"""The record description's facts are derived from the loaded config, not
+transcribed. mantle lays them out (`record-description`, ADR-180); what
+luria owns is that each is a row, and mantle's vectors test the page.
 
 Every test here is the same property from a different side: **a family a
 project declares is a row on its page, whether or not anyone remembered to
@@ -15,6 +17,16 @@ from luria import adr_index, config, record_doc
 from luria.config import current
 
 
+def facts() -> dict:
+    """What mantle's `record-description` lays out (ADR-180): luria derives
+    the facts, and the prose and layout are mantle's."""
+    return record_doc.context(current())
+
+
+def cells(rows: list[list[str]]) -> str:
+    return "\n".join(" | ".join(r) for r in rows)
+
+
 @pytest.fixture
 def unusual(tmp_path, monkeypatch):
     """A project whose record shares no vocabulary with Luria's own."""
@@ -25,13 +37,9 @@ def unusual(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text("""
 issue_url: https://example.test/issues/{n}
 stale_days: 14
-paths:
-  docs: documentation
 schemes:
   RFC:
     dir: spec.d
-    output: documentation/specs
-    active: Ratified
 fragments:
   news.d:
     file: NEWS.md
@@ -58,19 +66,16 @@ remotes:
 
 
 def test_names_every_scheme_the_project_declared(unusual):
-    section = record_doc.render().split("## Referable")[1].split("\n## ")[0]
-    assert "`RFC-001`" in section and "`spec.d/`" in section
-    assert "`Ratified`" in section
+    rows = facts()["schemes"]
+    assert [r[:2] for r in rows] == [["`RFC-001`", "`spec.d/`"]]
     # The shipped default is *absent*, because a declared family replaces it
-    # whole (ADR-047). A page that named ADR here would be describing Luria,
-    # not this project. Scoped to the section because the remote below is
-    # legitimately cited as `LU-ADR-001` — somebody else's ADR, which is the
-    # whole point of a prefix.
-    assert "ADR-001" not in section
+    # whole (ADR-047). Facts that named ADR here would be describing Luria,
+    # not this project.
+    assert "ADR-001" not in cells(rows)
 
 
 def test_names_every_journal_including_the_second(unusual):
-    text = record_doc.render()
+    text = cells(facts()["journals"])
     for name, title, grain in [("notes", "Field notes", "year"),
                                ("incidents", "Incidents", "month")]:
         assert f"`{name}`" in text and title in text
@@ -78,13 +83,13 @@ def test_names_every_journal_including_the_second(unusual):
 
 
 def test_names_the_fragment_directory_and_its_target(unusual):
-    text = record_doc.render()
+    text = cells(facts()["fragments"])
     assert "`news.d/`" in text and "`NEWS.md`" in text
     assert "changelog.d" not in text
 
 
 def test_names_each_remote_by_the_prefix_a_citation_carries(unusual):
-    text = record_doc.render()
+    text = cells(facts()["remotes"])
     assert "`LU-" in text and "dmarx/luria" in text
 
 
@@ -92,7 +97,7 @@ def test_filing_table_offers_exactly_what_the_cli_dispatches_on(unusual):
     """The commands are the CLI's own mapping, so the table cannot advertise
     a kind `luria new` would reject — the drift this page exists to not have."""
     from luria.new import kinds
-    text = record_doc.render()
+    text = cells(facts()["filing"])
     for kind in kinds():
         assert f"--kind {kind} " in text, f"{kind} missing from the table"
     assert "--kind adr " not in text
@@ -100,8 +105,7 @@ def test_filing_table_offers_exactly_what_the_cli_dispatches_on(unusual):
 
 def test_a_new_family_appears_without_touching_the_renderer(unusual):
     """The load-bearing claim, fired directly rather than inferred."""
-    before = record_doc.render()
-    assert "POLICY-001" not in before
+    assert "POLICY-001" not in cells(facts()["schemes"])
     (unusual / "policy.d").mkdir()
     (unusual / "luria.yaml").write_text(merged(
         (unusual / "luria.yaml").read_text(),
@@ -111,69 +115,48 @@ def test_a_new_family_appears_without_touching_the_renderer(unusual):
               dir: policy.d
           """))
     config.reset()
-    assert "`POLICY-001`" in record_doc.render()
+    assert "`POLICY-001`" in cells(facts()["schemes"])
 
 
 def test_settings_table_shows_what_changed_and_not_what_did_not(unusual):
-    text = record_doc.render().split("## Settings")[1]
-    assert "`stale_days`" in text and "`14`" in text and "`90`" in text
+    text = cells(facts()["settings"])
+    assert "`stale_days` | `14` | `90`" in text
     # `fail_on` is untouched, so it is not a decision this project made.
     assert "fail_on" not in text
 
 
-def test_a_nested_table_is_one_row_not_one_row_per_colour(project):
-    """A theme is one choice with two dozen colours in it. Flattened all the
-    way it buries every other row, which is how a diff stops being readable."""
+def test_a_nested_table_is_one_row_not_one_row_per_entry(project):
+    """A baseline is one choice with an entry per class in it. Flattened all
+    the way it buries every other row, which is how a diff stops being
+    readable."""
     (project / "luria.yaml").write_text(merged(
         (project / "luria.yaml").read_text(),
-        {"site": {"theme": {"light": {f"c{i}": f"#00000{i}"
-                                      for i in range(9)}}}}))
+        {"lint": {"baseline": {"broken-targets": 3, "stale-directives": 2}}}))
     config.reset()
-    text = record_doc.render()
-    assert "`site.theme`" in text
-    assert "c0" not in text and "#000000" not in text
+    text = cells(facts()["settings"])
+    assert "`lint.baseline`" in text
+    assert "`lint.baseline.broken-targets`" not in text
 
 
 def test_family_tables_stay_out_of_the_settings_diff(unusual):
     """They are the sections above, and a declared family is replaced whole
     rather than merged — "differs from the default" is not a question that
     means anything about one."""
-    text = record_doc.render().split("## Settings")[1]
+    text = cells(facts()["settings"])
     for family in record_doc.FAMILIES:
         assert f"`{family}" not in text
 
 
-def test_the_page_is_the_same_after_the_generator_has_run(unusual):
-    """Idempotence, and it has bitten once: a first draft asked the
-    filesystem whether each path was a directory, so a directory `luria index`
-    created on its own run flipped a trailing slash — the page rendered, was
-    written, and then compared unequal to itself. `luria index && luria lint`
-    on a fresh `luria init` is where it surfaced."""
-    first = record_doc.render()
-    adr_index.run()
-    assert record_doc.render() == first
-    assert (unusual / "documentation" / "record.md").read_text() == first
-
-
-def test_the_page_lands_where_the_docs_surface_is(unusual):
-    assert current().record_doc == unusual / "documentation" / "record.md"
-
-
-def test_the_fixer_leaves_it_alone(unusual):
-    """It is made of example codes — `RFC-001` names nothing. Rewriting them
-    into links would report the page to itself on the next lint."""
-    assert current().is_generated(current().record_doc)
 
 
 # --- what an entry must carry (#141) --------------------------------------
 
-def test_the_page_says_when_no_scheme_demands_more_than_the_standard_fields(unusual):
-    section = record_doc.render().split("## What an entry must carry")[1].split("\n## ")[0]
-    assert "Nothing beyond the standard fields" in section
-    assert "requires" in section and "references" in section
+def test_no_scheme_demanding_more_than_the_standard_fields_is_no_contract(unusual):
+    """mantle says "Nothing beyond the standard fields" for an empty list."""
+    assert facts()["contracts"] == []
 
 
-def test_the_page_lists_each_obligation_with_where_it_was_declared(unusual):
+def test_each_obligation_is_listed_with_where_it_was_declared(unusual):
     path = unusual / "luria.yaml"
     path.write_text(merged(path.read_text(), {
         "schemes": {"RFC": {"axis": "tags", "fields": {"tags": {
@@ -183,8 +166,8 @@ def test_the_page_lists_each_obligation_with_where_it_was_declared(unusual):
     path.write_text(merged(path.read_text(),
                            {"schemes": {"RFC": {"requires": ["champion"]}}}))
     config.reset()
-    section = record_doc.render().split("## What an entry must carry")[1].split("\n## ")[0]
-    assert "`RFC`" in section
+    [rfc] = facts()["contracts"]
+    section = "\n".join(rfc["lines"])
+    assert rfc["prefix"] == "RFC"
     assert "`champion`" in section and "schemes.RFC.requires" in section
     assert "`track`" in section and "exactly one of `fast`, `slow`" in section
-    assert "Nothing beyond" not in section

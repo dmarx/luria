@@ -13,7 +13,7 @@ The prefix is the table's name, which means the namespace is always visible at
 the citation site: a reader can tell what kind of thing is being cited without
 following the link.
 
-The configuration is `luria.toml`, commented throughout; the sources are under
+The configuration is `luria.yaml`, commented throughout; the sources are under
 `record/notes.d/`. The generated views: [the note index](docs/notes/README.md)
 and [the front door](docs/README.md).
 

@@ -77,28 +77,41 @@ def test_the_typed_edges_are_exported(project):
         [("ADR-002", "superseded_by", "ADR-001")]
 
 
+def test_an_edge_is_exported_once_and_read_backwards_by_its_target(project):
+    """The reverse of an edge is a query, not a row (ADR-174): what points
+    at ADR-001 is `WHERE target`, and the index makes that a seek."""
+    decision(project, 1, "Active")
+    decision(project, 2, "Superseded", superseded_by="ADR-001")
+    out = export.write(project / "record.sqlite")
+    assert rows(out, "SELECT source FROM edges WHERE target = 'ADR-001'") == \
+        [("ADR-002",)]
+    plan = " ".join(str(r) for r in rows(
+        out, "EXPLAIN QUERY PLAN SELECT source FROM edges "
+             "WHERE target = 'ADR-001'"))
+    assert "edges_by_target" in plan
+
+
 def test_citations_come_from_the_record_s_own_scanner(project):
     """A code in prose is a citation only where the lint says it is: a
     resolving one and a dangling one both land, told apart by `resolves`,
     and a mention in backticks is not a citation at all (ADR-105)."""
     decision(project, 1, "Active")
-    (project / "docs" / "notes.md").write_text(
+    (project / "CONTRIBUTING.md").write_text(
         "# Notes\n\nPer ADR-001, and see ADR-919. Not `ADR-001` in code.\n"
         "\n<!-- unresolved-ok: ADR-918 — a code kept on purpose -->\n"
         "And ADR-918, acknowledged.\n")
     out = export.write(project / "record.sqlite")
     got = rows(out, "SELECT path, line, code, resolves, excused FROM citations "
-                    "WHERE path = 'docs/notes.md' ORDER BY code")
-    assert got == [("docs/notes.md", 3, "ADR-001", 1, 0),
-                   ("docs/notes.md", 6, "ADR-918", 0, 1),
-                   ("docs/notes.md", 3, "ADR-919", 0, 0)]
+                    "WHERE path = 'CONTRIBUTING.md' ORDER BY code")
+    assert got == [("CONTRIBUTING.md", 3, "ADR-001", 1, 0),
+                   ("CONTRIBUTING.md", 6, "ADR-918", 0, 1),
+                   ("CONTRIBUTING.md", 3, "ADR-919", 0, 0)]
 
 
 def test_journal_entries_are_exported(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text(
         "issue_url: https://example.test/{n}\n"
         "schemes:\n  ADR:\n    dir: record/decisions.d\n"
-        "    output: docs/decisions\n"
         "journals:\n  devlog:\n    dir: record/devlog.d\n"
         "    output: docs/devlog\n    granularity: month\n",
         encoding="utf-8")
@@ -176,3 +189,33 @@ def test_exports_this_record(tmp_path):
     assert edge_count > 0
     (entries,), = rows(out, "SELECT count(*) FROM journal_entries")
     assert entries > 0
+
+
+def test_the_record_description_is_carried_as_luria_derives_it(project):
+    """`descriptions` holds what a page describing the record is made of, worked
+    out by luria (the contracts, the kinds `luria new` files, the settings off
+    the defaults), so the generator that lays the page out derives none of it
+    again (ADR-180, item 4)."""
+    from luria import record_doc
+    decision(project, 1, "Active")
+    out = export.write(project / "record.sqlite")
+    [(name, facts)] = rows(out, "SELECT name, facts FROM descriptions")
+    assert name == "record"
+    assert json.loads(facts) == json.loads(json.dumps(record_doc.context(current())))
+    assert {"schemes", "contracts", "filing", "settings"} <= set(json.loads(facts))
+
+
+def test_the_configuration_reference_is_carried_only_where_the_schema_is(project):
+    """A project that installs luria carries no configuration reference: the
+    schema is luria's, described in luria's own tree (ADR-059)."""
+    decision(project, 1, "Active")
+    out = export.write(project / "record.sqlite")
+    assert [n for (n,) in rows(out, "SELECT name FROM descriptions")] == ["record"]
+
+
+def test_luria_s_tree_carries_its_configuration_reference(tmp_path):
+    """Its passages joined to the schema's sections, as the page lays out."""
+    from luria import config_doc
+    out = export.write(tmp_path / "record.sqlite")
+    [(facts,)] = rows(out, "SELECT facts FROM descriptions WHERE name = 'configuration'")
+    assert json.loads(facts) == json.loads(json.dumps(config_doc.facts()))

@@ -12,7 +12,7 @@ from _config import merged
 
 from pathlib import Path
 
-from luria import config, invariants, reports
+from luria import config, invariants
 
 
 def write(root: Path, rel: str, text: str) -> Path:
@@ -56,7 +56,6 @@ chains:
     scheme: LIT
     relation: extends
     sibling: compared_against
-    output: docs/lineage.md
     invariant: tags
 """
 
@@ -70,7 +69,6 @@ def project(tmp_path, monkeypatch, extra: str = merged(RELATIONS, CHAIN)) -> Pat
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                   """, extra))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
@@ -244,26 +242,21 @@ def test_an_invariant_naming_an_undeclared_field_is_refused(
 
 # --- the report -------------------------------------------------------------
 
-def test_the_report_names_both_findings(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    note(root, 1, ["x"])
-    note(root, 2, ["y"], extends=["LIT-001"])
-    text = reports.unbound_lineage(root)
-    assert "1 unbound relation" in text
-    assert "1 unbound line" in text
-    assert "LIT-001" in text and "LIT-002" in text
-
-
-def test_the_report_says_so_when_nothing_is_declared(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, merged(RELATIONS, SILENT))
-    note(root, 1, ["x"])
-    note(root, 2, ["y"], extends=["LIT-001"])
-    assert "Nothing declares an `invariant`" in reports.unbound_lineage(root)
-
-
-def test_the_report_is_a_configured_output(tmp_path, monkeypatch):
+def test_the_lint_rows_name_both_findings(tmp_path, monkeypatch):
+    """What the unbound-lineage report listed, the lint lists (ADR-171):
+    the report is gone, its rows are `unbound-relations` and
+    `unbound-lines`."""
     project(tmp_path, monkeypatch)
-    assert any(p.name == "unbound-lineage.md" for p in reports.outputs())
+    root = tmp_path
+    note(root, 1, ["x"])
+    note(root, 2, ["y"], extends=["LIT-001"])
+    relations, lines = invariants.lines()
+    assert relations == ["LIT-001 ↔ LIT-002 share no `tags` (lineage; each holds: x / y)"]
+    assert lines == ["LIT-001, LIT-002 share no `tags` across the whole line (lineage)"]
+
+
+
+
 
 
 # --- declared on the relation itself (#272) ---------------------------------
@@ -288,7 +281,6 @@ ON_RELATION = RELATIONS.replace("""      extends:
 CROSS = ON_RELATION + """
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:
@@ -367,7 +359,6 @@ chains:
   evidence:
     scheme: SOTA
     relation: source
-    output: docs/evidence.md
 """)
     with pytest.raises(ValueError, match="points at LIT rather than SOTA"):
         config.current()
@@ -384,7 +375,6 @@ def test_an_invariant_the_far_scheme_cannot_hold_is_refused(
     project(tmp_path, monkeypatch, RELATIONS + """
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:
@@ -416,14 +406,13 @@ def test_one_assertion_declared_twice_reports_once(tmp_path, monkeypatch):
     assert [h.codes for h in path_hits] == [("LIT-001", "LIT-002")]
 
 
-def test_the_report_names_the_relation_that_declared_it(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch, CROSS)
+def test_the_lint_row_names_the_relation_that_declared_it(tmp_path, monkeypatch):
+    project(tmp_path, monkeypatch, CROSS)
+    root = tmp_path
     note(root, 1, ["optimizers"])
     practice(root, 1, ["stability"], source=["LIT-001"])
-    text = reports.unbound_lineage(root)
-    assert "`SOTA.source` on `tags`" in text
-    assert "| Declared by |" in text
-    assert "SOTA.source" in text and "1 unbound relation" in text
+    relations, _ = invariants.lines()
+    assert len(relations) == 1 and "(SOTA.source; each holds:" in relations[0]
 
 
 # --- the findings are a lint class, not only a report (#311) ---------------

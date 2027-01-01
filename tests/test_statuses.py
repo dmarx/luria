@@ -27,18 +27,25 @@ from pathlib import Path
 
 from luria import repair, adr_index, config, contract, lint, statuses
 
+from _config import successor as _successor
+from tests._publication import bind_documents  # noqa: E402
+
 
 def _project(root: Path, monkeypatch, uniform_share: float | None = None,
              active: str | None = None, successor: str | None = None,
-             retires_on: str | None = None) -> None:
+             retires_on: str | None = None, retiring: bool = False) -> None:
     (root / "record" / "values.d").mkdir(parents=True, exist_ok=True)
     (root / "docs").mkdir(parents=True, exist_ok=True)
-    vp: dict = {"dir": "record/values.d", "render": "index",
-                "output": "docs/values"}
-    for key, value in (("uniform_share", uniform_share), ("active", active),
-                       ("successor", successor), ("retires_on", retires_on)):
-        if value is not None:
-            vp[key] = value
+    vp: dict = {"dir": "record/values.d"}
+    # Retirement is declared, never supplied (the ADR on explicit
+    # relations): a test that retires documents asks for the roles and the
+    # reference they point at.
+    if retiring or successor or retires_on:
+        vp.update(_successor("VP", field=successor or "superseded_by",
+                             retires_on=retires_on or "Superseded",
+                             active=active or "Active"))
+    if uniform_share is not None:
+        vp["uniform_share"] = uniform_share
     (root / "luria.yaml").write_text(merged(
         {"issue_url": "https://example.test/issues/{n}",
          "schemes": {"VP": vp}}))
@@ -103,7 +110,6 @@ def test_declaring_nothing_checks_nothing(tmp_path, monkeypatch):
     errors: list[str] = []
     lint.check_frontmatter(errors)
     assert len(errors) == 5 and all("unchecked" in e for e in errors), errors
-    assert statuses.legend(_scheme()) == ""
 
 
 def test_a_declared_vocabulary_is_the_vocabulary(tmp_path, monkeypatch):
@@ -144,37 +150,8 @@ def test_a_scheme_may_name_its_own_words(tmp_path, monkeypatch):
     _declare(tmp_path, "Accepted:\n  blurb: in force\nWithdrawn:\n  blurb: not\n")
     _value(tmp_path, 1, "Accepted")
     errors: list[str] = []
-    lint.check_status_vocabulary(errors)
+    lint.check_contracts(errors)
     assert errors == []
-
-
-def test_a_vocabulary_without_the_in_force_word_is_a_config_error(
-        tmp_path, monkeypatch):
-    """The invariant that replaces "the vocabulary is closed". `active` is
-    how every check decides what is in force, so a vocabulary that omits it
-    means nothing is ever in force — silently, and catastrophically for the
-    citation checks."""
-    _project(tmp_path, monkeypatch, active="Accepted")
-    _declare(tmp_path, "Proposed:\n  blurb: pending\nWithdrawn:\n  blurb: not\n")
-    _value(tmp_path, 1, "Proposed")
-    errors: list[str] = []
-    lint.check_status_vocabulary(errors)
-    assert len(errors) == 1
-    assert "Accepted" in errors[0] and "active" in errors[0]
-
-
-def test_an_active_word_outside_the_default_is_a_config_error_too(
-        tmp_path, monkeypatch):
-    """The same invariant when the project declares nothing. `active` naming
-    a word the default vocabulary does not contain means no document can
-    ever be in force — reported once, at the configuration, rather than as
-    one finding per document."""
-    _project(tmp_path, monkeypatch, active="Accepted")
-    _value(tmp_path, 1, "Active")
-    errors: list[str] = []
-    lint.check_status_vocabulary(errors)
-    assert len(errors) == 1
-    assert "Accepted" in errors[0] and "active" in errors[0]
 
 
 def test_a_word_outside_the_declared_vocabulary_is_still_reported(
@@ -200,25 +177,6 @@ def test_a_scheme_declaring_no_vocabulary_checks_no_word(
     errors: list[str] = []
     lint.check_frontmatter(errors)
     assert any("unchecked" in e for e in errors), errors
-
-
-def test_the_meaning_reaches_the_generated_index(tmp_path, monkeypatch):
-    """The point of the feature. A template comment is read once, by whoever
-    mints a record; the index is read by everyone else, and until now its
-    status column was five bare words with no way to learn what they meant
-    here."""
-    _project(tmp_path, monkeypatch)
-    _declare(tmp_path,
-             "Active:\n  label: Asserted\n  blurb: the record asserts this\n"
-             "Rejected:\n  label: Defeated\n"
-             "  blurb: the corpus contains it and it is wrong\n")
-    _value(tmp_path, 1, "Active")
-    scheme = _scheme()
-    page = adr_index.render_index(adr_index.load_scheme(scheme), scheme)
-    assert "Asserted" in page and "The record asserts this" in page
-    assert "Defeated" in page, "a declared status renders even when unused"
-    assert page.index("| Status |") < page.index("| # | Title |"), \
-        "the legend explains the column, so it belongs above the table"
 
 
 def test_undeclared_means_nothing_is_checking_it(
@@ -355,6 +313,7 @@ def test_a_document_rendered_scheme_is_exempt(tmp_path, monkeypatch):
             render: document
             output: docs/values.md
         """)
+    bind_documents(tmp_path)
     config.reset()
     _values(tmp_path, 12)
     assert statuses.uniform(_scheme()) is None
@@ -459,17 +418,17 @@ def test_of_still_reads_the_combined_form_and_says_so(project):
 def test_split_moves_the_note_out_of_status(project):
     text = ("---\nstatus: 'Superseded — by [ADR-035](ADR-035.md)'\n"
             "title: 'T'\ntags:\n- record\n---\n\n# ADR-001: T\n")
-    fresh = statuses.split(text)
+    adr = config.current().schemes["ADR"]
+    fresh = statuses.split(text, adr)
     assert fresh is not None
     # A note that said only `by CODE` becomes the field and nothing else.
     assert "status: Superseded\nsuperseded_by:\n- ADR-035\n" in fresh
     assert "status_note" not in fresh
     assert fresh.endswith("# ADR-001: T\n")
-    assert statuses.split(fresh) is None
+    assert statuses.split(fresh, adr) is None
 
 
 def test_split_carries_a_quoted_multi_line_note_intact(project):
-    # inactive-ok: ADR-015 — its note is the fixture's shape; retired is why it has one
     """ADR-015's shape: a quoted scalar that runs onto a second line."""
     text = ("---\nstatus: 'Superseded — by [ADR-016](ADR-016.md), which drops\n"
             "  the local-clone path'\ntitle: 'T'\n---\n\nBody.\n")
@@ -529,13 +488,12 @@ def test_a_code_in_the_note_is_a_citation_the_fixer_links(project):
 
 
 def test_the_repair_keeps_a_note_that_says_more_than_the_code(project):
-    # inactive-ok: ADR-015 — its note is the fixture's shape; retired is why it has one
     """ADR-015's shape: the successor goes to the field, and the rest of the
     sentence stays as prose, verbatim — the repair never rewrites what an
     author wrote beyond the shape the machinery itself used to write."""
     text = ("---\nstatus: Superseded\nstatus_note: 'by ADR-016, which drops the "
             "local-clone path'\ntitle: 'T'\n---\n\nBody.\n")
-    fresh = statuses.repair(text)
+    fresh = statuses.repair(text, config.current().schemes["ADR"])
     from luria.adr_index import parse_frontmatter
     meta, _ = parse_frontmatter(fresh)
     assert meta["superseded_by"] == ["ADR-016"]
@@ -543,11 +501,11 @@ def test_the_repair_keeps_a_note_that_says_more_than_the_code(project):
 
 
 def test_superseded_without_a_successor_is_a_finding(tmp_path, monkeypatch):
-    """ADR-071's rule, now stated as a `required_when` on the built-in field
-    rather than a hand-written branch — so it is checked with every other
-    obligation, in `check_contracts`, and carries the same wording and
-    provenance as any declared one (#170, review of #172)."""
-    _project(tmp_path, monkeypatch)
+    """ADR-071's rule, stated as a `required_when` on the declared successor
+    reference rather than a hand-written branch — so it is checked with
+    every other obligation, in `check_contracts`, and carries the same
+    wording and provenance (#170, review of #172)."""
+    _project(tmp_path, monkeypatch, retiring=True)
     _value(tmp_path, 1, "Superseded")
     errors: list[str] = []
     lint.check_contracts(errors)
@@ -566,7 +524,7 @@ def test_the_supersession_rule_is_no_longer_a_branch_in_frontmatter(
 
 
 def test_a_successor_that_resolves_to_nothing_is_a_finding(tmp_path, monkeypatch):
-    _project(tmp_path, monkeypatch)
+    _project(tmp_path, monkeypatch, retiring=True)
     _value(tmp_path, 1, "Superseded", superseded_by="VP-099")
     errors: list[str] = []
     lint.check_contracts(errors)
@@ -603,7 +561,6 @@ def test_a_scheme_names_its_own_successor_field(tmp_path, monkeypatch):
     errors: list[str] = []
     lint.check_frontmatter(errors)
     lint.check_contracts(errors)
-    lint.check_status_vocabulary(errors)
     assert errors == [], errors
 
 
@@ -654,10 +611,10 @@ def test_the_renamed_field_draws_the_succession_edge(tmp_path, monkeypatch):
     assert [(e.relation, e.target) for e in drawn] == [("supplanted_by", "VP-002")]
 
 
-def test_declaring_the_field_yourself_replaces_the_default(tmp_path, monkeypatch):
-    """The point of calling it a default: a scheme that declares the field in
-    its own `references` table owns it outright, and the default adds
-    nothing beside it."""
+def test_the_successor_is_only_what_the_scheme_declares(tmp_path, monkeypatch):
+    """No default stands beside the declaration (the ADR on explicit
+    relations): a scheme declaring the field owns it outright, with exactly
+    the conditions it wrote — none added."""
     (tmp_path / "record" / "values.d").mkdir(parents=True, exist_ok=True)
     (tmp_path / "docs").mkdir(parents=True, exist_ok=True)
     (tmp_path / "luria.yaml").write_text(
@@ -666,8 +623,6 @@ def test_declaring_the_field_yourself_replaces_the_default(tmp_path, monkeypatch
         schemes:
           VP:
             dir: record/values.d
-            render: index
-            output: docs/values
             references:
               superseded_by:
                 scheme: VP
@@ -679,8 +634,9 @@ def test_declaring_the_field_yourself_replaces_the_default(tmp_path, monkeypatch
     fields = [f for f in contract.for_scheme(_scheme()).fields
               if f.name == "superseded_by"]
     assert len(fields) == 1, fields
-    assert not fields[0].builtin
-    assert fields[0].reference == "VP"
+    assert fields[0].reference == ("VP",)
+    assert fields[0].required_when is None
+    assert fields[0].forbidden_when is None
 
 
 # --- `status:` is an ordinary controlled vocabulary (#181) -------------------
@@ -759,39 +715,7 @@ def test_a_scheme_without_a_status_vocabulary_fails_the_lint(
     _value(tmp_path, 1)
     errors: list[str] = []
     lint.check_frontmatter(errors)
-    assert any("luria upgrade statuses" in e for e in errors), errors
-
-
-def test_the_upgrade_satisfies_the_requirement(tmp_path, monkeypatch):
-    """The fix ships with the break, and is the whole remedy: after it, the
-    record lints clean without anyone hand-editing config."""
-    from luria import upgrade
-    _project(tmp_path, monkeypatch)
-    _value(tmp_path, 1)
-    upgrade.run("statuses", root=str(tmp_path))
-    config.reset()
-    errors: list[str] = []
-    lint.check_frontmatter(errors)
-    lint.check_contracts(errors)
-    assert errors == [], errors
-
-
-def test_the_upgrade_does_not_load_the_config_it_repairs(tmp_path, monkeypatch):
-    """It has to run against a record the new version refuses to load, or it
-    is unrunnable in exactly the situation it exists for."""
-    from luria import upgrade
-    _project(tmp_path, monkeypatch)
-    path = tmp_path / "luria.yaml"
-    path.write_text(merged(path.read_text(), {
-        "schemes": {"VP": {"fields": {"bogus": {"vocabulary": "nothing"}}}}}))
-    config.reset()
-    with pytest.raises(ValueError):
-        config.current()
-    upgrade.run("statuses", root=str(tmp_path))     # must not raise
-    # The vocabulary lands in the config now, not beside the records.
-    written = (tmp_path / "luria.yaml").read_text()
-    assert "statuses:" in written
-    assert "vocabulary: statuses" in written
+    assert any("fields.status.vocabulary" in e for e in errors), errors
 
 
 def test_a_spent_upgrade_says_it_can_be_deleted(tmp_path, monkeypatch):
@@ -802,14 +726,19 @@ def test_a_spent_upgrade_says_it_can_be_deleted(tmp_path, monkeypatch):
 
     Raised in luria's own record, which is the only one that can act on it:
     the remedy is deleting the upgrade. A record that ran the upgrade is not
-    told — it cannot delete luria's code (#331)."""
+    told — it cannot delete luria's code (#331). An optional upgrade is no
+    version boundary, so it is never spent."""
     from luria import upgrade
+    # relation-registry is optional, so never spent.
+    assert not any("relation-registry" in r for r in lint.spent_upgrades())
+    work = {"left": True}
+    monkeypatch.setitem(upgrade.SUNSET, "demo", upgrade.Upgrade(
+        summary="a boundary", sunset="4.0.0",
+        pending=lambda root: work["left"]))
+    assert not any("demo" in r for r in lint.spent_upgrades())
+    work["left"] = False
     rows = lint.spent_upgrades()
-    assert any("statuses" in r and "remove it at" in r for r in rows), rows
-    _project(tmp_path, monkeypatch)
-    upgrade.run("statuses", root=str(tmp_path))
-    config.reset()
-    assert lint.spent_upgrades() == []
+    assert any("demo" in r and "remove it at 4.0.0" in r for r in rows), rows
 
 
 def test_a_scheme_level_statuses_key_says_where_the_vocabulary_goes(
@@ -834,17 +763,21 @@ def test_a_scheme_level_statuses_key_says_where_the_vocabulary_goes(
     assert "fields.status.vocabulary: vp-statuses" in str(caught.value)
 
 
-def test_active_stays_a_scheme_level_word(tmp_path, monkeypatch):
-    """What is privileged about `status` is not its vocabulary but `active:`
-    — WHICH word means in force, the role the whole citation apparatus rests
-    on. That names a word, not a vocabulary, so it stays where it is."""
-    _project(tmp_path, monkeypatch)
-    _declare(tmp_path, "Current:\n  blurb: in force\nOld:\n  blurb: not\n")
-    path = tmp_path / "luria.yaml"
-    path.write_text(merged(path.read_text(),
-                           {"schemes": {"VP": {"active": "Current"}}}))
-    config.reset()
+def test_the_status_repair_reads_the_shared_parse(tmp_path, monkeypatch):
+    """`populate` read every document's frontmatter afresh, once per document
+    per scheme (14,700 parses on nucleation): it reads the parse every
+    reader shares, and still moves a note out of `status:`."""
+    _project(tmp_path, monkeypatch, retiring=True)
+    plain = _value(tmp_path, 1)
+    noted = _value(tmp_path, 2, status="Superseded — by VP-001; and more")
     scheme = config.current().schemes["VP"]
-    assert scheme.active == "Current"
-    assert set(scheme.statuses) == {"Current", "Old"}
-    assert statuses.problems(scheme) == []
+    adr_index.load_scheme(scheme)
+    parses = []
+    real = adr_index.parse_frontmatter
+    monkeypatch.setattr(adr_index, "parse_frontmatter",
+                        lambda text: parses.append(1) or real(text))
+    moved = statuses.populate(scheme)
+    assert moved == [noted]
+    assert "status_note:" in noted.read_text()
+    assert parses == [], "no document was parsed again"
+    assert plain.read_text().count("status: Active") == 1

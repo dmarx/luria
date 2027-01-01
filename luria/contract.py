@@ -32,19 +32,21 @@ from dataclasses import dataclass
 from . import derive
 from .config import (TEMP_TAIL, FieldGroup, RequiredWhen, TagGroup,
                      current)
+from .config import spelled as _spelled
 
 
 @dataclass(frozen=True)
 class Field:
     """One frontmatter field an entry must (or may) carry, and what it holds.
 
-    `reference` is a scheme prefix when the field names a document, `None`
-    when any truthy value satisfies it — the gap between the two is the one
-    ADR-060 measured. `because` is every declaration that contributed, so a
-    finding can say why rather than only what."""
+    `reference` is the scheme prefixes a code may belong to when the field
+    names a document — one, or several for a relation spanning families
+    (#160) — and `None` when any truthy value satisfies it; the gap between
+    the two is the one ADR-060 measured. `because` is every declaration that
+    contributed, so a finding can say why rather than only what."""
     name: str
     required: bool = True
-    reference: str | None = None
+    reference: tuple[str, ...] | None = None
     # A list of values rather than one. A reference or a vocabulary can say
     # so; a plain `requires` field is satisfied by any truthy value,
     # whatever shape it has.
@@ -60,10 +62,6 @@ class Field:
     # needed: the declaration supplies order, label and blurb, and using a
     # new value stays an edit to a document (ADR-098).
     closed: bool = True
-    # Standard for every scheme rather than declared by one — `superseded_by`
-    # (ADR-071). Checked like any other; not a declaration, so it stays
-    # out of `Contract.empty`.
-    builtin: bool = False
     # When the requirement applies, if not always (`RequiredWhen`, #170).
     # `required` stays the unconditional flag; this is the other way a field
     # can be demanded, and the two are exclusive by construction in config.
@@ -82,6 +80,12 @@ class Field:
     # one.
     blurb: str = ""
     because: tuple[str, ...] = ()
+    # A plain field's declared type (`integer`) and its inclusive bounds.
+    # An integer field keeps its default in `default` as a one-element
+    # tuple, so `effective_values` reads it as it reads a vocabulary's.
+    type: str = ""
+    minimum: int | None = None
+    maximum: int | None = None
 
 
 
@@ -160,7 +164,7 @@ class Contract:
             return [of(meta).value]
         spec = next((f for f in self.fields if f.name == name), None)
         raw = meta.get(name)
-        if spec is not None and spec.vocabulary is not None:
+        if spec is not None and (spec.vocabulary is not None or spec.type):
             return effective_values(spec, raw) or []
         if raw is None or raw == "":
             return []
@@ -170,50 +174,46 @@ class Contract:
     def empty(self) -> bool:
         """True for every scheme that declares nothing — which is every
         scheme that predates the three tables, and the shipped ADR scheme."""
-        return (not any(not f.builtin for f in self.fields)
-                and not self.groups and not self.field_groups)
+        return not self.fields and not self.groups and not self.field_groups
 
 
-# A reference into any local scheme: the successor a superseded document
-# names may live in another scheme, and a remote code passes as a citation
-# the remote machinery verifies.
-ANY_SCHEME = "*"
+def targets(field: Field) -> tuple[str, ...]:
+    """The local schemes a reference field's codes may belong to — empty for
+    a field that names no document. A field may also name remotes
+    (`scheme: [LIT, ARXIV]`); those are `remotes_of`, never resolved here."""
+    if field.reference is None:
+        return ()
+    remotes = current().remotes
+    return tuple(t for t in field.reference if t not in remotes)
 
-# The fields every scheme has. `superseded_by` holds one code or a list —
-# the successor is structure, written and checked as a reference, and the
-# typed edge the index and the site render (ADR-071).
-#
-# ADR-071's other half — a Superseded document *names* its successor — was a
-# hand-written branch in `lint.check_frontmatter` for as long as there was no
-# way to declare it. `required_when` is that way (#170), so the rule is stated
-# here instead of implemented twice: one implementation (DP-4), and the
-# built-in gets this module's finding wording, `because:` provenance and
-# record-page line for nothing.
-def built_in(scheme) -> tuple[Field, ...]:
-    """The fields a scheme gets without asking — today, the one naming what
-    replaced a retired document.
 
-    A **default**, not a law (ADR-085). The field's name and the status
-    that demands it come from the scheme (`successor` and `retires_on`,
-    themselves defaulting to `superseded_by` and `Superseded`), and a scheme
-    declaring the field in its own `references` table replaces this outright
-    — `for_scheme` merges these last, with `setdefault`.
+def remotes_of(field: Field) -> tuple[str, ...]:
+    """The remotes a reference field's codes may belong to: a citation the
+    remote machinery verifies (ADR-016), declared as a target like a scheme
+    so a successor that is a published paper is said, not assumed."""
+    if field.reference is None:
+        return ()
+    remotes = current().remotes
+    return tuple(t for t in field.reference if t in remotes)
 
-    `active` set that precedent long ago: which word means *in force* was
-    always the project's to choose. What generic code needs is the role, not
-    the word."""
-    # A document in force names no successor: it cannot be in force and
-    # replaced at once (#191). Only the `active` word — whether a proposal or
-    # a rejection may name one is the record's call (ADR-125).
-    forbid = (RequiredWhen("status", (scheme.active,))
-              if scheme.active and scheme.active != scheme.retires_on
-              else None)
-    return (Field(scheme.successor, required=False, reference=ANY_SCHEME,
-                  many=True, builtin=True,
-                  required_when=RequiredWhen("status", (scheme.retires_on,)),
-                  forbidden_when=forbid,
-                  because=(f"built in: `{scheme.successor}` (ADR-071)",)),)
 
+def names_remote(field: Field, code: str) -> bool:
+    """Whether `code` is a remote code of a remote this field names."""
+    from . import remotes
+    parsed = remotes.parse_code(code)
+    return parsed is not None and parsed[0].prefix in remotes_of(field)
+
+
+def target_of(field: Field, code: str) -> str | None:
+    """Which of the field's declared schemes `code` belongs to, or None. Read
+    off the code's own prefix, so `LIT-001` is never mistaken for a code of
+    a scheme whose prefix merely starts the same way."""
+    return next((t for t in targets(field) if code.startswith(f"{t}-")), None)
+
+
+def spelled(field: Field) -> str:
+    """What a field may hold, as a finding says it: `LIT`, `LIT or ARXIV`."""
+    return _spelled(field.reference or ())
 
 def for_scheme(scheme) -> Contract:
     """Everything `luria.yaml` declares this scheme demands of an entry.
@@ -236,7 +236,7 @@ def for_scheme(scheme) -> Contract:
         fields[ref.field] = Field(
             ref.field,
             required=ref.required or (prior is not None and prior.required),
-            reference=ref.scheme, many=ref.many,
+            reference=tuple(ref.scheme), many=ref.many,
             required_when=ref.required_when,
             forbidden_when=ref.forbidden_when, blurb=ref.blurb,
             because=because)
@@ -267,9 +267,9 @@ def for_scheme(scheme) -> Contract:
             reference=prior.reference if prior is not None else None,
             required_when=plain.required_when,
             forbidden_when=plain.forbidden_when, blurb=plain.blurb,
+            type=plain.type, minimum=plain.min, maximum=plain.max,
+            default=(plain.default,) if plain.default is not None else None,
             because=because)
-    for field in built_in(scheme):
-        fields.setdefault(field.name, field)
     return Contract(scheme.prefix, tuple(fields.values()), scheme.tag_groups,
                     field_groups=scheme.field_groups,
                     where="luria.yaml", vocabulary=vocabulary,
@@ -327,10 +327,7 @@ def forbidden(contract: Contract, field: Field, meta: dict) -> str:
     when = field.forbidden_when
     # What the rule read, not the raw line: a default fills an absent field.
     shown = ", ".join(str(v) for v in contract.reading(when.on, meta))
-    # The built-in's provenance names the decision behind its requirement;
-    # this half of it has its own (ADR-125).
-    cite = (f"(built in: `{field.name}` forbidden in force (ADR-125))"
-            if field.builtin else _cite(field.because))
+    cite = _cite(field.because)
     return (f"the {contract.scheme} scheme forbids it while `{when.on}` is "
             f"{', '.join(f'`{v}`' for v in when.values)}, and this document "
             f"says `{when.on}: {shown}` {cite}")
@@ -359,13 +356,8 @@ def explain(contract: Contract, field: Field, meta: dict | None = None) -> str:
     if field.reference is None:
         return (f"the {contract.scheme} scheme requires it{why} "
                 f"{_cite(field.because)}")
-    what = ("names a document in any scheme" if field.reference == ANY_SCHEME
-            else f"declares it a {field.reference} reference")
-    lead = ("" if field.reference == ANY_SCHEME
-            else f"the {contract.scheme} scheme ")
-    if field.reference == ANY_SCHEME:
-        return f"`{field.name}` {what}{why} {_cite(field.because)}"
-    return f"{lead}{what}{why} {_cite(field.because)}"
+    return (f"the {contract.scheme} scheme declares it a {spelled(field)} "
+            f"reference{why} {_cite(field.because)}")
 
 
 def describe(contract: Contract) -> list[str]:
@@ -382,14 +374,6 @@ def describe(contract: Contract) -> list[str]:
     def say(line: str, blurb: str) -> None:
         lines.append(f"{line} — *{blurb}*" if blurb else line)
     for field in contract.fields:
-        # Built-ins stay out: this describes what a scheme declares *beyond*
-        # the standard fields, and the page says so in as many words. The
-        # built-in conditional is real and worth a reader's attention, so
-        # `record_doc` states it once alongside the standard fields rather
-        # than repeating it under every scheme as though it were declared
-        # there (review of #172).
-        if field.builtin:
-            continue
         if (rule := contract.derivation(field.name)) is not None:
             # `spec` rather than `template`: a followed derivation reads
             # another document, and a record page saying only `{published}`
@@ -416,10 +400,21 @@ def describe(contract: Contract) -> list[str]:
         what = ("required" if field.required else
                 (f"required when `{field.required_when.on}` is "
                  + ", ".join(f"`{v}`" for v in field.required_when.values))
-                if field.required_when is not None else "optional")
+                if field.required_when is not None
+                else "" if field.default else "optional")
+        if field.type:
+            bounds = _range(field)
+            what = ((what + ", " if what else "") + "a whole number"
+                    + (f" {bounds}" if bounds else ""))
+            if field.default:
+                what += f"; absent means `{field.default[0]}`"
         if field.reference is not None:
-            what += (f", one or more `{field.reference}` codes" if field.many
-                     else f", a `{field.reference}` code")
+            # Every target the declaration names, remotes included: a
+            # record page hiding that a successor may be a paper would
+            # describe a narrower field than the one checked.
+            shown = " or ".join(f"`{t}`" for t in field.reference or ())
+            what += (f", one or more {shown} codes" if field.many
+                     else f", a {shown} code")
             if not field.required:
                 what += " when present"
         what += _forbids(field)
@@ -475,12 +470,26 @@ def reference_code(value: str) -> str | None:
     return m.group(1) if m else None
 
 
-def resolvable(prefix: str) -> set[str]:
+# prefix → (numbered, temporary, codes). The listing dicts are the scheme's
+# own cached ones, returned as the same objects until its directory changes,
+# so holding them and comparing identity is the whole invalidation: a new
+# listing is a new dict. The checks ask once per reference value, which on a
+# large record was tens of thousands of rebuilds of the same set.
+_RESOLVABLE: dict[str, tuple[dict, dict, frozenset[str]]] = {}
+
+
+def resolvable(prefix: str) -> frozenset[str]:
     """Every code a reference into `prefix` may name: the numbered documents
     and the temporary ones awaiting concretization (ADR-049)."""
     scheme = current().schemes[prefix]
-    return ({scheme.code(n) for n in scheme.documents()}
-            | {f"{prefix}-{tail}" for tail in scheme.temp_documents()})
+    numbered, temps = scheme.documents(), scheme.temp_documents()
+    held = _RESOLVABLE.get(prefix)
+    if held is not None and held[0] is numbered and held[1] is temps:
+        return held[2]
+    codes = frozenset({scheme.code(n) for n in numbered}
+                      | {f"{prefix}-{tail}" for tail in temps})
+    _RESOLVABLE[prefix] = (numbered, temps, codes)
+    return codes
 
 
 def codes_of(field: Field, raw) -> list[str]:
@@ -534,33 +543,6 @@ def is_remote(code: str) -> bool:
     return remotes.parse_code(code) is not None
 
 
-def _any_scheme_violations(contract: Contract, field: Field, rel: str, raw,
-                           known: dict[str, set[str]],
-                           meta: dict | None = None) -> list[str]:
-    """A built-in reference into any scheme: one code or a list, each a
-    code that resolves in the scheme it names, or a remote code — and
-    present at all when the contract demands it."""
-    out = []
-    values = values_of(field, raw) or []
-    if not values and contract.demands(field, meta or {}):
-        return [f"{rel}: no `{field.name}:` in frontmatter — "
-                f"{explain(contract, field, meta)}"]
-    for value in values:
-        code = reference_code(str(value))
-        if code is None:
-            out.append(f"{rel}: `{field.name}: {value}` is not a code — "
-                       f"`{field.name}` names a document {_cite(field.because)}")
-        elif is_remote(code):
-            continue
-        elif (home := local_scheme(code)) is None:
-            out.append(f"{rel}: `{field.name}: {code}` names no scheme or "
-                       f"remote this record declares")
-        elif code not in known.setdefault(home, resolvable(home)):
-            out.append(f"{rel}: `{field.name}: {code}` resolves to no "
-                       f"{home} document")
-    return out
-
-
 def violations(contract: Contract, rel: str, meta: dict,
                known: dict[str, set[str]], resolve=None) -> list[str]:
     """One document against its scheme's contract, one line per breach.
@@ -594,16 +576,16 @@ def violations(contract: Contract, rel: str, meta: dict,
         if field.vocabulary is not None:
             out.extend(_vocabulary_violations(contract, field, rel, raw, meta))
             continue
+        if field.type:
+            out.extend(_typed_violations(contract, field, rel, raw, meta))
+            continue
         target = field.reference
         if target is None:
             if not raw and contract.demands(field, meta):
                 out.append(f"{rel}: no `{field.name}:` in frontmatter — "
                            f"{explain(contract, field, meta)}")
             continue
-        if target == ANY_SCHEME:
-            out.extend(_any_scheme_violations(contract, field, rel, raw, known,
-                                              meta))
-            continue
+        target = spelled(field)
         values = values_of(field, raw)
         if values is None:
             out.append(
@@ -624,14 +606,16 @@ def violations(contract: Contract, rel: str, meta: dict,
                     f"{rel}: `{field.name}: {value}` is not a code — the "
                     f"{contract.scheme} scheme declares this field a "
                     f"{target} reference {_cite(field.because)}")
-            elif not code.startswith(f"{target}-"):
+            elif names_remote(field, code):
+                continue        # a citation the remote machinery verifies
+            elif (home := target_of(field, code)) is None:
                 out.append(
                     f"{rel}: `{field.name}: {code}` is not a {target} code — "
                     f"a {contract.scheme} document's `{field.name}` names a "
                     f"{target} document {_cite(field.because)}")
-            elif code not in known[target]:
+            elif code not in known.setdefault(home, resolvable(home)):
                 out.append(f"{rel}: `{field.name}: {code}` resolves to no "
-                           f"{target} document")
+                           f"{home} document")
     for group in contract.field_groups:
         present = [f for f in group.fields if meta.get(f) not in (None, "", [])]
         shown = ", ".join(f"`{f}:`" for f in group.fields)
@@ -666,6 +650,45 @@ def violations(contract: Contract, rel: str, meta: dict,
                        f"but the document also has {', '.join(present)} "
                        f"{cite}{tail}")
     return out
+
+
+def _range(field: Field) -> str:
+    """The bounds of an integer field in words, or "" when it has none."""
+    low, high = field.minimum, field.maximum
+    if low is not None and high is not None:
+        return f"from {low} to {high}"
+    if low is not None:
+        return f"at least {low}"
+    if high is not None:
+        return f"at most {high}"
+    return ""
+
+
+def _typed_violations(contract: Contract, field: Field, rel: str,
+                      raw, meta: dict | None = None) -> list[str]:
+    """A typed plain field against its declaration: one value, present
+    unless it has a default, a whole number, inside its bounds."""
+    from .config import whole
+    if isinstance(raw, list):
+        return [f"{rel}: `{field.name}:` holds {len(raw)} values, but the "
+                f"{contract.scheme} scheme declares it one whole number "
+                f"{_cite(field.because)}"]
+    if raw in (None, ""):
+        if contract.demands(field, meta or {}) and field.default is None:
+            return [f"{rel}: no `{field.name}:` in frontmatter — "
+                    f"{explain(contract, field, meta)}"]
+        return []
+    bounds = _range(field)
+    if not whole(raw):
+        return [f"{rel}: `{field.name}: {raw}` is not a whole number — the "
+                f"{contract.scheme} scheme declares it an integer"
+                f"{' ' + bounds if bounds else ''} {_cite(field.because)}"]
+    if ((field.minimum is not None and raw < field.minimum)
+            or (field.maximum is not None and raw > field.maximum)):
+        return [f"{rel}: `{field.name}: {raw}` is out of range — the "
+                f"{contract.scheme} scheme declares it an integer {bounds} "
+                f"{_cite(field.because)}"]
+    return []
 
 
 def _vocabulary_violations(contract: Contract, field: Field, rel: str,

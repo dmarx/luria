@@ -12,7 +12,8 @@ compute — filename, number, timestamp, `date:` — are computed; every other
 field stays the template's placeholder, because a fragment is authored in a
 markdown-aware editor, not assembled on a command line (ADR-036). A tool
 driving the CLI can still set fields inline (`--title`, `--status`,
-`--summary`, `--tags`, `--influenced_by`) and hand over the prose
+`--summary`, `--tags`, or any field the scheme declares) and hand over the
+prose
 (`--body`); a human never has to.
 
 **The kinds are the config.** Every journal, scheme and fragment directory in
@@ -31,26 +32,51 @@ from pathlib import Path
 
 from . import journal as journal_mod
 from .config import current
+from . import writes
 
 TEMPLATE_NAME = "_template.md"
 
-# `number:` as `luria new` and `luria repair` both write it.
-_NUMBER_LINE = re.compile(r"^number:[ \t]*\d*[ \t]*$\n", re.M)
+# Any `number:` line, whatever its value. Matching only the numeric shape the
+# writers produce let a hand-written `number: tmpabcde` survive, so the writer
+# put a second key above it — a duplicate the lint rejects, written by
+# concretize on the trunk where nobody reviews (#355).
+_NUMBER_LINE = re.compile(r"^number:[^\n]*\n", re.M)
 
 # The shape written when a scheme has no _template.md of its own — enough to
-# pass the lint (status, title, tag, date, agreeing heading) and nothing else.
-FALLBACK = """---
-status: Proposed
+# pass the lint (status, title, date, agreeing heading, and a value on the
+# scheme's axis if it has one) and nothing else. Read off the scheme rather
+# than assumed: the status word is one its vocabulary holds, and the axis is
+# whichever field the scheme names, or none (the ADR on explicit relations).
+FALLBACK_HEAD = """---
+status: {status}
 title: '{title}'
-tags:
-- record
-date: '{date}'
+{axis}date: '{date}'
 ---
 
 # {code}: {title}
+"""
 
+FALLBACK_BODY = """
 Why this needed deciding, what was decided, and what was rejected.
 """
+
+
+def fallback(scheme, code: str, date: str, title: str) -> str:
+    """The fallback document for `scheme`: a starting status that is not
+    yet decided, and one placeholder value on the axis.
+
+    Undecided is what the record's `pending:` group says it is: the first
+    word of the vocabulary in the scheme's group. A scheme without one
+    starts at its vocabulary's first word: luria knows no word that means
+    undecided (ADR-167)."""
+    from .adr_pending import undecided
+    from .statuses import vocabulary
+    words = vocabulary(scheme)
+    declared = undecided(scheme)
+    status = next((w for w in words if w in declared), words[0])
+    axis = f"{scheme.axis}:\n- record\n" if scheme.axis else ""
+    return (FALLBACK_HEAD.format(status=status, title=title, axis=axis,
+                                 date=date, code=code) + FALLBACK_BODY)
 
 
 def kinds() -> dict[str, tuple[str, object]]:
@@ -138,8 +164,7 @@ def declared_fields(scheme) -> tuple[str, ...]:
     document's first read — the scaffold offering a guaranteed violation."""
     from .contract import for_scheme
     c = for_scheme(scheme)
-    return tuple(f.name for f in c.fields
-                 if not f.builtin and c.derivation(f.name) is None)
+    return tuple(f.name for f in c.fields if c.derivation(f.name) is None)
 
 
 def _mint_tail(scheme) -> str:
@@ -161,8 +186,31 @@ def _mint_tail(scheme) -> str:
             return tail
 
 
-def new_scheme_doc(scheme, fields: dict[str, str]) -> Path:
-    if scheme.allocate == "merge":
+
+def _refuse_code_in_title(title: str | None) -> None:
+    """A title may not cite a code. The repair links the code where the
+    title is repeated as the body heading and leaves `title:` itself bare,
+    so the two stop agreeing and the lint fails on the first repair — a
+    trap that caught the same filer twice in one night. A code in backticks
+    is a mention and passes; so does a word that only looks like a code,
+    since only this project's schemes and remotes count."""
+    if not title:
+        return
+    from .doc_refs import find_refs
+    cited = [r.describe() for r in find_refs(title)]
+    if cited:
+        raise SystemExit(
+            f"luria new: the title cites {', '.join(cited)} — a title may not "
+            "cite a code, because the repair links it in the heading and not "
+            "in `title:`, and the lint then finds them disagreeing. Name it "
+            "in words, or put it in backticks as a mention.")
+
+def new_scheme_doc(scheme, fields: dict[str, str],
+                   allocate: str | None = None) -> Path:
+    """File one document. `allocate` overrides the scheme's own mode, for a
+    caller that fills a whole scheme at once (`luria promote`)."""
+    _refuse_code_in_title(fields.get("title"))
+    if (allocate or scheme.allocate) == "merge":
         # Merge-allocated schemes don't claim a number from a branch — that
         # claim is what collides (ADR-049). The code is temporary, and
         # `luria concretize` assigns the real number where merges serialize.
@@ -185,26 +233,17 @@ def new_scheme_doc(scheme, fields: dict[str, str]) -> Path:
         text = re.sub(r"^date: .*$", f"date: '{today}'", text,
                       count=1, flags=re.MULTILINE)
     else:
-        text = FALLBACK.format(code=code, date=today,
-                               title="Stated as the thing you did")
+        text = fallback(scheme, code, today, "Stated as the thing you did")
 
     plural = plural_fields(scheme)
     title = fields.pop("title", None)
     body = fields.pop("body", None)
     if title is not None:
         text = _sub_line(text, "title", title)
-        # The heading is DERIVED from the title — the lint holds the two
-        # equal — so it is rewritten by rule, whatever the form said there.
-        # This used to replace `# CODE: <the form's title:>` and nothing
-        # else, so a template whose title: and heading disagreed (strata-g's
-        # did) scaffolded a document the lint rejected on first read (#301).
-        text = re.sub(rf"^# {re.escape(code)}: .*$", f"# {code}: {title}",
-                      text, count=1, flags=re.MULTILINE)
     if body is not None:
         text = replace_body(text, code, body)
     for field, value in fields.items():
-        text = _sub_line(text, field, value,
-                         many=field in plural or field in STANDARD_PLURAL)
+        text = _sub_line(text, field, value, many=field in plural)
     # A prose field the caller did not fill still carries the form's own
     # words — "one-paragraph description of the decision" — which the lint
     # reports as the form's text, not the document's. Drop the value and keep
@@ -220,18 +259,48 @@ def new_scheme_doc(scheme, fields: dict[str, str]) -> Path:
     # no number to write yet, and `luria concretize` puts it there when it
     # assigns one, which is the same moment it stops being a claim a branch
     # could collide on (ADR-049).
+    # The heading is DERIVED from the title, in the scheme's `heading:` form
+    # (#405): the lint holds the two equal, so it is rewritten by rule,
+    # whatever the form said there. Once the title is final, from whichever
+    # source it came — the flag, or the template's own placeholder — so a
+    # template whose title: and heading disagreed (strata-g's did) still
+    # scaffolds a document the lint accepts (#301).
+    text = _derive_heading(text, scheme, code)
     if number is not None:
         text = write_number(text, number)
 
     path = scheme.dir / f"{stem}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    writes.write_text(path, text)
     return path
+
+
+def _first_heading(text: str) -> re.Match | None:
+    """The first level-one heading below the frontmatter, in either form a
+    heading takes (`# CODE: Title` or `# Title`, #405)."""
+    start = 0
+    if text.startswith("---\n") and (end := text.find("\n---\n", 3)) != -1:
+        start = end + 4
+    return re.compile(r"^# .*$", re.MULTILINE).search(text, start)
+
+
+def _derive_heading(text: str, scheme, code: str) -> str:
+    """The H1 rewritten from the document's `title:` in `scheme.heading`'s
+    form. A scaffold without a heading or without a title is left alone."""
+    import yaml
+    if not (text.startswith("---\n") and (end := text.find("\n---\n", 3)) != -1):
+        return text
+    title = str((yaml.safe_load(text[4:end]) or {}).get("title") or "").strip()
+    heading = _first_heading(text)
+    if not title or heading is None:
+        return text
+    line = "# " + scheme.heading.format(code=code, title=title)
+    return text[:heading.start()] + line + text[heading.end():]
 
 
 def replace_body(text: str, code: str, body: str) -> str:
     """Put `body` where the template's prose was: everything below the
-    `# CODE: title` heading, which stays — it is derived from the title and
+    H1 (`# CODE: title` or `# title`, #405), which stays — it is derived from the title and
     the lint holds the two equal, so it is never the author's to write.
 
     A body that opens with its own level-one heading has it dropped for the
@@ -242,7 +311,7 @@ def replace_body(text: str, code: str, body: str) -> str:
     if lines and lines[0].startswith("# "):
         lines = lines[1:]
     prose = "\n".join(lines).strip("\n")
-    heading = re.search(rf"^# {re.escape(code)}: .*$", text, flags=re.MULTILINE)
+    heading = _first_heading(text)
     if heading:
         head = text[:heading.end()]
     elif text.startswith("---\n") and (end := text.find("\n---\n", 3)) != -1:
@@ -269,6 +338,27 @@ def write_number(text: str, number: int) -> str:
     if _NUMBER_LINE.search(head):
         return _NUMBER_LINE.sub(line, text, count=1)
     return text[:4] + line + text[4:]
+
+
+def _frontmatter_head(text: str) -> str:
+    """The frontmatter block's lines, or "" when there is none: a `number:` in
+    the body is prose about identity, not a claim to one."""
+    if not text.startswith("---\n"):
+        return ""
+    end = text.find("\n---\n", 3)
+    return text[4:end + 1] if end != -1 else ""
+
+
+def declares_number(text: str) -> bool:
+    """Whether the frontmatter carries a `number:` line of any value."""
+    return bool(_NUMBER_LINE.search(_frontmatter_head(text)))
+
+
+def drop_number(text: str) -> str:
+    """The document without its frontmatter `number:` line, if it has one."""
+    if not declares_number(text):
+        return text
+    return _NUMBER_LINE.sub("", text, count=1)
 
 
 def new_fragment(dir_name: str, name: str | None,
@@ -302,7 +392,7 @@ def new_fragment(dir_name: str, name: str | None,
         text = template.read_text(encoding="utf-8")
     else:
         text = "### Changed\n\n- \n"
-    path.write_text(text, encoding="utf-8")
+    writes.write_text(path, text)
     return path
 
 
@@ -346,7 +436,7 @@ def new_migration(fields: dict[str, str], name: str | None) -> Path:
     slug = name or re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
     path = mig_dir / f"{number}-{slug}.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(MIGRATION_TEMPLATE.format(number=number, title=title), encoding="utf-8")
+    writes.write_text(path, MIGRATION_TEMPLATE.format(number=number, title=title))
     return path
 
 
@@ -370,7 +460,7 @@ def new_entry(kind: str | None, fields: dict[str, str],
                            body=fields.get("body"))
 
 
-UNIVERSAL = ("title", "status", "summary", "tags", "influenced_by", "body")
+UNIVERSAL = ("title", "status", "summary", "tags", "body")
 
 # What each non-scheme kind reads from its flags, as `new_entry` uses them:
 # a journal entry takes a title and prose, a fragment only prose, a
@@ -382,7 +472,7 @@ KIND_FIELDS = {"journal": ("title", "body"), "fragment": ("body", "name"),
 
 def accepted_flags(what: str, target) -> tuple[str, ...]:
     """The flags one kind takes, in the order help lists them. A scheme's
-    are the universal six plus its declared fields, once each — a scheme
+    are the universal five plus its declared fields, once each — a scheme
     declaring `status` and `tags` does not take them twice."""
     if what == "scheme":
         return tuple(dict.fromkeys((*UNIVERSAL, *declared_fields(target))))
@@ -421,15 +511,6 @@ def help_text(kind: str | None = None) -> str:
             "Kinds this record scaffolds (from luria.yaml), and the flags "
             "each takes:\n" + "\n".join(rows) + "\n\n"
             "--draft FILE files what a tool wrote instead of taking flags.\n")
-
-# `influenced_by:` is standard frontmatter for every scheme — the index and
-# the typed-edge module read it as a list of codes (ADR-012) — but it is not
-# a contract field, so the contract cannot say its shape. Named here so the
-# scaffold writes it as the list the readers expect (#301): a tool handing
-# over a draft drawn on a canvas names the documents it was drawn from, and
-# `--influenced_by ADR-231,ADR-245` is that hand-over.
-STANDARD_PLURAL = frozenset({"influenced_by"})
-
 
 # What a drafts file carries that is not a field of the document: the
 # canvas's own bookkeeping (strata-g's exporter writes these beside the
@@ -492,7 +573,7 @@ def _file_drafts(kind: str | None, drafts: list[dict], where: str) -> None:
 
 
 def run(kind: str = None, title: str = None, status: str = None,
-        summary: str = None, tags: str = None, influenced_by: str = None,
+        summary: str = None, tags: str = None,
         body: str = None, name: str = None, draft: str = None,
         **declared) -> None:
     """Scaffold an entry and print its path. KIND defaults to the journal;
@@ -507,7 +588,7 @@ def run(kind: str = None, title: str = None, status: str = None,
     a tool that authored the prose elsewhere hands it over in a draft's
     `body` key instead.
 
-    Beyond the six universal flags, a scheme's own declared fields are
+    Beyond the five universal flags, a scheme's own declared fields are
     accepted by name — `--source LIT-134,LIT-140` where the SOTA scheme
     declares `source` — and written in the shape the contract declares
     (#169). An undeclared flag is refused rather than written, because a key
@@ -527,15 +608,14 @@ def run(kind: str = None, title: str = None, status: str = None,
         print(help_text(kind), end="")
         return
     if draft is not None:
-        if any(v for v in (title, status, summary, tags, influenced_by, name)) or declared:
+        if any(v for v in (title, status, summary, tags, name)) or declared:
             sys.exit("luria new: --draft takes its fields from the file; "
                      "no other field flag applies")
         _file_drafts(kind, _read_drafts(draft), draft)
         return
     fields = {k: v for k, v in
               [("title", title), ("status", status),
-               ("summary", summary), ("tags", tags),
-               ("influenced_by", influenced_by), ("body", body)] if v}
+               ("summary", summary), ("tags", tags), ("body", body)] if v}
     # Every flag is checked against what the kind takes — the list `--help`
     # prints. A scheme's declared fields were always refused when unknown;
     # a flag the kind would simply ignore (`luria new changelog --title`)

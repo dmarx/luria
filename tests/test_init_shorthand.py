@@ -24,8 +24,8 @@ def test_a_bare_prefix_gets_the_conventional_paths(tmp_path):
     cfg = scaffold(tmp_path, schemes="RFC")
     rfc = cfg.schemes["RFC"]
     assert rfc.dir == tmp_path / "record" / "rfcs.d"
-    assert rfc.output == tmp_path / "docs" / "rfcs"
-    assert rfc.render == "index"
+    assert rfc.output is None and rfc.render == ""
+    assert cfg.published_indexes["RFC"] == tmp_path / "docs" / "rfcs" / "README.md"
 
 
 def test_a_document_scheme_outputs_one_page(tmp_path):
@@ -125,9 +125,7 @@ def test_an_empty_entry_is_ignored_not_guessed_at(tmp_path):
 # --- the issue URL, inferred ---------------------------------------------
 #
 # `issue_url` was the one key a conventional project still had to supply, and
-# a repository with an origin remote has already written it down. It also
-# cascades: [luria.site] takes its title, Pages URL and source base from this
-# one value.
+# a repository with an origin remote has already written it down.
 
 import subprocess
 
@@ -180,16 +178,6 @@ def test_the_inferred_url_reaches_the_config(tmp_path):
     repo(tmp_path, "git@github.com:acme/widgets.git")
     cfg = scaffold(tmp_path)
     assert cfg.issue_url == "https://github.com/acme/widgets/issues/{n}"
-
-
-def test_it_cascades_into_the_site_settings(tmp_path):
-    """The reason this is worth inferring rather than prompting for: one
-    value, four settings."""
-    repo(tmp_path, "git@github.com:acme/widgets.git")
-    cfg = scaffold(tmp_path)
-    assert cfg.site.title == "widgets"
-    assert cfg.site.base_url == "acme.github.io/widgets"
-    assert cfg.site.source_url == "https://github.com/acme/widgets/blob/HEAD"
 
 
 def test_an_explicit_url_wins(tmp_path):

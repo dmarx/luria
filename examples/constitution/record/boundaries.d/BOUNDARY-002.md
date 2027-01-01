@@ -26,7 +26,7 @@ summary: >-
   reproduction has to stay one. Annotate beside quoted text, never inside it.
 ---
 
-<!-- inactive-ok-file: PRACTICE-004 — overriding a retired practice is what this
+<!-- pattern-ok-file: retired-citations PRACTICE-004 — overriding a retired practice is what this
      document is for; the `overrides:` reference in the frontmatter needs a
      file-scoped directive because directives are read from the body only. -->
 

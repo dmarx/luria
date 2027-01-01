@@ -9,28 +9,28 @@ import datetime as dt
 import sys
 from pathlib import Path
 
+from _config import code_role, merged
 from _scheme import decision
 
 from luria import adr_pending as pending
+from tests._publication import bind_documents  # noqa: E402
 
 TODAY = dt.date(2026, 8, 3)
 
 
 def row(number=1, status="Proposed", title="t", date=dt.date(2026, 1, 1),
-        cites=0, unacknowledged=None):
+        cites=0):
     return pending.Pending(f"ADR-{number:03d}", number, status, title, date, cites,
-                           cites if unacknowledged is None else unacknowledged,
                            Path(f"ADR-{number:03d}.md"))
 
 
 def test_only_open_statuses_are_pending(project):
-    """`Proposed` and `Deferred` are the two "not decided" states. `Rejected`
-    and `Superseded` are decisions — they belong to the reference report."""
+    """The fixture's `undecided` group names `Proposed` and `Deferred` as the
+    two "not decided" states. `Rejected` and `Superseded` are decisions."""
     for n, status in ((1, "Active"), (2, "Proposed"), (3, "Deferred"),
                       (4, "Rejected"), (5, "Superseded")):
         decision(project, n, status)
     assert {r.number for r in pending.pending()} == {2, 3}
-    assert set(pending.UNDECIDED) == {"Proposed", "Deferred"}
 
 
 def test_oldest_first_and_undated_last():
@@ -73,43 +73,12 @@ def test_citation_counts_come_from_the_reference_scan(project):
     codebase cites everywhere is a decision already made in code."""
     decision(project, 2, "Proposed")
     (project / "notes.md").write_text("we follow ADR-002 here\n")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: ''
-        code:
-          globs:
-          - notes.md
-        """)
+    path = project / "luria.yaml"
+    path.write_text(merged(path.read_text(), code_role("notes.md")))
     from luria import config
     config.reset()
     r, = pending.pending()
-    assert r.cites == 1 and r.unacknowledged == 1
-
-
-def test_headline_reconciles_with_the_reference_report(project):
-    """Side by side the two counts read as an off-by-one. They are not: the
-    reference report lists only decisions with an *unacknowledged* citation."""
-    from luria import ref_status
-    decision(project, 2, "Deferred")
-    decision(project, 3, "Deferred")
-    (project / "notes.md").write_text(
-        "ADR-002 <!-- inactive-ok: ADR-002 — deliberate -->\nand ADR-003\n")
-    (project / "luria.yaml").write_text(
-        """
-        issue_url: ''
-        code:
-          globs:
-          - notes.md
-        """)
-    from luria import config
-    config.reset()
-
-    rows = pending.pending()
-    docs = ref_status.load_docs()
-    flagged = ref_status.flagged(ref_status.scan(docs=docs), docs)
-    loud = sum(1 for r in rows if r.unacknowledged)
-    assert len(rows) == 2 and loud == len(flagged) == 1
-    assert "1 with unacknowledged references" in pending.headline(rows, TODAY, 90)
+    assert r.cites == 1
 
 
 def test_report_never_fails_the_build():
@@ -118,20 +87,31 @@ def test_report_never_fails_the_build():
 
 def test_every_scheme_is_covered(project):
     """A `Proposed` principle is an open question exactly as a decision is, and
-    a report covering one scheme goes blind the day a second is configured
-    (ADR-018)."""
+    a report covering one scheme goes blind the day a second is configured."""
     from _scheme import decision
     (project / "luria.yaml").write_text(
-        """
+        merged("""
         issue_url: https://example.test/issues/{n}
+        pending: undecided
+        vocabularies:
+          statuses: {Active: {}, Proposed: {}, Deferred: {}}
         schemes:
           ADR:
             dir: docs/decisions
+            fields:
+              status:
+                vocabulary: statuses
+                groups: {undecided: {tags: [Proposed]}}
           VP:
             dir: docs/values
             render: document
             output: docs/values.md
-        """)
+            fields:
+              status:
+                vocabulary: statuses
+                groups: {undecided: {tags: [Deferred]}}
+        """))
+    bind_documents(project)
     from luria import config
     config.reset()
     decision(project, 1, "Proposed", "An open decision")

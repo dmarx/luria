@@ -46,9 +46,11 @@ def test_no_module_opens_a_document_for_itself():
 
 
 def _inside_read_document(text: str, at: int) -> bool:
-    """The fallback inside `read_document` itself, for a path it cannot stat."""
+    """Inside the one reader: `_parsed`, the cache `read_document` and
+    `read_body` both answer from, which parses on a miss and for a path it
+    cannot stat."""
     start = text.rfind("\ndef ", 0, at)
-    return text[start:at].lstrip().startswith("def read_document")
+    return text[start:at].lstrip().startswith("def _parsed")
 
 
 def test_two_consumers_parse_each_document_once(tmp_path, monkeypatch):
@@ -56,8 +58,7 @@ def test_two_consumers_parse_each_document_once(tmp_path, monkeypatch):
     costs no parses, whichever consumer asks."""
     (tmp_path / "luria.yaml").write_text(
         "issue_url: https://example.test/{n}\n"
-        "schemes:\n  ADR:\n    dir: record/decisions.d\n"
-        "    output: docs/decisions\n", encoding="utf-8")
+        "schemes:\n  ADR:\n    dir: record/decisions.d\n", encoding="utf-8")
     d = tmp_path / "record" / "decisions.d"
     d.mkdir(parents=True)
     for n in (1, 2, 3):

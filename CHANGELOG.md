@@ -5,6 +5,1685 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 3.4.1 — 2027-01-01
+
+### Breaking
+
+- A scheme that names no `allocate:` now allocates at merge: `luria new`
+  prints a temporary code, and `luria concretize` numbers it on the default
+  branch ([ADR-189](record/decisions.d/ADR-189.md)). To keep numbering at filing, set `allocate: filing` on the
+  scheme. Documents already numbered are unaffected.
+- `actions/generate` fails a default-branch run that finds a temporary code,
+  also when `concretize` is not `"true"`. Pass `concretize: "true"`, as the
+  scaffolded workflow does.
+
+## 3.4.0 — 2026-12-31
+
+### Added
+
+- `luria mcp` serves luria's write operations to an agent over the Model
+  Context Protocol (stdio), beside mantle's read-only record server. Its
+  first two tools: `source_of(path, line)` names the views.yaml binding
+  that writes a generated file and the passage, and the line of it, that a
+  given line comes from (or says why it cannot); `edit_source(path, old,
+  new)` replaces text once in a record document or luria.yaml, refused in
+  luria's own words when luria would refuse the result. It never commits
+  or pushes ([ADR-188](record/decisions.d/ADR-188.md)).
+
+### Changed
+
+- `lint.check_document` holds a document's own frontmatter checks, which
+  `check_frontmatter` ran inline, so that an edit is checked by the same
+  code before it is written.
+
+### Added
+
+- A record can name its own clingo programs under `logic:`: a `.lp` file
+  in the repository, the fact families it reads, and the atoms it reports.
+  Each reported atom is a warning class `<program>.<predicate>`, gated by
+  `fail_on`, `baseline` and `mute`, and acknowledged by `pattern-ok:` in the
+  document its first argument names. A program with `#script` or
+  `#include` is refused at load. One that has other than one answer set is a
+  lint violation naming it ([ADR-185](record/decisions.d/ADR-185.md)).
+- `facts.INTERFACE` declares each fact family's predicates and arities, the
+  interface a record's program reads. Changing it is a breaking change.
+
+### Added
+
+- Coverage rules: a top-level `coverage:` table declares that every value of
+  a vocabulary (optionally only those whose source document is at a status)
+  is named in a field by some document of a scheme (optionally at a status
+  or status group). Each rule is a warning class named after it, gated by
+  `fail_on`, `baseline` and `mute`, and acknowledged by `coverage-ok:` in the
+  value's source document ([ADR-183](record/decisions.d/ADR-183.md)).
+
+### Added
+
+- `undescribed-fields`, a warning class beside `undescribed-schemes`: a plain
+  field, a vocabulary, a relation or a vocabulary value that declares no
+  `blurb`. Off by default; `lint.describe` names the kinds to check
+  (`fields`, `relations`, `values`), and `lint.describe_ok` excuses one with
+  its reason ([ADR-184](record/decisions.d/ADR-184.md)).
+
+### Fixed
+
+- The reference's list of warning classes named neither `derived-relations`
+  nor `divergent-relations`; a test now holds it to the classes the lint has.
+
+## 3.3.1 — 2026-12-29
+
+### Changed
+
+- A sourced vocabulary's term whose document has no `summary` is described by
+  the first paragraph of the document's body, where it had no description
+  ([ADR-156](record/decisions.d/ADR-156.md) v3).
+- `promote_vocabulary` notes where a term came from in a comment when the value
+  had no blurb, so the note isn't read as the term's description.
+
+## 3.3.0 — 2026-12-28
+
+### Fixed
+
+- `luria repair` drops an entry from a relation list that has comments
+  between its entries. It read the list only up to the first comment, so
+  dropping the entries above one removed the field's header and orphaned
+  those below: `repair` crashed on the frontmatter it had just broken, or,
+  where the field above was also a list, would have merged them into it. An
+  entry below a comment, or with a trailing one, was not dropped at all.
+  Found moving the anthology of the SOTA onto luria 3.2.0, where 16
+  documents explain an entry this way.
+
+## 3.2.0 — 2026-12-28
+
+### Breaking
+
+- Which text checks read which files is the record's to say, not
+  luria's ([ADR-182](record/decisions.d/ADR-182.md)): a top-level `checks:` table names bundles of
+  checks, and a role's `checks:` binds bundles to its files. luria
+  builds no file set in, so `code.globs` is refused when the config
+  loads, and a record that binds no check is a lint violation. Run
+  `luria upgrade check-bundles`: it writes the four file sets luria read
+  until now as roles (`sources`, `code`, `workflows`, and `cited` on any
+  role that named paths) and the bundles that reproduce what each got,
+  then deletes `code.globs`, keeping its comments.
+
+### Added
+
+- `roles.X.sources: true` names the record's own sources, read from its
+  schemes, journals and fragments. A role never includes a generated
+  file.
+- `luria lint --explain PATH` prints the roles that name a file, their
+  bundles, and the checks they resolve to.
+- `luria lint --checks NAME` (a bundle or a check) and `--role NAME`
+  narrow what the text checks report, so CI can split them across jobs.
+  The reference scan still reads the whole corpus, and the record checks
+  run in every job.
+
+### Changed
+
+- `luria concretize` renumbers temporary codes in every file a role
+  names. A workflow file the old `code.globs` missed, such as a
+  `.yaml` one, is renumbered and scanned for citations now.
+
+### Changed
+
+- The configuration reference's stamp line, which luria exports for
+  mantle to lay out, says the page is generated by `mantle publish`, not
+  by `luria index`, which is retired ([ADR-181](record/decisions.d/ADR-181.md)). The rest of the page's
+  stamps are mantle's (`dmarx/mantle#102`).
+- The workflows and the init template pin mantle at the merge of
+  `dmarx/mantle#102`, which stamps its default page text as
+  `mantle publish`'s and pins luria 3.1.0.
+
+## 3.1.0 — 2026-12-27
+
+### Breaking
+
+- `paths.docs` is retired ([ADR-180](record/decisions.d/ADR-180.md), item 4). luria writes no page, so
+  the directory it wrote two of them into names nothing: each page is
+  where its views.yaml binding puts it. The loader refuses the key and
+  says so; `luria upgrade publication` binds a record description luria
+  left there, then deletes the key. Needs mantle with the `docs-index`
+  layout (`dmarx/mantle#101`): an older mantle's record meta reads the
+  attributes this removes.
+
+- `luria index` is retired ([ADR-181](record/decisions.d/ADR-181.md)). It rendered no page since luria
+  stopped writing views, and `--check` could not fail. Run with any flags,
+  it exits 2 and says what replaced it: delete the step. The generate
+  action drops its `luria index`, `--check` and `--verify` steps and its
+  `verify` input.
+- `luria lint` fails on a fragment link that reaches only an `<a name=>`
+  or nothing at all, the check `luria index --verify` ran. It reads
+  sources, so it now runs wherever the lint does, a contributor's machine
+  included.
+- `luria lint` fails on a README region luria filled until 3.0
+  (`<!-- luria:badges -->` and the like), which `luria index` only printed
+  a line about. Keep the region's text as prose and delete its markers.
+
+- luria writes no page. The page of a `render: document` scheme, the record
+  description and, in luria's own tree, the configuration reference are
+  written by mantle's publication, from `scheme-document`,
+  `record-description` and `configuration-reference` bindings in
+  `views.yaml` ([ADR-180](record/decisions.d/ADR-180.md)). A `render: document` scheme keeps its `render`
+  and `output` keys, but the loader refuses it until a binding writes that
+  `output`. `luria upgrade publication` writes the binding, and binds a
+  record description luria wrote (stamped, at `<paths.docs>/record.md`)
+  where it is; `luria init` binds both.
+- `luria.views`, `luria.templating` and the `record.md.j2` template are
+  gone, and with them the `jinja2` dependency.
+
+- luria no longer reads `paths.docs` ([ADR-180](record/decisions.d/ADR-180.md)). Every page there is one
+  luria or mantle writes, so the reference checks, the lint's citation
+  counts, `luria link` and `repair` read the record's sources, the files at
+  the root and `code.globs` instead. A hand-written page under `docs/` is no
+  longer checked: file it in the record, as a DOC or a passage, or name it
+  in `code.globs`. `luria upgrade docs-scan` lists the ones a record still
+  has.
+- The docs-index check is removed: `docs/README.md` no longer has to link
+  every page under `docs/`.
+
+### Changed
+
+- The workflows and the init template pin mantle at the merge of
+  `dmarx/mantle#101`, which adds the `docs-index` layout and reads a
+  luria with no `paths.docs`.
+
+### Changed
+
+- `luria init` no longer scaffolds `docs/README.md` by hand. It binds
+  mantle's `docs-index` layout there in `views.yaml`, which lists every
+  page the other bindings write, so the list cannot drift from them. A
+  `docs/README.md` the project already wrote stays its own and is left
+  unbound.
+
+### Removed
+
+- `luria.ci` and `luria.view_checks`, and `adr_index`'s rendering and
+  staleness functions. `adr_index` keeps the document reading the other
+  commands share.
+
+### Fixed
+
+- CI and the init template's workflows pin mantle at a commit whose
+  generated-files list names a scheme read as one page by its title. The
+  previous pin printed "the [object Object] document" in CLAUDE.md.
+
+### Changed
+
+- CI and the init template's workflows pin mantle at a commit that writes
+  the three pages.
+
+### Changed
+
+- The configuration reference's prose is filed in luria's record, as
+  passages that name the section they describe in a `configuration:` field
+  ([ADR-180](record/decisions.d/ADR-180.md)). Its codes are now linked and checked like any other record
+  prose. `luria export` carries the reference's facts in luria's own tree
+  (`descriptions`, row `configuration`): the schema's sections and rows with
+  that prose joined to them, so the page can be laid out by mantle.
+
+### Fixed
+
+- The reference describes `lint.divergent_relations`, which had a section
+  headed only by its class name.
+
+### Added
+
+- `luria export` writes a `descriptions` table: one row per page that
+  describes the record rather than listing it, with the page's facts as
+  JSON. Its `record` row holds what the record description is made of
+  (each scheme's contract, the kinds `luria new` files, the settings off
+  luria's defaults), so a generator laying the page out derives none of
+  it again ([ADR-180](record/decisions.d/ADR-180.md), item 4).
+
+### Fixed
+
+- `repair` no longer edits a page mantle writes once per term
+  (`output: …/{term}.md`). It pruned a directive that page carried from its
+  source, mantle wrote it back, and each promotion made two commits.
+
+## 3.0.0 — 2026-12-25
+
+### Breaking
+
+- `luria index` fills no README regions: the `luria:badges` count, the
+  `luria:citation` BibTeX entry and (already) `luria:site`. The modules
+  behind them (`luria.badges`, `luria.citation`, `luria.readme`) are
+  removed. A README that still holds a marked region keeps its text, and
+  each `luria index` names the region; delete its two markers, or make the
+  README a document mantle writes ([ADR-179](record/decisions.d/ADR-179.md)).
+- `luria index --check` no longer reads the README.
+
+- `luria site` is removed, with `actions/site` and the Quartz vault they
+  built. mantle's site action publishes the record instead. Its `luria`
+  input is the luria to export the record with (`luria>=3` in the template).
+- `site:` in `luria.yaml` is refused by name. `luria upgrade publication`
+  deletes it and moves `site.title` to `views.yaml` `title`. It names what
+  has no place in mantle's site: branding, `exclude`, `page_title` and
+  `social_cards`.
+- The lint findings that read `site:` are removed: `unlinked-site`, and the
+  warning that `site.exclude` withheld pages a `cite: page` scheme's
+  citations resolve to. A `fail_on`, `baseline` or `mute` naming
+  `unlinked-site` must drop it.
+- `luria index` fills no README `luria:site` region. A README that still
+  has one is told so on each run.
+
+- luria writes no status reports, and `luria reports` is gone ([ADR-171](record/decisions.d/ADR-171.md)).
+  Pending decisions is now a mantle composition the record lays out: a
+  passage, a `views.yaml` binding named `pending-decisions`, and SQL over
+  mantle's `groups` and `citations` tables. `docs/how-to/publishing.md`
+  gives the recipe. The reference-status and unbound-lineage reports are
+  dropped, because `luria lint` already prints their rows, each with its
+  sites. `paths.reports` is refused by name, and `luria upgrade publication`
+  deletes it. The lint action's `reports-artifact` and `reports-path`
+  inputs are removed.
+
+- luria writes no page that mantle's publication can write ([ADR-171](record/decisions.d/ADR-171.md)): a
+  scheme's index and its value pages, journal books, chain pages, pattern
+  outlines and declared views. `luria.yaml` keys that asked for one are
+  refused by name, each with the `views.yaml` binding that replaces it:
+  - a scheme's `output` or `render: index`;
+  - `views:`;
+  - a journal's or chain's `output`;
+  - a pattern's `output`.
+
+  `luria upgrade publication` writes the bindings and deletes the keys
+  ([how-to](../../docs/how-to/publishing.md#upgrade-a-2x-record)). Run mantle's
+  `publish` action after `luria index` to write the pages.
+- `luria views` is removed, and so are the status classes
+  `retired-transclusions` and `view-drift`. A `lint.fail_on` naming either
+  is a lint violation, as any unknown class is.
+- `luria index --verify` checks only the views luria still writes: a
+  hand-written file in the reports directory and a fragment link that
+  reaches nothing. mantle's pages are mantle's to check.
+- A record's site pages no longer list the views a document is "Rendered
+  into".
+
+- The `lint` action writes and uploads the status reports only when
+  `reports-artifact` names an artifact, and names none by default: a
+  disclosure is opted into ([DP-010](record/principles.d/DP-010.md)). On nucleation the reports were a
+  minute of every lint, for an artifact nobody read. A workflow that wants
+  them passes `reports-artifact: doc-reports`, the old default.
+
+### Fixed
+
+- `luria upgrade publication` deletes the status reports luria 2.x wrote (`reference-status.md`, `pending-decisions.md`, `unbound-lineage.md`), at `paths.reports` or, with no key, at the default `docs/reports/`. A report `views.yaml` binds is kept for mantle to overwrite. Before, a record that never set `paths.reports` kept its 2.x reports, and the lint scanned them as hand-written prose.
+- `luria lint` reports a 2.x status report left on disk. The reports carried an italic stamp line, not the comment every other page luria wrote carried, so the check for pages luria no longer writes missed them.
+
+### Fixed
+
+- The site's build stamp names the luria that exported the record, not
+  `0.1.dev1`. mantle's site action, pinned here, now fetches a shallow
+  checkout's tags before installing luria from it.
+
+### Documentation
+
+- The README is a document of luria's own record ([DOC-031](record/docs.d/DOC-031.md)). Its "needs
+  decision" badge is a mantle query.
+- luria's site, as mantle builds it, opens on the docs map and keeps the
+  docs apart from the record.
+
+### Added
+
+- A page stamped by `mantle publish` that no views.yaml binding writes any
+  more is a violation, as a page stamped by `luria index` that luria no
+  longer writes already is. For example, a document whose `path:` moved
+  leaves its old page behind.
+- A views.yaml `documents` binding counts as mantle's publication: luria
+  reads each of its scheme's documents' `path:` (or the binding's `field`),
+  treats those files as generated, and does not scan them.
+
+### Documentation
+
+- luria's documentation pages are documents of its own record:
+  `record/docs.d/DOC-NNN.md`, written by mantle to the files under `docs/`
+  that readers already use. Edit the DOC, not the page.
+
+### Changed
+
+- The README badge links the page `views.yaml` binds as
+  `pending-decisions`, and shows the count alone when nothing is bound.
+
+### Changed
+
+- luria's CI and the `luria init` docs workflow pin mantle's `publish`
+  action at `454c4768`. That mantle exports a pattern's `facet_by` values
+  without a luria page for the pattern, so an outline that views.yaml binds
+  keeps each row's facets on luria 3.0 (dmarx/mantle#87).
+
+### Fixed
+
+- `luria upgrade publication` keeps a comment written under a key it
+  deletes. ruamel holds such a comment on the key above it, so deleting
+  `render:` used to delete the note about the key that follows.
+- The lint no longer reports a page of a per-term composition binding
+  (`each: briefs`, output `docs/briefs/{term}.md`) as a page nobody writes.
+  It already knew a value page's `{term}`; now it knows a term's.
+
+### Changed
+
+- luria's CI and the `luria init` docs workflow pin mantle's `publish`
+  action to a commit on mantle's main (`83f4b5f8`). The old pin named a
+  copy of the same change on a session branch, which would stop resolving
+  once that branch is deleted. The code the action runs is identical.
+
+### Added
+
+- The lint reports a markdown file stamped as written by `luria index` that
+  luria no longer writes and no binding names, so an upgrade leaves no
+  orphan nobody regenerates.
+- `luria init` writes `views.yaml`, binding the index of each scheme it
+  scaffolds and the books of each journal, and its docs workflow runs
+  mantle's `publish` action after `luria index`. `luria promote` binds the
+  index of the scheme it creates.
+
+### Changed
+
+- `luria.views` is now a thin shim over the config, kept only so that the
+  mantle luria pins can still read what luria writes.
+
+### Fixed
+
+- A file under a directory mantle's publication binds whole (a
+  `journal-book` binding's `output`) is mantle's: `luria index` no longer
+  writes, reports stale, or sweeps a journal book mantle writes. Before, a
+  directory binding covered only its own path, so luria rendered the books
+  beside mantle and would have swept the ones it did not render.
+
+### Added
+
+- `luria reports` says once per run that it is deprecated: a status report
+  is to be a query view mantle lays out from `luria export` ([ADR-171](record/decisions.d/ADR-171.md)). It
+  still writes the reports.
+
+### Changed
+
+- `luria repair` and `luria lint` read less, with the same output. On
+  nucleation, warm, repair fell from 67s to 41s and lint from 164s to 90s
+  (see the devlog entry for the measurements). Within one run, the corpus
+  listings, its stat fingerprint, the parse of each document and each fact
+  family are read once and shared until something is written. Repair asks
+  git for a document's former alias only when the document changed since
+  the commit, and skips a file with no temporary spelling when it upgrades
+  legacy spellings.
+
+## 2.5.1 — 2026-12-24
+
+### Fixed
+
+- The docs-index check now treats the directory of a file mantle publishes
+  once per term (views.yaml `files:` with `each:` and `{term}` in its
+  output) the way it treated a luria per-term view's directory. It no
+  longer asks the docs index to link every page there.
+
+## 2.5.0 — 2026-12-24
+
+### Changed
+
+- A chain's `output:` is optional. A chain without one is still walked and
+  checked, but luria writes no page for it, and mantle's publication can
+  write the page instead (views.yaml `files:` with `layout: chain`).
+- A file that mantle's publication writes is treated as generated, like the
+  view luria wrote in its place: the lint doesn't scan it, and
+  `luria link --fix` doesn't rewrite it.
+
+### Changed
+
+- A file that mantle's publication binds (`views.yaml` `files:`) is left to
+  mantle. `luria index` doesn't write it, `--check` doesn't report it stale,
+  and it isn't swept from a view directory. A value page mantle writes is
+  linked as a luria view's was. luria reads only where each binding's file
+  lands, and a record without a `views.yaml` is unchanged.
+- This record's decision index and its pages per tag and per status are
+  written by mantle, and its `views:` are gone.
+
+## 2.4.0 — 2026-12-24
+
+### Breaking
+
+- An edge is stated once ([ADR-174](record/decisions.d/ADR-174.md)). `luria link --fix` no longer writes a
+  relation's converse into the other document, and a symmetric or
+  undirected pair held on one side only is no longer a finding. Every
+  reader gets the reverse by querying: luria's own checks through the
+  relations solve, `luria export` as `WHERE target = ...`, mantle's site on
+  the far document's page. A record that wants raw files to show both sides
+  declares `complete: true` on the relation, and completion and the
+  `one-sided-relations` finding then work as before. A directed pair with a
+  `derived` side cannot be complete.
+- The `undirected-relations` class is gone. A `fail_on`, `mute` or
+  `baseline` that names it is reported as naming no class.
+
+- `luria concretize` no longer runs `luria index` when it finishes, so it rewrites sources only. A job that relied on it to refresh the generated views must run `luria index` afterwards. luria's generate action already does this when `views: "true"`. The hidden render was why a record whose CI had stopped rendering views still had them rewritten every time a code was numbered.
+
+### Added
+
+- `duplicate-relations`: an edge stored on both documents of a relation
+  stated once. `luria repair` drops the copy in the document whose code
+  sorts later, so removing an edge takes one edit. On nucleation this finds
+  753 second copies, and the edges every reader sees are unchanged after
+  the repair.
+- `luria export` indexes `edges.target`, so reading an edge backwards is a
+  lookup.
+
+### Changed
+
+- mantle writes this repository's CLAUDE.md, not luria. The `bootloader`
+  view and `record/views.d/CLAUDE.md.j2` are gone. CI's `docs-generate` job
+  runs mantle's `publish` action (pinned to a mantle commit) after `luria
+  index` and commits the file as the bot. `docs-check` lays it out on a
+  pull request, so a passage tree that no longer composes fails there. The
+  file's stamp now names `mantle publish` and its root passage.
+
+### Changed
+
+- This repository's CLAUDE.md is composed from passages. Its prose moved
+  out of `record/views.d/CLAUDE.md.j2` into a new `SEC` scheme
+  (`record/passages.d/`): `SEC-001` is the root, and its `parts:` give the
+  sections in order. A passage that names a `query` (`generated-files`,
+  `principles-in-force`) is followed by that derived list. The template
+  now only lays the passages out. The generated-files list became a section
+  of its own, and it names the Passages index too.
+- A `views.yaml` at the root is this record's publication for mantle
+  (mantle's publication decision): its `files.bootloader` composes CLAUDE.md from `SEC-001`,
+  and mantle's `scripts/publish.mjs --parity` writes it identically below the
+  stamp (dmarx/mantle#63). luria still writes the file.
+
+### Changed
+
+- `body` is reserved for a document's prose. A scheme declaring a `body` field or reference is refused, and a document writing `body:` in its frontmatter fails `luria lint`.
+
+### Changed
+
+- The upgrades 3.0 deleted run from luria's `2.2.x` branch, not from a
+  PyPI release. The branch is 2.2.0 plus the `retired-citations` fix that
+  keeps its own config write. PyPI's 2.2.2 was built from `main` and has
+  none of these upgrades. The refusal message, `docs/cli.md` and the
+  declared-meanings how-to give the install line:
+  `pip install 'luria @ git+https://github.com/dmarx/luria@2.2.x'`.
+
+## 2.2.2 — 2026-12-22
+
+### Fixed
+
+- `luria repair --prune_stale` drops a directive's first code together with
+  the comma after it. It used to take the space before the code instead, so
+  `pattern-ok: gate A, B` less `A` read `pattern-ok: gate, B`. The
+  directive still worked, but it read as if the comma belonged to the name.
+  Narrowing the anthology of the SOTA's check left 16 such directives.
+
+### Fixed
+
+- `luria upgrade relation-registry` puts every comment above the key it
+  explained. ruamel files a comment under the key before it, so the upgrade
+  deleted the comment above a key that follows a moved declaration (a
+  scheme's `corrects`, say), and left a moved declaration's comment over
+  whatever came after it. Now a comment on a moved field or relation goes
+  above its entry under `fields:` or `relations:`, once even if schemes
+  repeated it. A comment on a key that stayed stays above that key. A
+  trailing `# comment` moves with its key. The upgrade reports a comment as
+  lost only when its words appear nowhere in the result, and that report now
+  counts trailing comments too.
+
+## 2.3.0 — 2026-12-21
+
+### Breaking
+
+- `luria upgrade yaml`, `statuses`, `explicit-relations` and `value-views`
+  are deleted; their sunset was 1.0.0. A record still on `luria.toml`, or
+  predating declared statuses, explicit relations or value-page views,
+  runs the upgrade with luria 2.2.0 first, then moves to 3.0. `luria
+  upgrade NAME` for a deleted one says which release has it.
+
+- `schemes.X.active`, `also_citable` and `retires_on`, and a view's
+  `docs(..., in_force=...)`: a record naming one fails to load, with what
+  to declare instead ([ADR-167](record/decisions.d/ADR-167.md), [#448](https://github.com/dmarx/luria/issues/448)). Run the upgrades
+  with luria 2.2.0 first, then delete the keys, or declare each by hand:
+  [Move a record onto declared status meanings](docs/how-to/declared-meanings.md)
+  covers both.
+- The built-in Proposed and Deferred: with `pending:` unset the pending
+  report selects nothing, and says so. `luria upgrade declared-meanings`
+  (2.2.0) declares them.
+- `luria upgrade retired-citations`, `retired-premises` and
+  `declared-meanings` are gone: run them with 2.2.0 before moving past it.
+
+### Fixed
+
+- A vocabulary sourced from a scheme (`source: TOPIC`) that declares no
+  `label` or `blurb` takes the scheme's `title` and `blurb`, so the
+  field's description and a value page's account of its set are no
+  longer empty ([ADR-156](record/decisions.d/ADR-156.md)). `source:` alone is a whole entry; a record
+  declaring both can drop the vocabulary's.
+
+### Changed
+
+- `promote_vocabulary` with `keep_values: true` moves the vocabulary's
+  `label` and `blurb` to the new scheme and keeps only `alert` beside
+  `source`, rather than describing the set twice.
+
+### Fixed
+
+- A config luria refuses is printed as its message, `luria: luria.yaml: …`,
+  with exit status 2 and no Python traceback. Malformed YAML is reported
+  the same way. A refusal is still a `ValueError` to code that catches one.
+- The old status keys are refused in one message that names every
+  occurrence, grouped by key, so a record fixes them all from one run. The
+  how-to it points at is a URL, since `docs/how-to/…` is luria's path and
+  not the record's.
+- The spent-upgrade lint no longer reports `relation-registry`, which is
+  optional and no version boundary. It had been reading the deleted
+  statuses upgrade's plan for it.
+
+### Documentation
+
+- The examples' READMEs name `luria.yaml`, which each example has, in
+  place of `luria.toml`.
+
+### Added
+
+- A published release collects the changelog under its version. `luria
+  collect --version TAG --at TAG` writes a `## TAG — <date>` section from
+  the fragments the tag's tree holds, even when only stubs were filed, and
+  does not collect a version twice. `--date` dates it by the release
+  ([ADR-169](record/decisions.d/ADR-169.md), [#464](https://github.com/dmarx/luria/issues/464)).
+- `luria release-notes TAG` prints a version's changelog section with its
+  links absolute against the tag's tree, and with `--body FILE` splices it
+  into a release body above the forge's own list.
+- The CI workflow, and the `docs.yml` that `luria init` scaffolds, run a
+  `release-notes` job on a published release: collect, commit, and lead
+  the release's notes with the section.
+
+### Changed
+
+- In the `changelog` style, every fragment's `### Breaking` section is
+  lifted into one `### Breaking` that opens the batch. The fragment
+  template has the heading and says what goes under it.
+
+### Documentation
+
+- `CHANGELOG.md` has sections for 2.1.0 and 2.2.0, with their breaking
+  changes and the how-tos that move a record across them. The docs index
+  has an "Upgrading luria" section.
+
+### Added
+
+- A pattern node's `WHERE` joins comparisons of its own fields with `AND`
+  and `OR`, with `AND` binding tighter and parentheses to group:
+  `(r:LIT WHERE r.status IN retired AND NOT r.status IN citable)`
+  ([ADR-168](record/decisions.d/ADR-168.md)). A node, or one `OR` alternative of it, that can match no
+  document is refused at load. `XOR` and `NOT (...)` over a condition are
+  refused with the rewrite that says the same.
+- [DP-020](record/principles.d/DP-020.md), "Complete the construct a case opens".
+
+### Removed
+
+- The `builtin-meanings` lint class.
+- The `active`-word vocabulary check, and the record description's
+  in-force column.
+
+### Changed
+
+- `luria upgrade explicit-relations` writes an old config's `active` and
+  `retires_on` words as the successor reference's conditions and drops the
+  keys.
+- `luria promote`'s `active:` option is `status:`, the status the promoted
+  documents get; `active:` is refused.
+- The principles page states every principle's status.
+- `luria new` starts a document with no template and no pending group at
+  its vocabulary's first word.
+
+## 2.2.0 — 2026-12-20
+
+### Breaking
+
+- The built-in `unbounded-acknowledgements` class is gone, and a `lint.fail_on`, `mute` or `baseline` entry naming it is a lint error. A record with `reliance:` fields runs `luria upgrade retired-premises` after `luria upgrade retired-citations`, as [the how-to](docs/how-to/declared-meanings.md) lays out ([ADR-167](record/decisions.d/ADR-167.md)).
+
+- The built-in `retired-citations` class is gone, and an `inactive-ok:` directive excuses nothing. Run `luria upgrade retired-citations`, which declares the check as the record's own pattern and rewrites each `inactive-ok:` as `pattern-ok: retired-citations`. [Move a record onto declared status meanings](docs/how-to/declared-meanings.md) gives the order of the upgrades and what to check after each ([ADR-167](record/decisions.d/ADR-167.md)).
+
+- `luria lint` no longer renders the views, so a template that does not render, a hand-written file in a view directory, and `view-drift` are reported by `luria index --verify` instead ([ADR-166](record/decisions.d/ADR-166.md)). The generate action runs it already; a workflow that runs `luria lint` alone adds `luria index --verify`.
+
+### Added
+
+- `luria upgrade declared-meanings` writes the status meanings luria still
+  supplies as configuration the record owns: an `undecided` group per
+  scheme with `pending: undecided`, a `required_when` on each successor
+  field that states no status rule, and a named group for each view's
+  `in_force=` call. Findings, reports and views read the same before and
+  after ([ADR-167](record/decisions.d/ADR-167.md), [#448](https://github.com/dmarx/luria/issues/448)).
+- The `builtin-meanings` lint class names each meaning a record still
+  leans on luria for, until the old keys go.
+
+### Changed
+
+- `luria init` and the template declare `pending: undecided` and an
+  `undecided` group, so a new record leans on no built-in meaning.
+- `luria new` starts a document at the first word of its scheme's
+  `pending` group when the record declares one.
+
+### Documentation
+
+- The declared-meanings how-to gains the step for this upgrade.
+
+### Fixed
+
+- A code whose prefix is longer than ten letters, such as `DISTINCTION-005`, is read as a code everywhere: in a directive's arguments, as a canonical spelling and an alias, as a remote's file and as a remote's default tail. The per-scheme pattern already found its citations, so it was cited and could not be acknowledged. Every generic reader now shares `config.PREFIX`, two letters or more, as `schemes:` sets no upper bound. On nucleation, 113 directive arguments that excused nothing now do: `luria upgrade retired-citations` reports 3,840 pairs instead of 4,013, and no argument it carries is left unread.
+
+### Added
+
+- A how-to, [Move a record onto declared status meanings](docs/how-to/declared-meanings.md): the two upgrades in order, what each writes, what to narrow afterwards, and what to prune, with nucleation's measured numbers as the worked example. [ADR-167](record/decisions.d/ADR-167.md).
+
+### Fixed
+
+- `luria upgrade retired-premises` refuses to run while `inactive-ok` directives remain, and says to run `luria upgrade retired-citations` first. Run first, it carried none of the dated acknowledgements, which were still `inactive-ok`. The citation upgrade would then have rewritten them for its own pattern only. On nucleation that order reported 50 rows instead of 36.
+
+### Added
+
+- A reported pattern can declare `acknowledgement: dated`. Only a `pattern-ok` with `until <date>` then answers for its matches. An undated one is reported stale, saying to give it a date, and `luria repair --prune_stale` leaves it alone. [ADR-167](record/decisions.d/ADR-167.md).
+- `luria upgrade retired-premises` declares the reliance check luria used to build in. It writes a `retired` status group on each scheme a `reliance` field holds, and a `retired-premises` pattern declared `acknowledgement: dated` from the schemes holding those fields. It adds the pattern's name to each `pattern-ok` naming a premise its document depends on, and carries `unbounded-acknowledgements` entries in `lint.fail_on`, `mute` and `baseline` to the pattern. A `fail_on` becomes a baseline at the pattern's count when it has rows. On nucleation it reports 36 dependences that no dated acknowledgement answers for.
+
+### Changed
+
+- An alternation's fields are read per variant. A variant follows the fields its own scheme declares, and is refused only when it holds none of them. A hop that never lands is refused only when no variant from the same scheme lands on any of the far node's labels. One pattern can now span holders that declare different fields.
+
+### Removed
+
+- The built-in `unbounded-acknowledgements` class. It read "retired" from built-in status words and saw only undated acknowledgements, not the dependences themselves.
+
+### Added
+
+- `luria repair --prune_stale` removes `pattern-ok:` directives that answer for nothing: a directive that answers for no match is deleted, and a code no match holds is dropped from one that still answers. A directive naming no declared pattern is left, since the name may be a typo. The re-scan that guards the repair now also compares every reported pattern's matches. [ADR-167](record/decisions.d/ADR-167.md).
+
+### Changed
+
+- This record's own `retired-citations` check reports a citation of a `Superseded` or `Rejected` document only, and not from a file that also cites its successor. It no longer reports citations of `Proposed` or `Deferred` documents, which the pending-decisions report covers. The `pattern-ok` directives this left answering for nothing were pruned or rewritten.
+
+### Fixed
+
+- A code in a directive's reason is no longer read as a citation. The reference scan hides a directive through the end of its comment, as it already hid the name and arguments. A reason such as `— superseded by ADR-035` could satisfy a pattern's successor exception and make the acknowledgement look idle, or be reported as a citation the directive could not excuse. On nucleation this removes 67 such findings. A directive shown in prose, outside a comment, still hides only its head.
+
+- `luria repair --prune_stale` said "removed [ADR-001](record/decisions.d/ADR-001.md) a directive" for a directive it deleted; it now says "removed a directive naming [ADR-001](record/decisions.d/ADR-001.md)".
+
+### Changed
+
+- The built-in `retired-citations` class leaves core ([ADR-167](record/decisions.d/ADR-167.md)). A citation of a document that is not in force is reported only by a pattern the record declares. `luria upgrade retired-citations` declares it for an existing record: a `scanned` role, a `citable` group on each scheme's status field, and a `report: true` pattern named `retired-citations`, so `lint.fail_on`, `mute` and `baseline` entries naming the class keep working. Each `inactive-ok:` becomes `pattern-ok: retired-citations CODE` with its scope, expiry and reason. The upgrade prints how many (file, code) pairs the old check reported, so the pattern's count can be compared with it. Phase 5 of [#448](https://github.com/dmarx/luria/issues/448).
+- `luria init`'s template declares the same check, and `--schemes` adds each new scheme to it.
+- `luria lint --quick` no longer reports retired citations: a reported pattern runs in the full lint only.
+- An `inactive-ok:` directive excuses nothing now and is reported under `stale-directives`, with the upgrade named as the fix. `luria ack` writes `unresolved-ok:` only, and names the `pattern-ok:` to write for a cited code.
+- The README's second badge, "cited, not in force", is removed; the pending report's "Unack." column and the reference-status report's retired section go with it.
+
+### Added
+
+- A role may be `scanned: true`: every file the reference scan reads, in place of a list of `paths`.
+
+### Fixed
+
+- A citation excused by `mention-ok:` is no longer a `cites` edge, so a pattern over citations does not match a code the text only names.
+
+### Added
+
+- `pattern-ok:` may name codes after the pattern name: `pattern-ok: inverted_premise CLAIM-001 — reason` answers only for the document's matches that hold CLAIM-001, as `inactive-ok: CLAIM-001` answers only for that code, so the next match at the same document is still a finding. A named code in no match is reported under `stale-directives`. Without codes the directive answers for every match at the document, as before. Phase 5 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Fixed
+
+- A code named in a `pattern-ok:` directive is no longer read as a citation. A pattern over citations (`-[:CITES]->`) could otherwise match the directive's own mention of a code, and the acknowledgement would keep alive the match it answered for.
+
+### Added
+
+- A pattern node may name several labels with `|` between them, as Cypher writes label alternation: `(r:CLAIM|LEAD WHERE r.status IN retired)` matches a document of either scheme. It reads as one pattern per label, and every combination when several nodes alternate. Each variant is checked on its own, so a hop, property or group that one label cannot take is refused naming that label. A group named in a test resolves in each label's own scheme. A label named twice, or more than 256 combinations, is refused. A table page escapes the `|` in its column header. Inside a `WHERE NOT`, a node may go unlabelled, `(s)` or `()`, and stands on any document. Hops land on it, but none leaves it and it reads no field. This lets a successor exception be written across schemes: `WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)` leaves the successor's scheme to the field. A check that applies across schemes, such as a gate on citations of retired entries, can be one pattern instead of one per scheme. Toward phase 5 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Changed
+
+- The statuses that retire a document are now read from the successor field's own `required_when` (for example `superseded_by: {required_when: {status: [Superseded]}}`), the rule a record already declares. They were read from the scheme's `retires_on`, a second copy that could disagree. `luria relate`, `luria migrate`'s supersede tombstone, `luria repair`'s successor recovery and the views' retired-transclusion check all read the same lookup, `statuses.retiring`. A scheme whose successor field lists several statuses now accepts each of them: `relate` no longer tells a `Replaced` lead to change its status when its field names `Replaced`. A supersede migration writes the first status listed. `retires_on` is the fallback where no such rule is declared, until the upgrade step writes one. On this record and on nucleation the retiring statuses are unchanged for every scheme. Phase 3 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Added
+
+- `pending: <group>` declares which statuses the pending-decisions report selects. Each scheme that declares a group by that name on its `status` field is covered, in its own words: a lead list's `Open` and `Parked` work as readily as `Proposed` and `Deferred`. The report page lists each covered scheme's words and names the schemes it doesn't cover. A group no scheme declares is refused at load. Without `pending:`, a record keeps the built-in `Proposed` and `Deferred` until the upgrade step declares them. This record now declares `pending: undecided`, and its report selects the same 36 documents as before. Phase 3 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Changed
+
+- This record's bootloader view lists the principles in an `in_force` group that DP's status field declares, through `docs('DP', group={'status': 'in_force'})`, instead of `in_force=true`, which reads the scheme's built-in `active` word. The output is unchanged. `in_force=` keeps working until the `active` key goes. This is the first consumer moved in phase 3 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Added
+
+- `roles:` names the files that play a part by where they live. For example, `roles: {working: [".claude/briefs/**/*"]}` names the briefs. A role is a pattern label that stands on those files, and its files are scanned for citations even if the code globs miss them. `-[:CITES]->` is the hop from a document or a file to each document its text cites, taken from the same reference scan that `retired-citations` reads. Together they let a record write nucleation's working-documents gate, with the successor exception, as a reported pattern: `(w:working)-[:CITES]->(r:CLAIM {status: 'Superseded'}) WHERE NOT (w)-[:CITES]->(s:CLAIM)<-[:superseded_by]-(r)`. A match that starts at a file is reported at that file, and a `pattern-ok` there acknowledges it. A role node that reads a field or leaves by any hop other than `CITES` is refused, as is a `CITES` hop that lands on a role, or a reference field named `CITES`. `luria facts` prints the new `cites` and `role` facts. This is phase 2 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Added
+
+- A pattern's membership test may name a group that the node's scheme declares on that field, in place of a list: `(c:CLAIM WHERE c.status IN retired)`, or `NOT ... IN pending`. Group names may contain hyphens. The group is resolved to its words at load, so the pattern doesn't repeat what the group already says. A group that isn't declared on that field is refused with the names of the groups that are, rather than matching nothing. A view's `docs()` takes the same reference, as `docs('CLAIM', group={'status': 'pending'})`. This is phase 1 of [#448](https://github.com/dmarx/luria/issues/448) ([ADR-167](record/decisions.d/ADR-167.md)).
+
+### Changed
+
+- The fact cache now also keeps two whole-record results between commands: every clingo solve, keyed by its program and facts, and the assembled reference scan, keyed by the content of every file it reads and the day ([ADR-162](record/decisions.d/ADR-162.md)). `luria lint` and `luria index --verify` no longer each redo them. On nucleation, after a one-file edit, the two take 126 s together instead of 148 s, with output identical to `LURIA_NO_CACHE=1`.
+
+### Changed
+
+- `luria lint` no longer renders the views ([ADR-166](record/decisions.d/ADR-166.md)). What only the rendering can show moved to the new `luria index --verify`. That covers a template that does not render, a hand-written file in a view directory, a fragment link that reaches nothing, and the `retired-transclusions` and `view-drift` classes, which keep the lint's `fail_on`, `mute` and `baseline`. The verify renders every view in memory and writes nothing. The generate action runs it by default (`verify: "true"`), on a branch and on the default branch, so the recommended workflow checks as much as before. A workflow that runs `luria lint` alone should add `luria index --verify`.
+
+### Added
+
+- `luria lint --quick` runs the checks that read one document at a time and the three lookup classes (`retired-citations`, `unresolved-codes`, `foreign-temp-codes`). It skips view rendering, the other status warnings and extensions. It is meant for every push; the full lint stays the default and gates the merge ([ADR-165](record/decisions.d/ADR-165.md)). Its verdict names what it did not check, so a quick pass never reads as a full one. The lint action takes `quick: "true"`. On nucleation a warm quick lint takes 38 s, against 116 s for the full one, and reports the same lookup findings.
+
+### Changed
+
+- A whole `luria lint` is one read pass, so each scheme is loaded once per lint instead of once per check, report and status section ([ADR-163](record/decisions.d/ADR-163.md)). The pass moved from the views into `luria/read_pass.py`, and `load_scheme` answers from it for every caller inside one; a write the process makes inside a pass is still seen. On nucleation a warm lint takes 116 s instead of 133 s, with byte-identical output.
+
+## 2.1.0 — 2026-12-19
+
+### Breaking
+
+- luria refuses to load `lint.network` and a remote's `title_re`, and names their new homes: `extensions.sources.network`, and `extensions.sources.titles.<REMOTE>.pattern` beside `url`, which replaces `uris.title`. A record that used the identifier check installs `luria-sources` and moves the keys, as [its README](extensions/luria-sources/README.md) shows; one that did not deletes them ([ADR-164](record/decisions.d/ADR-164.md)).
+- `luria remotes --resolve` is now `luria-sources resolve`. The old flag prints where it went.
+
+### Changed
+
+- Rendering the views does its shared work once per pass instead of once per page ([ADR-163](record/decisions.d/ADR-163.md)). Each scheme is loaded once, each template compiled once, and the record fingerprinted once; link bases are remembered per path; and a document's body is read only when a template asks for it. On nucleation the 94 view pages render in 22 s instead of 82 s, with byte-identical output. A whole `luria lint` takes 234 s instead of 306 s cold, and 136 s instead of 200 s warm.
+
+### Changed
+
+- The identifier check, which asks whether an `arxiv:` or `doi:` names the paper its document claims, is no longer part of core. It ships as `luria-sources` in `extensions/luria-sources`, and a record turns it on under `extensions.sources` in `luria.yaml` ([ADR-164](record/decisions.d/ADR-164.md)). Core lint no longer reaches the network.
+  - The generate action's `resolve` input installs the extension from the action's own checkout (override with the new `sources-pip-spec` input) and runs `luria-sources resolve`.
+  - `luria-sources` is not on PyPI yet; install it from `extensions/luria-sources`.
+
+### Added
+
+- `extensions:` in `luria.yaml`, for components a record opts into. Core loads each by entry point (group `luria.extensions`), and the classes it reports are reported, failed, baselined and muted like core's. A record that names an extension nobody installed fails the lint.
+
+### Added
+
+- What luria reads from each markdown file is kept between runs in `.luria/cache/`, keyed by the file's content, the config and luria's own source, so a run rescans only the files that changed ([ADR-162](record/decisions.d/ADR-162.md)). The cached facts are a file's directives, the references the link lint and fixer find, the citation scan's sites, the citations in a body, and the candidates for a split code. Whether a code resolves, which document a derived alias names, and whether a directive has expired are still worked out on every run. Output is the same with and without the cache. `LURIA_NO_CACHE=1` turns it off. `.luria/` writes its own `.gitignore`, so no record has to list it. The `generate` and `lint` actions restore the cache before running and save it after; `cache: "false"` turns that off.
+
+## 2026-12-15
+
+### Changed
+
+- A value page is now a view page like any other ([ADR-160](record/decisions.d/ADR-160.md)). `luria views` lists each value page with its state, as `note-tags/ecology: docs/notes/tags/ecology.md (unpinned)`. A value page that lands where another view renders is refused, naming both. A template error names the page it broke on. Value pages carry the view stamp, which names their template.
+
+**Breaking.** A value page (`<view>/<field>/<value>.md`) exists only because a view renders it. Declare one per field with `each: SCHEME.field`:
+
+```yaml
+views:
+  note-tags:
+    template: luria:scheme-value.md.j2   # or your own template
+    each: NOTE.tags
+    output: docs/notes/tags/{term}.md
+```
+
+Without such a view, `luria index` neither renders nor links a page per value, and deletes the pages it wrote before. `schemes.X.templates` is refused. To keep a record's pages as they were, run `luria upgrade value-views`: it declares a view for each grouped field and folds `templates.value` into it ([ADR-161](record/decisions.d/ADR-161.md)).
+
+### Added
+
+- A code a line wrap split at its hyphen, `CLAIM-` ending one line and `1081` opening the next, is reported by `luria lint` as `split-codes` and rejoined by `luria repair` before the link fixer runs, so it is linked in the same pass ([ADR-159](record/decisions.d/ADR-159.md)). Python's `textwrap` writes one whenever `break_on_hyphens` is left on, and no other scan reads it as a code. It is rejoined only when the joined code names a document or a former spelling of one. `CLAIM- 1081` on one line is rejoined in frontmatter, where a YAML dumper writes it back from a wrapped folded scalar, and left in the body, where it is a quotation of the defect.
+
+## 2026-12-07
+
+Value pages (`<view>/<field>/<value>.md`) are rendered from a shipped template, `luria:scheme-value.md.j2`, with output byte-identical to before. A scheme may replace that template with its own through `templates: {value: path}`, which gives the page the full view environment (`doc`, `inbound`, `outbound`, and the rest). A document's site page no longer lists every inbound edge through a field the citing scheme groups by. It shows one count per citing scheme instead, linked to that value's page. The new example `examples/topic-hierarchy` shows a topic template that collapses long member lists and subtopic lists by count.
+
+### Added
+
+- A vocabulary can read its terms from a scheme's documents: `vocabularies.<name>.source: TOPIC`, or `{scheme: TOPIC, key: slug, label: title, blurb: summary}` to name the fields read. Entries keep tagging by bare slug; each document is one term, a document under a temporary code included, and every reader of the vocabulary (closed fields, `each:`, `axis`, templates) sees the terms as before, each with its `code`. A document without the key, or two spelling one key, is refused at load ([ADR-156](record/decisions.d/ADR-156.md)).
+- `promote_vocabulary` takes `keep_values: true`: it files one document per term and points the vocabulary at them, rewriting no entry, field or view.
+
+### Added
+
+- A field drawing from a sourced vocabulary is a typed relation to the documents its values spell ([ADR-158](record/decisions.d/ADR-158.md)). `tags: [endosymbiosis]` is an edge `tags` to the TOPIC whose slug it is, in the graph, the logic core's facts and the config's pattern checks, so a pattern can hop over it: `(c:CLAIM)-[:tags]->(t:TOPIC)-[:broader*]->(p:TOPIC)` reaches every ancestor of a claim's tags while the claim carries only its own. The value on disk stays a slug; a value no document spells is no edge.
+
+### Fixed
+
+- `promote_vocabulary` sees a field declared once under the top-level `fields:` and taken with `use:`. It read only each scheme's own `fields:`, so on a config using the registry it filed the documents, removed the vocabulary, and left every entry using a shared field holding values nothing declared. A shared field now becomes a registered relation, declared once as it was, and each scheme's narrowing of it rides along as a narrowing of the relation; a scheme that redefines the field rather than narrowing it is refused. Registered relations take `group`, which a promoted field needs. Found on Nucleation, where the planner saw 1 of the 9 fields drawing from `lines`.
+- `promote_vocabulary` refuses a vocabulary a view iterates with `each:`, before writing anything. It used to write the config and then fail to load it, leaving the record half-migrated.
+
+### Changed
+
+- CI started by hand (`workflow_dispatch`) takes two inputs ([ADR-155](record/decisions.d/ADR-155.md)):
+  `docs`, on by default, regenerates and lints the default branch as a push
+  does, and `collect`, off by default, runs the changelog collection. The
+  docs workflow `luria init` scaffolds has the same shape. A manual run
+  started without inputs no longer collects.
+
+## 2026-12-07
+
+### Added
+
+- `luria lint` fails a document whose `formerly:` list names its own code. A past address can never be the present one, and the way a list comes to do so is a rewrite of temporary codes to concrete ones that reaches the `formerly:` block, losing the old address with no other sign. Upstreamed from Nucleation, where a back-merge after a promotion had left 56 entries listing themselves.
+
+### Added
+
+- A template can ask what lands on a document and what rests on it
+  ([ADR-151](record/decisions.d/ADR-151.md)): `inbound(doc, *fields)` and `outbound(doc, *fields)` give
+  every relation into or out of a document, and `dependents(doc)` gives the
+  reliance closure's count.
+
+### Fixed
+
+- A template reads a relation from either side, as chains, patterns and the
+  lint do (`held/4`). A reference attribute such as `d.rests_on` now
+  includes what another document states in the converse, after what the
+  file itself states.
+
+### Changed
+
+- A view asks for the relations, the reliance closure, each document and
+  each source line once per render. A 2,800-line page in nucleation went
+  from 51 s to 3.9 s.
+
+### Added
+
+- A view may render once per term of a vocabulary ([ADR-150](record/decisions.d/ADR-150.md)). With
+  `each: VOCABULARY` and `{term}` in the output's file name, one template
+  renders one page per term, and reads the term as `term` (`value`, `label`,
+  `blurb`). Each page is a view named `NAME/VALUE`, pinned and reported by
+  that name. A page whose term is gone is an orphan, which `luria index`
+  removes.
+
+### Changed
+
+- A `divergent-relations` acknowledgement can name the converses it
+  accepts: `{converses: [grounds, rests_on], why: ...}`, with `null` for
+  "no converse" ([#423](https://github.com/dmarx/luria/issues/423)).
+  - A converse outside the list is still reported.
+  - So is a difference of direction, explanation or invariant among the
+    declarations that share an accepted converse.
+  - An accepted converse that no declaration names any more is reported.
+  - The reason-only form, which excuses the whole field, still works.
+    Prefer the scoped form: the reason-only form also hid drift added
+    after it was written.
+
+### Fixed
+
+- A reference that may name a remote's codes and declares a converse no
+  longer crashes `luria repair` and the citation scan with `KeyError`. The
+  remote has no far side to hold the converse, so `relations.pairs()` now
+  yields pairs only for local targets. `superseded_by: {scheme: [LIT,
+  ANTH], converse: supersedes}` was valid config that failed at the first
+  document scan.
+
+### Added
+
+- **A relation registry** ([ADR-153](record/decisions.d/ADR-153.md), [#423](https://github.com/dmarx/luria/issues/423)). A top-level `relations:`
+  table declares a relation once: its `field`, `converse`, which side is
+  `derived`, and `between`, each source scheme mapped to its targets.
+  Luria writes the forward declaration on every source and the converse
+  on every target. A scheme can still declare a registered field to
+  narrow it (`required`, `required_when`, `forbidden_when`, `label`,
+  `blurb`). Declaring it as anything else is refused at load.
+- **Shared fields.** A top-level `fields:` table declares a field table
+  once, and a scheme takes it with `use: [name]`. The scheme's own table
+  for that field, if any, is laid over the shared one.
+- **`luria upgrade relation-registry`** rewrites a per-scheme config to
+  use both tables:
+  - it keeps comments, and prints any it could not keep;
+  - it reports each field it left per scheme, and why;
+  - it writes only if the result loads to the same declarations as
+    before.
+
+  On Nucleation's config it cut 3,209 lines to 2,268.
+
+A config without these tables loads as before.
+
+### Added
+
+- A plain field can declare `type: integer`, with an optional `default`,
+  `min` and `max` ([ADR-152](record/decisions.d/ADR-152.md)). The lint checks that the value is a whole
+  number within the bounds, and refuses a boolean, a fraction or a list.
+  An absent field is read as its default by the checks, the record page and
+  the views, as a vocabulary's default is, so a template can sort on the
+  field without guessing what an unwritten value means. A malformed
+  declaration is refused when the config loads: a `default`, `min` or `max`
+  without a type, a bound that is not a whole number, `min` above `max`, a
+  default outside the range, `required` with a default, and `many`.
+
+### Fixed
+
+- The docs index check no longer asks for an entry per page of a view
+  rendered per term ([ADR-150](record/decisions.d/ADR-150.md)). The pages' directory is the generator's, as a
+  tag directory is, so `luria lint` exempts it as it exempts other generated
+  view directories. Before, a project adopting `each:` passed its branch
+  lint, where views are not generated, and failed on its default branch,
+  with one "missing index entry" per page.
+
+### Added
+
+- An opt-in lint class, `divergent-relations` ([#423](https://github.com/dmarx/luria/issues/423)). It reports a
+  reference field declared on several schemes that names a different
+  converse, direction, explanation or invariant on some of them. Different
+  targets and cardinality are not reported: a relation can point at
+  different schemes and stay the same relation.
+  - `lint.divergent_relations: true` turns it on.
+  - A mapping of field name to reason turns it on and acknowledges those
+    fields. An acknowledgement whose field no longer differs is reported.
+  - Off by default. Each check is per-scheme, so luria had no way to see
+    that copies of one relation had drifted apart.
+
+### Added
+
+- `also_citable:` on a scheme ([ADR-154](record/decisions.d/ADR-154.md)) lists statuses besides `active`
+  that a citation may lean on: settled, but not replaced, such as an
+  answered question, a finished lead or a skimmed reading. A citation of
+  such a document is no longer reported as a citation of a retired one, and
+  needs no `inactive-ok`. `luria ack` refuses to write one, and an existing
+  one is reported stale and trimmed by `luria repair`. `active` keeps its
+  meaning everywhere else. Listing the `active` word, the `retires_on` word,
+  or a word the status vocabulary lacks is refused at load.
+
+## 2026-11-30
+
+### Added
+
+- `site.social_cards` (default `true`): set it `false` to drop Quartz's
+  per-page social-card images. Each page's preview then uses one site-wide
+  image. On luria's own site the cards were 54 s of a 74 s Quartz build, and
+  540 of its 1,642 files, so luria's record turns them off.
+
+### Changed
+
+- luria's Pages workflow deploys only from `main`. A run dispatched from
+  another branch, for instance to time a site change before it merges, builds
+  and uploads its `site-perf` report without publishing.
+
+### Added
+
+- The published site titles a page by `site.page_title`, a template over
+  `{code}` and `{title}` ([#405](https://github.com/dmarx/luria/issues/405)). The default, `{code}: {title}`, is today's
+  form; `"{title}"` titles pages by their title alone. A body heading that
+  repeats the page title, with or without the code, is dropped either way.
+  The template is checked by the same rule as a scheme's `heading:`.
+
+### Added
+
+- A scheme can set how its documents write their H1, with `heading:`, a
+  template over `{code}` and `{title}` ([#405](https://github.com/dmarx/luria/issues/405)). The default, `{code}: {title}`,
+  is today's form. `luria new` derives the H1 from it once the title is final,
+  and finds the H1 in either form when replacing a body; `heading: "{title}"`
+  scaffolds `# Title`. A template that does not place `{title}`, or names
+  anything else, is refused at load. Decided in [ADR-144](record/decisions.d/ADR-144.md).
+
+### Added
+
+- `actions/site` takes a `timings` input. On, it runs `luria site` with
+  `LURIA_TIMINGS=1`, runs `quartz build --verbose` with every line stamped by
+  the new `luria.site_perf`, and uploads a `site-perf` artifact — step
+  durations, Quartz's phase totals, a per-emitter timeline, the slowest
+  markdown files, and the built output's files and bytes by kind (per-page
+  social cards counted apart, `contentIndex.json` named) — also written to the
+  job summary. Off by default.
+- luria's own Pages workflow, and the template's, run that timed build weekly
+  (Wednesdays 04:23 UTC) and on demand via the `timings` dispatch input, so the
+  cost of publishing is a series rather than an anecdote.
+
+### Documentation
+
+- Three proposed decisions for replacing the Quartz publisher, with
+  requirements drawn from CI history: a bespoke shell that renders the record
+  in the browser ([ADR-148](record/decisions.d/ADR-148.md)), a LadybugDB export ([ADR-146](record/decisions.d/ADR-146.md)), and views
+  computed in the browser instead of committed as markdown ([ADR-149](record/decisions.d/ADR-149.md)).
+- Two more proposed decisions and a principle for the publishing overhaul:
+  every generated view becomes a template luria ships ([ADR-147](record/decisions.d/ADR-147.md)); a
+  journal may be consumed into its period books on the project's schedule,
+  holding back entries a review hasn't read ([ADR-145](record/decisions.d/ADR-145.md)); and
+  configuration says what the record is while CI says when the work runs
+  ([DP-019](record/principles.d/DP-019.md)).
+
+### Changed
+
+- A journal's books are rendered from a template luria ships,
+  `luria:journal-book.md.j2` (with its section and heading markup in
+  `luria:journal-book-parts.md.j2`), instead of markup in Python. This is
+  the first step of [ADR-147](record/decisions.d/ADR-147.md). The output is byte-identical to before on
+  luria's, nucleation's, strata-g's and mantle's journals.
+- luria's own templates are compiled once per process (`views.shipped`).
+
+### Changed
+
+- A document's H1 may be the title alone, `# Title`, as well as
+  `# CODE: Title` ([#405](https://github.com/dmarx/luria/issues/405)). The lint's title check, the index's title fallback,
+  the assembled principles document and the site's duplicate-heading drop all
+  accept both forms. Only a document's own code is stripped, so a title that
+  starts like a code (`# GPT-4: …`) is compared whole.
+
+### Fixed
+
+- Four decisions ([ADR-053](record/decisions.d/ADR-053.md), [ADR-082](record/decisions.d/ADR-082.md), [ADR-083](record/decisions.d/ADR-083.md), [ADR-086](record/decisions.d/ADR-086.md)) kept the scaffold's
+  `# ADR-NNN:` placeholder in their heading. The old check stripped any
+  code-shaped prefix and passed them; stripping only the document's own code
+  found them, and the headings now carry their codes.
+- The encoding tests passed their subprocess a scratch HOME, which hid the
+  user site-packages. Where dependencies were installed there, `luria init`
+  failed on `import jinja2` and the test reported an encoding crash. The
+  subprocess now inherits the parent's import path.
+
+## 2026-11-23
+
+### Changed
+
+- `luria new` refuses a `--title` that cites a code, which the repair would
+  link in the heading and not in `title:`, so the lint would fail after the
+  first repair ([ADR-143](record/decisions.d/ADR-143.md)). A code in backticks is a mention and passes.
+
+### Added
+
+- [ADR-142](record/decisions.d/ADR-142.md): a hands-free regime for an assistant working on a record,
+  documented as an opt-in working agreement for projects with an
+  integration branch; the template's `CLAUDE.md` carries it commented out.
+  Upstreamed from Nucleation.
+
+## 2026-11-09
+
+### Added
+
+- `luria unconcretize CODE [CODE ...]` gives each named document its number back as a fresh temporary code, drops its `number:`, and rewrites every whole occurrence of the code, its lower-case anchor spelling included, wherever `concretize` would. Run it on a branch whose number the trunk took first, before merging the trunk. It also renumbers a run of documents. No `formerly:` is recorded ([ADR-140](record/decisions.d/ADR-140.md)).
+
+### Fixed
+
+- `luria concretize` now rewrites `luria.yaml` too. A temporary code cited in a config comment or blurb used to survive concretization.
+
+### Changed
+
+- `luria unconcretize` now records the given-back code under the document's `formerly:` by default, so a citation the rewrite cannot reach still finds the document once it is numbered again. `--noformerly` records none, which is the choice for a branch whose number the trunk took. The rewrite also leaves other documents' `formerly:` blocks alone ([ADR-141](record/decisions.d/ADR-141.md), superseding [ADR-140](record/decisions.d/ADR-140.md)).
+
+### Added
+
+- An `undescribed-schemes` lint class names each scheme that declares neither `title` nor `blurb`, so that `docs/record.md` cannot say what its family is for. It is warn-first like every class, so `lint.mute` silences it and `lint.fail_on` makes it a gate. The default ADR scheme, the scaffolded ADR and DP schemes, and luria's own schemes now describe themselves, so a fresh `luria init` still prints no findings.
+
+### Fixed
+
+- `docs/record.md` leaves out a section that has nothing to show, heading and all. "What each family is" used to render its heading and introduction over nothing when no scheme described itself. That something is missing is reported by the lint, not written into the document.
+
+### Changed
+
+- `docs/record.md` is rendered from a template luria ships, `luria:record.md.j2`, in the sandbox views use ([ADR-139](record/decisions.d/ADR-139.md)). Its prose and layout are in the template, and `record_doc.context` supplies only facts from the config. The output is unchanged: it was byte-identical on luria's record, nucleation's, a fresh init and three fixtures.
+
+### Added
+
+- `luria repair --prune_stale` removes the codes in `inactive-ok`,
+  `unresolved-ok` and `mention-ok` directives that answer for no site, and
+  deletes a directive left naming nothing. That includes the directives the
+  default repair leaves because their citation may have moved. It re-scans
+  after writing and restores every file if any finding changed. Opt-in; the
+  default repair is unchanged ([ADR-138](record/decisions.d/ADR-138.md), [#385](https://github.com/dmarx/luria/issues/385)).
+- A `repair:` table in `luria.yaml` sets the standing value of every `luria
+  repair` flag, so the CI repair uses it without the workflow passing it.
+  All off by default; the command line overrides a key for one run. An
+  unknown key or a non-boolean value is refused when the config loads.
+
+## 2026-11-02
+
+### Added
+
+- **`luria repair` removes, from an `inactive-ok`, a code whose document is
+  now in force** ([ADR-134](record/decisions.d/ADR-134.md)). It keeps the reason and the other codes, and
+  deletes the directive only when it names nothing else. It never touches
+  `unresolved-ok`, `mention-ok`, `target-ok` or `url-ok`, or a retired code
+  that nothing cites any more.
+
+### Changed
+
+- `stale-directives` now reports an Active code in an `inactive-ok` even when
+  the directive's other codes still excuse something, and names
+  `luria repair` as the fix.
+
+<!-- inactive-ok-file: ADR-084 — the decision this change supersedes -->
+
+### Added
+
+- **A converse pair can mark its derived side** with `derived: true` on that
+  side's reference ([ADR-137](record/decisions.d/ADR-137.md)). Only the primary side is stored, and every
+  reader gets the derived side from the converse, as `relations.edges()`
+  already did. `luria repair` moves an entry written on the derived side to
+  the primary side of the other document, or drops it where that side
+  already holds it. CI therefore applies it on every pull request. A move
+  that would make a relation run both ways, break a document's contract, or
+  name no document is left as filed and reported. A pair marking both sides,
+  `derived` on a field with no `converse`, and `derived` on a self-converse
+  relation are refused when the configuration loads.
+- **Lint class `derived-relations`**: an entry filed on a derived side, naming
+  `luria repair` as the remedy, or saying why repair leaves it.
+- **Lint class `undirected-relations`**: a converse pair that marks neither
+  side, once per pair. Such a pair keeps working as before.
+
+### Changed
+
+- **`one-sided-relations` covers only symmetric relations and pairs that
+  declare no direction.** A directed pair is never one-sided, because its
+  derived side is computed. These two kinds keep [ADR-084](record/decisions.d/ADR-084.md)'s completion in
+  `luria link --fix`. [ADR-084](record/decisions.d/ADR-084.md) is superseded for directed pairs.
+- **`luria relate` says where the other side of a relation lives**: derived
+  and never stored, moved by `luria repair`, or completed by
+  `luria link --fix`. It used to claim `luria repair` wrote the converse,
+  which it never did.
+
+### Documentation
+
+- **[ADR-136](record/decisions.d/ADR-136.md) states what belongs in `luria repair` and what in
+  `luria link --fix`.** A write whose answer is a function of the committed
+  sources goes in `repair`. Only a write that reads the author's change
+  against HEAD stays in `link --fix` alone.
+
+### Added
+
+- A path pattern's node may test one of its own fields inside the node, in Cypher's inline node predicate. The forms are `(p:CLAIM WHERE p.status <> 'Active')`, `(o:CLAIM WHERE o.status IN ['Proposed', 'Active'])` and `(n:NOTE WHERE NOT n.status IN ['Read', 'Skimmed'])`. A test works inside `WHERE NOT` too, so a reported pattern can now say "no premise that is not Active". A document without the field matches no comparison. A comparison on another node, `AND`/`OR`, `=` (use the property map) and other operators are refused at load, by name. [ADR-135](record/decisions.d/ADR-135.md); [ADR-129](record/decisions.d/ADR-129.md)'s subset is amended to match.
+
+### Added
+
+- **A path pattern can render a page of its matches** ([#373](https://github.com/dmarx/luria/issues/373)). Give it an
+  `output:`, and optionally a `title:`, and `luria index` writes one row per
+  match there, one column per named node, including patterns no chain can
+  walk. The page is a view luria supplies and a list, never a lint finding;
+  `report: true` still makes a lint class, and a pattern may have both.
+- `examples/argument-map` lists its unfinished steps on such a page.
+
+### Changed
+
+- Two renderers writing one path are refused at load, naming both.
+- A view's `match` lists matches differing only in an anonymous node once.
+
+### Added
+
+- **Patterns can share a page.** Patterns naming the same `output:` render
+  one outline of all their matches, merged by position. A claim, its
+  arguments and their undercutters can be drawn at fixed depth from two
+  patterns, `(c)<-[:concludes]-(g)` and `(c)<-[:concludes]-(g)<-[:undercuts]-(u)`,
+  and an argument nothing undercuts is still listed.
+- `facet_by` on a pattern with a page, as on a chain (default `[status]`).
+- `layout: table` keeps the flat table, one row per match.
+
+### Changed
+
+- **A pattern page is an outline by default.** Matches nest by shared
+  prefix, and each node is written as a chain step,
+  `- [CODE](link) — title *(facets)*`, by the same renderer chain pages use.
+  Chain pages are unchanged.
+- `examples/argument-map` outlines its unfinished steps and adds a page of
+  steps and the objections to them.
+
+### Fixed
+
+- **`luria lint` no longer stalls on a long author list.** The reference-entry
+  detector's author-lead pattern backtracked exponentially on an entry with
+  more names than it allows. One 26-author entry in dmarx/nucleation took four
+  minutes, holding the interpreter lock, so every other thread stalled with
+  it. The run of names is now possessive and fails in linear time.
+
+### Changed
+
+- **`luria lint` is about four times faster on a large record**, with
+  byte-identical output: dmarx/nucleation (5,519 scanned files, network off)
+  went from 614s to 145s on one machine. Besides the fix above: the reference
+  scanners skip a scheme's or remote's patterns when its prefix is absent
+  from the text, build their masks and line indexes with slices and `bisect`
+  instead of a loop per character, and match the reference report's codes
+  over a whole file rather than line by line. `is_generated`,
+  `is_historical` and `link_base` index the config once instead of comparing
+  paths on every call. A scheme's set of resolvable codes is kept until its
+  directory changes. The lint's reference report reuses the corpus scan the
+  report render already made, as `reports.reference_status` already did.
+
+### Fixed
+
+- The generate action's pull-request shape no longer lints a newer push's unrepaired commits. The action rebases its repair commit onto the branch before pushing, so a run that a newer push overtook pulled that push's commits into its tree, and the lint in the same job read their bare codes and failed. That run's red was stale, since the newer run repairs them, but it read as a failure. The action now repairs again when the rebase brought in commits, and pushes that repair with its own.
+
+### Changed
+
+- The template workflow `luria init` scaffolds, and this repository's own CI, cancel a pull request's run when a newer push overtakes it. The newer run repeats the older run's work, so the older run was wasted, and before the fix above it also went red. Runs outside a pull request each get a concurrency group of their own, so nothing on the default branch is cancelled or queued.
+
+### Added
+
+- A pattern declared `report: true` is a warning class named after the pattern. Each match is a row naming its first node's document; `lint.fail_on`, `lint.baseline` and `lint.mute` take the class like a built-in one, and a `pattern-ok: <name>` directive in that document acknowledges its rows. A reported pattern may not take a built-in class's name. [ADR-131](record/decisions.d/ADR-131.md).
+- A top-level `reliance:` list names the reference fields that carry dependence. When set, the pending-documents table (console, `luria reports` and the committed report) gains a column of each undecided document's transitive dependents and ranks by it, age breaking ties. Unset, the report is unchanged.
+- `load_bearing: N` adds the `load-bearing` warning class: every undecided document with at least N transitive dependents.
+- `unbounded-acknowledgements`, with `reliance` set: an `inactive-ok` directive that excuses a retired document its own document depends on through a reliance field, and carries no `until <date>`.
+
+### Documentation
+
+- `docs/directives.md` lists `pattern-ok:`. The configuration reference describes `report`, `reliance` and `load_bearing`, and quotes a `match:` that holds a property map, since `: ` is not allowed in a plain YAML scalar.
+
+## 2026-10-19
+
+### Added
+
+- `views`: a Jinja template rendered over the record into any file in the
+  repository, a root `CLAUDE.md` included ([ADR-130](record/decisions.d/ADR-130.md)). `luria index`
+  renders each view with the others, and `--check` reports a stale one.
+  A template reads the record through `doc(code)`, `docs(scheme, **where)`,
+  `vocabulary(name)`, `schemes()` and `journals()`. A document's
+  attributes are its scheme's fields, read as the scheme's contract reads
+  them: any frontmatter field, a vocabulary default, a reference as the
+  documents it names. A document also has `code`, `body` and
+  `part(heading)`. `docs(scheme, in_force=True)` keeps the documents whose
+  status is the scheme's own `active` word.
+  Templates write codes bare: the output is linked by the same fixer
+  `luria link --fix` uses, in the output's own frame, and transcluded
+  text is rebased from its source's frame. Templates compose with Jinja's
+  `include`, `import` and `extends`, resolved from the project root. The
+  environment is sandboxed and strict, so an unknown code, field or part
+  is an error naming the template's line, and `luria lint` renders every
+  view so a broken template fails its own branch.
+- `match(pattern)` in a view: every match of a path pattern as a row
+  mapping each named node to its document, as in
+  `{% for r in match("(c:CLAIM)<-[:concludes]-(g:ARG)") %}`. The pattern
+  is one `luria.yaml` declares, by name, or one written inline in the same
+  syntax and checked against the schemes the same way.
+- `retired-transclusions`, a lint warning: a template line that
+  transcludes a document whose status is its scheme's `retires_on` (its
+  body, a part or its summary), named with its successor. Acknowledge it
+  in the template, with `{# inactive-ok: CODE — why #}` on the line or the
+  line above. `lint.fail_on` can promote it.
+- `luria site` shows "Rendered into" on each document a view reads.
+- A view can be pinned, so its output stops moving once it is published.
+  `pin: true` registers the pin. `luria views --pin NAME` renders the view
+  and endorses what it read into `views.lock.json`. After that, `luria
+  index` leaves the output alone, and the `view-drift` lint warning names
+  each document whose quoted values have changed since. Only what the view
+  read is compared, so an edit to a part it does not quote is not drift.
+  `luria views` lists every view and whether its pin holds.
+- `jinja2` is a new dependency.
+
+### Fixed
+
+- A view's output is a generated file. Before this, the citation scan
+  reported a retired code in a rendered view at a line nobody could
+  annotate.
+
+### Added
+
+- More of the configuration reaches a view template: each scheme's
+  `render` kind on `schemes()`, `chains()` and `views()` with their
+  outputs, and `paths()` for the status reports, the record description
+  and the configuration reference. This repository's `CLAUDE.md` uses
+  them to derive its "never edit a generated file" list in the template.
+  A test holds that every file `luria index` writes falls under a path
+  the bootloader names.
+
+### Documentation
+
+- This repository's `CLAUDE.md` is now a view ([ADR-130](record/decisions.d/ADR-130.md)), rendered by
+  `luria index` from `record/views.d/CLAUDE.md.j2`. The hand-written map
+  stays prose in the template. A new "Principles in force" section lists
+  the active design principles, derived from the record. Edit the
+  template, never `CLAUDE.md`.
+
+### Added
+
+- **Path patterns** (`patterns:`): a named relation between documents that
+  no single field holds, in Cypher's pattern syntax. For example,
+  `(b:CLAIM)<-[:concludes]-(i:INF)<-[:premise_of]-(a:CLAIM)` relates a
+  claim to the claims it follows from, through the inference that
+  concludes it.
+  - Node labels are schemes and edge types are reference fields. A hop
+    holds when the relation does, read from either side.
+  - The subset: one label per node, `|` between fields, variable length
+    (`*`, `*2..`, `*..3`), property maps such as `{status: 'Active'}`, and
+    `WHERE NOT` followed by a fixed path. `MATCH`, `RETURN`,
+    `OPTIONAL MATCH`, undirected and named edges, shortest paths and writes
+    are refused at load, by name.
+  - Labels, hops and properties are checked against the schemes when
+    `luria.yaml` loads.
+- A chain's `relation` or `sibling` may name a pattern in place of a field.
+  - The step reads like a field: the first node nests under the last.
+  - Its page names the document each step went *through*.
+  - A chain `invariant` covers pattern steps.
+- `examples/argument-map`: claims, inferences and objections, with one
+  chain over every step and one that drops steps an objection challenges.
+- `luria facts` prints `pattern(P)` for each declared pattern.
+
+### Changed
+
+- `lark` is a new dependency; luria parses patterns with its own grammar
+  for the subset.
+
+### Fixed
+
+- A chain page names a step's other parents by the relation that holds
+  them. It said "also extends" whatever the chain walked, so a chain over
+  `objects_to` or `supersedes` asserted a relation nobody declared. The
+  word is the relation's `label` when one is declared, else its field name,
+  with one clause per relation when several hold the extra parents. A
+  record that labels its relations will see the label: a lineage over
+  `extends` labelled "Carries further" now reads "also carries further".
+
+## 2026-10-12
+
+### Changed
+
+- **Breaking:** configuration is the only source of relation semantics.
+  No relation is supplied by the code:
+  - The successor is an ordinary reference a scheme declares, and
+    `successor`, `retires_on` and the new `influence` are roles that point
+    at declarations. They are unset unless set, and config load refuses
+    one naming an undeclared reference or a status word the vocabulary
+    lacks.
+  - `influenced_by` is read as a relation only where a scheme declares
+    it. The index renders "shaped by" from the reference the `influence`
+    role names.
+  - Run `luria upgrade explicit-relations` once. It writes down what
+    older versions supplied, using the narrowest targets the record's
+    own values support, and refuses rather than guesses.
+- A reference may name declared remotes as targets (`scheme: [LIT, ARXIV]`).
+  A remote code in such a field passes as a citation the remote machinery
+  verifies.
+- `luria new` no longer has an `--influenced_by` flag of its own; a
+  declared reference is a flag like any declared field. Its fallback
+  document puts the placeholder value on the scheme's axis, or nowhere.
+- The site page reads an `influenced_by` backlink as `Cited as
+  “influenced by” by`, like any declared reference.
+
+### Fixed
+
+- `statuses.set_status` replaced only a literal `superseded_by:` block,
+  so a scheme with a renamed successor field got a duplicate key. It reads
+  the scheme's `successor` role now. `luria migrate`'s tombstone and the
+  status repair use the scheme's `retires_on` word instead of a literal
+  `Superseded`.
+- The unique-field finding no longer tells a scheme with no `successor`
+  role to name the survivor in an empty field.
+
+### Fixed
+
+- A document rewritten inside one process is read again even when the
+  rewrite keeps its size and the clock is too coarse to move its mtime.
+  Every write luria makes now goes through `luria/writes.py`, which drops
+  what the parse, listing and number caches hold for that path. Writing a
+  scheme document also bumps a generation that the facts, every solve
+  over them, and the reference scan are keyed on. Before, a fixer that
+  wrote and then read back in the same run (`luria link --fix`, `repair`,
+  `migrate`) could read the old document.
+- luria runs again where git is not installed, as 0.36.0 did. The logic
+  core's HEAD baseline treats a missing git as no repository instead of
+  crashing.
+
+### Added
+
+- CI builds the wheel, installs it into a clean environment and runs
+  `tools/wheel_smoke.py`. The smoke test checks that every
+  `luria/logic/*.lp` ships and loads, and that the installed CLI lints an
+  example with git and without.
+
+### Changed
+
+- `LURIA_TIMINGS` lines give the CPU time of the thread that ran each
+  phase beside its wall-clock time, so waiting for the interpreter under
+  the render pool reads as waiting rather than as cost.
+- The logic core's fixed cost per command is smaller. Rule files are read
+  once per process, a config load runs two consistency solves instead of
+  three, and whether HEAD has moved is read from `stat`s of the git
+  directory instead of a `git rev-parse` per read of the facts.
+
+### Changed
+
+- Which acknowledgement answers for which citation is decided by
+  `luria/logic/acknowledgements.lp`: an `unresolved-ok` for a code naming
+  nothing, an `inactive-ok` for a retired document, otherwise a
+  `mention-ok`. So is which annotations no longer apply, and what a
+  malformed one leaves unacknowledged. The reference-status report and
+  its lint rows are unchanged. Finding citations in prose stays in Python.
+
+### Added
+
+- `LURIA_TIMINGS=1` prints how long each phase of a run took to stderr:
+  the facts read, each logic program solved, and the command as a whole.
+- `tools/parity.py` prints each step's wall-clock time for both builds and
+  their ratio; `tools/config_parity.py` checks that a candidate build refuses
+  a broken `luria.yaml` exactly as the baseline does.
+
+### Changed
+
+- The cross-scheme checks run when `luria.yaml` loads are decided by
+  `luria/logic/consistency.lp`, through `luria/consistency.py`. They cover a
+  reference naming an undeclared scheme, a converse that is missing, points
+  elsewhere, is not mutual or is single-valued, an invariant one end cannot
+  hold, and a chain over a missing scheme, field, facet, output or
+  invariant, or over a relation that leaves its scheme. Every refusal is
+  worded as before and the first is the same one.
+- The logic core builds only the fact families its programs read, each
+  program naming them in a `% facts:` line, and builds them once however
+  many threads ask. `holds` is emitted only for fields an invariant names.
+  The HEAD baseline the converse fixer reads comes through one
+  `git cat-file --batch` rather than a process per file. On the anthology
+  this took `luria index`, `luria reports` and `luria lint` from slower
+  than 0.36.0 to faster.
+
+### Fixed
+
+- A symmetric relation that crosses schemes is read on both of its sides,
+  so `luria link --fix` no longer appends a duplicate edge on every run
+  ([#358](https://github.com/dmarx/luria/issues/358)). The converse decisions are now made by clingo rules, which keep
+  a pair's two sides apart by side rather than by field name.
+
+### Changed
+
+- What `luria link --fix` writes, removes or refuses to touch for a
+  declared converse pair is decided by `luria/logic/converse.lp`. Its
+  findings and edits are otherwise unchanged; the Python that decided them
+  is gone.
+- `luria facts` also prints `head_value(S, F, C, X)`: what each document
+  declared at HEAD in a converse-paired field, the baseline the fixer
+  reads change against.
+
+### Changed
+
+- The invariant check (unbound relations and unbound lines) is decided by
+  clingo rules, `luria/logic/invariants.lp`, over `luria/logic/relations.lp`,
+  which reads each declared relation from both sides. Findings, their order
+  and their wording are unchanged; the Python walks they replace are gone.
+- `luria facts` also prints `holds(C, F, V)`: each frontmatter value as the
+  set member the invariant check compares (stripped, a derived alias read as
+  the code it names).
+- The facts and each program's answer are read once per run while the
+  documents are unchanged, rather than once per question.
+
+### Added
+
+- `luria facts` prints the record as clingo facts: the schema (`scheme`,
+  `ref`, `ref_target`, `ref_converse`, chains), every document (`doc`,
+  `status`, `value`), the codes each reference holds (`ref_value`) and the
+  typed graph (`edge`). Its output is a program clingo reads as it stands,
+  so the record can be queried with rules of your own. It is the first step
+  of moving luria's graph decisions to a logic core (ADR on a logic core in
+  clingo).
+- `clingo` is a dependency.
+
+### Changed
+
+- `luria export` builds its `fields` table from the same rows as the facts,
+  so the two cannot describe a document differently.
+
+### Added
+
+- A reference may name several schemes: `scheme: [LIT, CASE]` accepts a code
+  from any scheme listed, and a finding names the whole union ("is not a LIT
+  or CASE code"). A single string still means one scheme, so existing
+  configs are unchanged. A converse is a field of the same name on every
+  scheme listed; `luria link --fix` completes each one. A chain walks the
+  relation only when the chain's own scheme is its sole target ([#160](https://github.com/dmarx/luria/issues/160)).
+
+### Changed
+
+- `examples/constitution` lets `overrides` name another boundary as well as
+  a practice.
+
+### Removed
+
+- `relations.converse_scheme_of`, which had no callers and could not answer
+  for a field naming several schemes.
+
+### Documentation
+
+- `docs/project-memory.md` describes multi-scheme references under typed
+  relations. The constitution example's README now names its config file
+  correctly (`luria.yaml`, not `luria.toml`).
+
+## 2026-10-05
+
+### Fixed
+
+- `luria concretize` no longer writes a second `number:` key when a temporary document already carries a hand-written one such as `number: tmpabcde`. The writer replaced only an empty or numeric value, so it inserted `number: N` above the stale line, and the duplicate key then failed the lint on the trunk. `luria repair` populating a numbered document had the same gap ([#355](https://github.com/dmarx/luria/issues/355)).
+
+### Added
+
+- The lint now reports a `number:` on a temporary document as a violation. The number is assigned at merge ([ADR-049](record/decisions.d/ADR-049.md)), so the field is always wrong there, and the lint catches it on the branch instead of on the trunk after concretize. `luria repair` removes the line ([#355](https://github.com/dmarx/luria/issues/355)).
+
+### Fixed
+
+- `source-mismatch` no longer fires when the recorded and upstream titles differ only in spelling: TeX math and symbol commands (`$O(n^2)$`, `$\mu$P`), TeX or Unicode accents, Unicode superscripts, or Greek letters against their names. A nickname or a trimmed subtitle is still a mismatch ([#340](https://github.com/dmarx/luria/issues/340)).
+- A `source-ok:` that only excused such a spelling difference is now reported as excusing nothing, and can be removed ([#340](https://github.com/dmarx/luria/issues/340)).
+
+### Fixed
+
+- `luria new` refuses a flag the kind would ignore (`luria new changelog --title`, `luria new adr --name`) and names the flags it does take, instead of dropping it silently ([#330](https://github.com/dmarx/luria/issues/330)).
+
+### Fixed
+
+- The duplicate-frontmatter-key check now asks the YAML parser instead of scanning lines. It reports a key repeated in another spelling (`"title":` after `title:`) or inside a nested mapping, and names the line ([#240](https://github.com/dmarx/luria/issues/240)).
+- Journal entries (devlog, changelog) get the frontmatter shape check scheme documents already had: HTML comments and duplicate keys ([#240](https://github.com/dmarx/luria/issues/240)).
+
+### Added
+
+- `forbidden_when` on a field, the mirror of `required_when`. It takes the same one-field condition, and a document carrying the field while the condition holds is a violation. Contradictory declarations are refused at load: always required, a value in both lists, or a field with a `default` ([#191](https://github.com/dmarx/luria/issues/191), [ADR-125](record/decisions.d/ADR-125.md)).
+
+### Changed
+
+- The built-in `superseded_by` is now forbidden while `status` is the scheme's `active` word. An in-force document that names its replacement fails `luria lint` in every record, with no config ([#191](https://github.com/dmarx/luria/issues/191)).
+
+### Fixed
+
+- **`luria new --help` shows help** ([#328](https://github.com/dmarx/luria/issues/328)). It lists the kinds this record
+  scaffolds — read from `luria.yaml`, lower-cased (`luria new rfc`) — and
+  the flags each one takes; `luria new KIND --help` shows one. The
+  declared-field catch-all had been taking `--help` as a field named
+  `help` and refusing it. The refusal for an unknown flag no longer lists
+  a scheme's declared `status` or `tags` twice.
+
+### Fixed
+
+- **A fresh record lints with no findings** ([#331](https://github.com/dmarx/luria/issues/331)). `luria init` plans
+  `CLAUDE.md` from the config, so a record with no principles scheme is no
+  longer sent to a `docs/design-principles.md` it will never generate; it
+  writes each fragment directory's target (`CHANGELOG.md`) with its insert
+  marker, so the first `luria collect` works; and `spent-upgrades` is
+  reported only in the record that ships the upgrade code, the one place
+  its remedy can be taken.
+- `luria collect` names a missing target and what writes it, and a target
+  with no insert marker, instead of raising `FileNotFoundError` or a bare
+  `ValueError`.
+
+### Added
+
+- **Promote a vocabulary to a scheme** ([ADR-124](record/decisions.d/ADR-124.md)). A new
+  `promote_vocabulary` migration operation files one document per value
+  (its old spelling kept as a unique `slug:`), turns every field that drew
+  from the vocabulary into a reference, and rewrites the documents' values
+  to codes. What a reference cannot carry (`default`, `groups`, a
+  derivation, an `alert`) is refused rather than dropped, as is a status
+  vocabulary.
+- **A reference field accepts a derived alias** ([ADR-088](record/decisions.d/ADR-088.md)). `area:
+  AREA-runtime` is the same reference as `area: AREA-001` for the lint, the
+  views, chains, invariants and `luria relate`; `luria link --fix` leaves it
+  as written and writes a missing converse in that spelling. A promoted
+  scheme derives its alias from each value's old spelling, so documents keep
+  reading `AREA-runtime` instead of an opaque number.
+- **References can be grouped like vocabulary fields.** `group: true` on a
+  reference, or naming it as a scheme's `axis`, gives each target document
+  a page listing the documents that cite it, titled and described by the
+  target. Promotion keeps the field grouped, so its views survive.
+
+### Fixed
+
+- `luria new migration` scaffolds a YAML spec. It still wrote TOML after the
+  config moved to YAML, which `luria migrate` read as a single string.
+
+### Documentation
+
+- A how-to for promotion; `concepts/vocabularies.md` and `modeling.md`
+  explain when a vocabulary is really a scheme. `modeling.md` no longer
+  points at a `statuses.yaml`.
+
+### Documentation
+
+- **Relations stated in prose, and relations that must be explained, are
+  documented where a reader looks for them.** The concepts page on
+  relations gains a section on holding a relation twice, as frontmatter
+  and as prose, and on why an unexplained relation is a question about the
+  relation as well as the prose. The relations how-to says what to write
+  when explaining a relation, and what to do when reading turns up nothing
+  to write. `luria link` in the CLI reference describes its third job,
+  pushing a `ref::` statement up into frontmatter. The lint's warning list
+  no longer says the sites are only in the reports, since [#335](https://github.com/dmarx/luria/issues/335) prints them.
+  `explain:` gets prose in the configuration reference, and `cited` is now
+  the spelling the docs lead with.
+
+### Changed
+
+- **`explain:` no longer counts a reference entry as an explanation.** A
+  citation inside a bibliography line (`Kingma et al. (2014), LIT-001 —
+  ARXIV-1412.6980.`) names a work and says nothing about it. At either
+  strength, a code cited only there is now `unexplained-relations`, and the
+  row gives the entry's line. Under `stated`, the fixer no longer writes a
+  statement after one. An entry followed by a sentence about the work still
+  counts. Records that open each document with a reference line will see new
+  findings: on the anthology, 590 of 1427 explained relations
+  ([ADR-123](record/decisions.d/ADR-123.md)).
+
+### Added
+
+- **`luria/bibliography.py`, a standalone reference-entry detector.** It
+  judges each paragraph or list item by shape, never by heading: an
+  author/year lead or a classic author list, identifiers, title and venue,
+  and how much lower-case prose is left over. `regions(body)` returns the
+  spans of the entries.
+
+### Changed
+
+- `explain:` on a reference field takes a strength. `explain: true` (or `cited`) now asks only that the body cite each code the field holds, and takes the citation as serving the relation, so the only finding is `unexplained-relations` for a code the prose never mentions. `explain: stated` is the stricter form that shipped as `explain: true`: each citation also needs a `ref::` statement (`unannotated-relations`, which the fixer writes). Any other value is refused at config load.
+
+### Fixed
+
+- **`luria lint` no longer crashes on a DOI cited by its code.** 0.33.0's
+  relation survey split a `-` tail off every code before it asked whether
+  the code was local, and a DOI composes with `:`
+  (`[DOI:10.1109/72.238311](https://doi.org/...)`), so any record citing
+  one that way died with an `IndexError`, with nothing opted in. The
+  anthology is such a record. A remote code is now read as it is.
+
+### Documentation
+
+- `concepts.md` shows status meanings declared as a vocabulary in
+  `luria.yaml`, not in a `statuses.yaml`, and scopes "answered where it is
+  raised" to warnings that have an acknowledgement directive.
+- `how-to/relations.md` no longer redeclares the built-in `superseded_by`;
+  `required_when` is shown on a field of your own.
+- `concepts/record-model.md` is folded into `concepts.md` and
+  `concepts/governance.md`.
+- `contributing/documentation.md` states the citation rule in its general
+  form: make mutable premises explicit dependencies.
+- Proposed design principle: *Make mutable premises explicit dependencies*.
+
+### Changed
+
+- **`luria lint` names where a status finding is, not only how many.** The
+  `retired-citations`, `unresolved-codes` and `foreign-temp-codes` rows used
+  to give a per-code count and point at `luria reports` for the sites. That
+  meant a second command, and a generated file to read, before anything
+  could be fixed. Each row now lists every unacknowledged citing site as
+  `path:line` beneath it. The sites are continuation lines of their row, so
+  `baseline` and `fail_on`, which count rows, count exactly what they did
+  before. `luria reports` is unchanged.
+
+### Added
+
+- Relations stated in prose ([#333](https://github.com/dmarx/luria/issues/333)). A comment directive in the `ref::` namespace, named by a reference field, `<!-- ref::extends: LIT-007 -->`, states that this document holds that relation. A misspelt field is reported. It uses the same grammar as every acknowledgement, so line, `-block` and `-file` scope, `— reason` and `until <date>` all apply. Any reference works, declared or built in. `[[extends::LIT-7]]` is shorthand that `luria link --fix` expands into the link plus the statement. A stated relation missing from frontmatter is the new `unrecorded-relations` warning, and the fixer writes it.
+- `explain: true` on a reference field asks for each code the field holds to be explained in the body, either by a citation within a statement's scope or by the statement's `— reason`. `unannotated-relations` (the fixer writes the statement after an existing citation) and `unexplained-relations` (a report) cover the two ways that can fail.
+- `bad-annotations` reports a statement the record cannot hold: a field the document does not hold, an argument that is not a code, a code naming no local document, a code in the wrong scheme, or a contradiction of a single-valued field.
+
+### Changed
+
+- Directive names may open with a `namespace::` and contain `_`, so a statement can be named `ref::extended_by`. A reference field whose name ends in `-block` or `-file` is now refused at config load, since it would read as a scope suffix.
+
+### Fixed
+
+- A markdown link with a title (`[X](path "title")`) was invisible to the link-target check, the remote hand-link check, view-citation retargeting and the site's frontmatter link rewriting. All four now read it.
+
+### Documentation
+
+- The relations how-to gains a section on stating a relation where you explain it, and the directive vocabulary lists relation statements.
+
 ## 2026-09-28
 
 ### Documentation
@@ -739,7 +2418,7 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 - **Four deliberately-acknowledged citations had silently stopped being
   acknowledged.** `luria/doc_refs.py` carried one `unresolved-ok-file:`
-  naming four illustrative codes — ADR-919, ADR-157, [DP-017](record/principles.d/DP-017.md), [DP-018](record/principles.d/DP-018.md). When a
+  naming four illustrative codes — ADR-919, [ADR-157](record/decisions.d/ADR-157.md), [DP-017](record/principles.d/DP-017.md), [DP-018](record/principles.d/DP-018.md). When a
   principle was later written at [DP-017](record/principles.d/DP-017.md) that code began resolving, which gave
   the annotation a `problem`, and `ref_status.scan` only excuses a citation
   with an annotation that has none:
@@ -747,7 +2426,7 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
       usable = [a for a in anns if not a.problem]
 
   So the whole directive went unusable, and ADR-919 at three sites and
-  ADR-157 at one stopped being excused along with it. The reference-status
+  [ADR-157](record/decisions.d/ADR-157.md) at one stopped being excused along with it. The reference-status
   report listed them as unaccounted for; nothing was wrong with them.
 
   Dropping the one stale code from the list restores the other three. This is

@@ -20,6 +20,7 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 
+from _config import merged
 from luria import directives
 
 TODAY = dt.date(2026, 9, 12)
@@ -163,10 +164,10 @@ def test_the_report_names_the_file_the_directive_and_the_date(tmp_path, monkeypa
     from luria import config, lint
     (tmp_path / "record" / "decisions.d").mkdir(parents=True)
     (tmp_path / "docs").mkdir()
-    (tmp_path / "luria.yaml").write_text("""
+    (tmp_path / "luria.yaml").write_text(merged("""
                                          {}
-                                         """)
-    (tmp_path / "docs" / "guide.md").write_text(
+                                         """))
+    (tmp_path / "CONTRIBUTING.md").write_text(
         "<!-- inactive-ok: ADR-012 until 2026-01-01 — circle back after the release -->\n"
         "as ADR-012 says\n")
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
@@ -175,7 +176,7 @@ def test_the_report_names_the_file_the_directive_and_the_date(tmp_path, monkeypa
     found = lint.expired_directives(as_of=TODAY)
     assert len(found) == 1, found
     line = found[0]
-    assert "docs/guide.md" in line
+    assert "CONTRIBUTING.md" in line
     assert "inactive-ok" in line
     assert "2026-01-01" in line
     # The author's own words are the most useful thing in the report: they say
@@ -186,10 +187,10 @@ def test_the_report_names_the_file_the_directive_and_the_date(tmp_path, monkeypa
 def test_a_live_directive_is_not_reported(tmp_path, monkeypatch):
     from luria import config, lint
     (tmp_path / "docs").mkdir(parents=True)
-    (tmp_path / "luria.yaml").write_text("""
+    (tmp_path / "luria.yaml").write_text(merged("""
                                          {}
-                                         """)
-    (tmp_path / "docs" / "guide.md").write_text(
+                                         """))
+    (tmp_path / "CONTRIBUTING.md").write_text(
         "<!-- inactive-ok: ADR-012 until 2026-10-01 — soon -->\nas ADR-012 says\n")
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()

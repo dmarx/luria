@@ -12,6 +12,7 @@ says where it came from, and the destructive step needs a declaration.
 
 from __future__ import annotations
 
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -77,28 +78,43 @@ def test_an_empty_inherited_directory_is_still_quiet(tmp_path, monkeypatch,
     assert "No fragments to collect" in capsys.readouterr().out
 
 
-def _section(page: str, heading: str) -> str:
-    return page.split(f"## {heading}")[1].split("\n## ")[0]
+def test_the_lines_the_refusal_names_collect_as_the_default_would(
+        tmp_path, monkeypatch):
+    root = record(tmp_path, monkeypatch, JOURNAL_ONLY)
+    default = config.current().fragments["record/changelog.d"]
+    with pytest.raises(SystemExit) as stop:
+        collect.run()
+    lines = str(stop.value).split("declare it:\n")[1]
+    (root / "luria.yaml").write_text(JOURNAL_ONLY + textwrap.dedent(lines))
+    config.reset()
+    assert config.current().fragments["record/changelog.d"] == default
 
 
-def test_the_record_page_labels_an_inherited_fragment_directory(
+def _first_cells(rows: list[list[str]]) -> str:
+    return " ".join(row[0] for row in rows)
+
+
+DEFAULT = "luria's default"
+
+
+def test_the_description_marks_an_inherited_fragment_directory(
         tmp_path, monkeypatch):
     record(tmp_path, monkeypatch, JOURNAL_ONLY)
-    section = _section(record_doc.render(), "Fragment directories")
-    assert "record/changelog.d" in section
-    assert "shipped default" in section and "luria.yaml" in section
+    said = _first_cells(record_doc.fragments_rows(config.current()))
+    assert "record/changelog.d" in said
+    assert DEFAULT in said and "luria.yaml" in said
 
 
-def test_the_record_page_labels_inherited_schemes_and_journals(
+def test_the_description_marks_inherited_schemes_and_journals(
         tmp_path, monkeypatch):
     record(tmp_path, monkeypatch, DECLARED.replace(JOURNAL_ONLY, ""))
-    page = record_doc.render()
-    assert "shipped default" in _section(page, "Referable documents")
-    assert "shipped default" in _section(page, "Journals")
+    cfg = config.current()
+    assert DEFAULT in _first_cells(record_doc.schemes_rows(cfg))
+    assert DEFAULT in _first_cells(record_doc.journals_rows(cfg))
 
 
-def test_a_declared_family_is_not_labelled(tmp_path, monkeypatch):
+def test_a_declared_family_is_not_marked(tmp_path, monkeypatch):
     record(tmp_path, monkeypatch, DECLARED)
-    page = record_doc.render()
-    assert "shipped default" not in _section(page, "Fragment directories")
-    assert "shipped default" not in _section(page, "Journals")
+    cfg = config.current()
+    assert DEFAULT not in _first_cells(record_doc.fragments_rows(cfg))
+    assert DEFAULT not in _first_cells(record_doc.journals_rows(cfg))

@@ -21,8 +21,10 @@ unresolvable code is refused rather than written, because a relation nobody
 can follow is exactly the finding the lint exists to raise.
 
 The edit is `field_edit`'s: one line, the form's comments untouched. A
-declared converse stays `luria repair`'s to complete, as it is for every
-other one-sided relation; the command says so when it applies.
+declared converse is never written here. On a directed pair the derived
+side is computed, and a relation written into it is `luria repair`'s to
+move; on a pair declaring no direction the other side is `luria link
+--fix`'s to complete. The command says which when it applies.
 """
 
 from __future__ import annotations
@@ -33,14 +35,11 @@ from pathlib import Path
 
 from .adr_index import parse_frontmatter
 from .config import current
-from .contract import ANY_SCHEME, Field, for_scheme, is_remote, local_scheme
+from .contract import (Field, for_scheme, is_remote, local_scheme, names_remote,
+                       spelled, target_of)
 from .field_edit import add_to_field
 from .referents import path_of
-
-# Standard frontmatter every scheme reads as a relation without declaring
-# it (edges.py): a list of the documents this one follows from.
-INFLUENCED_BY = "influenced_by"
-
+from . import writes
 
 @dataclass(frozen=True)
 class Related:
@@ -57,13 +56,10 @@ class Related:
 
 def relatable_fields(scheme) -> dict[str, Field]:
     """The fields of this scheme a relation can be written into: every
-    contract field that names a document, plus `influenced_by`, which the
-    index and the typed-edge module read on every scheme without a
-    declaration."""
-    fields = {f.name: f for f in for_scheme(scheme).fields if f.reference is not None}
-    fields.setdefault(INFLUENCED_BY, Field(INFLUENCED_BY, required=False,
-                                           reference=ANY_SCHEME, many=True))
-    return fields
+    contract field that names a document — which is to say every reference
+    `luria.yaml` declares on it, and nothing else."""
+    return {f.name: f for f in for_scheme(scheme).fields
+            if f.reference is not None}
 
 
 def _resolved(spelling: str) -> str:
@@ -81,13 +77,12 @@ def _scheme_of(code: str):
 def _check_target(field: Field, target: str, where: str) -> None:
     """A target the record can follow, or an exit that says why not."""
     if is_remote(target):
-        if field.reference == ANY_SCHEME:
+        if names_remote(field, target):
             return  # a citation the remote machinery verifies (ADR-016)
-        sys.exit(f"{where}: {field.name} names a {field.reference} document, "
+        sys.exit(f"{where}: {field.name} names a {spelled(field)} document, "
                  f"and {target} is a remote code")
-    if field.reference != ANY_SCHEME and \
-            not _resolved(target).startswith(f"{field.reference}-"):
-        sys.exit(f"{where}: {field.name} names a {field.reference} document, "
+    if target_of(field, _resolved(target)) is None:
+        sys.exit(f"{where}: {field.name} names a {spelled(field)} document, "
                  f"not {target}")
     if _scheme_of(target) is None or path_of(_resolved(target)) is None:
         sys.exit(f"{where}: {target} resolves to no document in this record")
@@ -122,14 +117,30 @@ def relate(source: str, field: str, target: str) -> Related:
     meta, _ = parse_frontmatter(text)
     held = _listed(meta.get(field))
     notes = []
-    if field == scheme.successor and str(meta.get("status", "")).strip() != scheme.retires_on:
-        notes.append(f"status is {str(meta.get('status', '')).strip()!r}, and "
-                     f"{field} is what a {scheme.retires_on} document names — "
-                     f"set the status, or the lint will ask")
-    converse = next((r.converse for r in scheme.references
-                     if r.field == field and getattr(r, "converse", "")), "")
-    if converse and converse != field:
-        notes.append(f"`luria repair` writes the converse ({converse}) on {target}")
+    from .config import spelled
+    from .statuses import retiring
+    words = retiring(scheme)
+    status = str(meta.get("status", "")).strip()
+    if field == scheme.successor and words and status not in words:
+        notes.append(f"status is {status!r}, and {field} is what a "
+                     f"{spelled(words)} document names — set the status, "
+                     f"or the lint will ask")
+    from .relations import direction
+    ref = next((r for r in scheme.references
+                if r.field == field and getattr(r, "converse", "")), None)
+    stored = direction(scheme.prefix, field) if ref is not None else ""
+    if stored == "derived":
+        notes.append(f"{field} is the derived side: `luria repair` moves it "
+                     f"to {ref.converse} on {target}")
+    elif stored == "primary":
+        notes.append(f"{ref.converse} on {target} is derived from this, "
+                     f"never stored")
+    elif stored == "complete":
+        notes.append(f"`luria link --fix` writes the converse "
+                     f"({ref.converse}) on {target}")
+    elif stored in ("symmetric", "undirected"):
+        notes.append(f"{ref.converse} on {target} is read from this, "
+                     f"never stored")
 
     # A second spelling of a target already held is the same relation. The
     # spelling written is the one given: a readable alias stays readable.
@@ -143,7 +154,7 @@ def relate(source: str, field: str, target: str) -> Related:
     else:
         from .new import _sub_line
         text = _sub_line(text, field, target)
-    path.write_text(text, encoding="utf-8")
+    writes.write_text(path, text)
     return Related(path, field, target, "added", tuple(notes))
 
 

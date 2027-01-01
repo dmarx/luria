@@ -37,11 +37,12 @@ from __future__ import annotations
 import re
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 from .adr_index import parse_frontmatter, read_document
-from .config import Config, current
+from .config import PREFIX, Config, current
 
-CODE_RE = re.compile(r"^([A-Za-z]{2,10})[- ]0*(\d{1,4})$")
+CODE_RE = re.compile(rf"^({PREFIX})[- ]0*(\d{{1,4}})$")
 
 # An alias tail is anything a template can render: words, digits, hyphens.
 # Deliberately loose, because precision comes from the map rather than from
@@ -49,7 +50,7 @@ CODE_RE = re.compile(r"^([A-Za-z]{2,10})[- ]0*(\d{1,4})$")
 # `legacy_spellings` already names the rule: a string that resolves to no
 # document is not a reference. So this decides what to *look up*, never what
 # to accept.
-ALIAS_RE = re.compile(r"^([A-Za-z]{2,10})-([A-Za-z0-9][A-Za-z0-9.-]{0,80})$")
+ALIAS_RE = re.compile(rf"^({PREFIX})-([A-Za-z0-9][A-Za-z0-9.-]{{0,80}})$")
 
 FORMERLY, ALSO_KNOWN_AS = "fka", "aka"
 
@@ -162,6 +163,20 @@ def reset() -> None:
 def split(code: str) -> tuple[str, int]:
     prefix, number = code.rsplit("-", 1)
     return prefix, int(number)
+
+
+def changed_since_commit() -> set[Path] | None:
+    """The files whose text differs from the last commit's, staged or not, as
+    absolute paths; None when git cannot say. A document not among them has the
+    committed text, so it renders the committed alias and `previous` has
+    nothing to tell: one `git diff` stands in for a `git show` per document."""
+    cfg = current()
+    try:
+        out = subprocess.run(["git", "diff", "--name-only", "-z", "--relative", "HEAD"],
+                             cwd=cfg.root, capture_output=True, text=True, check=True).stdout
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    return {(cfg.root / name).resolve() for name in out.split("\0") if name}
 
 
 def previous(path, scheme, number: int) -> str | None:

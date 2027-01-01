@@ -33,14 +33,14 @@ vocabularies:
       blurb: no longer in force because something replaced it; the successor is named in the field, not in the prose
     Rejected:
       blurb: no longer in force and nothing replaced it — kept because a rejection is worth being able to point at
+# The status group the pending-decisions report selects, per scheme.
+pending: undecided
 include_records:
 - examples/*
 issue_url: https://github.com/dmarx/luria/issues/{n}
 paths:
-  docs: docs
   decisions: record/decisions.d
   design_principles: docs/design-principles.md
-  reports: docs/reports
 fragments:
   record/changelog.d:
     file: CHANGELOG.md
@@ -52,81 +52,154 @@ journals:
     granularity: month
     title: Development log
     blurb: 'The narrative that doesn''t fit a changelog entry: root-cause archaeology, failed approaches, verification details, and the traps the next person would otherwise rediscover. Generated from the entries in `record/devlog.d/` — file one with `luria new`.'
-site:
-  exclude:
-  - template/**
-  icon: assets/branding/luria-brainslug/luria_project_memory_icon.svg
-  logo: assets/branding/luria-brainslug/luria_project_memory_lockup_horizontal.svg
-  theme:
-    light:
-      light: '#f4f1e8'
-      lightgray: '#dcd5c3'
-      gray: '#8f8a7c'
-      darkgray: '#3a3630'
-      dark: '#111111'
-      secondary: '#2e5c62'
-      tertiary: '#7d9e94'
-      highlight: rgba(46, 92, 98, 0.10)
-      textHighlight: '#e8d99a88'
-    dark:
-      light: '#151412'
-      lightgray: '#33302a'
-      gray: '#7a746a'
-      darkgray: '#d8d3c6'
-      dark: '#f4f1e8'
-      secondary: '#9dbfb4'
-      tertiary: '#7d9e94'
-      highlight: rgba(157, 191, 180, 0.14)
-      textHighlight: '#a8912d66'
 code:
-  globs:
-  - luria/*.py
-  - tests/*.py
-  - .github/workflows/*.yml
-  - actions/**/*.yml
-  - template/**/*.yml
-  - template/**/*.md
-  - template/**/*.stub
-  # The example configs cite decisions too, and until now nothing rewrote
-  # them: ADR-111 landed as a live `ADR-tmp92495` in the knowledge-base
-  # example, because `concretize` rewrites the files this list names and
-  # this list did not name them. It resolved, through `formerly:`, which is
-  # why no check complained — a shipped example simply read as though it had
-  # been authored mid-branch.
-  - examples/**/*.yaml
   historical:
   - CHANGELOG.md
 schemes:
   ADR:
+    title: Decisions
+    blurb: >-
+      A decision about how the project works, with the alternatives it
+      rejected. It is superseded when the choice changes, and corrected in
+      place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
-    output: docs/decisions
-    active: Active
-    render: index
     allocate: merge
     fields:
       status:
         vocabulary: statuses
+        groups:
+          undecided:
+            tags: [Proposed, Deferred]
+            label: Undecided
+            blurb: an open question; the pending-decisions report lists these
+          retired:
+            tags: [Superseded, Rejected]
+            label: Retired
+            blurb: no longer in force — a citation of one is reported unless it also cites the successor
       tags:
         vocabulary: decision-tags
         many: true
         required: true
         closed: false
     axis: tags
+    successor: superseded_by
+    references:
+      superseded_by:
+        scheme: ADR
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
+      influenced_by:
+        scheme:
+        - ADR
+        - DP
+        many: true
+        required: false
+    influence: influenced_by
   DP:
+    title: Design principles
+    blurb: >-
+      A standing value that decisions cite by number, stated as a claim
+      someone could disagree with. Read as one page.
     cite: page
     dir: record/principles.d
-    active: Active
     render: document
     output: docs/design-principles.md
     allocate: merge
     fields:
       status:
         vocabulary: statuses
+        # What "in force" means for a principle, said here rather than
+        # known to luria: the bootloader lists these.
+        groups:
+          in_force:
+            tags: [Active]
+            label: In force
+            blurb: a principle the record stands on, listed in the bootloader
+          undecided:
+            tags: [Proposed, Deferred]
+            label: Undecided
+            blurb: an open question; the pending-decisions report lists these
+          retired:
+            tags: [Superseded, Rejected]
+            label: Retired
+            blurb: no longer in force — a citation of one is reported unless it also cites the successor
       tags:
         many: true
         required: true
         closed: false
     axis: tags
+    successor: superseded_by
+    references:
+      superseded_by:
+        scheme: DP
+        many: true
+        required: false
+        required_when:
+          status:
+          - Superseded
+        forbidden_when:
+          status:
+          - Active
+      influenced_by:
+        scheme: ADR
+        many: true
+        required: false
+    influence: influenced_by
+  SEC:
+    title: Passages
+    blurb: >-
+      A passage of prose a composed file carries, such as a section of
+      CLAUDE.md. A composite passage lists its parts in order; a derived
+      passage names the query whose result follows its body. Their text is
+      read only inside the files that compose them; the index here lists
+      them.
+    dir: record/passages.d
+    fields:
+      status:
+        vocabulary: statuses
+      configuration:
+        label: Describes
+        blurb: >-
+          The part of the configuration reference this passage's prose is
+          for: a table's class (`Scheme`), a plain table (`paths`, or `luria`
+          for the top level), or the page's `opening` or `closing`. Read by
+          `luria/config_doc.py`, which joins it to the schema's sections.
+        unique: true
+    references:
+      parts:
+        scheme: SEC
+        many: true
+        required: false
+  DOC:
+    title: Documentation
+    blurb: >-
+      A page of the project's documentation: the README, a tutorial, a
+      how-to, a concept. Each is written by mantle to the file its `path`
+      names, which is where readers have always found it; this is its
+      source.
+    dir: record/docs.d
+    fields:
+      status:
+        vocabulary: statuses
+      path:
+        required: true
+        unique: true
+        label: Published at
+        blurb: >-
+          The file mantle writes this page to, relative to the repository's
+          root (views.yaml `files.docs`).
+    # A page is retired by deleting it, not by a status: git keeps what it
+    # said (DP-017), and a removed page is a link the lint reports.
+    uniform_ok: >-
+      Documentation is current or gone; nothing cites a page for its standing.
+# No views (ADR-130): CLAUDE.md, the decision index and its pages per tag
+# and per status are mantle's, bound in views.yaml (ADR-171).
 remotes:
   SG:
     name: strata-g
@@ -146,9 +219,79 @@ remotes:
         document: docs/design-principles.md
       ADR:
         pin: true
+  MA:
+    name: mantle
+    repo: dmarx/mantle
+    ref: main
+    dir: record/decisions.d
+  NU:
+    name: nucleation
+    repo: dmarx/nucleation
+    ref: main
+    dir: record/decisions.d
   FX:
     name: fixtures
     url: https://github.com/dmarx/luria/blob/main/docs/directives.md#fixture-codes
 lint:
   fail_on:
+  - workflow-temp-codes
+roles:
+  sources:
+    sources: true
+    paths:
+    - CONTRIBUTING.md
+    checks: prose
+  code:
+    paths:
+    - luria/*.py
+    - tests/*.py
+    - .github/workflows/*.yml
+    - actions/**/*.yml
+    - template/**/*.yml
+    - template/**/*.md
+    - template/**/*.stub
+    # The example configs cite decisions too, and until now nothing rewrote
+    # them: ADR-111 landed as a live `ADR-tmp92495` in the knowledge-base
+    # example, because `concretize` rewrites the files this list names and
+    # this list did not name them. It resolved, through `formerly:`, which is
+    # why no check complained — a shipped example simply read as though it had
+    # been authored mid-branch.
+    - examples/**/*.yaml
+    # The extensions in this repository are this project's code as well, and
+    # the same gap opened again for them: concretize numbered three decisions
+    # on main and left `luria-sources` citing one by its temporary code.
+    - extensions/**/*.py
+    - extensions/**/*.md
+    # Code cites the record, so its references are checked; its links are
+    # not, since the templates' relative links resolve in the project
+    # `luria init` writes, not here (ADR-182).
+    checks: code
+  workflows:
+    paths:
+    - .github/workflows/*.y*ml
+    checks: workflow
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:ADR|DP WHERE r.status IN retired) WHERE NOT (w)-[:CITES]->(s)<-[:superseded_by]-(r)
+    report: true
+    blurb: a citation of a retired decision or principle from a file that does not also cite its successor
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors
+  workflow:
   - workflow-temp-codes

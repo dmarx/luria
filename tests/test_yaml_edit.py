@@ -136,3 +136,29 @@ def test_the_shipped_template_is_already_in_the_shape_this_emits():
     text = (Path(__file__).resolve().parents[1] / "template"
             / "luria.yaml").read_text(encoding="utf-8")
     assert yaml_edit.dump(yaml_edit.load(text)) == text
+
+
+def test_deleting_a_key_keeps_the_comment_written_under_it():
+    """A comment line after a key's value is held on that key: deleting
+    the key must not take the comment with it, since it was written about
+    what follows (nucleation's `# Numbered when filed`, under `render:`)."""
+    doc = yaml_edit.load("a:\n  dir: x\n  render: index\n"
+                         "  # About alias, not render.\n  alias: y\n")
+    yaml_edit.delete(doc["a"], "render")
+    assert yaml_edit.dump(doc) == ("a:\n  dir: x\n"
+                                   "  # About alias, not render.\n  alias: y\n")
+
+
+def test_deleting_the_first_key_keeps_the_comment_under_it():
+    doc = yaml_edit.load("a:\n  render: index\n  # About dir.\n  dir: x\n")
+    yaml_edit.delete(doc["a"], "render")
+    assert "# About dir." in yaml_edit.dump(doc) and "render" not in yaml_edit.dump(doc)
+
+
+def test_deleting_a_key_after_a_nested_mapping_keeps_its_comment():
+    doc = yaml_edit.load("a:\n  fields:\n    f: 1\n  render: index\n"
+                         "  # About alias.\n  alias: y\n")
+    yaml_edit.delete(doc["a"], "render")
+    out = yaml_edit.dump(doc)
+    assert "# About alias." in out and "render" not in out
+    assert yaml_edit.load(out) == {"a": {"fields": {"f": 1}, "alias": "y"}}

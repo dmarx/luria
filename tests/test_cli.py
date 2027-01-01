@@ -12,20 +12,23 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from luria import (ack, adr_index, cli, collect, concretize, export, init,
-                   link_refs, lint, migrate, new, relate, remotes, repair,
-                   reports, site, upgrade)
+from luria import (ack, cli, collect, concretize, export, facts,
+                   init, link_refs, lint, mcp, migrate, new, relate, release_notes,
+                   remotes, repair, upgrade, unconcretize)
 
 
 def test_every_command_is_registered():
     assert cli.COMMANDS == {
         "lint": lint.run, "link": link_refs.run, "repair": repair.run,
-        "index": adr_index.run, "ack": ack.run,
+        "ack": ack.run,
         "new": new.run, "relate": relate.run, "concretize": concretize.run,
         "migrate": migrate.run, "remotes": remotes.run,
-        "site": site.run, "export": export.run, "init": init.run, "reports": reports.run,
+        "export": export.run, "facts": facts.run,
+        "init": init.run,
         "collect": collect.run, "config": init.config_run,
-        "upgrade": upgrade.run,
+        "upgrade": upgrade.run, "mcp": mcp.run,
+        "unconcretize": unconcretize.run,
+        "release-notes": release_notes.run,
     }
 
 
@@ -42,6 +45,17 @@ def test_an_unknown_command_refuses_with_the_list():
         assert name in proc.stderr, "the refusal names what does exist"
 
 
+def test_a_retired_command_says_what_replaced_it():
+    """`luria index` writes nothing since every page is mantle's
+    (ADR-181). A CI step that still runs it fails, and says why:
+    Fire's own refusal would only list the commands that exist."""
+    proc = _luria("index", "--verify")
+    assert proc.returncode == 2
+    assert "luria index: retired" in proc.stderr
+    assert "luria lint" in proc.stderr and "views.yaml" in proc.stderr
+    assert "index" not in cli.COMMANDS
+
+
 def test_help_derives_from_the_functions():
     proc = _luria("--", "--help")
     out = proc.stdout + proc.stderr
@@ -56,13 +70,13 @@ def test_a_failing_gate_exits_nonzero(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text("""
                                          issue_url: ''
                                          """)
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    (docs / "README.md").write_text("# Docs\n")
-    (docs / "unindexed.md").write_text("# Orphan\n")
+    adrs = tmp_path / "record" / "decisions.d"
+    adrs.mkdir(parents=True)
+    (adrs / "ADR-001.md").write_text(
+        "---\nstatus: Bogus\ntitle: A decision\n---\n\n# ADR-001: A decision\n")
     proc = subprocess.run([sys.executable, "-m", "luria.cli", "lint"],
                           capture_output=True, text=True,
                           env={**__import__("os").environ,
                                "LURIA_ROOT": str(tmp_path)})
     assert proc.returncode == 1
-    assert "missing index entry" in proc.stderr
+    assert "Bogus" in proc.stderr

@@ -55,13 +55,32 @@ def add_to_field(text: str, name: str, code: str) -> str:
     return "---\n" + "".join(out) + rest
 
 
+def _code(value: str) -> str:
+    """The code an entry's text holds, without a trailing comment or quotes."""
+    return re.split(r"\s+#", value, maxsplit=1)[0].strip().strip("'\"")
+
+
+def _list_end(lines: list[str], at: int) -> int:
+    """Where the list starting at `at` ends: after its last entry. A comment
+    between two entries is inside the list; one after the last entry belongs
+    to whatever follows."""
+    end = at
+    while at < len(lines) and re.match(r"- |\s*#", lines[at]):
+        at += 1
+        if lines[at - 1].startswith("- "):
+            end = at
+    return end
+
+
 def drop_from_field(text: str, name: str, code: str) -> str:
     """Take one code out of a list-valued frontmatter field, removing the
     field itself when that was its last entry.
 
     A field left standing with nothing under it is not a relation held by
     nobody — it is invalid frontmatter, and the next reader gets a parse
-    error instead of the tidy record the deletion was meant to leave."""
+    error instead of the tidy record the deletion was meant to leave. A
+    comment inside the list stays, even when the entry under it goes: prose
+    is a person's to delete."""
     if not text.startswith("---\n"):
         return text
     end = text.index("\n---\n", 3) + 1
@@ -69,18 +88,17 @@ def drop_from_field(text: str, name: str, code: str) -> str:
     lines, out, at = head.splitlines(keepends=True), [], 0
     while at < len(lines):
         line = lines[at]
+        at += 1
         if not re.match(rf"^{re.escape(name)}\s*:", line):
             out.append(line)
-            at += 1
             continue
-        value = line.split(":", 1)[1].strip()
-        at += 1
-        kept = [value] if value else []
-        while at < len(lines) and lines[at].startswith("- "):
-            kept.append(lines[at][2:].strip())
-            at += 1
-        kept = [k for k in kept if k != code]
-        if kept:
-            out.append(f"{name}:\n")
-            out += [f"- {k}\n" for k in kept]
+        value = _code(" " + line.split(":", 1)[1])
+        stop = _list_end(lines, at)
+        kept = [entry for entry in lines[at:stop]
+                if not (entry.startswith("- ") and _code(entry[2:]) == code)]
+        at = stop
+        if (value and value != code) or any(
+                entry.startswith("- ") for entry in kept):
+            out.append(line)
+        out += kept
     return "---\n" + "".join(out) + rest

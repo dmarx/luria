@@ -18,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from _config import merged
+from _config import merged, successor
 
 from luria import annotations, config, doc_refs, link_refs, link_targets, lint
 from luria.adr_index import parse_frontmatter
@@ -79,7 +79,6 @@ def project(tmp_path, monkeypatch, extra: str = PAIRED) -> Path:
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                   """, extra))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
@@ -228,7 +227,8 @@ def test_a_stated_relation_is_written_into_this_documents_field(
     assert len(s.unrecorded) == 1 and "`ref::extends: LIT-001`" in s.unrecorded[0]
     link_refs.run(fix=True)
     assert meta(b)["extends"] == ["LIT-001"]
-    assert meta(a)["extended_by"] == ["LIT-002"]       # the converse, too
+    # Stated once (ADR-174): the converse is read, not written.
+    assert "extended_by" not in meta(a)
     assert "[LIT-1](LIT-001.md)<!-- ref::extends: LIT-001 -->" in b.read_text()
     s = annotations.survey()
     assert (s.unrecorded, s.bad) == ([], [])
@@ -240,7 +240,8 @@ def test_the_converse_name_states_the_other_direction(tmp_path, monkeypatch):
     b = note(root, 2)
     link_refs.run(fix=True)
     assert meta(a)["extended_by"] == ["LIT-002"]
-    assert meta(b)["extends"] == ["LIT-001"]
+    # The other reading is read from this one, never written (ADR-174).
+    assert "extends" not in meta(b)
 
 
 def test_an_edge_held_by_the_converse_side_is_already_recorded(
@@ -259,9 +260,10 @@ def test_a_scalar_relation_is_written_as_a_scalar(tmp_path, monkeypatch):
     assert meta(b)["source"] == "LIT-001"
 
 
-def test_the_builtin_successor_is_a_relation_like_any_other(
+def test_the_declared_successor_is_a_relation_like_any_other(
         tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
+    root = project(tmp_path, monkeypatch,
+                   merged(PAIRED, {"schemes": {"LIT": successor("LIT")}}))
     note(root, 2)
     a = note(root, 1, "Replaced. <!-- ref::superseded_by: LIT-2 -->")
     a.write_text(a.read_text().replace("status: Active",
@@ -274,7 +276,8 @@ def test_a_successor_is_not_written_onto_a_document_in_force(
         tmp_path, monkeypatch):
     """The fixer refuses a write that would leave the document in breach,
     and a document in force naming its replacement is one (#191)."""
-    root = project(tmp_path, monkeypatch)
+    root = project(tmp_path, monkeypatch,
+                   merged(PAIRED, {"schemes": {"LIT": successor("LIT")}}))
     note(root, 2)
     a = note(root, 1, "Replaced. <!-- ref::superseded_by: LIT-2 -->")
     survey = annotations.complete(fix=True)

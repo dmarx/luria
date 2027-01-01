@@ -83,6 +83,52 @@ def merge_into(data: Any, extra: dict, path: tuple[str, ...] = ()) -> Any:
     return data
 
 
+def delete(parent: Any, key: str) -> None:
+    """Delete `key` from `parent`, keeping the comment lines written under
+    its value. ruamel holds a comment on the key above it, so a bare `del`
+    takes with it a comment written about the key that follows."""
+    if key not in parent:
+        return
+    keys = list(parent)
+    at_ = keys.index(key)
+    held = parent.ca.items.get(key)
+    token = held[2] if held and len(held) > 2 else None
+    del parent[key]
+    if token is None or not token.value.lstrip(" ").lstrip("\n").strip():
+        return
+    # Only the comment lines: the token opens with the end of the deleted
+    # key's own line, which the key before already ends with.
+    lines = token.value.split("\n", 1)
+    comment = lines[1] if len(lines) > 1 and not lines[0].strip() else token.value
+    if at_ == 0:
+        # Above the mapping's first key now: ruamel keeps that on the key.
+        first = next(iter(parent), None)
+        if first is None:
+            return
+        indent = " " * max(token.start_mark.column, 0)
+        text = "".join(f"{indent}{line.strip()}\n" for line in comment.splitlines() if line.strip())
+        before = parent.ca.items.setdefault(first, [None, [], None, None])
+        from ruamel.yaml.tokens import CommentToken
+        from ruamel.yaml.error import CommentMark
+        before[1] = (before[1] or []) + [CommentToken(text, CommentMark(0), None)]
+        return
+    # After the key before it, descending to its last entry when its value
+    # is itself a mapping: the comment's line follows that entry.
+    owner, last = parent, keys[at_ - 1]
+    while isinstance(owner[last], dict) and len(owner[last]):
+        owner = owner[last]
+        last = list(owner)[-1]
+    slot = owner.ca.items.setdefault(last, [None, None, None, None])
+    while len(slot) < 3:
+        slot.append(None)
+    if slot[2] is None:
+        from ruamel.yaml.tokens import CommentToken
+        from ruamel.yaml.error import CommentMark
+        slot[2] = CommentToken("\n" + comment, CommentMark(0), None)
+    else:
+        slot[2].value = slot[2].value + comment
+
+
 def rename_key(data: Any, path: tuple[str, ...], old: str, new: str) -> bool:
     """Rename one key of the mapping at `path`, in place, keeping its order.
 

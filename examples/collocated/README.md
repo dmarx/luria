@@ -11,7 +11,7 @@ there is no default entry left to inherit from — and an unset `output` means
 "render in place". That was a limit once: `output` could not be unset by
 omission, and the test pinning the limit fired the day the rule changed.
 
-The configuration is `luria.toml`, commented throughout. Sources and their
+The configuration is `luria.yaml`, commented throughout. Sources and their
 index share a directory — `decisions/`, where [the generated
 index](decisions/README.md) sits beside the decisions it lists. There is also
 [a front door](docs/README.md).

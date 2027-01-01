@@ -18,7 +18,7 @@ applies to the next one.
 Add a principle on the *second* re-derivation of the same reasoning — one
 instance is a decision, a pattern is a principle.
 
-<!-- GENERATED below this line by `luria index`, from the fragments in
+<!-- GENERATED below this line, from the fragments in
      docs/principles/. Edit those, not this file. -->
 
 ---
@@ -49,7 +49,7 @@ happening and everything working produce the same observation, so the user's
 next move is to conclude the tool is broken rather than to look for the
 precondition.
 
-*v1 · origin: The strata-g design-language review, where tools silently no-opped on inputs that didn't meet their preconditions*
+*v1 · **Active** · origin: The strata-g design-language review, where tools silently no-opped on inputs that didn't meet their preconditions*
 
 <a id="dp-2"></a>
 
@@ -120,7 +120,7 @@ halfway and think they are done — which is exactly what the lockfile case
 looked like from the inside: fragments handed out, artifact derived, lock
 still there.
 
-*v3 · shaped by [ADR-002](../record/decisions.d/ADR-002.md), [ADR-004](../record/decisions.d/ADR-004.md) · origin: Fragments assembled into a changelog; then, months later, the identical conflicts recurring on the narrative log; then the decision index; then three separate decisions about where a generator may run, none of which cited this*
+*v3 · shaped by [ADR-002](../record/decisions.d/ADR-002.md), [ADR-004](../record/decisions.d/ADR-004.md) · **Active** · origin: Fragments assembled into a changelog; then, months later, the identical conflicts recurring on the narrative log; then the decision index; then three separate decisions about where a generator may run, none of which cited this*
 
 <a id="dp-3"></a>
 
@@ -156,7 +156,7 @@ the worst of three: it is the silent one, and [DP-015](../record/principles.d/DP
 a missed entry that ships as wrong behaviour is indistinguishable from a
 complete list, so nothing about the system reports the gap.
 
-*v2 · shaped by [ADR-004](../record/decisions.d/ADR-004.md), [ADR-005](../record/decisions.d/ADR-005.md) · origin: A hardcoded type union that had drifted to 13 of 21 keys; generalized by a later arc where every one of five converted projections was already wrong*
+*v2 · shaped by [ADR-004](../record/decisions.d/ADR-004.md), [ADR-005](../record/decisions.d/ADR-005.md) · **Active** · origin: A hardcoded type union that had drifted to 13 of 21 keys; generalized by a later arc where every one of five converted projections was already wrong*
 
 <a id="dp-4"></a>
 
@@ -181,7 +181,7 @@ files.
 "The new thing overrides the old at one site" is the smell; "the new thing
 *replaces* the old everywhere" is the fix.
 
-*v1 · shaped by [ADR-005](../record/decisions.d/ADR-005.md), [ADR-006](../record/decisions.d/ADR-006.md) · origin: A tool-icon migration whose bug was precisely a fallback that only one render site preferred, so every other site leaked the legacy value*
+*v1 · shaped by [ADR-005](../record/decisions.d/ADR-005.md), [ADR-006](../record/decisions.d/ADR-006.md) · **Active** · origin: A tool-icon migration whose bug was precisely a fallback that only one render site preferred, so every other site leaked the legacy value*
 
 <a id="dp-5"></a>
 
@@ -205,11 +205,11 @@ down but unguarded, one corpus drifted not toward *unlinked* but toward
 Randomness is worse than a uniform mistake, because a reader can't learn the
 convention from the corpus and stops trying.
 
-*v1 · shaped by [ADR-003](../record/decisions.d/ADR-003.md), [ADR-005](../record/decisions.d/ADR-005.md) · origin: The strata-g project-memory doctrine. The linked-versus-bare reference split was the demonstration: convention written down but unguarded, and the corpus drifted toward random rather than toward wrong*
+*v1 · shaped by [ADR-003](../record/decisions.d/ADR-003.md), [ADR-005](../record/decisions.d/ADR-005.md) · **Active** · origin: The strata-g project-memory doctrine. The linked-versus-bare reference split was the demonstration: convention written down but unguarded, and the corpus drifted toward random rather than toward wrong*
 
 <a id="dp-6"></a>
 
-<!-- inactive-ok-file: ADR-007 — the evidence trail predates the supersession; ADR-035 carries the doctrine -->
+<!-- The evidence trail cites ADR-007 because it predates the supersession; ADR-035 carries the doctrine. -->
 # DP-006: Fire before trusting
 
 Every guard, alert, and CI gate gets one deliberate sabotage run to prove it
@@ -233,7 +233,7 @@ The general case is [DP-015](../record/principles.d/DP-015.md). An unfired guard
 with nothing to catch emits, so "no findings" is not evidence of a clean tree
 until something has proved the instrument can speak.
 
-*v1 · shaped by [ADR-007](../record/decisions.d/ADR-007.md) · origin: Two inert mechanisms in strata-g — an alert shape that could never fire, and a CI fast path whose fail-safe polarity made a month of inertness invisible. Both were discovered by accident rather than by the thing they guarded*
+*v1 · shaped by [ADR-007](../record/decisions.d/ADR-007.md) · **Active** · origin: Two inert mechanisms in strata-g — an alert shape that could never fire, and a CI fast path whose fail-safe polarity made a month of inertness invisible. Both were discovered by accident rather than by the thing they guarded*
 
 <a id="dp-7"></a>
 
@@ -250,7 +250,7 @@ see.
 The decision test: *would a new human hire need this?* Then it belongs in the
 shared docs, and the agent file links to it.
 
-*v1 · origin: The strata-g project-memory doctrine*
+*v1 · **Active** · origin: The strata-g project-memory doctrine*
 
 <a id="dp-8"></a>
 
@@ -268,7 +268,7 @@ The corollary that people skip: **record the wrong theories.** The approach that
 failed on Tuesday leaves no commit, appears in no diff, and is the single most
 expensive thing for the next person to rediscover.
 
-*v1 · shaped by [ADR-002](../record/decisions.d/ADR-002.md) · origin: The reason the fragment convention exists at all — the changelog was being reconstructed retroactively from git log, badly*
+*v1 · shaped by [ADR-002](../record/decisions.d/ADR-002.md) · **Active** · origin: The reason the fragment convention exists at all — the changelog was being reconstructed retroactively from git log, badly*
 
 <a id="dp-9"></a>
 
@@ -323,7 +323,7 @@ principle binds affordances to the truth. This one is its complement about
 *reach*: affordances are the widest channel an artifact has — spend them,
 don't merely avoid falsifying them.
 
-*v2 · shaped by [ADR-012](../record/decisions.d/ADR-012.md), [ADR-013](../record/decisions.d/ADR-013.md), [ADR-021](../record/decisions.d/ADR-021.md) · origin: An inventory of one repository's layout found the same rules expressed structurally in some places and not at all in others — two source containers marked `.d` and two unmarked, a generated document beside its own sources, an index buried under the things it indexes, and `README.md` meaning "edit me" in one directory and "never edit me" in the next. The layout had been shaping attention the whole time; nobody had been steering it*
+*v2 · shaped by [ADR-012](../record/decisions.d/ADR-012.md), [ADR-013](../record/decisions.d/ADR-013.md), [ADR-021](../record/decisions.d/ADR-021.md) · **Active** · origin: An inventory of one repository's layout found the same rules expressed structurally in some places and not at all in others — two source containers marked `.d` and two unmarked, a generated document beside its own sources, an index buried under the things it indexes, and `README.md` meaning "edit me" in one directory and "never edit me" in the next. The layout had been shaping attention the whole time; nobody had been steering it*
 
 <a id="dp-10"></a>
 
@@ -368,7 +368,7 @@ ships when nobody reads the docs, and its failure is silent by construction —
 so the polarity question is really "which direction can announce itself?", and
 the answer sets the default.
 
-*v1 · shaped by [ADR-035](../record/decisions.d/ADR-035.md)*
+*v1 · shaped by [ADR-035](../record/decisions.d/ADR-035.md) · **Active***
 
 <a id="dp-11"></a>
 
@@ -419,7 +419,7 @@ easiest place to apply this and the easiest place to over-apply it. Every repair
 above arrived with a test or a measurement attached. None of them redesigned
 anything, and that restraint is what keeps the licence worth having.
 
-*v1 · origin: Carried in from strata-g, luria's first consumer, after a stretch in which almost every repair here was found by tripping over an unrelated one*
+*v1 · **Active** · origin: Carried in from strata-g, luria's first consumer, after a stretch in which almost every repair here was found by tripping over an unrelated one*
 
 <a id="dp-12"></a>
 
@@ -534,7 +534,7 @@ whole, not whenever a document could conceivably be subdivided. A record of
 maximally small documents has the same problem in reverse — every claim needs
 five citations to state, and none of them means anything alone.
 
-*v2 · shaped by [ADR-035](../record/decisions.d/ADR-035.md), [ADR-056](../record/decisions.d/ADR-056.md), [ADR-060](../record/decisions.d/ADR-060.md), [ADR-071](../record/decisions.d/ADR-071.md) · origin: Three splits in one session, each made for the same reason and none of them by rule: a lint check separated from the vocabulary it reads, two scheme audits written as two decisions rather than one, and a status feature split from the report that would have caught the bug motivating it. Then, in a record of practices rather than decisions, an `overrides` edge whose prose had to name which clause of its target it argued with — the same defect, arriving as a relation instead of as a bundle*
+*v2 · shaped by [ADR-035](../record/decisions.d/ADR-035.md), [ADR-056](../record/decisions.d/ADR-056.md), [ADR-060](../record/decisions.d/ADR-060.md), [ADR-071](../record/decisions.d/ADR-071.md) · **Active** · origin: Three splits in one session, each made for the same reason and none of them by rule: a lint check separated from the vocabulary it reads, two scheme audits written as two decisions rather than one, and a status feature split from the report that would have caught the bug motivating it. Then, in a record of practices rather than decisions, an `overrides` edge whose prose had to name which clause of its target it argued with — the same defect, arriving as a relation instead of as a bundle*
 
 <a id="dp-13"></a>
 
@@ -589,7 +589,7 @@ keep a record of what it matched, and is that record spelled the same way?*
 If so, the mask is part of the definition of the match — and if another
 matcher for the same pattern already exists, it needs its own.
 
-*v1 · shaped by [ADR-040](../record/decisions.d/ADR-040.md), [ADR-049](../record/decisions.d/ADR-049.md) · origin: The first migration's first live day: three subsystems attacked the `formerly:` stamps the migration had just written, independently, and each was found separately because fixing one taught nothing about the others*
+*v1 · shaped by [ADR-040](../record/decisions.d/ADR-040.md), [ADR-049](../record/decisions.d/ADR-049.md) · **Active** · origin: The first migration's first live day: three subsystems attacked the `formerly:` stamps the migration had just written, independently, and each was found separately because fixing one taught nothing about the others*
 
 <a id="dp-14"></a>
 
@@ -648,7 +648,7 @@ no inference at all. Each of those is precision given up in exchange for
 reach — and reach is the point, because the projects that most need a memory
 are rarely the ones that look like yours.
 
-*v1 · shaped by [ADR-064](../record/decisions.d/ADR-064.md) · origin: A Windows user ran `luria init` and then `luria index`, and got a stack trace writing a check mark into a status report. Nothing about their project was unusual. The tool had required a UTF-8-capable platform without ever saying so*
+*v1 · shaped by [ADR-064](../record/decisions.d/ADR-064.md) · **Active** · origin: A Windows user ran `luria init` and then `luria index`, and got a stack trace writing a check mark into a status report. Nothing about their project was unusual. The tool had required a UTF-8-capable platform without ever saying so*
 
 <a id="dp-15"></a>
 
@@ -713,7 +713,7 @@ emit, or make the emitting case the only reachable one.** Counting the deviation
 is the second-best option and is what [DP-010](../record/principles.d/DP-010.md) settles for; it works because a
 count of zero is itself a signal.
 
-*v1 · origin: Not one episode but an audit. Four principles in this record — [DP-001](../record/principles.d/DP-001.md), [DP-003](../record/principles.d/DP-003.md), [DP-006](../record/principles.d/DP-006.md), [DP-010](../record/principles.d/DP-010.md) — each lean on the word *silent* at the load-bearing moment, and none of them says why silence is the problem. The premise had been re-derived four times without once being written down*
+*v1 · **Active** · origin: Not one episode but an audit. Four principles in this record — [DP-001](../record/principles.d/DP-001.md), [DP-003](../record/principles.d/DP-003.md), [DP-006](../record/principles.d/DP-006.md), [DP-010](../record/principles.d/DP-010.md) — each lean on the word *silent* at the load-bearing moment, and none of them says why silence is the problem. The premise had been re-derived four times without once being written down*
 
 <a id="dp-16"></a>
 
@@ -784,7 +784,7 @@ and for a layout the lint holds ([ADR-021](../record/decisions.d/ADR-021.md)): t
 awkwardness surface at authoring time instead of at the reader's expense, a
 year later.
 
-*v1 · shaped by [ADR-060](../record/decisions.d/ADR-060.md), [ADR-071](../record/decisions.d/ADR-071.md) · origin: Extracted from [DP-009](../record/principles.d/DP-009.md), where it had been the third of three jobs and had never once been cited — the symptom [DP-012](../record/principles.d/DP-012.md) names. Promoted on its second substrate: [DP-009](../record/principles.d/DP-009.md) found it in the file tree (a `.stub` beside the page it feeds, two `README.md` files with opposite rules), and a typed `overrides` edge found it again in the citation graph, where the edge's prose had to name which clause of its target it argued with*
+*v1 · shaped by [ADR-060](../record/decisions.d/ADR-060.md), [ADR-071](../record/decisions.d/ADR-071.md) · **Active** · origin: Extracted from [DP-009](../record/principles.d/DP-009.md), where it had been the third of three jobs and had never once been cited — the symptom [DP-012](../record/principles.d/DP-012.md) names. Promoted on its second substrate: [DP-009](../record/principles.d/DP-009.md) found it in the file tree (a `.stub` beside the page it feeds, two `README.md` files with opposite rules), and a typed `overrides` edge found it again in the citation graph, where the edge's prose had to name which clause of its target it argued with*
 
 <a id="dp-17"></a>
 
@@ -874,7 +874,7 @@ The division is the whole principle in one line. History that must be
 preserved verbatim goes in a field, where it is data and nothing pretends it
 is a current statement. Everything else is prose, and prose is maintained.
 
-*v1 · shaped by [ADR-040](../record/decisions.d/ADR-040.md), [ADR-049](../record/decisions.d/ADR-049.md) · origin: Concretization renumbered a practice, and the curation entry explaining what the temporary code had hidden was left holding the old spelling. The reflex was to keep the stale characters and staple a directive to them; [ADR-040](../record/decisions.d/ADR-040.md) had already decided the other way for migrations, and the belief underneath that decision had never been written down*
+*v1 · shaped by [ADR-040](../record/decisions.d/ADR-040.md), [ADR-049](../record/decisions.d/ADR-049.md) · **Active** · origin: Concretization renumbered a practice, and the curation entry explaining what the temporary code had hidden was left holding the old spelling. The reflex was to keep the stale characters and staple a directive to them; [ADR-040](../record/decisions.d/ADR-040.md) had already decided the other way for migrations, and the belief underneath that decision had never been written down*
 
 <a id="dp-18"></a>
 
@@ -926,3 +926,87 @@ keeps being applied by hand, [DP-5](../record/principles.d/DP-005.md) says where
 mechanism that checks it.
 
 *v1 · **Proposed** · origin: The documentation rewrite in dmarx/luria#327 began citing the ADRs and DPs that make each behavioral claim true, and tagging them `docs`; the rule generalized as soon as it was written down, because the same edge is what lets any dependent claim become reviewable when its premise changes*
+
+<a id="dp-19"></a>
+
+## 19. Configuration says what the record is; CI says when the work runs
+
+`luria.yaml` describes the record: its shape, its rules, and what each
+command produces from a given tree. The workflows describe the running of
+it: when a command runs, on what machine, on what trigger, with how much
+logging. **The test: would the setting change if you ran the same command by
+hand?** If yes, it is CI's. If no, it is the record's.
+
+Why it matters: a schedule in `luria.yaml` is a second scheduler, a field
+that a cron has to read and a `--due` flag has to evaluate. It is also
+invisible to anyone who looks for schedules where schedules live, in the
+workflow files. A rule in a workflow is the opposite mistake: the record
+behaves differently when run by hand, so a contributor's local lint passes
+what CI fails.
+
+Applied here:
+
+- **Collection cadence is a cron per directory** in the docs workflow
+  (`luria collect --dir …`). What collecting a journal *means* (closed
+  periods only, the retro hold) is `luria.yaml`'s ([ADR-145](../record/decisions.d/ADR-145.md)).
+- **The site build's timing** is the `timings` input of `actions/site` and
+  the `LURIA_TIMINGS` environment variable, not a config key. It changes how
+  much a run reports, not what it produces.
+- **`lint.fail_on` is configuration**, because it changes what a correct
+  record is: a local run and a CI run must agree on it.
+
+The corollary that costs something: a CI setting is per repository, so every
+adopter restates it. That cost is paid in the template workflows luria ships,
+not by moving the setting into `luria.yaml`. The template is where a project
+starts from, and its own copy is where it changes the cron.
+
+*v1 · shaped by [ADR-145](../record/decisions.d/ADR-145.md) · **Active** · origin: Asked to make journal consumption run on its own cadence, the first design put a `cadence:` key in `luria.yaml` and a daily `luria collect --due` to read it. The owner pointed out that a schedule is CI configuration, not record configuration. The same line had been drawn without saying so when the site build's timing switch became an action input and an environment variable rather than a `luria.yaml` key*
+
+<a id="dp-20"></a>
+
+## 20. Complete the construct a case opens
+
+A case decides *which* construct a language takes on. Once it does, take
+the construct whole. Build the family it belongs to (the boolean
+connectives, the comparison operators, both directions of a hop), not just
+the one member the first case happened to use.
+
+**Why.** A construct that is part-built looks finished. The next author
+reaches for the missing member, finds it refused, and routes around the gap
+with what the language already has. For a missing `OR`, that is two
+patterns, which for a reported pattern means two warning classes, two
+`fail_on` entries, two baselines and two `pattern-ok:` names for one rule.
+Or the detour is a script beside the record, the second implementation
+[DP-004](../record/principles.d/DP-004.md) warns against. Each detour is paid by every author who meets the
+gap. Adding the member later costs a decision, a grammar change, a
+lowering, a test file and a docs pass, all for a design that was settled
+the first time. Building it with its family costs one more rule in a change
+that is already open.
+
+**Where it stops.** The family is bounded by the guarantees the construct
+keeps, not by what a reader might like. A pattern node's comparisons stay
+local to the node, and every program stays stratified with one answer set
+([ADR-127](../record/decisions.d/ADR-127.md)). Within that bound, `AND` and `OR` together are one family. A
+path-level `WHERE` that joins two nodes is a different construct, refused
+on its own merits ([ADR-135](../record/decisions.d/ADR-135.md)), and completeness does not reopen it. Neither
+does it reopen a negation over a closure, which breaks stratification.
+"Complete" means closed under what the construct already does, not
+general.
+
+Applied here:
+
+- **A node's inline comparisons** joined by `AND` and `OR` in one change,
+  with parentheses and Cypher's precedence ([ADR-168](../record/decisions.d/ADR-168.md)). The case needed
+  only `AND`.
+- **The comparisons themselves** ([ADR-135](../record/decisions.d/ADR-135.md)) came as `<>`, `IN` and `NOT ...
+  IN` together. Its two cases needed `<>` and `IN`: "unread" was written
+  as a negated path to a NOTE `IN ['Read', 'Skimmed']`, so `NOT ... IN`
+  was the family's, not a case's.
+
+**The corollary people skip: say what is still out, by name.** A complete
+construct has edges, and the refusals are how a reader finds them. `XOR`
+and `NOT (...)` over a parenthesised condition are refused with the
+rewrite that says the same thing, so the edge reads as a choice and not as
+an omission.
+
+*v1 · shaped by [ADR-135](../record/decisions.d/ADR-135.md), [ADR-168](../record/decisions.d/ADR-168.md) · **Active** · origin: A record needed "retired and not citable" on one pattern node, and the first design added `AND` alone, keeping `OR` out because no case asked for it. The owner asked why. The answer that had kept `OR` out since [ADR-135](../record/decisions.d/ADR-135.md), "a disjunction is two patterns", turned out to cost a reported pattern two warning classes, two baselines and two acknowledgement names for one rule*

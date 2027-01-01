@@ -68,6 +68,7 @@ from . import aliases as aliases_mod
 from . import doc_refs, new as new_mod, remotes
 from . import yaml_edit
 from .config import current, is_temp_tail
+from . import writes
 
 MIGRATIONS_DIR = "record/migrations.d"
 BLAME_IGNORE = ".git-blame-ignore-revs"
@@ -125,7 +126,7 @@ class Plan:
     moves: list[tuple[Path, Path]] = field(default_factory=list)
     stamps: dict[Path, str] = field(default_factory=dict)  # new path → old code
     # Generated views whose address moves: the old file is removed and the
-    # next `luria index` writes the new one — a generated file is never
+    # next publish writes the new one — a generated file is never
     # renamed, it is re-derived.
     removals: list[Path] = field(default_factory=list)
     # (file, old section header, new section header)
@@ -197,6 +198,21 @@ def _spec_path(ref: str) -> Path:
                      f"{MIGRATIONS_DIR}/ (have: {have})")
 
 
+def _retirable(scheme) -> None:
+    """Refuse, while planning, a tombstone its scheme has no words for: the
+    status that retires a document (`statuses.retiring`) and the `successor`
+    reference it is retired with. Writing them anyway would invent a
+    relation nobody declared."""
+    from .statuses import retiring
+    if not (scheme.successor and retiring(scheme)):
+        raise SystemExit(
+            f"luria migrate: strategy=\"supersede\" leaves {scheme.prefix} "
+            f"documents as tombstones, but {scheme.prefix} declares no "
+            f"`successor` reference whose `required_when` names a status to "
+            f"retire them with — declare one in luria.yaml, as `references: "
+            f"{{superseded_by: {{required_when: {{status: [Superseded]}}}}}}`")
+
+
 def _plan_rename(plan: Plan, op: dict) -> None:
     cfg = current()
     old_prefix, new_prefix = op["from"].upper(), op["to"].upper()
@@ -213,6 +229,7 @@ def _plan_rename(plan: Plan, op: dict) -> None:
             raise SystemExit("luria migrate: strategy=\"supersede\" copies "
                              f"into an existing scheme — add {new_prefix!r} "
                              "to luria.yaml first")
+        _retirable(scheme)
         for number, path in docs.items():
             new_code, old_code = target.code(number), scheme.code(number)
             plan.copies.append((path, target.dir / target.filename(number),
@@ -292,6 +309,7 @@ def _plan_move(plan: Plan, op: dict) -> None:
     new_code = f"{target.prefix}-{tail}"
     new_path = target.dir / f"{new_code}.md"
     if op.get("strategy") == "supersede":
+        _retirable(source)
         plan.copies.append((path, new_path, old_code, new_code))
         plan.tombstones.append((path, new_code))
         return
@@ -552,10 +570,10 @@ def _stamp_formerly(path: Path, old_code: str) -> None:
         raise SystemExit(f"luria migrate: {path} has no frontmatter to stamp")
     m = re.search(r"^formerly:\n((?:- .*\n)*)", text, flags=re.MULTILINE)
     if m:
-        path.write_text(text[:m.end()] + f"- {old_code}\n" + text[m.end():], encoding="utf-8")
+        writes.write_text(path, text[:m.end()] + f"- {old_code}\n" + text[m.end():])
     else:
         head, rest = text.split("\n", 1)
-        path.write_text(f"{head}\nformerly:\n- {old_code}\n{rest}", encoding="utf-8")
+        writes.write_text(path, f"{head}\nformerly:\n- {old_code}\n{rest}")
 
 
 def _git(args: list[str]) -> str:
@@ -582,21 +600,26 @@ def apply(plan: Plan) -> tuple[int, int]:
         # old one — it is the tombstone, and its body is history.
         text = source.read_text(encoding="utf-8").replace(old_code, new_code)
         new_path.parent.mkdir(parents=True, exist_ok=True)
-        new_path.write_text(text, encoding="utf-8")
+        writes.write_text(new_path, text)
     from . import statuses
     for source, new_code in plan.tombstones:
+        # Retired in its own scheme's words — checked while planning
+        # (`_retirable`), so nothing has moved if the scheme has none.
+        scheme = next(s for s in cfg.schemes.values()
+                      if source.parent.resolve() == s.dir.resolve())
         text = source.read_text(encoding="utf-8")
-        source.write_text(
-            statuses.set_status(text, "Superseded", superseded_by=[new_code]),
-            encoding="utf-8")
+        # The first retiring word the successor field's rule lists: the
+        # record chose the order, so it chose this one.
+        writes.write_text(source, statuses.set_status(
+            text, statuses.retiring(scheme)[0], superseded_by=[new_code],
+            scheme=scheme))
     for config_file, path, old_key, new_key in plan.section_renames:
         text = config_file.read_text(encoding="utf-8")
         renamed = rename_key_at(text, path, old_key, new_key)
         if renamed != text:
-            config_file.write_text(renamed, encoding="utf-8")
+            writes.write_text(config_file, renamed)
     for config_file in plan.config_files:
-        config_file.write_text(
-            config_paths_pass(config_file.read_text(encoding="utf-8"), plan), encoding="utf-8")
+        writes.write_text(config_file, config_paths_pass(config_file.read_text(encoding="utf-8"), plan))
     for stale_view in plan.removals:
         if stale_view.exists():
             _git(["rm", "-q", str(stale_view)])
@@ -638,7 +661,7 @@ def apply(plan: Plan) -> tuple[int, int]:
                                     paths=live not in plan.config_files,
                                     source=live)
             if count:
-                live.write_text(new, encoding="utf-8")
+                writes.write_text(live, new)
                 files += 1
                 swept += count
     aliases_mod.reset()
@@ -651,7 +674,7 @@ def apply(plan: Plan) -> tuple[int, int]:
     # output clean on its own terms — a run that ends with dangling bare refs
     # is a run that half-finished.
     #
-    # Over `doc_files()`, which is `luria link`'s own file set — NOT the
+    # Over the files bound to `bare-references`, `luria link`'s own set — NOT the
     # tracked files the sweep walks. The two passes ask different questions.
     # The sweep asks "does this text spell a code that moved?", which a source
     # file answers as truthfully as a document does. Linking asks "should this
@@ -663,7 +686,8 @@ def apply(plan: Plan) -> tuple[int, int]:
     # comments (#90).
     if plan.relocated:
         adrs, anchors = doc_refs.adr_paths(), doc_refs.dp_anchors()
-        for path in doc_refs.doc_files():
+        from . import bindings
+        for path in bindings.files("bare-references"):
             if not path.exists():
                 continue
             try:
@@ -674,7 +698,7 @@ def apply(plan: Plan) -> tuple[int, int]:
                 continue
             linked, n = doc_refs.linkify(text, path, adrs, anchors)
             if n:
-                path.write_text(linked, encoding="utf-8")
+                writes.write_text(path, linked)
     if plan.promotions:
         from . import promote
         for promotion in plan.promotions:
@@ -719,8 +743,8 @@ def describe(plan: Plan) -> list[str]:
 def _blame_ignore(sha: str, title: str) -> None:
     path = current().root / BLAME_IGNORE
     stamp = f"# luria migrate: {title}\n{sha}\n"
-    path.write_text((path.read_text(encoding="utf-8") if path.exists() else
-                     "# Commits git blame should read through.\n") + stamp, encoding="utf-8")
+    writes.write_text(path, (path.read_text(encoding="utf-8") if path.exists() else
+                     "# Commits git blame should read through.\n") + stamp)
 
 
 def run(spec: str, dry_run: bool = False, commit: bool = False) -> None:
@@ -752,9 +776,13 @@ def run(spec: str, dry_run: bool = False, commit: bool = False) -> None:
     print(f"migrated: {len(plan.moves)} move(s), {len(plan.copies)} "
           f"cop(y/ies), {swept} rewrite(s) in {files} file(s)")
     for promotion in plan.promotions:
+        effect = (f"the vocabulary reads its terms from them; "
+                  f"{len(promotion.fields)} field(s) keep their values"
+                  if promotion.keep_values else
+                  f"{len(promotion.fields)} field(s) now reference it")
         print(f"promoted: vocabulary {promotion.vocabulary} -> scheme "
               f"{promotion.prefix}, {len(promotion.values)} document(s) "
-              f"filed, {len(promotion.fields)} field(s) now reference it")
+              f"filed, {effect}")
 
     if commit:
         _git(["add", "-A"])
@@ -766,7 +794,7 @@ def run(spec: str, dry_run: bool = False, commit: bool = False) -> None:
         _git(["commit", "-m", f"Blame reads through the {title!r} migration"])
         print(f"committed {sha[:12]} and appended it to {BLAME_IGNORE}")
     else:
-        print("next: `luria index`, `luria lint`, review the diff, then "
+        print("next: `luria lint`, review the diff, then "
               "commit — and append the migration commit to "
               f"{BLAME_IGNORE} (or rerun with --commit)")
 

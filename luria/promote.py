@@ -9,7 +9,9 @@ the scheme it was abbreviating.
       dir: record/areas.d       # optional: defaults from the prefix
       output: docs/areas        # optional: defaults from the prefix
       status_vocabulary: statuses   # optional: defaults to `statuses`
-      active: Active            # optional: the word that means in force
+      status: Active            # optional: the status each document gets
+      keep_values: true         # optional: keep the values as slugs, and
+                                # read the vocabulary from the documents
 
 A vocabulary is a shorthand for a tiny constrained scheme: named values with
 a label and a blurb, and nothing else. A record that needs a value to carry
@@ -27,7 +29,9 @@ shorthand. Promotion writes it:
   new scheme, `group: true`, so the views it had — a page per value, the
   scheme's `axis` — survive as a page per target. `required` is written out:
   a reference is required unless it says otherwise, a vocabulary field was
-  optional unless it said so.
+  optional unless it said so. A field declared once under the top-level
+  `fields:` becomes a relation declared once under `relations:`, its
+  schemes' narrowings kept as narrowings of it.
 - **Documents now hold the term's alias**, `AREA-runtime` for `runtime`: a
   typed reference that still reads as the value did. Only the frontmatter
   field is rewritten;
@@ -36,11 +40,21 @@ shorthand. Promotion writes it:
 - **The vocabulary is removed**, and its own `label`/`blurb`, if it had
   them, become the new scheme's `title`/`blurb`.
 
+With `keep_values: true` the values are not rewritten. The vocabulary
+stays, its terms read from the new documents (`source:`,
+`vocabulary_source.py`), so every field, entry, template and view that read
+it reads the same terms; only the documents and the `source:` are new.
+Its label and blurb go to the scheme here too, and the vocabulary reads
+them back off it, so the set is described once. A
+value an alias cannot spell is refused there, since the document's slug
+must be the value as written.
+
 What a reference cannot carry is refused, not dropped: a `default`, value
 `groups`, a derivation, an `alert`. A migration that silently loses a
 constraint reports success over a record that now checks less (DP-1). So is
 a vocabulary behind a `status` field — standing is read off those words, and
-they are not documents.
+they are not documents. So is a vocabulary a view renders a page per term
+of (`each:`): the config the promotion wrote would not load.
 """
 
 from __future__ import annotations
@@ -52,12 +66,9 @@ import yaml
 
 from . import yaml_edit
 from .config import current, reset
+from . import writes
+from .promote_shared import CARRIED, edit_shared, plan_shared
 
-# What a vocabulary field may say that a reference can say too. `closed` is
-# dropped on purpose: a reference is closed by construction, which is the
-# promotion's point.
-CARRIED = {"vocabulary", "many", "required", "required_when",
-           "forbidden_when", "label", "blurb", "closed"}
 
 
 @dataclass(frozen=True)
@@ -67,7 +78,7 @@ class Promotion:
     dir: str
     output: str
     status_vocabulary: str
-    active: str
+    status: str
     # (value as written, its alias-safe slug, {label, blurb}), in document
     # order. The slug is the value unless the value holds a character an
     # alias cannot (a space, an underscore), in which case it is slugged.
@@ -76,6 +87,14 @@ class Promotion:
     fields: tuple[tuple[str, str], ...]
     # The vocabulary's own description, for the scheme's title and blurb.
     about: tuple[tuple[str, str], ...] = ()
+    # Fields declared once under the top-level `fields:` that draw from the
+    # vocabulary, each with the schemes that take it with `use:`. Their
+    # (scheme, field) pairs are in `fields` too, for the rewrite.
+    shared: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # `keep_values: true`: the values stay bare slugs and the vocabulary
+    # reads its terms from the new documents (`source:`), so no field,
+    # entry or view changes (`vocabulary_source.py`).
+    keep_values: bool = False
 
     @property
     def mapping(self) -> dict[str, str]:
@@ -132,6 +151,7 @@ def plan(op: dict) -> Promotion:
     name = str(op.get("vocabulary", ""))
     prefix = str(op.get("to", "")).upper()
     where = f"luria migrate: promote_vocabulary {name!r}"
+    keep = bool(op.get("keep_values"))
     vocabularies = raw.get("vocabularies") or {}
     if name not in vocabularies:
         raise SystemExit(f"{where}: no vocabulary named {name!r} "
@@ -142,9 +162,13 @@ def plan(op: dict) -> Promotion:
         raise SystemExit(f"{where}: scheme {prefix!r} already exists — "
                          f"promotion writes a new one")
 
-    fields: list[tuple[str, str]] = []
+    shared = plan_shared(raw, name, where, keep)
+    taken = {(scheme, field) for field, users in shared for scheme in users}
+    fields: list[tuple[str, str]] = sorted(taken)
     for scheme_prefix, spec in (raw.get("schemes") or {}).items():
         for field, fspec in ((spec or {}).get("fields") or {}).items():
+            if (scheme_prefix, field) in taken:
+                continue
             if not isinstance(fspec, dict) or fspec.get("vocabulary") != name:
                 continue
             if field == "status":
@@ -153,7 +177,7 @@ def plan(op: dict) -> Promotion:
                     f"standing is read off a status vocabulary's words — they "
                     f"are not documents")
             extra = sorted(set(fspec) - CARRIED)
-            if extra:
+            if extra and not keep:
                 raise SystemExit(
                     f"{where}: {scheme_prefix}.{field} declares "
                     f"{', '.join(chr(96) + k + chr(96) for k in extra)}, which "
@@ -176,17 +200,22 @@ def plan(op: dict) -> Promotion:
     status_vocabulary = str(op.get("status_vocabulary")
                             or ("statuses" if "statuses" in vocabularies
                                 else ""))
-    active = str(op.get("active", "Active"))
+    if "active" in op:
+        raise SystemExit(
+            f"{where}: `active:` is not an option — no status word has "
+            f"built-in meaning (ADR-167); `status:` names the status each "
+            f"promoted document gets")
+    status = str(op.get("status", "Active"))
     if status_vocabulary:
         words = cfg.vocabularies.get(status_vocabulary)
         if words is None:
             raise SystemExit(f"{where}: no vocabulary named "
                              f"{status_vocabulary!r} for the new scheme's "
                              f"status")
-        if active not in words:
+        if status not in words:
             raise SystemExit(
-                f"{where}: {active!r} is not a word of {status_vocabulary!r} "
-                f"— name the in-force word with `active:`")
+                f"{where}: {status!r} is not a word of {status_vocabulary!r} "
+                f"— name the promoted documents' status with `status:`")
 
     from .aliases import ALIAS_RE, canon
     slugged: dict[str, str] = {}
@@ -200,6 +229,11 @@ def plan(op: dict) -> Promotion:
                 f"{where}: value {value!r} reads as a code ({prefix}-{tail}), "
                 f"and a code outranks an alias — it would cite whatever "
                 f"document holds that number; rename the value first")
+        if keep and tail != value:
+            raise SystemExit(
+                f"{where}: value {value!r} is kept as its document's slug, "
+                f"and a slug is what an alias spells ({prefix}-{tail}) — "
+                f"rename the value first, or promote without keep_values")
         if tail in slugged:
             raise SystemExit(
                 f"{where}: values {slugged[tail]!r} and {value!r} both spell "
@@ -213,10 +247,11 @@ def plan(op: dict) -> Promotion:
         vocabulary=name, prefix=prefix,
         dir=str(op.get("dir") or f"record/{slug}.d"),
         output=str(op.get("output") or f"docs/{slug}"),
-        status_vocabulary=status_vocabulary, active=active,
+        status_vocabulary=status_vocabulary, status=status,
         values=tuple(triples), fields=tuple(fields),
         about=tuple((k, str(v)) for k, v in about.items()
-                    if k in ("label", "blurb") and v))
+                    if k in ("label", "blurb") and v),
+        shared=shared, keep_values=keep)
 
 
 def describe(p: Promotion) -> list[str]:
@@ -224,6 +259,10 @@ def describe(p: Promotion) -> list[str]:
              f"({p.dir}, {p.output})"]
     lines += [f"  {value} -> {code} (cited as {p.spellings[value]})"
               for value, code in p.mapping.items()]
+    if p.keep_values:
+        lines.append(f"  vocabulary {p.vocabulary}: terms read from "
+                     f"{p.prefix} (source); values and fields kept")
+        return lines
     lines += [f"  {scheme}.{field}: vocabulary -> grouped reference to "
               f"{p.prefix}" for scheme, field in p.fields]
     return lines
@@ -232,15 +271,18 @@ def describe(p: Promotion) -> list[str]:
 def _config_edit(p: Promotion) -> None:
     path = current().root / "luria.yaml"
     data = yaml_edit.load(path.read_text(encoding="utf-8"))
-    entry: dict = {"dir": p.dir, "output": p.output, "render": "index",
-                   "alias": f"{p.prefix}-{{slug}}"}
+    entry: dict = {"dir": p.dir, "alias": f"{p.prefix}-{{slug}}"}
+    # The new scheme's index is mantle's to write (ADR-171), bound where
+    # luria used to render it.
+    from .publication_upgrade import bind
+    bind(current().root, f"{p.prefix.lower()}-index",
+         {"output": f"{p.output.rstrip('/')}/README.md",
+          "layout": "scheme-index", "scheme": p.prefix})
     about = dict(p.about)
     if about.get("label"):
         entry["title"] = about["label"]
     if about.get("blurb"):
         entry["blurb"] = about["blurb"]
-    if p.active != "Active":
-        entry["active"] = p.active
     fields: dict = {}
     if p.status_vocabulary:
         fields["status"] = {"vocabulary": p.status_vocabulary}
@@ -248,7 +290,16 @@ def _config_edit(p: Promotion) -> None:
     entry["fields"] = fields
     yaml_edit.ensure(data, ("schemes",))[p.prefix] = entry
 
+    if p.keep_values:
+        # The vocabulary turns to its source once the documents are filed
+        # (`_source_edit`): an empty vocabulary is refused at load.
+        writes.write_text(path, yaml_edit.dump(data))
+        return
+    edit_shared(data, p)
+    taken = {(scheme, f) for f, users in p.shared for scheme in users}
     for scheme, field in p.fields:
+        if (scheme, field) in taken:
+            continue
         spec = data["schemes"][scheme]
         old = spec["fields"][field]
         ref = {"scheme": p.prefix, "many": bool(old.get("many", False)),
@@ -264,7 +315,24 @@ def _config_edit(p: Promotion) -> None:
     del data["vocabularies"][p.vocabulary]
     if not data["vocabularies"]:
         del data["vocabularies"]
-    path.write_text(yaml_edit.dump(data), encoding="utf-8")
+    writes.write_text(path, yaml_edit.dump(data))
+
+
+def _source_edit(p: Promotion) -> None:
+    """The vocabulary, kept, now reads its terms from the documents. Its
+    declared terms go — they are documents — and so does its label and
+    blurb, which `_config_edit` gave the scheme as its title and blurb: the
+    scheme is the set now, and a sourced vocabulary reads its description
+    off it. Only `alert` stays, which explains a refusal rather than
+    describing the set."""
+    path = current().root / "luria.yaml"
+    data = yaml_edit.load(path.read_text(encoding="utf-8"))
+    own = data["vocabularies"][p.vocabulary]
+    kept = ({k: own[k] for k in ("alert",) if k in own}
+            if isinstance(own, dict) and isinstance(own.get("terms"), dict)
+            else {})
+    data["vocabularies"][p.vocabulary] = {**kept, "source": p.prefix}
+    writes.write_text(path, yaml_edit.dump(data))
 
 
 def _scaffold(p: Promotion) -> None:
@@ -275,30 +343,31 @@ def _scaffold(p: Promotion) -> None:
     for path, text in _scheme_files(current().schemes[p.prefix]).items():
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
+            writes.write_text(path, text)
 
 
 def _file_documents(p: Promotion) -> None:
     """One document per value, through `luria new`'s own filing. The body is
-    the value's blurb, or a line saying where the term came from: the
+    the value's blurb, or a comment saying where the term came from: the
     template's placeholder prose is for a person starting from nothing, and
-    these documents start from something."""
-    from .new import _drop_field, new_scheme_doc
+    these documents start from something. It is a comment because a sourced
+    vocabulary reads a term's opening paragraph as its description
+    (`vocabulary_source.opening_paragraph`), and this describes nothing."""
+    from .new import new_scheme_doc
     for value, slug, meta in p.values:
         reset()  # the next number is read off the directory
         blurb = str(meta.get("blurb") or "").strip()
         values = {"title": str(meta.get("label") or slug), "slug": slug,
-                  "status": p.active,
-                  "body": blurb or (f"Promoted from the `{p.vocabulary}` "
-                                    f"vocabulary, where it was `{value}`.")}
+                  "status": p.status,
+                  "body": blurb or (f"<!-- Promoted from the "
+                                    f"`{p.vocabulary}` vocabulary, where it "
+                                    f"was `{value}`. -->")}
         if blurb:
             values["summary"] = blurb
         scheme = current().schemes[p.prefix]
-        path = new_scheme_doc(scheme, values)
-        # The shared template seeds `tags:`; a promoted scheme declares none.
-        if "tags" not in scheme.grouped_fields:
-            text = path.read_text(encoding="utf-8")
-            path.write_text(_drop_field(text, "tags"), encoding="utf-8")
+        # Numbered here whatever the scheme's mode: the scheme is new, so no
+        # other branch claims its numbers, and the vocabulary's order is kept.
+        new_scheme_doc(scheme, values, allocate="filing")
 
 
 def _rewrite(path: Path, field: str, many: bool,
@@ -318,7 +387,7 @@ def _rewrite(path: Path, field: str, many: bool,
     values = raw if isinstance(raw, list) else [raw]
     codes = [mapping.get(str(v), str(v)) for v in values]
     head = _sub_line(head, field, codes if many else codes[0], many=many)
-    path.write_text(head + rest, encoding="utf-8")
+    writes.write_text(path, head + rest)
     return True
 
 
@@ -329,6 +398,10 @@ def apply(p: Promotion) -> int:
     _scaffold(p)
     _file_documents(p)
     reset()
+    if p.keep_values:
+        _source_edit(p)
+        reset()
+        return 0
     cfg, mapping, rewritten = current(), p.spellings, 0
     for scheme_prefix, field in p.fields:
         scheme = cfg.schemes[scheme_prefix]

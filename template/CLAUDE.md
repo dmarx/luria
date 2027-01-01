@@ -18,12 +18,12 @@ that's wrong.
 - **Run `luria --help`** for what the CLI does today; every command takes
   `--help`.
 - [This project's docs](docs/README.md) — the generated views: the decision
-  record, the principles, the devlog books, the status reports.
+  record, the principles, the devlog books.
 - [Project memory: how a repo thinks](https://github.com/dmarx/luria/blob/main/docs/project-memory.md)
   — the doctrine behind the layout: the four layers, what files where, how
   the record is revised.
 - [Comment directives](https://github.com/dmarx/luria/blob/main/docs/directives.md)
-  — the acknowledgement vocabulary (`inactive-ok:` and friends), wikilinks,
+  — the acknowledgement vocabulary (`pattern-ok:` and friends), wikilinks,
   and fixture codes.
 - [Configuration](https://github.com/dmarx/luria/blob/main/docs/configuration.md)
   — every `luria.yaml` key, generated from Luria's own schema. Read this
@@ -51,3 +51,17 @@ Four ground rules, terse enough to restate:
   the fix is to remove what *generates* the mistake, not to keep thanking
   the net. Quiet guards are the goal; a busy one is compensating for
   something.
+
+<!-- Optional: a hands-free regime (luria's decision on it, in its record). Uncomment once the project
+     has an integration branch that only a promotion carries to the default
+     branch, and a decision of its own adopting this.
+
+- **The hands-free regime, when the owner switches it on.** It is on until
+  switched off; a new session starts off. While it is on: file what the
+  work develops as it goes, one commit per turn; when a turn has several
+  readings, file each as an alternative; answer first, then report what was
+  filed; merge into the integration branch when checks pass; revert when
+  the owner interjects. Status changes, new decisions, configuration, CI,
+  anything sent outside and the promotion to the default branch still wait
+  for the owner. Suggest switching off when going on would be awkward.
+-->

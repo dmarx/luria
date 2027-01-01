@@ -24,13 +24,20 @@ read it without a schema lesson:
                      per element, positioned, so `WHERE field = 'tags' AND
                      value = 'record'` is a question SQL can answer
     edges            the typed graph `luria/edges.py` derives — a reference
-                     field, `superseded_by:`, `influenced_by:`
+                     field, `superseded_by:`, `influenced_by:` — each edge
+                     once, as stated; its reverse is `WHERE target = ...`
+                     (ADR-174), never a second row
     citations        every code the lint's scanner counts as a citation, with
                      the file and line it sits on, whether it resolves, and
                      whether a directive excuses it — a suppression is
                      counted, never hidden (DP-1)
     journal_entries  one row per entry, keyed on the timestamp that is its
                      identity; `journal_tags` holds their tags
+    descriptions     one row per page that describes the record rather than
+                     listing it (`record`: what `luria new` files, what each
+                     scheme demands, the settings off the defaults), its facts
+                     as JSON, worked out here so the generator laying the
+                     page out derives none of them again (ADR-180)
     meta             which version of luria wrote it, when, and from where
 
 Every row comes through the record's own readers — `load_scheme` for a
@@ -51,8 +58,10 @@ from contextlib import closing
 from pathlib import Path
 
 from . import __version__, edges, journal, ref_status
+from .facts import field_rows
 from .adr_index import load_scheme, read_document
 from .config import current
+from . import writes
 
 SQLITE_MAGIC = b"SQLite format 3\x00"
 
@@ -82,6 +91,9 @@ CREATE TABLE edges (
     target   TEXT NOT NULL,
     because  TEXT NOT NULL
 );
+-- An edge is stored once, from the side that states it (ADR-174); its
+-- reverse is a lookup by target, so the lookup is indexed.
+CREATE INDEX edges_by_target ON edges(target);
 CREATE TABLE citations (
     path     TEXT NOT NULL,
     line     INTEGER NOT NULL,
@@ -103,6 +115,10 @@ CREATE TABLE journal_tags (
     created TEXT NOT NULL,
     tag     TEXT NOT NULL
 );
+CREATE TABLE descriptions (
+    name  TEXT PRIMARY KEY,
+    facts TEXT NOT NULL             -- JSON
+);
 CREATE TABLE meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -110,28 +126,18 @@ CREATE TABLE meta (
 """
 
 TABLES = ("documents", "fields", "edges", "citations", "journal_entries",
-          "journal_tags")
+          "journal_tags", "descriptions")
 
 
-def _text(value) -> str:
-    """One cell's worth of a frontmatter value. Scalars as they print; a
-    mapping or a nested list as JSON, so nothing is dropped and nothing is
-    guessed at."""
-    if isinstance(value, (dict, list, tuple)):
-        return json.dumps(value, default=str, ensure_ascii=False)
-    return str(value)
-
-
-def _field_rows(code: str, meta: dict) -> list[tuple]:
-    rows: list[tuple] = []
-    for name, value in meta.items():
-        if value is None:
-            continue
-        if isinstance(value, (list, tuple)):
-            rows += [(code, name, i, _text(v)) for i, v in enumerate(value)
-                     if v is not None]
-        else:
-            rows.append((code, name, 0, _text(value)))
+def _description_rows(cfg) -> list[tuple[str, str]]:
+    """What the pages describing the record are made of, as luria works it out."""
+    from . import config_doc, record_doc
+    rows = [("record", json.dumps(record_doc.context(cfg), ensure_ascii=False))]
+    # The configuration reference is luria's own schema, described only in the
+    # tree that holds it (ADR-059).
+    if cfg.owns_schema:
+        rows.append(("configuration",
+                     json.dumps(config_doc.facts(cfg), ensure_ascii=False)))
     return rows
 
 
@@ -148,7 +154,7 @@ def _document_rows(cfg) -> tuple[list[tuple], list[tuple]]:
                          cfg.rel(adr.path),
                          json.dumps(adr.meta, default=str, ensure_ascii=False),
                          body))
-            fields += _field_rows(adr.code, adr.meta)
+            fields += field_rows(adr.code, adr.meta)
     return docs, fields
 
 
@@ -188,7 +194,7 @@ def _clear(out: Path) -> None:
     if head != SQLITE_MAGIC:
         raise SystemExit(f"luria export: {out} exists and is not a SQLite "
                          "database — choose another --out, or move it aside")
-    out.unlink()
+    writes.unlink(out)
 
 
 def write(out: Path, cfg=None) -> Path:
@@ -216,6 +222,8 @@ def write(out: Path, cfg=None) -> Path:
         conn.executemany("INSERT INTO journal_entries VALUES (?,?,?,?,?)",
                          entries)
         conn.executemany("INSERT INTO journal_tags VALUES (?,?,?)", tags)
+        conn.executemany("INSERT INTO descriptions VALUES (?,?)",
+                         _description_rows(cfg))
         conn.executemany("INSERT INTO meta VALUES (?,?)", [
             ("luria", __version__),
             ("exported_at", dt.datetime.now(dt.timezone.utc)

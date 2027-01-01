@@ -54,7 +54,8 @@ from pathlib import Path
 from . import doc_refs
 from . import new as new_mod
 from .collect import _added_at
-from .config import current
+from .config import CONFIG_NAME, current
+from . import writes
 
 
 def pending() -> list[tuple[object, str, Path]]:
@@ -80,23 +81,30 @@ def _record_alias(text: str, old_code: str) -> str:
                   count=1, flags=re.MULTILINE)
 
 
-def _rewrite_files(renames: list[tuple[str, str]]) -> int:
-    """Every occurrence of each old code, in every file the record scans —
-    history included, per ADR-040's second commitment: a spelling left behind
-    in a journal is not preserved, it is a second name for the same document
-    that grep and readers must both know. The collected changelog and the
-    journal entries ride in `doc_files`; generated views are absent from it
-    and the caller regenerates them."""
+def rewritable_files() -> list[Path]:
+    """Every file a code is rewritten in when its document is renamed:
+    every file the record scans, history included, per ADR-040's second
+    commitment (a spelling left behind in a journal is not preserved, it is a
+    second name for the same document that grep and readers must both
+    know), and `luria.yaml`, whose comments and blurbs cite decisions too.
+    The files are every file any role names, with checks or without
+    (ADR-182): a temporary code left in any of them would dangle once
+    its document is numbered. Generated pages are in no role and are
+    regenerated. One list, read by `concretize` and `unconcretize` alike,
+    so the two directions of a rename reach the same files (DP-4)."""
+    from . import bindings
     cfg = current()
-    files = list(doc_refs.doc_files())
-    for pattern in cfg.code_globs:
-        files += [p for p in cfg.root.glob(pattern) if p.is_file()]
+    files = bindings.named_files()
+    if (config_file := cfg.root / CONFIG_NAME).is_file():
+        files.append(config_file)
+    seen: set[Path] = set()
+    return [p for p in files if not (p in seen or seen.add(p))]
+
+
+def _rewrite_files(renames: list[tuple[str, str]]) -> int:
+    """Every occurrence of each old code, in `rewritable_files`."""
     touched = 0
-    seen = set()
-    for path in files:
-        if path in seen:
-            continue
-        seen.add(path)
+    for path in rewritable_files():
         text = new = path.read_text(encoding="utf-8")
         for old, target in renames:
             new = new.replace(old, target)
@@ -108,7 +116,7 @@ def _rewrite_files(renames: list[tuple[str, str]]) -> int:
             if (low := old.lower()) != old:
                 new = new.replace(low, target.lower())
         if new != text:
-            path.write_text(new, encoding="utf-8")
+            writes.write_text(path, new)
             touched += 1
     return touched
 
@@ -154,14 +162,12 @@ def run(check: bool = False) -> None:
         # (ADR-049), which is exactly why `luria new` leaves `number:` out and
         # this command puts it in.
         text = _record_alias(src.read_text(encoding="utf-8"), old)
-        dest.write_text(new_mod.write_number(text, number), encoding="utf-8")
-        src.unlink()
+        writes.write_text(dest, new_mod.write_number(text, number))
+        writes.unlink(src)
         print(f"{old} → {new}")
 
-    # The views re-derive from the renamed sources, so the index, tag pages
-    # and any assembled document pick up the new codes in the same run.
-    from . import adr_index
-    adr_index.run()
+    # No view is rendered here. Concretizing rewrites the sources; the
+    # pages over them are mantle's publication's to rewrite (ADR-171).
 
 
 if __name__ == "__main__":

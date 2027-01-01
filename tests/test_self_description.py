@@ -28,7 +28,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -66,24 +65,43 @@ def test_a_scheme_says_what_the_family_is(tmp_path, monkeypatch):
         "    dir: record/literature.d\n"
         "    title: The reading list\n"
         "    blurb: One note per paper, recording its standing here."))
-    page = record_doc.render()
-    assert "## What each family is" in page
-    assert "**`LIT`** — The reading list" in page
-    assert "One note per paper, recording its standing here." in page
+    # The facts mantle's `record-description` lays out (ADR-180).
+    assert record_doc.families(config.current()) == [{
+        "prefix": "LIT", "title": "The reading list",
+        "blurb": "One note per paper, recording its standing here."}]
 
 
 def test_a_scheme_that_says_nothing_gets_no_section(tmp_path, monkeypatch):
-    """No table of blanks. A project that declares none should read exactly
-    as it did before the key existed."""
+    """No table of blanks: an empty list, which mantle leaves out heading
+    and all. The document says what the record is; that something is
+    missing from it is a finding, and findings go where the lint reports
+    them (`undescribed-schemes`)."""
     project(tmp_path, monkeypatch)
-    assert record_doc.families_section(config.current()) == ""
+    assert record_doc.families(config.current()) == []
+
+
+def test_the_lint_names_each_scheme_that_says_nothing(tmp_path, monkeypatch):
+    from luria import lint
+    project(tmp_path, monkeypatch)
+    rows = lint.undescribed_schemes()
+    assert len(rows) == 1
+    assert "LIT" in rows[0] and "schemes.X" in rows[0]
+
+
+def test_a_scheme_that_describes_itself_is_not_reported(tmp_path, monkeypatch):
+    from luria import lint
+    project(tmp_path, monkeypatch, BASE.replace(
+        "    dir: record/literature.d",
+        "    dir: record/literature.d\n    title: The reading list"))
+    assert lint.undescribed_schemes() == []
 
 
 def test_a_title_without_a_blurb_is_enough(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, BASE.replace(
         "    dir: record/literature.d",
         "    dir: record/literature.d\n    title: The reading list"))
-    assert "**`LIT`** — The reading list" in record_doc.render()
+    assert record_doc.families(config.current()) == [
+        {"prefix": "LIT", "title": "The reading list", "blurb": ""}]
 
 
 # --- the vocabulary --------------------------------------------------------
@@ -103,7 +121,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -116,29 +133,6 @@ def test_a_vocabulary_blurb_reaches_the_contract_line(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, VOCAB)
     assert line_for("tags").endswith(
         "— *the primary axis, in the order the index shows them*")
-
-
-def test_a_vocabulary_describes_itself_above_its_values(tmp_path, monkeypatch):
-    """The set's purpose, on the page of one of its members — so a reader
-    who lands on `alpha` learns what axis they are standing on."""
-    root = project(tmp_path, monkeypatch, VOCAB)
-    scheme = config.current().schemes["LIT"]
-    pages = vocabularies.pages(scheme, load_scheme(scheme))
-    page = next(t for p, t in pages.items() if p.name == "alpha.md")
-    assert "*Topics — the primary axis, in the order the index shows them*" in page
-    # and the value's own blurb still follows it
-    assert "**Alpha** — the first one." in page
-
-
-def test_a_vocabulary_without_a_blurb_renders_as_before(tmp_path, monkeypatch):
-    """The absence case, asserted directly: nothing is added, not even an
-    empty separator."""
-    root = project(tmp_path, monkeypatch)
-    scheme = config.current().schemes["LIT"]
-    page = next(t for p, t in vocabularies.pages(scheme, load_scheme(scheme)).items()
-                if p.name == "alpha.md")
-    assert "*" not in page.split("**Alpha**")[0].split("# LITs")[1]
-    assert "—" not in line_for("tags").split("(luria.yaml")[1]
 
 
 # --- the other three carriers ----------------------------------------------
@@ -215,7 +209,6 @@ chains:
   lineage:
     scheme: LIT
     relation: extends
-    output: docs/lineage.md
     title: Lines of work
     blurb: what each paper builds on, walked transitively
 """)
@@ -252,7 +245,6 @@ def test_one_description_reaches_every_scheme_that_names_it(tmp_path, monkeypatc
     ADR-098 moved the values themselves to fix."""
     project(tmp_path, monkeypatch, VOCAB + """  SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:
@@ -293,7 +285,6 @@ vocabularies:
 schemes:
   LIT:
     dir: record/literature.d
-    output: docs/literature
     axis: tags
     fields:
       tags:
@@ -302,7 +293,6 @@ schemes:
         closed: true
   SOTA:
     dir: record/practices.d
-    output: docs/practices
     axis: tags
     fields:
       tags:

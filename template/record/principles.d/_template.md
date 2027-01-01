@@ -1,9 +1,9 @@
 ---
 # Don't copy this file by hand — run `luria new dp`, which assigns the identity
 # and fills in the fields a machine can compute. WHICH identity depends on the
-# scheme's `allocate` mode: `filing` (the default) takes the next free number
-# on the spot, `merge` mints a temporary code that `luria concretize` numbers
-# where merges serialize (FX-ADR-049).
+# scheme's `allocate` mode: `merge` (the default) mints a temporary code that
+# `luria concretize` numbers where merges serialize (FX-ADR-049), `filing` takes
+# the next free number on the spot.
 #
 # Numbering is sequential and permanent: a principle is cited by number ("per
 # DP-3"), so a number can be retired but never reused. The filename is the code
@@ -12,7 +12,7 @@
 # a decision, because principles are expected to be reworded. Why: LU-ADR-013.
 #
 # This frontmatter is the ONLY place these facts live. `docs/design-principles.md`
-# is generated from it — never edit that file by hand; run `luria index`.
+# is generated from it — never edit that file by hand; mantle rebuilds it.
 # Why: LU-ADR-012.
 
 # Same vocabulary as a decision: Active | Proposed | Deferred |

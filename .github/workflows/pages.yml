@@ -1,6 +1,8 @@
-# Luria publishes its own record (ADR-009, ADR-042), using the same composite
-# action adopters get — referenced by local path so a change to the action is
-# exercised by the pull request that makes it (ADR-029).
+# Luria publishes its own record (ADR-009, ADR-178) with mantle's site
+# action, the one adopters get (ADR-171): luria builds no site since 3.0. The
+# action exports the record with this checkout's own luria (`luria: -e .`),
+# so the site is read by the luria that wrote it, not by mantle's pin. The
+# pin is mantle's commit, the same one CI's publish step uses.
 #
 # The site is built from the committed views, so it builds after the job that
 # commits them: `workflow_run` fires when the CI workflow completes on the
@@ -46,16 +48,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - id: site
-        uses: ./actions/site
+      - uses: actions/setup-node@v4
         with:
-          pip-spec: -e .
+          node-version: "22"
+      - id: site
+        uses: dmarx/mantle@8e209b57048528caae1766fc16f6ed746b11cdcd
+        with:
+          luria: -e .
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ steps.site.outputs.path }}
 
   deploy:
     needs: build
+    # Only the default branch publishes. A run dispatched from another branch,
+    # to time a change to the site before it merges, builds and reports but
+    # never puts that branch's site in front of readers.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write

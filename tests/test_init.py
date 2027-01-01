@@ -2,6 +2,7 @@
 the one file an agent reads first (ADR-037)."""
 from pathlib import Path
 
+from _config import merged
 from luria import init
 
 
@@ -30,7 +31,7 @@ issue_url: https://github.com/acme/team/issues/{n}
 schemes:
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
+    allocate: filing
     fields:
       status:
         vocabulary: statuses
@@ -47,6 +48,10 @@ journals:
     output: docs/incidents
     granularity: year
     title: Incident log
+checks:
+  prose: [unresolved-codes, foreign-temp-codes, bare-references, wikilinks]
+roles:
+  sources: {sources: true, paths: [README.md], checks: prose}
 """
 
 
@@ -61,10 +66,9 @@ def test_a_fresh_default_init_lints_clean(tmp_path, monkeypatch, capsys):
     caught two template defects the day it was first automated — a bare
     LU-ADR-048 and a bare DP-1, both invisible until scheme-driven reference
     detection existed — so it stays as the guard for that whole class."""
-    from luria import adr_index, lint
+    from luria import lint
     init.run(into=str(tmp_path))
     repoint(tmp_path, monkeypatch)
-    adr_index.run()
     lint.run()                            # raises SystemExit on any violation
 
 
@@ -72,7 +76,7 @@ def test_init_config_scaffolds_the_declared_shape(tmp_path, monkeypatch):
     """`--config` installs the file and scaffolds what it declares — and
     nothing else: no decision directory for a project that declared no
     decision scheme."""
-    from luria import adr_index, lint, new
+    from luria import lint, new
     src = tmp_path / "team.toml"
     src.write_text(CUSTOM)
     into = tmp_path / "proj"
@@ -86,15 +90,17 @@ def test_init_config_scaffolds_the_declared_shape(tmp_path, monkeypatch):
     assert not (into / "record" / "decisions.d").exists()
     assert not (into / "record" / "principles.d").exists()
 
-    views = (into / "docs" / "README.md").read_text()
-    assert "rfcs/README.md" in views and "incidents/README.md" in views
+    # The docs index is mantle's page now, bound beside the indexes it lists.
+    assert not (into / "docs" / "README.md").exists()
+    files = __import__("yaml").safe_load((into / "views.yaml").read_text())["files"]
+    assert files["docs-index"] == {"output": "docs/README.md", "layout": "docs-index"}
+    assert {"rfc-index", "incidents-books"} <= set(files)
 
     # And the scaffold is drivable: file an RFC from the generic template,
     # render, lint — the loop an adopter runs in their first five minutes.
     repoint(into, monkeypatch)
     path = new.new_entry("rfc", {"title": "Widgets speak JSON"}, None)
     assert path.name == "RFC-001.md"
-    adr_index.run()
     lint.run()
 
 
@@ -103,9 +109,9 @@ def test_init_config_refuses_a_project_that_already_has_one(tmp_path):
     record would build directories the project's own machinery doesn't know
     about — an error, not a skip."""
     import pytest
-    (tmp_path / "luria.yaml").write_text("""
+    (tmp_path / "luria.yaml").write_text(merged("""
                                          issue_url: ''
-                                         """)
+                                         """))
     src = tmp_path / "other.toml"
     src.write_text(CUSTOM)
     with pytest.raises(SystemExit):
@@ -184,6 +190,13 @@ def test_the_written_vocabulary_is_the_one_in_force(tmp_path, monkeypatch):
     raw["vocabularies"]["statuses"] = {
         "Active": {"blurb": "in force"},
         "Withdrawn": {"blurb": "taken back"}}
+    # Dropping `Superseded` drops retirement with it: the scaffold's roles
+    # and successor reference name that word, and a declaration naming a
+    # word the vocabulary lacks is a config error, not a silent no-op.
+    for spec in raw["schemes"].values():
+        for role in ("retires_on", "successor"):
+            spec.pop(role, None)
+        spec.get("references", {}).pop("superseded_by", None)
     path.write_text(_yaml.dump(raw, sort_keys=False))
     config.reset()
     values = next(v for v in config.current().schemes["ADR"].vocabularies
@@ -191,3 +204,13 @@ def test_the_written_vocabulary_is_the_one_in_force(tmp_path, monkeypatch):
     from luria import vocabularies
     assert tuple(vocabularies.declared(values.values_by_name)) == (
         "Active", "Withdrawn")
+
+
+def test_a_docs_index_the_project_wrote_is_not_bound(tmp_path):
+    """mantle would overwrite it, and it is the project's own prose (DP-014)."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "README.md").write_text("# Our docs\n")
+    init.run(into=str(tmp_path))
+    files = __import__("yaml").safe_load((tmp_path / "views.yaml").read_text())["files"]
+    assert "docs-index" not in files
+    assert (tmp_path / "docs" / "README.md").read_text() == "# Our docs\n"

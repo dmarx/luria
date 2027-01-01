@@ -9,7 +9,7 @@ from pathlib import Path
 
 from _scheme import decision
 
-from luria import doc_refs, ref_status, reports
+from luria import doc_refs, ref_status
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -17,7 +17,7 @@ DIRECTIVE = "<!-- unlinted-file: — a fixture-heavy page, checked by hand -->\n
 
 
 def page(project: Path, body: str, opted_out: bool = True) -> Path:
-    path = project / "docs" / "notes.md"
+    path = project / "CONTRIBUTING.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text((DIRECTIVE if opted_out else "") + body)
     return path
@@ -55,19 +55,19 @@ def test_unlinted_file_is_skipped_by_the_scan_and_counted(project):
     assert result.unlinted == [path]
     assert all(c.path != path
                for sites in result.cited.values() for c in sites)
-    assert ref_status.flagged(result, docs) == []
 
 
-def test_report_lists_the_opted_out_files(project):
-    from luria.config import current
+def test_the_lint_lists_the_opted_out_files(project):
+    """Listed under `unlinted-files`, each file beneath: luria writes no
+    reference-status report since 3.0 (ADR-171)."""
+    from luria import lint
     page(project, "Nothing to see.\n")
-    text = reports.reference_status()
-    assert "## Files that opt out of reference checking" in text
-    assert "docs/notes.md" in text
+    rows = {name: found for name, _, found in lint.status_sections()}
+    assert rows["unlinted-files"] == ["CONTRIBUTING.md"]
 
 
 def test_narrow_unlinted_governs_nothing_and_says_so(project):
-    path = project / "docs" / "notes.md"
+    path = project / "CONTRIBUTING.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("<!-- unlinted: — too narrow to mean anything -->\n"
                     "Prose.\n")

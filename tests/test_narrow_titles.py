@@ -16,6 +16,7 @@ from _config import merged
 from pathlib import Path
 
 from luria import config, lint, narrow_titles
+from tests._publication import bind_documents  # noqa: E402
 
 
 def _listed(raw: str) -> list[str]:
@@ -43,6 +44,7 @@ def _project(root: Path, monkeypatch, terms: str = "", generalize: bool = True
                                    "render": "document",
                                    "output": "docs/values.md",
                                    "titles_generalize": generalize}}}))
+    bind_documents(root)
     monkeypatch.setenv("LURIA_ROOT", str(root))
     config.reset()
 

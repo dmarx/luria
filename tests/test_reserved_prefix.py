@@ -23,8 +23,7 @@ from luria import config, lint
 def project(tmp_path, monkeypatch, prefix: str) -> Path:
     (tmp_path / "luria.yaml").write_text(merged(
         "issue_url: https://example.test/issues/{n}\n",
-        {"schemes": {prefix: {"dir": f"record/{prefix.lower()}.d",
-                              "output": f"docs/{prefix.lower()}"}}}))
+        {"schemes": {prefix: {"dir": f"record/{prefix.lower()}.d"}}}))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
     return tmp_path
@@ -84,4 +83,4 @@ def test_the_finding_names_the_remedy(tmp_path, monkeypatch):
 
 def test_the_check_is_wired_into_the_run(tmp_path, monkeypatch):
     import inspect
-    assert "check_reserved_prefix(errors)" in inspect.getsource(lint.run)
+    assert "check_reserved_prefix(errors)" in inspect.getsource(lint._findings)

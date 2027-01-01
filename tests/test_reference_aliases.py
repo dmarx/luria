@@ -26,9 +26,6 @@ vocabularies:
 schemes:
   AREA:
     dir: record/areas.d
-    output: docs/areas
-    active: Active
-    render: index
     alias: "AREA-{slug}"
     fields:
       status: {vocabulary: statuses}
@@ -37,9 +34,6 @@ schemes:
       broader: {scheme: AREA, many: true, required: false}
   RFC:
     dir: record/rfcs.d
-    output: docs/rfcs
-    active: Active
-    render: index
     fields:
       status: {vocabulary: statuses}
     references:
@@ -81,12 +75,6 @@ def test_an_alias_is_a_valid_reference(tmp_path, monkeypatch):
 def test_an_alias_nothing_answers_to_is_not(tmp_path, monkeypatch):
     project(tmp_path, monkeypatch, rfc_area="- AREA-nonesuch\n")
     assert any("AREA-nonesuch" in e for e in _contract_errors())
-
-
-def test_grouping_files_an_alias_under_its_document(tmp_path, monkeypatch):
-    root = project(tmp_path, monkeypatch)
-    page = builder.outputs()[root / "docs/rfcs/area/AREA-001.md"]
-    assert "RFC-001" in page
 
 
 def test_a_typed_edge_lands_on_the_code(tmp_path, monkeypatch):
@@ -133,9 +121,9 @@ def test_the_converse_is_written_in_the_readable_spelling(
     text = (root / "luria.yaml").read_text().replace(
         "      broader: {scheme: AREA, many: true, required: false}\n",
         "      broader: {scheme: AREA, many: true, required: false, "
-        "converse: narrower}\n"
+        "converse: narrower, complete: true}\n"
         "      narrower: {scheme: AREA, many: true, required: false, "
-        "converse: broader}\n")
+        "converse: broader, complete: true}\n")
     (root / "luria.yaml").write_text(text)
     config.reset()
     relations.complete(fix=True)

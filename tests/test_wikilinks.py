@@ -16,6 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 from _scheme import decision
 
 from luria import config, doc_refs, lint
+from tests._publication import bind_documents  # noqa: E402
 
 
 def project_with(project, extra: str = ""):
@@ -23,6 +24,7 @@ def project_with(project, extra: str = ""):
         merged("""
             issue_url: https://example.test/issues/{n}
             """, extra))
+    bind_documents(project)
     config.reset()
     return project
 
@@ -77,7 +79,7 @@ def test_remote_code_expands_to_a_url(project):
 
 def test_uid_remote_expands_through_its_template(project):
     project_with(project,
-        """
+        r"""
         remotes:
           ARXIV:
             uid: \d{4}[.]\d{4,5}
@@ -123,7 +125,7 @@ def test_the_inner_code_is_not_also_a_bare_reference(project):
     reported twice — as a wikilink and as the bare code inside it."""
     project_with(project)
     decision(project, 4, "Active")
-    refs = doc_refs.find_refs("see [[ADR-004]]", project / "docs" / "n.md")
+    refs = doc_refs.find_refs("see [[ADR-004]]", project / "CONTRIBUTING.md")
     assert refs == []
 
 
@@ -139,7 +141,7 @@ def wikilink_errors(project) -> list[str]:
 def test_a_resolvable_wikilink_names_the_fixer(project):
     project_with(project)
     decision(project, 4, "Active")
-    (project / "docs" / "notes.md").write_text("see [[ADR-004]]\n")
+    (project / "CONTRIBUTING.md").write_text("see [[ADR-004]]\n")
     errors = wikilink_errors(project)
     assert len(errors) == 1 and "luria link --fix" in errors[0]
 
@@ -149,7 +151,7 @@ def test_an_unresolvable_wikilink_is_its_own_error(project):
     the author asserted a reference, so a silent skip would be a silent
     refusal (DP-1)."""
     project_with(project)
-    (project / "docs" / "notes.md").write_text("see [[FAKE-001]]\n")
+    (project / "CONTRIBUTING.md").write_text("see [[FAKE-001]]\n")
     errors = wikilink_errors(project)
     assert len(errors) == 1
     assert "resolves to nothing" in errors[0] and "FAKE-001" in errors[0]

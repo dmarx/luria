@@ -22,7 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, collect, config, init, lint, new
+from _config import merged
+from luria import collect, config, init, lint, new
 
 
 def _repoint(root: Path, monkeypatch) -> None:
@@ -46,12 +47,15 @@ vocabularies:
     Accepted: {}
 schemes:
   RFC:
+    title: Requests for comment
     dir: record/rfcs.d
-    output: docs/rfcs
-    active: Accepted
     fields:
       status:
         vocabulary: rfc-status
+        groups:
+          undecided:
+            tags: [Proposed]
+pending: undecided
 """
 
 
@@ -59,18 +63,16 @@ def test_a_fresh_default_record_prints_no_findings(tmp_path, monkeypatch,
                                                    capsys):
     init.run(into=str(tmp_path))
     _repoint(tmp_path, monkeypatch)
-    adr_index.run()
     assert _findings(capsys) == ""
 
 
 def test_a_record_without_principles_is_not_sent_to_read_them(
         tmp_path, monkeypatch, capsys):
-    (tmp_path / "luria.yaml").write_text(CUSTOM)
+    (tmp_path / "luria.yaml").write_text(merged(CUSTOM))
     init.run(into=str(tmp_path))
     claude = (tmp_path / "CLAUDE.md").read_text()
     assert "design-principles" not in claude
     _repoint(tmp_path, monkeypatch)
-    adr_index.run()
     assert _findings(capsys) == ""
 
 
@@ -83,7 +85,7 @@ def test_a_record_with_principles_is_sent_to_where_they_render(tmp_path):
     moved.mkdir()
     text = (tmp_path / "luria.yaml").read_text().replace(
         "docs/design-principles.md", "docs/values.md")
-    (moved / "luria.yaml").write_text(text)
+    (moved / "luria.yaml").write_text(merged(text))
     init.run(into=str(moved))
     claude = (moved / "CLAUDE.md").read_text()
     assert "(docs/values.md)" in claude
@@ -122,6 +124,9 @@ def test_spent_upgrades_speak_only_to_the_record_that_ships_them(
         tmp_path, monkeypatch):
     """The remedy — delete the upgrade — is luria's maintainers' to take, so
     the finding belongs in luria's own record and nowhere else."""
+    from luria import upgrade
+    monkeypatch.setitem(upgrade.SUNSET, "demo", upgrade.Upgrade(
+        summary="a boundary", sunset="4.0.0", pending=lambda root: False))
     assert lint.spent_upgrades(), "luria's own record should still be told"
     init.run(into=str(tmp_path))
     _repoint(tmp_path, monkeypatch)

@@ -59,7 +59,6 @@ def project(tmp_path, monkeypatch, extra: str = DERIVED,
                                   schemes:
                                     LIT:
                                       dir: record/literature.d
-                                      output: docs/literature
                                       references:
                                         extends:
                                           scheme: LIT
@@ -205,7 +204,6 @@ def test_a_chain_can_assert_the_derived_field(tmp_path, monkeypatch):
                                                       lineage:
                                                         scheme: LIT
                                                         relation: extends
-                                                        output: docs/lineage.md
                                                         invariant: primary_topic
                                                     """))
     note(root, 1, ["stability", "optimizers"])
@@ -218,7 +216,6 @@ def test_a_chain_can_assert_the_derived_field(tmp_path, monkeypatch):
                                                       lineage:
                                                         scheme: LIT
                                                         relation: extends
-                                                        output: docs/lineage.md
                                                         invariant: primary_topic
                                                     """))
     note(root, 1, ["stability", "optimizers"])
@@ -235,7 +232,6 @@ def test_sharing_a_secondary_binds_tags_but_not_the_primary(
                        lineage:
                          scheme: LIT
                          relation: extends
-                         output: docs/lineage.md
                          invariant: tags
                      """)
     root = project(tmp_path, monkeypatch, both)

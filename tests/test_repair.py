@@ -54,12 +54,3 @@ def test_repair_clears_what_the_lint_reported(project):
     assert after == []
 
 
-def test_index_writes_no_source(project):
-    """`luria index` is views only: a source it used to repair is left as
-    filed, for `luria repair` and the commit point that belongs to."""
-    root = journal_project(project)
-    path = entry(root, "2026/08/03/211926", created=None)
-    before = path.read_text()
-    adr_index.run()
-    assert path.read_text() == before
-    assert (current().root / "docs" / "devlog").exists(), "the views rendered"

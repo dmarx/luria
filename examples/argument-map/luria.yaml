@@ -1,0 +1,116 @@
+# examples/argument-map/luria.yaml
+#
+# An argument kept as a record: claims, the inferences that draw one claim
+# from others, and objections to either. No single field says which claim
+# follows from which — that takes two, `premise_of` on a claim and
+# `concludes` on an inference — so the lines of argument are walked as
+# named path patterns (#371).
+issue_url: https://github.com/acme/bridge/issues/{n}
+vocabularies:
+  statuses:
+    Active:
+      blurb: held — the record stands behind it
+    Proposed:
+      blurb: put forward and not yet settled
+    Withdrawn:
+      blurb: no longer held; kept so what cited it still resolves
+schemes:
+  CLAIM:
+    dir: record/claims.d
+    fields:
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: in force — what a citation should normally point at}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
+    references:
+      premise_of:
+        scheme: INF
+        many: true
+        required: false
+        converse: premises
+  INF:
+    dir: record/inferences.d
+    fields:
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: in force — what a citation should normally point at}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
+    references:
+      premises:
+        scheme: CLAIM
+        many: true
+        required: false
+        converse: premise_of
+      concludes:
+        scheme: CLAIM
+        required: false
+  OBJ:
+    dir: record/objections.d
+    fields:
+      status: {vocabulary: statuses, groups: {citable: {tags: [Active], blurb: in force — what a citation should normally point at}, undecided: {tags: [Proposed], blurb: not yet decided — what the pending report selects}}}
+    references:
+      # An objection may challenge a claim or the step drawn from it.
+      challenges:
+        scheme: [CLAIM, INF]
+        many: true
+        required: true
+patterns:
+  # Read like the field it stands in for: the first node is the step, the
+  # last the claim it builds on — so a conclusion nests under its premises.
+  # `i` is named, so the page says which inference each step went through.
+  follows_from: (b:CLAIM)<-[:concludes]-(i:INF)<-[:premise_of]-(a:CLAIM)
+  stands_on:
+    match: >-
+      (b:CLAIM)<-[:concludes]-(i:INF)<-[:premise_of]-(a:CLAIM)
+      WHERE NOT (i)<-[:challenges]-(:OBJ)
+    blurb: A step no objection challenges.
+  # What this record calls unfinished: an inference with premises and no
+  # conclusion. It renders as a page of its matches rather than a chain,
+  # since it relates an inference to a claim, not a claim to a claim.
+  unfinished:
+    match: (i:INF)<-[:premise_of]-(p:CLAIM) WHERE NOT (i)-[:concludes]->(:CLAIM)
+    blurb: Inferences with premises in place and no conclusion yet.
+    title: Unfinished steps
+  # Two patterns, one page: every step to a conclusion, and under each step
+  # whatever objects to it. They merge by position into one outline, so a
+  # step nothing challenges is listed too, with nothing under it.
+  steps:
+    match: (b:CLAIM)<-[:concludes]-(i:INF)
+    title: Steps and their objections
+    blurb: Each conclusion, the inference drawing it, and what challenges that.
+  disputed:
+    match: (b:CLAIM)<-[:concludes]-(i:INF)<-[:challenges]-(o:OBJ)
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:CLAIM|INF|OBJ WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was
+chains:
+  argument:
+    scheme: CLAIM
+    relation: follows_from
+    title: Lines of argument
+    blurb: Every step, challenged or not.
+  uncontested:
+    scheme: CLAIM
+    relation: stands_on
+    title: Uncontested lines
+    blurb: Only the steps no objection challenges.
+roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    checks: prose
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads, as the built-in citation check did
+pending: undecided
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors

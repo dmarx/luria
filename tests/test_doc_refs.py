@@ -11,10 +11,11 @@ import os
 import sys
 from pathlib import Path
 
-# unresolved-ok-file: ADR-919, ADR-163 — fixture codes, deliberately not real
+# unresolved-ok-file: ADR-919, ADR-918 — fixture codes, deliberately not real
 REPO = Path(__file__).resolve().parents[1]
 
-from luria import doc_refs  # noqa: E402
+from _config import merged
+from luria import bindings, doc_refs  # noqa: E402
 
 DOCS = REPO / "docs"
 ANY_MD = DOCS / "project-memory.md"       # a plain page; links resolve from docs/
@@ -97,7 +98,7 @@ def test_low_numbers_need_a_cue_to_be_issues():
     assert [r.num for r in resolved("Saved layer query presets (issue #10)")] == [10]
     assert [r.num for r in resolved("resolves #120, #6 and #7")] == [120, 6, 7]
     assert resolved("cover story #1 fully") == []
-    assert resolved("ADR-163 open question #3") == []
+    assert resolved("ADR-918 open question #3") == []
     # Above the highest principle number there is nothing to confuse it with.
     assert [r.num for r in resolved("the #445 rewrite")] == [445]
 
@@ -319,7 +320,7 @@ def test_repo_docs_have_no_bare_references():
     names the file and line."""
     adrs, anchors = doc_refs.adr_paths(), doc_refs.dp_anchors()
     bare = []
-    for path in doc_refs.doc_files():
+    for path in bindings.files("bare-references"):
         text = path.read_text()
         bare += [
             f"{path.relative_to(REPO)}:{r.line}: {r.describe()}"
@@ -334,13 +335,13 @@ def test_fixer_links_a_uid_remote_reference(tmp_path, monkeypatch):
     from luria import config
     (tmp_path / "docs").mkdir(parents=True)
     (tmp_path / "luria.yaml").write_text(
-        """
+        merged(r"""
         issue_url: ''
         remotes:
           ARXIV:
             uid: \d{4}[.]\d{4,5}
             url: https://arxiv.org/abs/{uid}
-        """)
+        """))
     monkeypatch.setenv("LURIA_ROOT", str(tmp_path))
     config.reset()
     out, n = doc_refs.linkify("see ARXIV-2403.05530 for the details",

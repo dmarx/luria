@@ -25,7 +25,7 @@ from _config import merged
 import re
 from pathlib import Path
 
-from luria import adr_index, config, journal, lint
+from luria import config, lint
 
 ANCHOR_RE = re.compile(r'<a\s+([^>]*)></a>')
 
@@ -34,26 +34,6 @@ def attrs(html: str) -> list[str]:
     return [m.group(1) for m in ANCHOR_RE.finditer(html)]
 
 
-def test_a_journal_book_anchors_its_entries_by_id(project, monkeypatch):
-    """55 links in one book of this project's own devlog, every one of them
-    landing at the top of the page on the published site."""
-    root = _journal_project(project, monkeypatch)
-    j = config.current().journals["devlog"]
-    key, filed = next(iter(journal.books(j).items()))
-    book = journal.render_book(j, key, filed)
-    assert '<a id="20260901120000"></a>' in book
-    assert "<a name=" not in book
-
-
-def test_an_assembled_documents_anchors_are_ids(project, monkeypatch):
-    """The same fix on the other emitter: a `render = "document"` scheme
-    gives each source an anchor in the page it assembles into, and a citation
-    with `cite = "view"` points at it."""
-    root = _document_project(project, monkeypatch)
-    scheme = config.current().schemes["DP"]
-    page = adr_index.render_document(scheme, adr_index.load_scheme(scheme))
-    assert '<a id="dp-1"></a>' in page
-    assert "<a name=" not in page
 
 
 def test_an_anchor_reachable_only_by_name_is_a_finding(project, monkeypatch):
@@ -88,7 +68,7 @@ def test_the_fixer_rewrites_the_anchor_it_named(project, monkeypatch):
     root = _linked_pair(project, monkeypatch, '<a name="here"></a>')
     from luria import link_refs
     assert link_refs.fix_anchors(fix=True)
-    assert '<a id="here"></a>' in (root / "docs" / "target.md").read_text()
+    assert '<a id="here"></a>' in (root / "CONTRIBUTING.md").read_text()
     errors: list[str] = []
     lint.check_anchors(errors)
     assert errors == [], errors
@@ -96,7 +76,7 @@ def test_the_fixer_rewrites_the_anchor_it_named(project, monkeypatch):
 
 def test_a_stale_committed_view_is_not_a_finding(project, monkeypatch):
     """The regression CI found. A branch carries the DEFAULT branch's copies
-    of every view and deliberately does not update them (ADR-018), so a
+    of every view and deliberately does not update them (ADR-068), so a
     check that read them failed every pull request touching an anchor and
     named a repair the author was not allowed to make. The question is about
     this source tree: what will the views it renders contain?"""
@@ -111,32 +91,6 @@ def test_a_stale_committed_view_is_not_a_finding(project, monkeypatch):
     lint.check_anchors(errors)
     assert errors == [], errors
 
-
-def test_an_anchor_that_reaches_a_view_through_a_stub_is_a_finding(
-        project, monkeypatch):
-    """A stub is the hand-written part of a generated page, so an anchor
-    written there lands in a view the same way the generator's does — and is
-    the one case where a person, not the generator, owns the repair. The
-    finding names the stub, which is the file they can edit."""
-    root = project
-    scheme = config.current().schemes["ADR"]
-    scheme.dir.mkdir(parents=True, exist_ok=True)
-    scheme.stub.write_text(
-        "# Decisions\n\n"
-        '<a name="why"></a>\n\nWhy these exist.\n\n'
-        "See [the reason](README.md#why).\n\n{categories}\n\n{table}\n")
-    config.reset()
-    errors: list[str] = []
-    lint.check_anchors(errors)
-    assert len(errors) == 1, errors
-    assert "README.stub" in errors[0] and "#why" in errors[0]
-
-    from luria import link_refs
-    assert link_refs.fix_anchors(fix=True) == 1
-    assert '<a id="why"></a>' in scheme.stub.read_text()
-    errors = []
-    lint.check_anchors(errors)
-    assert errors == [], errors
 
 
 # --- fixtures -------------------------------------------------------------
@@ -159,26 +113,11 @@ def _journal_project(root: Path, monkeypatch) -> Path:
     return root
 
 
-def _document_project(root: Path, monkeypatch) -> Path:
-    _extend(root, {"schemes": {"DP": {
-        "dir": "record/principles.d", "output": "docs/design-principles.md",
-        "render": "document"}}})
-    d = root / "record" / "principles.d"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "DP-001.md").write_text(
-        "---\nstatus: Active\ntitle: 'A principle'\nversion: 1\n"
-        "date: '2026-01-01'\n---\n\n# DP-001: A principle\n\nBody.\n")
-    config.reset()
-    return root
-
 
 def _linked_pair(root: Path, monkeypatch, anchor: str, frag: str = "here") -> Path:
-    (root / "docs").mkdir(exist_ok=True)
-    (root / "docs" / "target.md").write_text(f"# Target\n\n{anchor}\n\nBody.\n")
-    (root / "docs" / "source.md").write_text(
-        f"# Source\n\nSee [the thing](target.md#{frag}).\n")
-    (root / "docs" / "README.md").write_text(
-        "# Docs\n\n- [Target](target.md)\n- [Source](source.md)\n")
+    (root / "CONTRIBUTING.md").write_text(f"# Target\n\n{anchor}\n\nBody.\n")
+    (root / "AGENTS.md").write_text(
+        f"# Source\n\nSee [the thing](CONTRIBUTING.md#{frag}).\n")
     config.reset()
     return root
 
@@ -204,7 +143,7 @@ def test_a_reworded_heading_is_what_this_catches(project, monkeypatch):
     the heading; somebody rewords the heading; the link goes nowhere and
     nothing else in the record would have said so."""
     root = _linked_pair(project, monkeypatch, "## Here", frag="here")
-    (root / "docs" / "target.md").write_text("# Target\n\n## Here now\n\nBody.\n")
+    (root / "CONTRIBUTING.md").write_text("# Target\n\n## Here now\n\nBody.\n")
     config.reset()
     errors: list[str] = []
     lint.check_anchors(errors)
@@ -223,7 +162,7 @@ def test_a_link_into_a_file_this_record_does_not_own_is_not_a_finding(
         project, monkeypatch):
     """Reporting every one of those would bury the ones that are ours."""
     root = _linked_pair(project, monkeypatch, "## Here", frag="here")
-    (root / "docs" / "source.md").write_text(
+    (root / "AGENTS.md").write_text(
         "# Source\n\nSee [elsewhere](../../outside/thing.md#whatever).\n")
     config.reset()
     errors: list[str] = []
@@ -233,46 +172,12 @@ def test_a_link_into_a_file_this_record_does_not_own_is_not_a_finding(
 
 # --- the contents list links what the page offers (ADR-100) -----------
 
-def test_a_books_contents_links_the_heading_not_the_timestamp(
-        project, monkeypatch):
-    """Both addresses resolve. Only one is the one the page hands a reader —
-    Quartz puts its ¶ anchor and its own sidebar TOC on the heading — and a
-    contents list pointing somewhere else is two addresses for one entry."""
-    root = _journal_project(project, monkeypatch)
-    j = config.current().journals["devlog"]
-    key, filed = next(iter(journal.books(j).items()))
-    book = journal.render_book(j, key, filed)
-    assert "](#an-entry)" in book
-    assert "](#20260901120000)" not in book
-    # The durable anchor stays, unlinked: a citation written by hand needs
-    # something that does not move when the title is reworded.
-    assert '<a id="20260901120000"></a>' in book
 
-
-def test_the_journal_index_links_the_same_anchor_as_the_book(
-        project, monkeypatch):
-    root = _journal_project(project, monkeypatch)
-    j = config.current().journals["devlog"]
-    grouped = journal.books(j)
-    index = journal.render_index(j, grouped)
-    key, filed = next(iter(grouped.items()))
-    book = journal.render_book(j, key, filed)
-    assert f"]({key}.md#an-entry)" in index
-    assert "](#an-entry)" in book
-
-
-def test_an_entry_body_heading_shifts_the_slugs_after_it(
-        project, monkeypatch):
-    """Why the slug is computed over the whole book rather than off the
-    titles: a heading inside one entry's body consumes a slug, and a later
-    entry with the same title is `-1`, not the bare one."""
-    root = _journal_project(project, monkeypatch)
-    d = root / "record" / "devlog.d" / "2026" / "09" / "02"
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "120000.md").write_text(
-        "---\ncreated: '2026-09-02 12:00:00'\ntitle: 'An entry'\n---\n\nBody.\n")
-    config.reset()
-    j = config.current().journals["devlog"]
-    key, filed = next(iter(journal.books(j).items()))
-    book = journal.render_book(j, key, filed)
-    assert "](#an-entry)" in book and "](#an-entry-1)" in book
+def test_the_lint_runs_the_anchor_check(project, monkeypatch, capsys):
+    """It ran under `luria index --verify` until that command was retired
+    (ADR-181); it reads sources only, so `luria lint` runs it."""
+    import pytest
+    _linked_pair(project, monkeypatch, "## Something else", frag="here")
+    with pytest.raises(SystemExit):
+        lint.run()
+    assert "reaches no heading and no `id`" in capsys.readouterr().err

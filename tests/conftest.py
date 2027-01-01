@@ -39,6 +39,7 @@ def project(tmp_path, monkeypatch):
     (tmp_path / "luria.yaml").write_text(
         """
         issue_url: https://example.test/issues/{n}
+        pending: undecided
         vocabularies:
           statuses:
             Active: {blurb: in force}
@@ -49,18 +50,44 @@ def project(tmp_path, monkeypatch):
         schemes:
           ADR:
             dir: record/decisions.d
-            output: docs/decisions
-            active: Active
-            render: index
+            allocate: filing
             axis: tags
             fields:
               status:
                 vocabulary: statuses
+                # What the pending report selects (ADR-167): no word
+                # means undecided until the record says so.
+                groups:
+                  undecided: {tags: [Proposed, Deferred]}
               # Open, many, and named as the axis — which is all `tags` ever
               # was, said in the config instead of assumed by the code
               # (ADR-098).
               tags:
                 many: true
+            # Retirement and influence are relations like any other, so a
+            # complete record declares them (the ADR on explicit relations).
+            successor: superseded_by
+            influence: influenced_by
+            references:
+              superseded_by:
+                scheme: ADR
+                many: true
+                required: false
+                required_when: {status: [Superseded]}
+                forbidden_when: {status: [Active]}
+              influenced_by:
+                scheme: ADR
+                many: true
+                required: false
+        checks:
+          cited: [unresolved-codes, foreign-temp-codes, hand-written-urls]
+          code: [cited, legacy-spellings, split-codes]
+          prose: [code, bare-references, wikilinks, broken-targets, anchors]
+        roles:
+          sources:
+            sources: true
+            paths: [README.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md]
+            checks: prose
         """
     )
     (tmp_path / "docs" / "design-principles.md").write_text(

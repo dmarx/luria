@@ -6,6 +6,9 @@ facts in the record are stronger than a mention, and each was already
 written down before this module read it as an edge:
 
     A ──source─────────→ B     any field a scheme declares a reference (ADR-060)
+    A ──tags───────────→ B     a field drawing from a vocabulary whose terms
+                               are documents, B the one its value spells
+                               (ADR-156)
     A ──superseded_by──→ B     the built-in `superseded_by:` field
     A ──influenced_by──→ B     the `influenced_by:` list (ADR-012)
 
@@ -19,7 +22,7 @@ inferred it from the `by CODE` shape of a status note instead, and were
 corrected on review: a field is concrete and checkable, and inferring a
 relation from free text is strictly weaker — it makes the author's prose
 conform to a shape the tool happens to recognise. The old note shape is
-read once more, by `luria index`, as the repair that fills the field.
+read once more, by `luria repair`, as the repair that fills the field.
 
 Consumers: the site renders each page's edges both ways (#141). A remote
 code is never an edge — the graph has no node for it to land on (ADR-016).
@@ -32,12 +35,8 @@ from pathlib import Path
 
 from .adr_index import Adr, load_scheme
 from .config import current
-from .contract import (ANY_SCHEME, for_scheme, is_remote, local_scheme,
-                       reference_code, values_of)
-
-SUPERSEDED_BY = "superseded_by"
-INFLUENCED_BY = "influenced_by"
-
+from .contract import (for_scheme, is_remote, local_scheme,
+                       reference_code, target_of, values_of)
 
 @dataclass(frozen=True)
 class Edge:
@@ -49,20 +48,15 @@ class Edge:
 
 
 def _lands(field, code: str) -> bool:
-    """Whether a code is a node this graph has: a local document of the
-    declared scheme, or of any scheme for a built-in reference. A remote
-    code is a citation the remote machinery verifies, never an edge."""
-    if field.reference == ANY_SCHEME:
-        return not is_remote(code) and local_scheme(code) is not None
-    return code.startswith(f"{field.reference}-")
+    """Whether a code is a node this graph has: a local document of a
+    scheme the field declares. A remote code is a citation the remote
+    machinery verifies, never an edge."""
+    return not is_remote(code) and target_of(field, code) is not None
 
 
 def outbound(doc: Adr) -> list[Edge]:
     """Every typed edge this document is the source of."""
     out: list[Edge] = []
-    for code in doc.influenced_by:
-        out.append(Edge(doc.code, INFLUENCED_BY, code,
-                        "frontmatter `influenced_by:`"))
     for field in for_scheme(doc.scheme).fields:
         if field.reference is None:
             continue
@@ -74,6 +68,13 @@ def outbound(doc: Adr) -> list[Edge]:
             if code and code != doc.code and _lands(field, code):
                 out.append(Edge(doc.code, field.name, code,
                                 f"frontmatter `{field.name}:`"))
+    from .vocabulary_source import codes, typed
+    for v in typed(doc.scheme):
+        for code in codes(v, doc.meta.get(v.field)):
+            if code != doc.code:
+                out.append(Edge(doc.code, v.field, code,
+                                f"frontmatter `{v.field}:`, vocabulary "
+                                f"`{v.name}`"))
     return out
 
 

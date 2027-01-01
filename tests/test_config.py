@@ -1,6 +1,6 @@
 """The two merge rules, split by what a table is (ADR-047).
 
-A settings table merges per key — setting `docs` must not clear `reports`. A
+A settings table merges per key — setting `docs` must not clear `decisions`. A
 family table is replaced whole when declared — its entries are named by the
 project, and "you get the ones you wrote" is the only reading under which a
 family can shrink. Every case here parses config text directly through
@@ -31,14 +31,13 @@ def test_an_undeclared_family_keeps_the_default(tmp_path):
 def test_a_declared_scheme_key_is_unset_by_omission(tmp_path):
     """The sharp edge the old rule had: `output` inherited `docs/decisions`
     from the default ADR entry, so the documented way to keep an existing
-    layout silently relocated the index."""
+    layout silently relocated the page."""
     cfg = load_text(tmp_path, """
                               schemes:
                                 ADR:
                                   dir: decisions
                               """)
     assert cfg.schemes["ADR"].output is None
-    assert cfg.schemes["ADR"].view == cfg.schemes["ADR"].dir
 
 
 def test_settings_tables_still_merge_per_key(tmp_path):
@@ -46,10 +45,10 @@ def test_settings_tables_still_merge_per_key(tmp_path):
     not clear the others, or every partial override becomes a broken config."""
     cfg = load_text(tmp_path, """
                               paths:
-                                docs: documentation
+                                design_principles: documentation/dp.md
                               """)
-    assert cfg.docs == tmp_path / "documentation"
-    assert cfg.reports == tmp_path / "docs" / "reports", "reports kept default"
+    assert cfg.design_principles == tmp_path / "documentation" / "dp.md"
+    assert cfg.decisions == tmp_path / "record" / "decisions.d", "decisions kept default"
 
 
 def test_declaring_journals_does_not_touch_schemes(tmp_path):

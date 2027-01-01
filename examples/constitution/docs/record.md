@@ -14,39 +14,43 @@ meanings, see [Luria's configuration reference](https://github.com/dmarx/luria/b
 
 A code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.
 
-| a code looks like | filed in | rendered to | in force when status is |
-|---|---|---|---|
-| `VALUE-001` | `record/values.d/` | `docs/values.md` (one page, read as a whole) | `Active` |
-| `PRACTICE-001` | `record/practices.d/` | `docs/practices/README.md` + tag pages | `Active` |
-| `BOUNDARY-001` | `record/boundaries.d/` | `docs/boundaries/README.md` + tag pages | `Active` |
-
-## What each family is
-
-A scheme's own account of itself, where it gives one — `title` and `blurb` on `schemes.X`. The table above says where a family's files live and how its codes are spelled; this says what the family is for, which is the part a reader needs first and the part a config could not previously state (#279).
-
+| a code looks like | filed in | rendered to |
+|---|---|---|
+| `VALUE-001` | `record/values.d/` | `docs/values.md` (one page, read as a whole) |
+| `PRACTICE-001` | `record/practices.d/` | `docs/practices/README.md` (an index mantle writes) |
+| `BOUNDARY-001` | `record/boundaries.d/` | `docs/boundaries/README.md` (an index mantle writes) |
 
 ## What an entry must carry
 
-Every entry carries `title`, `tags` and `date`, and one standard field is conditional: a retiring document names its successor — `superseded_by:` when `status` is `Superseded` — and a document in force names none: the field is forbidden while `status` is `Active`. Both follow the scheme's own words where it renames them (ADR-071, ADR-125). `status` itself is listed below rather than assumed: the words are the scheme's own, declared like any other controlled vocabulary. Beyond those, what each scheme's entries must carry — compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.
+Every entry carries `title` and `date`. Everything else is listed below rather than assumed: `status` and the axis are controlled fields the scheme declares, and every relation — the successor a retiring document names included — is a reference the scheme declares, with the conditions it states (ADR-071, ADR-125). What each scheme's entries must carry, compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.
 
 **`VALUE`**
 
+- `superseded_by` — required when `status` is `Superseded`, one or more `VALUE` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.VALUE.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.VALUE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required (luria.yaml: schemes.VALUE.fields.tags)
+- `citable` — any of `Active` (luria.yaml: schemes.VALUE.fields.status.groups.citable) — *in force — what a citation should normally point at*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.VALUE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`PRACTICE`**
 
 - `grounds` — required, one or more `VALUE` codes (luria.yaml: schemes.PRACTICE.references.grounds)
+- `superseded_by` — required when `status` is `Superseded`, one or more `BOUNDARY` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.PRACTICE.references.superseded_by)
 - `surface` — one or more of `conversation`, `harness`, `repository`, `record`; absent means `conversation` (luria.yaml: schemes.PRACTICE.fields.surface; vocabulary 'surfaces': values)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.PRACTICE.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `scope`, `verification`, `attribution`, `refusal`, `economy`, `authority` (luria.yaml: schemes.PRACTICE.fields.tags; vocabulary 'practice-tags': values)
+- `citable` — any of `Active` (luria.yaml: schemes.PRACTICE.fields.status.groups.citable) — *in force — what a citation should normally point at*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.PRACTICE.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`BOUNDARY`**
 
-- `overrides` — optional, one or more `PRACTICE` codes when present (luria.yaml: schemes.BOUNDARY.references.overrides)
+- `overrides` — optional, one or more `PRACTICE` or `BOUNDARY` codes when present (luria.yaml: schemes.BOUNDARY.references.overrides)
 - `grounds` — required, one or more `VALUE` codes (luria.yaml: schemes.BOUNDARY.references.grounds)
+- `superseded_by` — required when `status` is `Superseded`, one or more `BOUNDARY` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.BOUNDARY.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.BOUNDARY.fields.status; vocabulary 'value-statuses': values)
 - `tags` — required, one or more of `refusal`, `attribution`, `identity` (luria.yaml: schemes.BOUNDARY.fields.tags; vocabulary 'boundary-tags': values)
+- `citable` — any of `Active` (luria.yaml: schemes.BOUNDARY.fields.status.groups.citable) — *in force — what a citation should normally point at*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.BOUNDARY.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 ## Journals
 
@@ -63,8 +67,6 @@ One file per contribution, assembled into a single document and then consumed. T
 | directory | assembled into | style |
 |---|---|---|
 | `record/changelog.d/` | `CHANGELOG.md` | append |
-
-*Luria's shipped default: `luria.yaml` declares no `fragments:`. Declaring the family replaces this; an empty `fragments: {}` says there are none.*
 
 ## Other projects this record cites
 
@@ -92,7 +94,9 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |
-| `site.title` | `A constitution as a record` | *empty* |
+| `patterns.retired-citations` | *3 keys set* | *unset* |
+| `roles.scanned` | *2 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `vocabularies.value-statuses` | *5 keys set* | *unset* |
 | `vocabularies.practice-tags` | *6 keys set* | *unset* |
 | `vocabularies.boundary-tags` | *3 keys set* | *unset* |

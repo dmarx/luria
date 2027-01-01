@@ -66,11 +66,11 @@ def broken(files: list[Path] | None = None) -> tuple[list[str], list[str]]:
     not committed, a path a downstream consumer creates — so each one is either
     acknowledged or reported, never silent and never an error (ADR-035).
     """
-    from . import directives, doc_refs
+    from . import bindings, directives, doc_refs
     cfg = current()
     flagged: list[str] = []
     stale: list[str] = []
-    for path in files if files is not None else doc_refs.doc_files():
+    for path in files if files is not None else bindings.files("broken-targets"):
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -85,10 +85,15 @@ def broken(files: list[Path] | None = None) -> tuple[list[str], list[str]]:
             target = m.group(1)
             rel = _local_path(target)
             # Normalized textually, not by `Path.exists()` on the raw join: a
-            # view directory need not exist yet (`luria index` creates it), and
+            # view directory need not exist yet (mantle creates it), and
             # `..` through a missing directory fails on the filesystem while
             # resolving fine for a reader. Text is also what a renderer does.
-            if rel is None or Path(os.path.normpath(base / rel)).exists():
+            # A file mantle's publication writes resolves before mantle has
+            # written it, as a fresh record's links to its books do (ADR-171).
+            if rel is None:
+                continue
+            resolved = Path(os.path.normpath(base / rel))
+            if resolved.exists() or cfg.publishes(resolved):
                 continue
             line = text.count("\n", 0, m.start()) + 1
             ack = next((d for d in found

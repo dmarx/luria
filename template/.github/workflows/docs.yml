@@ -1,12 +1,15 @@
 # The record's own CI, in the recommended shape (LU-ADR-029 and its amendment on where views land).
-# Three jobs on the default branch and pull requests, one on a schedule:
+# Three jobs on the default branch and pull requests, one on a schedule,
+# one on a published release:
 #
 #   docs-generate  on push to the default branch: repairs the sources
 #                  (reference links, a journal entry's missing `created:`),
-#                  regenerates the derived views (index, tag pages, books,
-#                  README badges) and commits both back as the bot — derived
-#                  documentation is built, not maintained, and a view a human
-#                  has to rebuild by hand will drift.
+#                  regenerates luria's views (the record description,
+#                  the configuration reference), then has mantle write what
+#                  views.yaml binds (the index, its value pages, the books;
+#                  LU-ADR-171), and commits all of it back as the bot —
+#                  derived documentation is built, not maintained, and a view
+#                  a human has to rebuild by hand will drift.
 #   docs-lint      on push: gates what a generator cannot decide: unresolved
 #                  references, wikilinks that resolve to nothing, a title
 #                  disagreeing with its heading, stray files in a view
@@ -27,6 +30,16 @@
 #                  per-merge (LU-ADR-002 — a per-merge bot commit races
 #                  in-flight rebases, reintroducing the conflict fragments
 #                  exist to remove).
+#   release-notes  when a release is published: collects the changelog
+#                  under the release's version, from the fragments its tag
+#                  holds, and leads the release's notes with that section,
+#                  breaking changes first. A release is a cadence point,
+#                  not a merge, so it races nothing LU-ADR-002 guards.
+#
+# Started by hand (workflow_dispatch), a run does what a push or the schedule
+# does: `docs` (on by default) runs docs-generate and docs-lint on the default
+# branch, and `collect` (off by default) runs the collection. It replaces a
+# push run that never started, such as one stranded by an Actions outage.
 #
 # One caution for maintainers: GitHub skips a workflow run when the head
 # commit message carries its skip marker, in the first or last line, in any
@@ -42,16 +55,47 @@ on:
   schedule:
     # Weekly collection. Adjust to taste; the only wrong answer is "every merge".
     - cron: "0 9 * * 1"
+  release:
+    # A published release collects the changelog under its version and
+    # leads its notes with that section (the release-notes job).
+    types: [published]
   workflow_dispatch:
+    # A run started by hand does what a push or the schedule does, so a
+    # stranded push run (an Actions outage, 2026-12-07) can be replaced.
+    # The docs jobs run on the default branch only, where codes are
+    # concretized (ADR-049); collecting commits too, so it is asked for.
+    inputs:
+      docs:
+        description: "Repair, regenerate and lint, as a push to the default branch does"
+        type: boolean
+        default: true
+      collect:
+        description: "Collect changelog fragments, as the weekly run does"
+        type: boolean
+        default: false
+
+# On a pull request, a newer push cancels the run it overtakes. The repair in
+# docs-check rebases onto the branch before it pushes, and the newer push's run
+# repairs and lints the same commits, so the older run's work is wasted. Every
+# other run gets a group of its own, so nothing on the default branch is
+# cancelled or queued behind another run: concretizing and regenerating views
+# there must serialize, and a shared group would drop a queued run even without
+# cancel-in-progress.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.head_ref) || format('docs-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   docs-generate:
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.docs &&
+      github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     permissions:
       contents: write
     outputs:
-      sha: ${{ steps.generate.outputs.sha }}
+      sha: ${{ steps.publish.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,11 +109,34 @@ jobs:
         with:
           # Assign real numbers to merge-allocated temporary codes
           # (LU-ADR-049) — only where merges serialize, which this job is.
-          # Harmless if no scheme sets `allocate = "merge"`.
+          # Needed by every scheme that does not set `allocate: filing`.
           concretize: "true"
+      # The pages over the record — a scheme's index and its value pages, a
+      # journal's books — are mantle's: it writes what views.yaml binds
+      # (LU-ADR-171), from the commit the repair just landed on, and they
+      # are committed the same way, as the bot, where merges serialize.
+      - uses: dmarx/mantle/publish@8e209b57048528caae1766fc16f6ed746b11cdcd
+        with:
+          mode: write
+      # `add -A`: a new value's first page is a file git has never seen.
+      - id: publish
+        run: |
+          git add -A
+          if git diff --staged --quiet; then
+            echo "sha=${{ steps.generate.outputs.sha }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -qm "docs: publish mantle files [skip ci]"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   docs-lint:
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.docs &&
+      github.ref_name == github.event.repository.default_branch)
     needs: docs-generate
     runs-on: ubuntu-latest
     steps:
@@ -105,12 +172,19 @@ jobs:
           pip-spec: ""
 
   collect:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # After docs-generate, from the branch tip, so the two bot pushes do not
+    # race; `!cancelled()` lets it run when docs-generate was skipped.
+    needs: docs-generate
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.collect)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -120,3 +194,40 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
       - run: luria collect --commit
       - run: git push
+
+  release-notes:
+    # A release is a collection point (#464): the changelog gets a section
+    # headed by the version, holding the fragments the tag's tree holds,
+    # with every `### Breaking` section first. The release page then leads
+    # with that section, above the forge's own list, so what breaks and
+    # what to run or read is the first thing a reader moving across it sees.
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The default branch, where the section is committed; full
+          # history, so `--at` can read the tag's tree.
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install luria
+      - run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - run: luria collect --version "$TAG" --at "$TAG" --date "${PUBLISHED%%T*}" --commit
+        env:
+          PUBLISHED: ${{ github.event.release.published_at }}
+      - run: git pull --rebase && git push
+      - run: |
+          gh release view "$TAG" --json body --jq .body > body.md
+          luria release-notes "$TAG" --body body.md \
+            --link-base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/" > notes.md
+          gh release edit "$TAG" --notes-file notes.md

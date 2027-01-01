@@ -22,11 +22,11 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, config, doc_refs, lint, site, statuses
+from luria import adr_index, config, doc_refs, lint, statuses
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 NAMES = ["rfcs-and-specs", "collocated", "many-journals", "external-citations",
-         "knowledge-base", "world-bible", "constitution"]
+         "knowledge-base", "world-bible", "constitution", "argument-map"]
 
 
 @pytest.fixture
@@ -41,7 +41,6 @@ def example(tmp_path, monkeypatch):
         shutil.copytree(EXAMPLES / name, root)
         monkeypatch.setenv("LURIA_ROOT", str(root))
         config.reset()
-        adr_index.run()
         return root
     return build
 
@@ -53,49 +52,14 @@ def lint_errors() -> list[str]:
     make these tests pass on records the real command rejects — which is the
     same drift the examples exist to catch, one level up."""
     errors: list[str] = []
-    lint.check_docs_index(errors)
     lint.check_frontmatter(errors)
-    lint.check_status_vocabulary(errors)
     lint.check_contracts(errors)
-    lint.check_view_dirs(errors)
     lint.check_journals(errors)
     lint.check_version_history(errors)
     lint.check_bare_refs(errors)
     lint.check_wikilinks(errors)
+    lint.check_anchors(errors)
     return errors
-
-
-def assert_published(report, name: str) -> None:
-    """A staging run that published something, and placed all of it.
-
-    Both halves, in order. A vault with no pages places nothing by definition,
-    so `unplaced == []` from an empty run reads exactly like a clean one — the
-    assertion has to prove it measured before it is allowed to conclude."""
-    assert report.pages > 0, (
-        f"{name} staged {report.pages} pages, so 'no unplaced references' below "
-        "is true for the boring reason and proves nothing about the record"
-    )
-    assert report.unplaced == [], (
-        f"{name} publishes {report.pages} pages carrying "
-        f"{len(report.unplaced)} link(s) to nothing a reader can open:\n  "
-        + "\n  ".join(sorted(report.unplaced))
-    )
-    # And the quieter failure. A link the site *can* place, at the repository,
-    # is a working link in the parent record — it is how luria's own site
-    # reaches its workflows and its licence. In an example it is a mistake by
-    # construction: an example is a standalone record with no repository, so
-    # `source_url` resolves against dmarx/luria and the reader lands on a path
-    # that does not exist there. It is also where the real bug landed —
-    # constitution cited `../values.d/VALUE-001.md`, a file that exists, lints
-    # clean, and is never published because a document scheme renders its
-    # sources into one page. `unplaced` stayed empty throughout; only this
-    # count moved.
-    assert report.to_source == 0, (
-        f"{name} sends {report.to_source} link(s) out to the repository. In an "
-        "example that means a target the site had no page for — most likely a "
-        "document-scheme source cited by filename instead of by its anchor in "
-        "the assembled view. `luria link --fix` spells the right one."
-    )
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -104,14 +68,6 @@ def test_every_example_lints_clean(example, name):
     example(name)
     assert lint_errors() == []
 
-
-@pytest.mark.parametrize("name", NAMES)
-def test_every_example_render_is_stable(example, name):
-    """A second `luria index` changes nothing — the views are a pure function
-    of the sources, which is what makes staleness detectable at all."""
-    example(name)
-    first = adr_index.outputs()
-    assert all(p.read_text() == text for p, text in first.items())
 
 
 def test_two_schemes_render_in_their_two_shapes(example):
@@ -213,8 +169,9 @@ def test_a_practice_names_the_paper_behind_it(example):
     `arxiv`, `doi` or `url` satisfies it, because a report never posted to
     arXiv is a paper all the same."""
     root = example("knowledge-base")
-    ref, = config.current().schemes["SOTA"].references
-    assert (ref.field, ref.scheme, ref.required) == ("source", "LIT", True)
+    ref, = [r for r in config.current().schemes["SOTA"].references
+            if r.field == "source"]
+    assert (ref.field, ref.scheme, ref.required) == ("source", ("LIT",), True)
     group, = config.current().schemes["LIT"].field_groups
     assert (group.name, group.fields) == ("source", ("arxiv", "doi", "url"))
 
@@ -235,7 +192,8 @@ def test_exactly_one_primary_category_is_enforced(example):
     """The rule every tagged corpus states in prose and then drifts away
     from. Eight lines of config, and the lint holds it."""
     root = example("knowledge-base")
-    group, = config.current().schemes["SOTA"].tag_groups
+    group, = [g for g in config.current().schemes["SOTA"].tag_groups
+              if g.field == "tags"]
     assert group.require == "exactly-one"
 
     doc = root / "record" / "practices.d" / "SOTA-001.md"
@@ -293,12 +251,10 @@ def test_an_undeclared_family_keeps_the_defaults(example):
 def test_omitting_output_collocates_a_declared_scheme(example):
     """Declaring `[luria.schemes.ADR] dir = "decisions"` with no `output`
     now genuinely unsets it — nothing is left for the key to inherit from —
-    so the view renders beside the sources, as the `collocated` example's
-    config reads."""
+    as the `collocated` example's config reads."""
     example("collocated")
     adr = config.current().schemes["ADR"]
     assert adr.output is None
-    assert adr.view == adr.dir
 
 
 # --- reference checking is scheme-driven ---------------------------------
@@ -480,7 +436,7 @@ def test_a_required_reference_makes_an_ungrounded_rule_a_finding(example):
     cfg = config.current()
     for scheme in ("PRACTICE", "BOUNDARY"):
         grounds, = [r for r in cfg.schemes[scheme].references if r.field == "grounds"]
-        assert grounds.scheme == "VALUE", scheme
+        assert grounds.scheme == ("VALUE",), scheme
         assert grounds.required, scheme
 
     rogue = root / "record" / "practices.d" / "PRACTICE-009.md"
@@ -513,18 +469,18 @@ def test_a_required_reference_makes_an_ungrounded_rule_a_finding(example):
 def test_a_document_may_be_superseded_across_schemes(example):
     """A PRACTICE retired by a BOUNDARY.
 
-    Worth pinning because it is not obvious that it should work: `superseded_by`
-    resolves across schemes, so the record can say "the rule was replaced by a
-    limit" rather than forcing the successor into the predecessor's family — and
-    the generated index renders the successor's link from the other scheme's
-    view directory.
+    Worth pinning because it is not obvious that it should work: PRACTICE's
+    `superseded_by` declares BOUNDARY as its target, so the record can say
+    "the rule was replaced by a limit" rather than forcing the successor into
+    the predecessor's family — and the generated index renders the
+    successor's link from the other scheme's view directory.
     """
     root = example("constitution")
     assert lint_errors() == []
 
     meta = adr_index.parse_frontmatter(
         (root / "record" / "practices.d" / "PRACTICE-004.md").read_text())[0]
-    status = statuses.of(meta)
+    status = statuses.of(meta, config.current().schemes["PRACTICE"])
     assert status.value == "Superseded"
     assert "BOUNDARY-002" in status.superseded_by
 
@@ -536,33 +492,6 @@ def test_a_document_may_be_superseded_across_schemes(example):
         "the practices index retires PRACTICE-004 without naming what replaced "
         "it, so the cross-scheme edge exists only in the source"
     )
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_every_example_stages_its_own_site(example, tmp_path, name):
-    """Each example is a whole record, so each publishes as its own site.
-
-    The root `luria.yaml` excludes `examples/**` from *this project's* site,
-    and that reads like the examples cannot be published. It is the opposite
-    claim: they are excluded because each is a separate record, and the parent
-    config cannot stage a child's. `Config.link_base` is the reason — the
-    parent has no VALUE, SCENE or LIT scheme, so an example's document-scheme
-    sources come back with `link_base == path.parent` and `publishable()`
-    cannot tell a source from a view. It would publish both, and half of the
-    views it published would be whatever a contributor's working tree happened
-    to hold, since none of them is committed.
-
-    Pointing `LURIA_ROOT` at the example instead is all it takes. Asserted per
-    example rather than described once, because the interesting number is
-    what staging counts. `luria lint` checks that a relative target exists *on
-    disk*; it has no opinion about whether the file it names is ever published.
-    Constitution's four VALUE citations pointed at `../values.d/VALUE-00N.md` —
-    present, lint-clean, and never a page, because a document scheme renders
-    its sources into one assembled view. Staging is the only check that reads
-    them as links a reader would try to follow.
-    """
-    example(name)
-    assert_published(site.stage(tmp_path / "vault", config.current()), name)
 
 
 def test_every_active_document_accounts_for_something_in_the_source(example):
@@ -589,9 +518,12 @@ def test_every_active_document_accounts_for_something_in_the_source(example):
     cfg = config.current()
     missing = []
     for name, scheme in cfg.schemes.items():
+        # In force is what the record's `citable` group says (ADR-167).
+        in_force, = [g.tags for g in scheme.tag_groups
+                     if g.field == "status" and g.name == "citable"]
         for path in sorted(scheme.dir.glob(f"{name}-*.md")):
             meta = adr_index.parse_frontmatter(path.read_text())[0]
-            if statuses.of(meta).value != scheme.active:
+            if statuses.of(meta).value not in in_force:
                 continue
             if path.stem not in cited:
                 missing.append(path.stem)
@@ -642,3 +574,39 @@ def test_every_section_of_the_source_says_what_accounts_for_it(example):
         + ". A `> **Decomposed as** — nothing yet` block is a legitimate "
         "answer and a different one from silence."
     )
+
+
+def test_a_line_of_argument_runs_through_its_inferences(example):
+    """A chain over a path pattern (#371): each step names the inference it
+    went through, and a challenged step is gone from the uncontested view."""
+    root = example("argument-map")
+    argument = (root / "docs/argument.md").read_text()
+    uncontested = (root / "docs/uncontested.md").read_text()
+    assert ("The bridge should be repaired before winter *(Active)* — through "
+            "[INF-002](../record/inferences.d/INF-002.md)" in argument)
+    assert "through [INF-003]" in argument
+    assert "INF-003" not in uncontested
+
+
+def test_what_the_record_calls_unfinished_is_a_page(example):
+    """A pattern with an `output` renders its matches (#373): INF-004 has a
+    premise and no conclusion, and is the one match, outlined."""
+    root = example("argument-map")
+    page = (root / "docs/unfinished.md").read_text()
+    assert "· 1 match\n" in page
+    assert ("- [INF-004](../record/inferences.d/INF-004.md) — What the repair "
+            "should cost *(Proposed)*\n  - [CLAIM-005](../record/claims.d/"
+            "CLAIM-005.md) — The bridge should be repaired before winter "
+            "*(Active)*\n") in page
+
+
+def test_a_step_and_its_objections_share_one_outline(example):
+    """Two patterns naming one output merge: every step is listed, and the
+    objection sits under the one step it challenges."""
+    root = example("argument-map")
+    page = (root / "docs/disputes.md").read_text()
+    steps = [line.split("](")[0].strip(" -[") for line in page.splitlines()
+             if line.lstrip().startswith("- [")]
+    assert steps == ["CLAIM-003", "INF-001", "CLAIM-005", "INF-002",
+                     "CLAIM-006", "INF-003", "OBJ-001"]
+    assert "    - [OBJ-001](../record/objections.d/OBJ-001.md)" in page

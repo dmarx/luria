@@ -4,8 +4,8 @@
 
 Checks (each one fails the build):
 
-1. **Docs index** — every markdown page under the docs directory is linked from
-   its `README.md`, so the index can't silently drift from the directory.
+1. *(removed)* The docs index check: every page under `docs/` is now one
+   luria or mantle writes, so the index is mantle's to keep (ADR-180).
 1b. **Journals** — every entry's path agrees with its `created:` timestamp and
    carries a `title:` (ADR-020); `version:` agrees with `history:` (ADR-019).
 2. **Frontmatter** — every document in a reference scheme carries a `status:`
@@ -21,8 +21,8 @@ Checks (each one fails the build):
    saying why.
 3. **View directories** — a view directory holds only generated files
    (ADR-021), so a hand-written file inside one is a failure. Whether a
-   committed view is *current* is the generation job's question, answered by
-   `luria index --check` on the default branch (ADR-068): the lint reads
+   committed view is *current* is mantle's question, on the default branch
+   where its publish action writes (ADR-068, ADR-171): the lint reads
    sources and needs no view on disk, so it runs on a branch as it is.
 4. **Bare references** — a document code, a design principle or an issue number
    cited in prose without being a hyperlink (ADR-005). `luria link --fix`
@@ -36,15 +36,19 @@ Checks (each one fails the build):
    anchor.
 
 It also prints WARNINGS, which by default never affect the exit code
-(ADR-035): references to retired documents, codes that resolve to no document
-at all, remote links whose URL is hand-written rather than constructed,
+(ADR-035): codes that resolve to no document at all, remote links whose URL is hand-written rather than constructed,
 pinned remote documents whose upstream content changed since it was endorsed,
 relative link targets that resolve to nothing from where the prose renders,
-directives that no longer apply, and a count of undecided decisions. Citing a
-`Rejected` decision — or leaving one `Proposed`, or naming another project's
-LU-ADR-013 — is often right, so none is an error unless the project says so:
+directives that no longer apply, a count of undecided decisions, and — where
+`luria.yaml` asks — each match of a pattern declared `report: true` (a class
+named after the pattern), and undecided documents many others rest on
+(`load-bearing`). Which citations of which documents are wrong, and which
+retired premises are, is the record's to say, as reported patterns
+(ADR-167; `docs/how-to/declared-meanings.md` declares the checks luria
+used to build in). Naming another project's LU-ADR-013 is often right, so no warning is
+an error unless the project says so:
 a class named in `lint.fail_on` is promoted to a failure. Either way
-`luria reports` writes the full detail as markdown, and an `inactive-ok:` /
+a `pattern-ok:` /
 `unresolved-ok:` / `url-ok:` / `target-ok:` comment acknowledges a deliberate
 one so only the unconsidered ones stay listed — acknowledged rows never fail.
 
@@ -59,49 +63,14 @@ import sys
 from pathlib import Path
 
 from . import adr_index as builder
-from . import (adr_pending, annotations, badges, chains, ci, contract,
-               directives, doc_refs, frontmatter_shape, invariants, journal,
+from . import (adr_pending, annotations, chains, contract,
+               directives, doc_refs, extensions, frontmatter_shape,
+               invariants, journal,
                referents, link_targets, narrow_titles, pins, ref_status, remotes,
-               relations, sources, statuses, templates)
+               relations, statuses, templates)
 from . import aliases as aliases_mod
-from . import anchors as anchors_mod
 from . import config as config_mod
 from .config import current
-
-# Pages deliberately absent from the index: the index itself.
-INDEX_EXEMPT = {"README.md"}
-
-
-def check_docs_index(errors: list[str]) -> None:
-    cfg = current()
-    index = cfg.docs / "README.md"
-    if not index.exists():
-        return
-    text = index.read_text(encoding="utf-8")
-    # Two kinds of directory are exempt. A *source* directory holds things a
-    # writer files, not pages a reader browses — the thing a reader opens is
-    # the view. A *view* directory is wholly generated and carries its own
-    # index (the decision index, a journal's book list), so the docs index
-    # links the entrypoint and the rest indexes itself (ADR-021).
-    exempt = ({s.dir for s in cfg.schemes.values()}
-              | {s.view for s in cfg.schemes.values() if s.render == "index"}
-              | {s.vocab_dir(f) for s in cfg.schemes.values()
-                 if s.render == "index" for f in s.grouped_fields}
-              | {j.dir for j in cfg.journals.values()}
-              | {j.output for j in cfg.journals.values()}
-              | {cfg.reports})
-    pages = sorted(cfg.docs.glob("*.md"))
-    for sub in sorted(p for p in cfg.docs.iterdir() if p.is_dir()):
-        if sub not in exempt:
-            pages += sorted(sub.glob("*.md"))
-    for page in pages:
-        rel = page.relative_to(cfg.docs)
-        if str(rel) in INDEX_EXEMPT:
-            continue
-        # A page is "indexed" when README.md links its relative path.
-        if f"({rel})" not in text:
-            errors.append(f"{cfg.rel(index)}: missing index entry for {rel}")
-
 
 def check_frontmatter(errors: list[str]) -> None:
     cfg = current()
@@ -112,44 +81,57 @@ def check_frontmatter(errors: list[str]) -> None:
         # while its author still has the context loaded.
         for path in [*scheme.documents().values(),
                      *scheme.temp_documents().values()]:
-            rel = cfg.rel(path)
-            text = path.read_text(encoding="utf-8")
-            frontmatter_shape.check(errors, rel, text)
-            meta, body = builder.parse_frontmatter(text)
-            if not meta:
-                errors.append(f"{rel}: no YAML frontmatter (see _template.md)")
-                continue
-            check_title(errors, rel, meta, body)
-            status = statuses.of(meta, scheme)
-            if not status.value:
-                errors.append(f"{rel}: no `status:` in frontmatter")
-            elif statuses.combined(meta):
-                # The tree states both facts in one scalar; the remedy is
-                # the repair `luria index` already runs (ADR-031).
-                errors.append(
-                    f"{rel}: `status:` carries a note — `luria repair` moves "
-                    f"it to `status_note:`")
-            elif statuses.undeclared(scheme, status.value):
-                # Only when the scheme declares no `status` vocabulary, so
-                # nothing checks the word. Where it does declare one, the
-                # check is the vocabulary's, in `check_contracts` with every
-                # other controlled field — one implementation (DP-4).
-                errors.append(
-                    f"{rel}: status {status.value!r} is unchecked — the "
-                    f"{scheme.prefix} scheme declares no `status` "
-                    f"vocabulary, so any word passes and the absence looks "
-                    f"exactly like a clean check "
-                    f"(`luria upgrade statuses` writes one)")
-            # "Superseded names its successor" used to be a branch here.
-            # It is a `required_when` on the built-in field now, checked with
-            # every other obligation in `check_contracts` (ADR-071 stated
-            # with the mechanism rather than beside it).
-            # "Every entry carries tags" used to be a branch here, naming
-            # a field the code assumed. It is `required: true` on the axis
-            # field now, checked in `check_contracts` with every other
-            # obligation — one implementation, and a scheme with no axis is
-            # not told it is missing one (ADR-098).
+            # Read only, so the shared parse rather than one of its own.
+            meta, body = builder.read_shared(path)
+            check_document(errors, scheme, cfg.rel(path),
+                           path.read_text(encoding="utf-8"), meta, body)
 
+
+def check_document(errors: list[str], scheme, rel: str, text: str,
+                   meta: dict, body: str) -> None:
+    """One document's own frontmatter checks: its shape, its title, its
+    status. Separate from the walk over the record so that a write can be
+    checked before it is made, by the same code (`luria.source_edit`, DP-4)."""
+    frontmatter_shape.check(errors, rel, text)
+    if not meta:
+        errors.append(f"{rel}: no YAML frontmatter (see _template.md)")
+        return
+    check_title(errors, rel, meta, body)
+    check_formerly(errors, rel, meta, Path(rel).stem)
+    if config_mod.BODY in meta:
+        errors.append(
+            f"{rel}: `{config_mod.BODY}:` is written in frontmatter, but "
+            f"`{config_mod.BODY}` is the document's prose, the text beneath "
+            f"the frontmatter — move it there, or rename the field")
+    status = statuses.of(meta, scheme)
+    if not status.value:
+        errors.append(f"{rel}: no `status:` in frontmatter")
+    elif statuses.combined(meta):
+        # The tree states both facts in one scalar; the remedy is
+        # the repair `luria repair` runs (ADR-031).
+        errors.append(
+            f"{rel}: `status:` carries a note — `luria repair` moves "
+            f"it to `status_note:`")
+    elif statuses.undeclared(scheme, status.value):
+        # Only when the scheme declares no `status` vocabulary, so
+        # nothing checks the word. Where it does declare one, the
+        # check is the vocabulary's, in `check_contracts` with every
+        # other controlled field — one implementation (DP-4).
+        errors.append(
+            f"{rel}: status {status.value!r} is unchecked — the "
+            f"{scheme.prefix} scheme declares no `status` "
+            f"vocabulary, so any word passes and the absence looks "
+            f"exactly like a clean check — declare one under "
+            f"`schemes.{scheme.prefix}.fields.status.vocabulary`)")
+    # "Superseded names its successor" used to be a branch here.
+    # It is a `required_when` on the built-in field now, checked with
+    # every other obligation in `check_contracts` (ADR-071 stated
+    # with the mechanism rather than beside it).
+    # "Every entry carries tags" used to be a branch here, naming
+    # a field the code assumed. It is `required: true` on the axis
+    # field now, checked in `check_contracts` with every other
+    # obligation — one implementation, and a scheme with no axis is
+    # not told it is missing one (ADR-098).
 
 
 def check_form_text(errors: list[str]) -> None:
@@ -160,7 +142,7 @@ def check_form_text(errors: list[str]) -> None:
     for scheme in cfg.schemes.values():
         for path in [*scheme.documents().values(),
                      *scheme.temp_documents().values()]:
-            meta, _ = builder.read_document(path)
+            meta, _ = builder.read_shared(path)       # read, never changed
             for key in templates.form_text(scheme, meta or {}):
                 fallback = (" — the index falls back to the title"
                             if key == "summary" else "")
@@ -183,22 +165,35 @@ def check_title(errors: list[str], rel: str, meta: dict, body: str) -> None:
         errors.append(f"{rel}: no `title:` in frontmatter (see ADR-013)")
         return
     first = next((ln for ln in body.splitlines() if ln.startswith("#")), "")
-    heading = builder.TITLE_RE.sub("", first).strip()
+    # `# CODE: Title` and `# Title` both agree with `title: Title` (#405): the
+    # property guarded is the agreement, not the prefix. Only the document's
+    # own code is stripped, so a title shaped like a code is compared whole.
+    heading = builder.heading_title(first, Path(rel).stem) if first else ""
     if heading and heading != title:
         errors.append(
             f"{rel}: `title:` and the body heading disagree — "
             f"{title!r} vs {heading!r}")
 
 
-def check_status_vocabulary(errors: list[str]) -> None:
-    """A `statuses.yaml` key outside ADR-003's five words.
+def check_formerly(errors: list[str], rel: str, meta: dict, code: str) -> None:
+    """A `formerly:` list naming the document's own code.
 
-    Narrowing the vocabulary per scheme is the point; extending it is not, and
-    a file naming `Accepted` would render a legend and silence nothing — it
-    would look like it was working, which is the worst way for a config file to
-    be wrong."""
-    for scheme in current().schemes.values():
-        errors.extend(statuses.problems(scheme))
+    `formerly:` holds the addresses a document used to have, so its own
+    address can never be one of them. The way one gets there is a rewrite of
+    temporary codes to concrete ones that runs over the whole file, the
+    `formerly:` block included: the entry that recorded the temporary code
+    becomes the document's own code, and the old address is lost. Nothing
+    else notices, since the entry still parses and an alias to oneself
+    resolves. Always wrong, and the mechanical fix is to delete the line; the
+    lost code, if it matters, is in git history."""
+    held = meta.get("formerly") or []
+    items = held if isinstance(held, (list, tuple)) else [held]
+    if any(str(item).strip() == code for item in items):
+        errors.append(
+            f"{rel}: `formerly:` lists {code}, this document's own code — "
+            f"a past address cannot be the present one; a rewrite of "
+            f"temporary codes probably reached the `formerly:` block, so "
+            f"restore the temporary code from history or delete the line")
 
 
 def check_reserved_prefix(errors: list[str]) -> None:
@@ -239,14 +234,12 @@ def check_contracts(errors: list[str]) -> None:
     resolve = referents.Lookup()
     for scheme in cfg.schemes.values():
         c = contract.for_scheme(scheme)
-        # Not `c.empty`: that ignores the built-in `superseded_by` field,
-        # which is exactly the one every scheme has to have checked.
-        if not c.fields and not c.groups:
+        if c.empty:
             continue
         for field in c.fields:
-            if (field.reference and field.reference != contract.ANY_SCHEME
-                    and field.reference not in known):
-                known[field.reference] = contract.resolvable(field.reference)
+            for target in contract.targets(field):
+                if target not in known:
+                    known[target] = contract.resolvable(target)
         for path in [*scheme.documents().values(),
                      *scheme.temp_documents().values()]:
             meta, _ = builder.read_document(path)
@@ -276,9 +269,18 @@ def check_numbers(errors: list[str]) -> None:
     renaming on a guess would move a document's identity. An *absent* `number:`
     is the repairable case, and `luria repair` handles it from the path."""
     cfg = current()
+    from .new import declares_number
     for scheme in cfg.schemes.values():
         for path in sorted(scheme.dir.glob("*.md")):
             if scheme.temp_of(path) is not None:
+                # No number exists until concretize assigns one (ADR-049);
+                # a typed one became a duplicate key on the trunk (#355).
+                if declares_number(path.read_text(encoding="utf-8")):
+                    errors.append(
+                        f"{cfg.rel(path)}: a temporary document declares "
+                        "`number:` — concretize assigns the number at merge "
+                        "and writes the field then; `luria repair` removes "
+                        "this line")
                 continue
             declared = config_mod._declared_number(path)
             named = scheme.number_in_name(path)
@@ -416,17 +418,20 @@ def check_unique_fields(errors: list[str]) -> None:
                 # rather than wondering why the check fired.
                 spellings = " / ".join(f"`{w}`" for w in
                                        dict.fromkeys(w for _, w in left))
+                remedy = (f"retire all but one, naming the survivor in "
+                          f"`{scheme.successor}:`" if scheme.successor else
+                          "keep one, and declare a `successor` reference if "
+                          "the others should retire into it")
                 errors.append(
                     f"luria.yaml: schemes.{scheme.prefix}.{where} declares "
                     f"`{field}` unique, and {spellings} is held by {codes} — "
                     f"one value cannot identify {len(left)} documents; "
-                    f"retire all but one, naming the survivor in "
-                    f"`{scheme.successor}:`")
+                    f"{remedy}")
 
 
 def _successors(meta: dict, scheme) -> set[str]:
     """The codes this document names as what replaced it, upper-cased."""
-    held = meta.get(scheme.successor)
+    held = meta.get(scheme.successor) if scheme.successor else None
     if held is None:
         return set()
     items = held if isinstance(held, (list, tuple)) else [held]
@@ -495,30 +500,6 @@ def check_version_history(errors: list[str]) -> None:
                         f"document says {version}")
 
 
-def check_view_dirs(errors: list[str],
-                    rendered: dict[Path, str] | None = None) -> None:
-    """A view directory holds only generated files (ADR-021), so a
-    hand-written file inside one is a violation — computed against what the
-    generator would write, in memory, so the check reads sources and writes
-    nothing.
-
-    Staleness — a committed view that differs from the generator's output —
-    is not checked here. It is a property of the default branch, where the
-    views are committed, and `luria index --check` in the generation job
-    answers it there (ADR-068); a branch carries the default branch's copies
-    and has nothing to be stale against. For the same reason a file in a view
-    directory that says it was generated is left alone: it is a view the
-    generator no longer writes, which `luria index` deletes and `--check`
-    reports, not something a person wrote."""
-    cfg = current()
-    for path in builder.staleness(rendered).orphaned:
-        if "luria index" in path.read_text(encoding="utf-8"):
-            continue
-        errors.append(f"{cfg.rel(path)}: not something the generator wrote — "
-                      "a view directory holds only generated files (ADR-021); "
-                      "file the content as a source")
-
-
 def workflow_temp_code_lines() -> list[str]:
     """A temporary code (ADR-049) cited from a workflow file, one line per
     site. `luria concretize` rewrites the code with everything else when the
@@ -528,10 +509,11 @@ def workflow_temp_code_lines() -> list[str]:
     write has no such problem, which is why this is a warning class and not
     a violation: the project says which token it runs on by naming
     `workflow-temp-codes` in `fail_on`, or not."""
+    from . import bindings
     cfg = current()
     patterns = [s.temp_pattern for s in cfg.schemes.values()]
     found: list[str] = []
-    for path in sorted(cfg.root.glob(".github/workflows/*.y*ml")):
+    for path in bindings.files("workflow-temp-codes"):
         text = path.read_text(encoding="utf-8")
         for regex in patterns:
             for m in regex.finditer(text):
@@ -545,8 +527,9 @@ def check_wikilinks(errors: list[str]) -> None:
     both failure modes are violations, with different remedies: a resolvable
     one just hasn't been fixed yet, and an unresolvable one is a request the
     machinery cannot honour — which must be said, not skipped (DP-1)."""
+    from . import bindings
     cfg = current()
-    for path in doc_refs.doc_files():
+    for path in bindings.files("wikilinks"):
         text = path.read_text(encoding="utf-8")
         for w in doc_refs.wikilinks(text, path):
             rel = cfg.rel(path)
@@ -564,84 +547,6 @@ def check_wikilinks(errors: list[str]) -> None:
             else:
                 errors.append(f"{rel}:{w.line}: [[{w.inner}]] is not yet a "
                               "link — run `luria link --fix`")
-
-
-def check_anchors(errors: list[str],
-                  rendered: dict[Path, str] | None = None) -> None:
-    """A fragment link that does not reach what it names.
-
-    Two shapes. `<a name=>` alone is addressable in the repository and on
-    GitHub, where a fragment is a real navigation, and not on the site the
-    record publishes to, whose router scrolls with `getElementById` — so the
-    link works everywhere a contributor checks and fails where readers use
-    it (ADR-099). Nothing at all is the plainer case, and it became
-    checkable only once luria owned a slugger of its own: a heading's anchor
-    is the publisher's, and a check that guessed at it would report links
-    that work (ADR-100).
-
-    Read against the RENDER, not the committed tree — see
-    `anchors.documents`."""
-    cfg = current()
-    for f in anchors_mod.scan(anchors_mod.documents(rendered), cfg.is_generated,
-                              cfg.link_base):
-        where = (f"{cfg.rel(f.source)}:{f.line}: `#{f.fragment}` "
-                 f"in {cfg.rel(f.target)}")
-        if f.kind == "name-only":
-            # A view's anchor is the generator's, so the remedy is a code
-            # change and not an edit to the page the next build would erase.
-            fix = ("the generator writes it that way"
-                   if f.generated else "run `luria link --fix`")
-            errors.append(f"{where} is reachable by `<a name=>` only, which a "
-                          f"published site cannot scroll to — {fix}")
-        else:
-            errors.append(f"{where} reaches no heading and no `id` — a "
-                          f"reworded heading, a typo, or a link written "
-                          f"against a page that has moved on")
-
-
-def cite_target_lines() -> list[str]:
-    """`cite = "page"` in a record whose pages are not published.
-
-    The two halves of ADR-094 have to travel together. `cite = "page"` sends
-    a citation of DP-003 to that principle's own page rather than to an
-    anchor in the assembled view — which is right, and is the durable
-    address, because a page's path does not move when somebody rewords a
-    heading. It is also only an address if the page exists: a site that
-    excludes the scheme's sources does the one thing it can and sends the
-    reader to the repository. ADR-094 measured that when `publishable()`
-    still withheld them — links redirected off-site went from 10 to 195.
-
-    `publishable()` no longer withholds them by derivation, so this is now
-    reachable only on purpose, through `site.exclude`. On purpose is exactly
-    when it needs saying: the config asks for durable citations and the
-    publishing rules withhold the thing they resolve to, and every citation
-    silently becomes a link out of the site.
-
-    A warning rather than an error. A record may publish nowhere, or publish
-    a subset deliberately, and this cannot tell which — but it can say that
-    the two settings disagree (ADR-035)."""
-    from . import site as site_mod
-    cfg = current()
-    out: list[str] = []
-    if not cfg.site.publish:
-        return out                  # no site, so nothing resolves anywhere
-    schemes = [s for s in cfg.schemes.values()
-               if s.render == "document" and s.output and s.cite == "page"]
-    if not schemes:
-        return out
-    published = set(site_mod.publishable(cfg))
-    for scheme in schemes:
-        withheld = [p for p in scheme.documents().values()
-                    if p not in published]
-        if not withheld:
-            continue
-        out.append(
-            f"schemes.{scheme.prefix}.cite is 'page', but "
-            f"{len(withheld)} of this scheme's document(s) are not published "
-            f"— `site.exclude` withholds the page every citation of a "
-            f"{scheme.prefix} code resolves to, so each one becomes a link "
-            f"out of the site (first: {cfg.rel(withheld[0])})")
-    return out
 
 
 def check_bare_refs(errors: list[str]) -> None:
@@ -662,8 +567,9 @@ def check_bare_refs(errors: list[str]) -> None:
 
     # One file, one unit, scanned wide (ADR-026); `pmap` keeps input order,
     # so the report reads the same at any width.
+    from . import bindings
     from .parallel import pmap
-    for found in pmap(scan_one, doc_refs.doc_files()):
+    for found in pmap(scan_one, bindings.files("bare-references")):
         errors.extend(found)
 
 
@@ -672,19 +578,20 @@ def check_bare_refs(errors: list[str]) -> None:
 # UNACKNOWLEDGED rows ever reach a class, so the directives stay the escape
 # hatch under enforcement — the dial changes the consequence, not the
 # accounting.
-FAILABLE = ("retired-citations", "unresolved-codes", "foreign-temp-codes",
+FAILABLE = ("unresolved-codes", "foreign-temp-codes",
             "unresolved-citations",
             "hand-written-urls",
             "broken-targets", "remote-drift", "inert-status",
-            "source-mismatch", "source-unchecked",
-            "legacy-spellings", "narrow-titles", "stale-directives",
+            "legacy-spellings", "split-codes", "narrow-titles", "stale-directives",
             "template-drift", "broken-chains",
-            "one-sided-relations", "unbound-relations", "unbound-lines",
+            "one-sided-relations", "derived-relations",
+            "duplicate-relations", "divergent-relations",
+            "unbound-relations", "unbound-lines",
             "unrecorded-relations", "unannotated-relations",
             "unexplained-relations", "bad-annotations",
             "spent-upgrades",
             "pending-documents", "unlinted-files", "workflow-temp-codes",
-            "unlinked-site")
+            "undescribed-schemes", "undescribed-fields", "load-bearing")
 
 # Classes `lint.mute` may suppress: every failable class, plus
 # `acknowledged-uniformity` — which is not failable (a project cannot promote
@@ -695,41 +602,63 @@ FAILABLE = ("retired-citations", "unresolved-codes", "foreign-temp-codes",
 # `fail_on` already lets a project make any class fatal and defaults to making
 # none of them so, and a tool that decides for a project which of its own
 # findings it is allowed to stop reading is asserting an authority it has not
-# earned. The cost is that a project can hide something it should not, and
-# `luria reports` still renders the full accounting either way — muting
-# changes what the command prints, not what the record says.
+# earned. The cost is that a project can hide something it should not;
+# muting changes what the command prints, not what the record says.
 MUTABLE = FAILABLE + ("acknowledged-uniformity",)
 
+# Every class name luria itself emits. A pattern declared `report: true` is a
+# class named after the pattern (`pattern_report.py`), so a pattern may not
+# take one of these names — refused at load, in `config._patterns`.
+BUILTIN_CLASSES = MUTABLE + ("expired-directives",)
 
-def unlinked_site() -> list[str]:
-    """A record that publishes a site whose README never names it.
 
-    `luria site` has always known where the record lands — `base_url` derives
-    from `issue_url` — and nothing wrote it where a reader of the repository
-    front page would look. An absence that reads exactly like a success is
-    the case DP-15 exists for, and this is the signal.
+def reported_patterns() -> tuple[str, ...]:
+    """The classes this record adds, one per pattern declared `report: true`."""
+    return tuple(n for n, p in current().patterns.items() if p.report)
 
-    Satisfied by the URL appearing anywhere in the README, prose link
-    included: the finding is "your front page does not point at the site you
-    publish", not "you must use our marker".
 
-    Scoped by `site.publish`, which defaults true: `base_url` derives
-    for every GitHub project whether or not one is deployed, so a record that
-    lives only in its repository says `publish = false` and the guard goes
-    quiet — a guard opts out rather than being argued with (DP-10)."""
-    from . import readme
+def local_classes() -> tuple[str, ...]:
+    """The classes this record's own programs add (`logic:`, ADR-185)."""
+    from . import logic_programs
+    return logic_programs.classes()
+
+
+def coverage_rules() -> tuple[str, ...]:
+    """The classes this record adds, one per coverage rule (ADR-183)."""
+    return tuple(current().coverage)
+
+
+def failable() -> tuple[str, ...]:
+    """The classes `fail_on` and `baseline` may name in this record: the
+    built-in ones, its pattern-backed ones, its coverage rules and its programs'."""
+    return (FAILABLE + reported_patterns() + coverage_rules() + local_classes()
+            + extensions.classes())
+
+
+def mutable() -> tuple[str, ...]:
+    """The classes `mute` may name in this record."""
+    return (MUTABLE + reported_patterns() + coverage_rules() + local_classes()
+            + extensions.classes())
+
+
+def undescribed_schemes() -> list[str]:
+    """Schemes that declare neither `title` nor `blurb`.
+
+    `docs/record.md` says what each family is for only where the config
+    says it (#279), and leaves a scheme that says nothing out of that
+    section. Leaving it out is right for the document, which describes the
+    record and does not lecture it. But the absence then reads exactly like
+    a record with nothing to say (DP-15), so the signal comes here, where
+    every other missing piece is reported. Warn-first like every class:
+    `lint.mute` hears no more of it, and `fail_on` makes it a gate."""
     cfg = current()
-    if not (cfg.site.publish and cfg.site.base_url):
+    bare = [p for p, s in cfg.schemes.items() if not (s.title or s.blurb)]
+    if not bare:
         return []
-    path = readme.path()
-    if not path.exists():
-        return []
-    if cfg.site.base_url in path.read_text(encoding="utf-8"):
-        return []
-    return [f"README.md never names {cfg.site.base_url}, where `luria site` "
-            f"publishes this record — add a `{readme.markers('site')[0]}` / "
-            f"`{readme.markers('site')[1]}` region for `luria index` to fill, "
-            f"or write the link yourself"]
+    return [f"{', '.join(bare)} declare{'s' if len(bare) == 1 else ''} no "
+            f"`title` or `blurb`, so the record description cannot say "
+            "what the family is for — add them under `schemes.X` in "
+            "luria.yaml"]
 
 
 def spent_upgrades() -> list[str]:
@@ -750,29 +679,27 @@ def spent_upgrades() -> list[str]:
     if not Path(upgrade.__file__).resolve().is_relative_to(
             current().root.resolve()):
         return []
-    out = []
-    for name, entry in upgrade.SUNSET.items():
-        writes, lines, _ = upgrade._plan(current().root)
-        if not writes and not lines:
-            out.append(f"`luria upgrade {name}` has nothing left to do "
-                       f"here — remove it at {entry.sunset}")
-    return out
+    return [f"`luria upgrade {name}` has nothing left to do here — remove "
+            f"it at {entry.sunset}"
+            for name, entry in upgrade.spent(current().root)]
 
 
-def status_sections() -> list[tuple[str, str, list[str]]]:
-    """Every status finding, as (class, headline, detail lines) — computed
-    once, so the warning path and the `fail_on` path cannot disagree."""
+# The classes a quick lint keeps. Each finding sits at one citing site and
+# depends on that file and the documents it names, nothing further: one hop
+# (ADR-165).
+LOOKUP_CLASSES = ("unresolved-codes", "foreign-temp-codes")
+
+
+def status_sections(quick: bool = False
+                    ) -> list[tuple[str, str, list[str]]]:
+    """Every status finding the lint reports, as (class, headline, detail
+    lines) — computed once, so the warning path and the `fail_on` path
+    cannot disagree. `quick` stops after the `LOOKUP_CLASSES`."""
     docs = ref_status.load_docs()
-    result = ref_status.scan(docs=docs)
+    # `scan()`, not `scan(docs=docs)`: the same corpus either way, and only
+    # the bare call is served from the corpus-scan cache.
+    result = ref_status.scan()
     sections: list[tuple[str, str, list[str]]] = []
-
-    lines = ref_status.summary_lines(result, docs, sites=True)
-    if lines:
-        sections.append((
-            "retired-citations",
-            f"{len(lines)} warning(s) — retired documents cited "
-            "unacknowledged from current docs/code (`inactive-ok:` at a "
-            "site acknowledges it)", lines))
 
     # A code that resolves to nothing is a reference the reader can't follow
     # and the fixer can't link — until this existed it was silently dropped.
@@ -796,11 +723,8 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
             "another contribution's, or a typo; wait for it to merge or stop "
             "citing it (`unresolved-ok:` for an illustrative one)", foreign))
 
-    if lines := cite_target_lines():
-        sections.append((
-            "unresolved-citations",
-            f"{len(lines)} scheme(s) cite a page this record does not "
-            "publish — every citation of their codes leaves the site", lines))
+    if quick:
+        return sections
 
     # A temporary code in a workflow file is one the generation job cannot
     # rewrite on the workflow's own token; a project on that token names the
@@ -819,21 +743,26 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
     # (#37) — blunt enough that the count surfaces even though nothing here
     # can act on it: an exemption nobody sees is how a report stops being a
     # complete account.
-    # The site the record publishes, named nowhere a reader of the front page
-    # would look. An absence that reads exactly like a success (DP-15), and
-    # the one thing here whose fix is a paste rather than an edit to the
-    # record.
-    if unlinked := unlinked_site():
+    # A scheme that never says what its family is for. The record document
+    # leaves it out rather than print a heading over nothing, so the absence
+    # is reported here instead (DP-15).
+    if undescribed := undescribed_schemes():
         sections.append((
-            "unlinked-site",
-            "the published site is not linked from the README",
-            unlinked))
+            "undescribed-schemes",
+            "a scheme does not say what its family is for",
+            undescribed))
+    # The same gap one level down, where a record has asked for it
+    # (`lint.describe`, ADR-184): a disclosure, so off until named.
+    from . import undescribed as described
+    if bare := described.rows():
+        sections.append(("undescribed-fields", described.headline(len(bare)),
+                         bare))
 
     if result.unlinted:
         sections.append((
             "unlinted-files",
             f"{len(result.unlinted)} file(s) opt out of reference checking "
-            "(`unlinted-file:` — listed in the reference report)",
+            "(`unlinted-file:`)",
             [str(current().rel(p)) for p in sorted(result.unlinted)]))
 
     # A hand-written URL where one would be constructed is legitimate — and
@@ -870,32 +799,16 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
             "where the prose renders (`luria link --fix` spells code targets; "
             "`target-ok:` acknowledges a deliberate one)", dead))
 
-    # An identifier that resolves to a different paper than the one the
-    # document names (#166). Read from the committed lockfile, never fetched
-    # here — `luria remotes --resolve` is what opens the socket.
-    wrong, unchecked, stale_sources = sources.mismatch_lines()
-    if wrong:
-        sections.append((
-            "source-mismatch",
-            f"{len(wrong)} identifier(s) name a different document than the "
-            "one recorded (`source-ok:` acknowledges a deliberate one, "
-            "`luria remotes --resolve` refreshes what upstream serves)", wrong))
-
-    # Not the same finding, and the difference is the whole point: this one
-    # says nobody has ever asked. Under `network = "require"` it is a failure,
-    # so a green CI run means the citations were verified rather than merely
-    # remembered from whenever someone last ran the command.
-    if unchecked:
-        sections.append((
-            "source-unchecked",
-            f"{len(unchecked)} identifier(s) nothing has verified — upstream "
-            "could not be reached and the lockfile has no answer "
-            "(`luria remotes --resolve` when the network is back)", unchecked))
+    # What the components this record opts into found (ADR-164). Core
+    # does not know their classes; it gives them the same seat its own have.
+    found_by_extensions = extensions.reports()
+    for report in found_by_extensions:
+        sections.extend(report.sections)
 
     # A status field where every record agrees is indistinguishable from no
-    # status field — and `active` is what `retired-citations` reads, so the
-    # build is green because nothing is being judged rather than because
-    # nothing is wrong (#104).
+    # status field — and a status is what a record's citation checks read,
+    # so the build is green because nothing is being judged rather than
+    # because nothing is wrong (#104).
     uniform = statuses.uniform_rows()
     if uniform:
         sections.append((
@@ -907,7 +820,7 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
     # Schemes whose uniformity a human has vouched for with `uniform_ok`. The
     # fact is unchanged — nothing there is being judged — so it is still
     # reported, as a note carrying its reason rather than as a finding. Same
-    # bargain `inactive-ok:` strikes at a citation site, and the class is
+    # bargain `pattern-ok:` strikes at a match, and the class is
     # deliberately absent from FAILABLE: a project cannot promote its own
     # acknowledgement to a failure.
     if acknowledged := statuses.acknowledged_rows():
@@ -927,6 +840,16 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
             f"{len(legacy)} citation(s) in a concretized code's old spelling "
             "(`luria repair` upgrades them; one quoted in a code span or a "
             "fenced block stays quoted)", legacy))
+
+    # A code a line wrap split at its hyphen: invisible to every other scan,
+    # so never linked, checked or renumbered. Rejoined only when the joined
+    # code names a document, so a hyphenated word ending a line is left.
+    split = doc_refs.split_codes()
+    if split:
+        sections.append((
+            "split-codes",
+            f"{len(split)} code(s) split across a line at the hyphen "
+            "(`luria repair` rejoins them)", split))
 
     # A title in a scheme that claims to transfer, spelled in this project's
     # own nouns. Absent entirely unless the project supplies a vocabulary AND
@@ -950,15 +873,48 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
             f"{len(broken)} succession(s) loop — a step that comes before "
             "itself, so the sequence has no earliest member", broken))
 
-    # A relation and its declared converse are one fact written in two
-    # places. One place holding it is not a disagreement to adjudicate, it
-    # is a write nobody has made yet — hence the fixer in the wording.
+    # A relation declared `complete` is one fact written in two places, so
+    # one place holding it is a write nobody has made yet — hence the fixer
+    # in the wording. Every other relation is stated once (ADR-174), and one
+    # side holding it is the intended shape.
     lopsided = relations.rows()
     if lopsided:
         sections.append((
             "one-sided-relations",
-            f"{len(lopsided)} declared relation(s) are held by one side "
-            "only (`luria link --fix` writes the other)", lopsided))
+            f"{len(lopsided)} relation(s) declared `complete` are held by one "
+            "side only (`luria link --fix` writes the other)",
+            lopsided))
+
+    # An edge stated once but stored on both documents: removing it from
+    # one would leave the other holding it (ADR-174).
+    doubled = relations.duplicate_rows()
+    if doubled:
+        sections.append((
+            "duplicate-relations",
+            f"{len(doubled)} edge(s) stored on both documents where the "
+            "relation is stated once (`luria repair` drops the second copy)",
+            doubled))
+
+    # A directed pair stores its primary side alone; an entry written on the
+    # derived side is a source repair waiting for `luria repair`, or one it
+    # refuses and says why.
+    filed = relations.derived_rows()
+    if filed:
+        sections.append((
+            "derived-relations",
+            f"{len(filed)} relation(s) filed on the derived side of a "
+            "directed pair (`luria repair` moves them to the primary side)",
+            filed))
+
+    # One field, several schemes, more than one relation (#423). Opt-in:
+    # nothing here unless `lint.divergent_relations` is set.
+    split = relations.divergent_rows()
+    if split:
+        sections.append((
+            "divergent-relations",
+            f"{len(split)} reference field(s) declared as different relations "
+            "on different schemes, or acknowledged and no longer different",
+            split))
 
     # A relation stated in prose and one stated in frontmatter are the same
     # fact (#333). Two of the four ways they part are mechanical — the fixer
@@ -994,7 +950,7 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
             "unbound-relations",
             f"{len(unbound_edges)} relation(s) assert an invariant neither "
             "end holds — either the field is missing a value that is true, "
-            "or the relation is wrong (`luria reports` for the table)",
+            "or the relation is wrong",
             unbound_edges))
     if unbound_paths:
         sections.append((
@@ -1022,10 +978,52 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
             f"{len(spent)} one-shot upgrade(s) this record no longer needs",
             spent))
 
+    # A record's own shapes, one class per pattern declared `report: true`:
+    # the blind spots a release of luria cannot know about, stated as
+    # configuration (`pattern_report.py`).
+    from . import pattern_report
+    shaped = pattern_report.findings()
+    for name in reported_patterns():
+        if found := shaped.rows.get(name):
+            sections.append((name, pattern_report.headline(name, len(found)),
+                             found))
+    # A record's own programs' atoms, read through the same findings so
+    # `pattern-ok:` answers for them (`logic_programs.py`, ADR-185).
+    from . import logic_programs
+    for name in local_classes():
+        if found := shaped.rows.get(name):
+            sections.append((name, logic_programs.headline(name, len(found)),
+                             found))
+
+    # A record's coverage rules, one class per rule: a value of a vocabulary
+    # no document names (`coverage.py`, ADR-183).
+    from . import coverage
+    uncovered = coverage.findings()
+    for name in coverage_rules():
+        if found := uncovered.rows.get(name):
+            sections.append((name, coverage.headline(name, len(found)),
+                             found))
+
+    # What rests on an undecided document, only where `reliance:` names the
+    # fields that carry dependence (`reliance.py`).
+    from . import reliance
+    pending_rows = adr_pending.pending()
+    if heavy := reliance.load_bearing_rows(pending_rows):
+        sections.append((
+            "load-bearing",
+            f"{len(heavy)} undecided document(s) with at least "
+            f"{current().load_bearing} transitive dependents "
+            "(`python -m luria.adr_pending` ranks the rest)", heavy))
+
     # A directive that silently does nothing is worse than no directive.
     stale = ref_status.stale_annotations(result, docs) + stale_urls \
-        + stale_targets + stale_sources + pins.flag_problems()
-    for path in doc_refs.doc_files():
+        + stale_targets + pins.flag_problems() + shaped.stale \
+        + uncovered.stale \
+        + [line for r in found_by_extensions for line in r.stale]
+    # `unexempt:` and `unlinted` govern the bare-reference check, so they
+    # are read where it reads.
+    from . import bindings
+    for path in bindings.files("bare-references"):
         stale += doc_refs.directive_problems(path, path.read_text(encoding="utf-8"))
     if stale:
         sections.append((
@@ -1039,13 +1037,14 @@ def status_sections() -> list[tuple[str, str, list[str]]]:
             f"{len(gone)} acknowledgement(s) have expired", gone))
 
     # One line, not the table: the point is that the number is never zero
-    # silently. `luria reports` ranks them by age and citation count.
-    rows = adr_pending.pending()
+    # silently. `python -m luria.adr_pending` ranks them by age and citation
+    # count.
+    rows = pending_rows
     if rows:
         sections.append((
             "pending-documents",
             adr_pending.headline(rows, dt.date.today(), current().stale_days)
-            + " (`luria reports` for the table)", []))
+            + " (`python -m luria.adr_pending` for the table)", []))
     return sections
 
 
@@ -1076,7 +1075,7 @@ def expired_directives(as_of: dt.date | None = None) -> list[str]:
     return sorted(out)
 
 
-def report_warnings(errors: list[str]) -> None:
+def report_warnings(errors: list[str], quick: bool = False) -> None:
     """Status findings: warnings by default, failures on request (ADR-035).
 
     Citing a retired document is often correct — a `Rejected` decision exists
@@ -1084,18 +1083,35 @@ def report_warnings(errors: list[str]) -> None:
     fails the build. A project that wants a class *enforced* names it in
     `lint.fail_on`, and its unacknowledged rows become violations;
     the acknowledgement directives keep working either way."""
+    dials = _dials(errors, quick)
+    sections = status_sections(quick=quick)
+    # Only for a class this run computed can an absent section mean it is
+    # clear: a quick lint computes the lookup classes alone.
+    asked = set(LOOKUP_CLASSES) if quick else set(failable())
+    _apply(errors, sections, asked, *dials)
+
+
+def _dials(errors: list[str], quick: bool
+           ) -> tuple[set[str], set[str], dict[str, int], dict[str, str]]:
+    """`fail_on`, `mute`, `baseline` and the classes an extension enforces,
+    each misconfiguration reported into `errors` and then left out."""
     fail = set(current().fail_on)
-    # `network = "require"` is a statement about what a green build means:
-    # that the references were checked, not that nobody could check them. It
-    # promotes the one class that says "nobody asked", without the project
-    # having to name it in `fail_on` as well — the setting already said it.
-    if current().network == "require":
-        fail.add("source-unchecked")
-    for name in sorted(fail - set(FAILABLE)):
+    # A class an extension says fails on its own setting, without `fail_on`
+    # naming it, e.g. `luria-sources` under `network: require`, where a green
+    # build has to mean the references were checked.
+    # A quick lint runs no extension, so it enforces none of their classes.
+    required = {} if quick else {cls: why for r in extensions.reports()
+                                 for cls, why in r.required.items()}
+    fail |= set(required)
+    # A component the record asked for and this environment lacks: its
+    # checks did not run, so the build must not read as though they passed.
+    errors.extend(extensions.missing())
+    known, quiet = failable(), mutable()
+    for name in sorted(fail - set(known)):
         # A dial set to a notch that doesn't exist must not silently enforce
         # nothing (DP-1).
         errors.append(f"luria.yaml: `fail_on` names {name!r}, which is no "
-                      f"warning class (known: {', '.join(FAILABLE)})")
+                      f"warning class (known: {', '.join(known)})")
 
     # A class the project has decided it does not want reported at all.
     # `fail_on` changes a finding's consequence; `mute` removes it from the
@@ -1104,17 +1120,17 @@ def report_warnings(errors: list[str]) -> None:
     # shape when the finding is about a document, and the wrong shape when a
     # project has simply decided a whole check is not useful to it.
     mute = set(current().mute)
-    for name in sorted(mute - set(MUTABLE)):
+    for name in sorted(mute - set(quiet)):
         # Same rule as `fail_on`: a dial set to a notch that does not exist
         # must say so rather than silently do nothing (DP-1).
         errors.append(f"luria.yaml: `mute` names {name!r}, which is no "
-                      f"mutable warning class (known: {', '.join(MUTABLE)})")
+                      f"mutable warning class (known: {', '.join(quiet)})")
     # Same contract as the two dials above: a notch that does not exist must
     # say so rather than silently hold no line (DP-1).
     base = current().baseline
-    for name in sorted(set(base) - set(FAILABLE)):
+    for name in sorted(set(base) - set(known)):
         errors.append(f"luria.yaml: `baseline` names {name!r}, which is no "
-                      f"warning class (known: {', '.join(FAILABLE)})")
+                      f"warning class (known: {', '.join(known)})")
     for name in sorted(set(base) & mute):
         # A held line nobody is allowed to see cannot be checked by the person
         # the report is for, and the number would decay unread.
@@ -1134,7 +1150,7 @@ def report_warnings(errors: list[str]) -> None:
     # class against a number that is not a number would bury the one message
     # the reader can act on under every row of the class it mis-describes.
     base = {k: v for k, v in base.items()
-            if k in FAILABLE and v >= 0 and k not in mute and k not in fail}
+            if k in known and v >= 0 and k not in mute and k not in fail}
 
     for name in sorted(mute & fail):
         # Not a precedence question. A project cannot both enforce a check
@@ -1143,12 +1159,17 @@ def report_warnings(errors: list[str]) -> None:
         errors.append(f"luria.yaml: {name!r} is named in both `fail_on` and "
                       "`mute` — a class cannot be both enforced and hidden")
 
+    return fail, mute, base, required
+
+
+def _apply(errors: list[str], sections, asked: set[str], fail: set[str],
+           mute: set[str], base: dict[str, int],
+           required: dict[str, str]) -> None:
     # A class with no findings yields no section, so a baseline it has already
     # met would otherwise go unmentioned forever — the one state where the
     # number is certainly stale is the one nothing would have reported.
-    sections = status_sections()
     seen = {name for name, _, _ in sections}
-    for name in sorted(set(base) - seen - mute - fail):
+    for name in sorted(set(base) & asked - seen - mute - fail):
         print(f"luria: {name}: 0 against a `baseline` of {base[name]} — the "
               f"class is clear, remove it from luria.yaml", file=sys.stderr)
 
@@ -1156,11 +1177,11 @@ def report_warnings(errors: list[str]) -> None:
         if name in mute and name not in fail:
             continue
         if name in fail:
-            # Name the dial that actually did it: `network = "require"`
-            # promotes one class on its own, and blaming `fail_on` would send
-            # a reader to a list their project never wrote.
-            why = ("`network = \"require\"`"
-                   if name == "source-unchecked" and name not in set(current().fail_on)
+            # Name the dial that actually did it: an extension's setting can
+            # promote a class on its own, and blaming `fail_on` would send a
+            # reader to a list their project never wrote.
+            why = (required[name]
+                   if name in required and name not in set(current().fail_on)
                    else f"`fail_on` names {name!r}")
             errors.append(f"{headline} — failing: {why} in luria.yaml")
             errors.extend(lines)
@@ -1191,23 +1212,132 @@ def report_warnings(errors: list[str]) -> None:
                 print(f"  {line}", file=sys.stderr)
 
 
-def run() -> None:
-    """Check the record; exits 1 with one line per violation."""
+# What `--quick` leaves out, named in its verdict so a quick pass cannot be
+# read as a full one (DP-015): every status class that reads more than one
+# hop from the citing file.
+QUICK_SKIPS = ("every status warning but unresolved-codes and "
+               "foreign-temp-codes, reported patterns, coverage rules, the record's own programs and "
+               "extensions' included",)
+
+
+def run(quick: bool = False, explain: str | None = None,
+        checks: str | None = None, role: str | None = None) -> None:
+    """Check the record; exits 1 with one line per violation.
+
+    `--explain PATH` prints what a file gets instead: the roles that name
+    it, their bundles, and the checks those resolve to. `--checks NAME`
+    (a bundle or a check) and `--role NAME` narrow what the text checks
+    report to that selection, so CI can split them across jobs; the record
+    checks run in every job (ADR-182).
+
+    The lint reads sources and renders nothing: a page mantle writes is
+    mantle's to check (ADR-171).
+
+    `--quick` runs the checks that read one document at a time and the
+    one-hop lookups (`LOOKUP_CLASSES`), and skips what reads further
+    (`QUICK_SKIPS`): the cheap check for every commit, where the full lint
+    gates the merge. When each runs is the workflow's to say (DP-019).
+
+    One pass (`read_pass`): the lint writes no source, and its checks,
+    reports and status sections each loaded the schemes they read — 178
+    loads of nucleation's, where one per scheme answers them all."""
+    from . import bindings
+    from .read_pass import one_pass
+    if explain is not None:
+        return _explain(explain)
+    only = _selection(checks, role)
+    with one_pass(), bindings.selected(only, role):
+        errors = _findings(quick)
+    if errors:
+        print(f"luria: {len(errors)} violation(s)", file=sys.stderr)
+        for e in errors:
+            print(f"  {e}", file=sys.stderr)
+        raise SystemExit(1)
+    if quick:
+        print("luria: quick lint clean — not checked: "
+              + "; ".join(QUICK_SKIPS)
+              + ". Run `luria lint` before merging.")
+        return
+    print("luria: docs lint clean")
+
+
+def _selection(checks: str | None, role: str | None) -> frozenset[str] | None:
+    """The checks `--checks` names, refusing a name the record does not
+    know rather than running nothing and passing (DP-001)."""
+    from .check_names import TEXT_CHECKS
+    cfg = current()
+    if role is not None and role not in cfg.roles:
+        raise SystemExit(f"luria lint: --role {role}: luria.yaml declares "
+                         f"no such role (roles: {', '.join(cfg.roles)})")
+    if checks is None:
+        return None
+    if checks in cfg.bundles:
+        return cfg.bundle_checks(checks)
+    if checks in TEXT_CHECKS:
+        return frozenset({checks})
+    raise SystemExit(f"luria lint: --checks {checks}: neither a bundle under "
+                     f"`checks:` ({', '.join(cfg.bundles) or 'none'}) nor a "
+                     f"text check")
+
+
+def _explain(path: str) -> None:
+    from . import bindings
+    cfg = current()
+    target = (Path(path) if Path(path).is_absolute()
+              else Path.cwd() / path).resolve()
+    rows = bindings.explain(target)
+    rel = cfg.rel(target)
+    if not rows:
+        why = (" — a page luria or mantle writes, which no role reads "
+               "(ADR-180)" if cfg.is_generated(target) else "")
+        print(f"{rel}: no role names it, so no text check reads it{why}")
+        return
+    for name, bundles, resolved in rows:
+        via = f" via {', '.join(bundles)}" if bundles else " (no checks)"
+        print(f"{rel}: role {name}{via}")
+        for check in sorted(resolved):
+            print(f"  {check}")
+
+
+def check_anchors(errors: list[str]) -> None:
+    """A fragment link that does not reach what it names.
+
+    Two shapes. `<a name=>` alone is addressable in the repository and on
+    GitHub, where a fragment is a real navigation, and not on the site the
+    record publishes to, whose router scrolls with `getElementById` — so the
+    link works everywhere a contributor checks and fails where readers use
+    it (ADR-099). Nothing at all is the plainer case, and it became
+    checkable only once luria owned a slugger of its own: a heading's anchor
+    is the publisher's, and a check that guessed at it would report links
+    that work (ADR-100).
+
+    It ran under `luria index --verify` until that command was retired; it
+    reads sources only, so it is the lint's (ADR-181)."""
+    from . import anchors
+    cfg = current()
+    for f in anchors.scan(anchors.documents(), cfg.is_generated,
+                              cfg.link_base):
+        where = (f"{cfg.rel(f.source)}:{f.line}: `#{f.fragment}` "
+                 f"in {cfg.rel(f.target)}")
+        if f.kind == "name-only":
+            # A view's anchor is the generator's, so the remedy is a code
+            # change and not an edit to the page the next build would erase.
+            fix = ("the generator writes it that way"
+                   if f.generated else "run `luria link --fix`")
+            errors.append(f"{where} is reachable by `<a name=>` only, which a "
+                          f"published site cannot scroll to — {fix}")
+        else:
+            errors.append(f"{where} reaches no heading and no `id` — a "
+                          f"reworded heading, a typo, or a link written "
+                          f"against a page that has moved on")
+
+
+def _findings(quick: bool = False) -> list[str]:
     errors: list[str] = []
-    check_docs_index(errors)
     check_frontmatter(errors)
     check_form_text(errors)
-    check_status_vocabulary(errors)
     check_reserved_prefix(errors)
     check_contracts(errors)
-    # One render, two readers. `check_view_dirs` compares the committed tree
-    # against what the generator would write, and `check_anchors` reads links
-    # out of the same pages — and each used to render it for itself, so a lint
-    # rendered every view of every nested record (ADR-078) twice, re-scanning
-    # every corpus for the reports in each pass. Both have taken a `rendered`
-    # argument since they were written; nothing had ever passed one.
-    rendered = builder.outputs()
-    check_view_dirs(errors, rendered)
     check_numbers(errors)
     check_alias_collisions(errors)
     check_unique_fields(errors)
@@ -1215,14 +1345,18 @@ def run() -> None:
     check_version_history(errors)
     check_bare_refs(errors)
     check_wikilinks(errors)
-    check_anchors(errors, rendered)
-    report_warnings(errors)
-    if errors:
-        print(f"luria: {len(errors)} violation(s)", file=sys.stderr)
-        for e in errors:
-            print(f"  {e}", file=sys.stderr)
-        raise SystemExit(1)
-    print("luria: docs lint clean")
+    check_anchors(errors)
+    # What the loader cannot see without the tree (ADR-182).
+    from . import bindings
+    errors.extend(bindings.violations())
+    from . import stamps
+    stamps.check(errors)
+    # A record's program with other than one answer set (ADR-185).
+    if not quick:
+        from . import logic_programs
+        errors.extend(logic_programs.violations())
+    report_warnings(errors, quick=quick)
+    return errors
 
 
 if __name__ == "__main__":

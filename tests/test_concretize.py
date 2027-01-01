@@ -18,14 +18,13 @@ from pathlib import Path
 
 import pytest
 
-from luria import adr_index, concretize, config, doc_refs, lint, new, repair
+from luria import concretize, config, doc_refs, lint, new, repair
 
 TOML = """
 issue_url: https://example.test/issues/{n}
 schemes:
   ADR:
     dir: record/decisions.d
-    output: docs/decisions
     allocate: merge
 """
 
@@ -34,7 +33,7 @@ schemes:
 def merge_project(tmp_path, monkeypatch):
     """A record whose ADR scheme allocates at merge, with two temporary
     documents that cite each other — one bare, one wikilinked."""
-    (tmp_path / "luria.yaml").write_text(TOML)
+    (tmp_path / "luria.yaml").write_text(merged(TOML))
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "README.md").write_text(
         "# Docs\n\n- [Decisions](decisions/README.md)\n")
@@ -83,14 +82,9 @@ def test_a_minted_code_can_never_be_read_as_a_number(merge_project):
 
 
 def test_temp_documents_are_first_class_on_the_branch(merge_project):
-    """Indexed, linted, and their citations demanded and linkable — the whole
-    point is that a branch can write against the document it just filed."""
+    """Linted, and their citations demanded and linkable — the whole point
+    is that a branch can write against the document it just filed."""
     root, first, second = merge_project
-    adr_index.run()
-
-    index = (root / "docs" / "decisions" / "README.md").read_text()
-    assert first.stem in index and second.stem in index
-
     errors = lint_errors()
     assert any(f"{first.stem} is not a link" in e for e in errors), \
         "a bare temp reference is demanded like any other"
@@ -105,7 +99,6 @@ def test_concretize_assigns_renames_rewrites_and_aliases(merge_project):
     a, b = first.stem, second.stem
     doc_refs_fixed = doc_refs.linkify(second.read_text(), second)[0]
     second.write_text(doc_refs_fixed)
-    adr_index.run()
 
     concretize.run()
 
@@ -125,10 +118,6 @@ def test_concretize_assigns_renames_rewrites_and_aliases(merge_project):
 
     # The temporary code is recorded as an alias on its own document only.
     assert re.search(rf"^formerly:\n- {a}$", t_first, flags=re.MULTILINE)
-
-    # And the views regenerated in the same run.
-    index = (root / "docs" / "decisions" / "README.md").read_text()
-    assert "ADR-001" in index and a not in index
 
 
 def test_an_aliased_code_resolves_forever(merge_project):
@@ -179,9 +168,17 @@ def test_concretize_rewrites_history_too(merge_project):
     assert "Today we filed ADR-" in text
 
 
-def test_filing_allocation_is_untouched(project):
-    """The default dial: a scheme without `allocate = "merge"` still numbers
-    at creation, exactly as before."""
+def test_a_scheme_that_names_no_mode_allocates_at_merge(project):
+    cfg = project / "luria.yaml"
+    cfg.write_text(cfg.read_text().replace("allocate: filing", ""))
+    config.reset()
+    path = new.new_entry("adr", {"title": "Numbered later"}, None)
+    assert re.fullmatch(r"ADR-tmp[0-9a-z]{5}\.md", path.name)
+    assert "\nnumber:" not in path.read_text()
+
+
+def test_filing_allocation_numbers_at_creation(project):
+    """The other dial: a scheme with `allocate: filing` numbers on the spot."""
     (project / "record" / "decisions.d").mkdir(parents=True, exist_ok=True)
     path = new.new_entry("adr", {"title": "Numbered on the spot"}, None)
     assert path.name == "ADR-001.md"
@@ -198,7 +195,7 @@ def test_a_legacy_spelling_is_reported_and_upgraded(merge_project):
     a = first.stem
     concretize.run()
 
-    straggler = root / "docs" / "straggler.md"
+    straggler = root / "CONTRIBUTING.md"
     straggler.write_text(f"# Late branch\n\nPer {a}, we chose this.\n")
 
     rows = doc_refs.legacy_spellings()
@@ -223,7 +220,7 @@ def test_the_warning_is_promotable(merge_project, monkeypatch):
     """`legacy-spellings` rides the ADR-035 ladder like every other class."""
     root, first, _ = merge_project
     concretize.run()
-    (root / "docs" / "straggler.md").write_text(
+    (root / "CONTRIBUTING.md").write_text(
         f"# Late\n\nPer {first.stem}.\n")
     assert any(cls == "legacy-spellings" for cls, _, _ in
                lint.status_sections())
@@ -241,7 +238,7 @@ def test_the_two_shapes_link_fix_cannot_reach_are_upgraded(merge_project):
     a = first.stem
     concretize.run()
 
-    straggler = root / "docs" / "straggler.md"
+    straggler = root / "CONTRIBUTING.md"
     straggler.write_text(
         f"# Late branch\n\n"
         f"Bare: per {a}, we chose this.\n\n"
@@ -267,7 +264,7 @@ def test_a_quoted_spelling_stays_quoted(merge_project):
     a = first.stem
     concretize.run()
 
-    quoted = root / "docs" / "quoted.md"
+    quoted = root / "CONTRIBUTING.md"
     quoted.write_text(f"# Late\n\nIt landed as a live `{a}`.\n\n"
                       f"```\nsee {a}\n```\n")
 
@@ -309,7 +306,7 @@ def test_upgrading_is_idempotent(merge_project):
     what it pushed."""
     root, first, _ = merge_project
     concretize.run()
-    (root / "docs" / "straggler.md").write_text(
+    (root / "CONTRIBUTING.md").write_text(
         f"# Late\n\nPer {first.stem}.\n")
     assert doc_refs.upgrade_legacy_spellings()
     assert doc_refs.upgrade_legacy_spellings() == []
@@ -321,7 +318,7 @@ def test_repair_is_where_the_upgrade_runs(merge_project, capsys):
     command that did not do it."""
     root, first, _ = merge_project
     concretize.run()
-    straggler = root / "docs" / "straggler.md"
+    straggler = root / "CONTRIBUTING.md"
     # A link, not a bare code: `link --fix` runs first inside `repair` and
     # would clear a bare one on its own, which is precisely the shape #310
     # says is already covered. The other shapes are what needed a home.
@@ -330,3 +327,18 @@ def test_repair_is_where_the_upgrade_runs(merge_project, capsys):
     assert straggler in repair.apply()
     assert "old spelling" in capsys.readouterr().out
     assert doc_refs.legacy_spellings() == []
+
+
+def test_a_file_with_no_temporary_spelling_is_not_scanned(merge_project, monkeypatch):
+    """Every temporary code is spelled `PREFIX-tmp…`, so a file without
+    `-tmp` in it holds none: its code and fence spans are not computed,
+    for every scheme in turn, to find nothing (a sixth of a repair)."""
+    root, first, _ = merge_project
+    concretize.run()
+    (root / "CONTRIBUTING.md").write_text("# Plain\n\nNo codes here.\n")
+    scanned = []
+    real = doc_refs._code_span_spans
+    monkeypatch.setattr(doc_refs, "_code_span_spans",
+                        lambda text: scanned.append(text) or real(text))
+    assert doc_refs.upgrade_legacy_spellings() == []
+    assert not any("No codes here" in t for t in scanned)
