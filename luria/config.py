@@ -424,7 +424,8 @@ class RequiredWhen:
 class PlainField:
     """A field declared in the `fields` table that carries no vocabulary —
     its type is "any truthy value", the same as a `requires` entry, and what
-    it adds is when the requirement applies."""
+    it adds is when the requirement applies. With only a `label` or `blurb`
+    it is described and nothing checks it (#319)."""
     field: str
     required: bool = False
     many: bool = False
@@ -2096,7 +2097,12 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
             # is what makes it nameable in a derivation or a chain and gives
             # the record page something to print. That is exactly what being
             # built in used to say about `tags` (ADR-098).
-            if (when is None and forbid is None and not required
+            # Saying what the field is for is enough too: a field the record
+            # uses and nothing checks (#319).
+            label = str(spec.get("label") or "").strip()
+            blurb = str(spec.get("blurb") or "").strip()
+            if (not label and not blurb
+                    and when is None and forbid is None and not required
                     and rule is None and not kind
                     and not declares_groups and not many and not unique):
                 raise ValueError(f"{where}: declares no type — `vocabulary = "
@@ -2108,13 +2114,13 @@ def _fields(prefix: str, raw: dict, scheme_dir: Path, root: Path,
                                  f"documents share a value, `required_when` "
                                  f"says when it applies, `forbidden_when` "
                                  f"when it may not be written, `groups` says which "
-                                 f"of its values combine, and a table with "
-                                 f"none of them constrains nothing")
+                                 f"of its values combine, `blurb` says what "
+                                 f"it is for, and a table with none of them "
+                                 f"constrains nothing and says nothing")
             plain.append(PlainField(field=str(field), required=required,
                                     many=many, required_when=when,
                                     forbidden_when=forbid, unique=unique,
-                                    label=str(spec.get("label", "")).strip(),
-                                    blurb=str(spec.get("blurb", "")).strip(),
+                                    label=label, blurb=blurb,
                                     type=kind, default=default,
                                     min=low, max=high))
             # No vocabulary to derive membership from, so every group here
