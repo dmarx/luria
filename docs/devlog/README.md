@@ -6,6 +6,7 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## Currently — [January 2027](2027-01.md)
 
+- [1 Jan 22:17 — Two acknowledgements above one line](2027-01.md#two-acknowledgements-above-one-line)
 - [1 Jan 21:59 — A field can be declared just to be explained](2027-01.md#a-field-can-be-declared-just-to-be-explained)
 - [1 Jan 21:58 — Edits keep the file's own indentation](2027-01.md#edits-keep-the-files-own-indentation)
 - [1 Jan 21:20 — ack asks the parser whether its comment is one](2027-01.md#ack-asks-the-parser-whether-its-comment-is-one)
@@ -18,11 +19,11 @@ The narrative that doesn't fit a changelog entry: root-cause archaeology, failed
 
 ## All books
 
-235 entries across 6 books, newest first.
+236 entries across 6 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2027-01](2027-01.md) | 9 | 2027-01-01 | 2027-01-01 |
+| [2027-01](2027-01.md) | 10 | 2027-01-01 | 2027-01-01 |
 | [2026-12](2026-12.md) | 62 | 2026-12-05 | 2026-12-31 |
 | [2026-11](2026-11.md) | 7 | 2026-11-04 | 2026-11-27 |
 | [2026-10](2026-10.md) | 29 | 2026-10-01 | 2026-10-30 |
