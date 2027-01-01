@@ -21,6 +21,7 @@ the commands need and the only place that knows how a config is edited.
 from __future__ import annotations
 
 import io
+import json
 from collections.abc import Iterator
 from typing import Any
 
@@ -46,6 +47,18 @@ def dump(data: Any) -> str:
     buf = io.StringIO()
     _rt().dump(data, buf)
     return buf.getvalue()
+
+
+def scalar(value: Any) -> str:
+    """`value` as one YAML scalar on one line, for frontmatter written as
+    text. Python's `repr` was used for this and is YAML only by luck: a
+    string holding both kinds of quote comes out escaped with a backslash,
+    which a single-quoted YAML scalar does not read (#522)."""
+    if not isinstance(value, str):
+        return repr(value)
+    if value.isprintable():
+        return "'" + value.replace("'", "''") + "'"
+    return json.dumps(value)          # a YAML double-quoted scalar
 
 
 def at(data: Any, path: tuple[str, ...]) -> Any | None:
