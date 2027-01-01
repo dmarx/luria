@@ -2175,6 +2175,7 @@ A config without these tables loads as before.
 
 - `code.globs` in this repository's own config now names `examples/**/*.yaml`,
   so `luria concretize` rewrites the example configs along with everything
+  <!-- legacy-ok: ADR-tmp92495 — the sentence is about the temporary code -->
   else. It did not, and [ADR-111](record/decisions.d/ADR-111.md) landed on main as a live `ADR-tmp92495` in the
   knowledge-base example. Nothing complained, because a temporary code keeps
   resolving through the successor's `formerly:` — the only symptom was a

@@ -271,7 +271,50 @@ def test_a_quoted_spelling_stays_quoted(merge_project):
     assert doc_refs.upgrade_legacy_spellings() == []
     assert quoted.read_text().count(a) == 2, "both quotations survive"
     assert len(doc_refs.legacy_spellings()) == 2, \
-        "and stay reported, with no remedy — the case for `legacy-ok:` (#314)"
+        "and stay reported until `legacy-ok:` acknowledges them (#314)"
+
+
+@pytest.mark.parametrize("page", [
+    "<!-- legacy-ok: {a} — about the code -->\nIt landed as a live `{a}`.\n",
+    "It landed as a live {a}. <!-- legacy-ok: {a} — about the code -->\n",
+    "<!-- legacy-ok-block: {a} — the log as it ran -->\n\n```\nsee {a}\n\n{a}\n```\n",
+    "<!-- legacy-ok-file: {a} — its history -->\n\n{a}\n\nand `{a}`\n",
+], ids=["line", "bare", "block", "file"])
+def test_an_acknowledged_spelling_is_neither_reported_nor_upgraded(
+        merge_project, page):
+    root, first, _ = merge_project
+    a = first.stem
+    concretize.run()
+    path = root / "CONTRIBUTING.md"
+    path.write_text("# Late\n\n" + page.format(a=a))
+    before = path.read_text()
+    assert doc_refs.legacy_findings() == ([], [])
+    assert doc_refs.upgrade_legacy_spellings() == []
+    assert path.read_text() == before
+
+
+def test_an_acknowledgement_reaches_only_its_own_scope(merge_project):
+    root, first, _ = merge_project
+    a = first.stem
+    concretize.run()
+    path = root / "CONTRIBUTING.md"
+    path.write_text(f"<!-- legacy-ok: {a} — quoted -->\n`{a}`\n\nper {a}\n")
+    [row] = doc_refs.legacy_spellings()
+    assert row.startswith("CONTRIBUTING.md:4 ")
+    assert doc_refs.upgrade_legacy_spellings() == [path]
+    assert path.read_text().count(a) == 2, "the directive and its quotation"
+
+
+@pytest.mark.parametrize("directive", ["legacy-ok: ADR-012 — gone",
+                                       "legacy-ok: — names nothing"])
+def test_an_acknowledgement_of_nothing_is_stale(merge_project, directive):
+    root, _, _ = merge_project
+    concretize.run()
+    (root / "CONTRIBUTING.md").write_text(f"<!-- {directive} -->\nProse.\n")
+    [line] = doc_refs.legacy_findings()[1]
+    assert line.startswith("CONTRIBUTING.md:1: ")
+    assert line in dict((c, r) for c, _, r in
+                        lint.status_sections())["stale-directives"]
 
 
 def test_a_formerly_block_keeps_its_old_spelling(merge_project):
