@@ -342,3 +342,57 @@ def test_a_file_with_no_temporary_spelling_is_not_scanned(merge_project, monkeyp
                         lambda text: scanned.append(text) or real(text))
     assert doc_refs.upgrade_legacy_spellings() == []
     assert not any("No codes here" in t for t in scanned)
+
+
+# --- asked of a ref, before a branch is cut from it (#325) ------------------
+
+def _commit(root: Path) -> None:
+    for args in (["add", "-A"], ["commit", "-qm", "numbered"]):
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+                        *args], cwd=root, check=True)
+
+
+def test_check_reads_a_ref_not_the_working_tree(merge_project, capsys):
+    root, first, second = merge_project
+    subprocess.run(["git", "tag", "merged"], cwd=root, check=True)
+    concretize.run()
+    _commit(root)
+    concretize.run(check=True, ref="HEAD")
+    assert "no temporary codes in HEAD" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as stop:
+        concretize.run(check=True, ref="merged")
+    assert stop.value.code == 1
+    said = capsys.readouterr().err
+    assert "2 temporary code(s) awaiting concretization in merged" in said
+    for path in (first, second):
+        assert f"  {path.stem}  record/decisions.d/{path.name}" in said
+
+
+def test_a_record_below_the_repository_s_top_reads_its_own_folder(
+        tmp_path, monkeypatch, capsys):
+    root = tmp_path / "sub"
+    (root / "record/decisions.d").mkdir(parents=True)
+    (root / "luria.yaml").write_text(merged(TOML))
+    monkeypatch.setenv("LURIA_ROOT", str(root))
+    config.reset()
+    name = new.new_entry("adr", {"title": "Nested"}, None).stem
+    subprocess.run(["git", "init", "-q", "."], cwd=tmp_path, check=True)
+    _commit(tmp_path)
+    with pytest.raises(SystemExit):
+        concretize.run(check=True, ref="HEAD")
+    assert f"{name}  record/decisions.d/{name}.md" in capsys.readouterr().err
+
+
+def test_a_ref_that_cannot_be_read_is_not_a_clean_answer(
+        merge_project, capsys):
+    with pytest.raises(SystemExit) as stop:
+        concretize.run(check=True, ref="origin/nowhere")
+    assert stop.value.code == 2
+    assert "cannot read origin/nowhere" in capsys.readouterr().err
+
+
+def test_a_ref_without_check_is_refused(merge_project):
+    _, first, _ = merge_project
+    with pytest.raises(SystemExit, match="--ref goes with --check"):
+        concretize.run(ref="HEAD")
+    assert first.exists()
