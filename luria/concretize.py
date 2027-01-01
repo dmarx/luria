@@ -3,6 +3,7 @@
 
     luria concretize            # rename, rewrite, alias, regenerate
     luria concretize --check    # exit 1 naming any temporary code; no writes
+    luria concretize --check --ref origin/main    # the same, asked of a ref
 
 A merge-allocated scheme's documents arrive from their branches under
 temporary codes (`ADR-tmp47fje`) precisely so that no branch claims a place in
@@ -38,6 +39,13 @@ is git's guarantee, not the working tree's job.
 `--check` is the trunk's guard. A temporary code on the default branch is
 always wrong and mechanically fixable — run this command — so it fails
 outright, which is ADR-035's bar for a check that may fail a build.
+
+`--ref` asks it of a commit rather than the working tree, which is the
+question to ask before cutting a branch (#325). The default branch's tip
+carries temporary codes between a merge and the job that numbers them, and a
+branch cut in that window conflicts on the renames. It reads the ref as last
+fetched and fetches nothing. A ref it cannot read exits 2, so a script can
+tell that from a code still waiting.
 """
 
 # mention-ok-file: ADR-tmp47fje, ADR-123 — demonstration codes in the
@@ -48,6 +56,7 @@ outright, which is ADR-035's bar for a check that may fail a build.
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -66,6 +75,27 @@ def pending() -> list[tuple[object, str, Path]]:
         temps = sorted(scheme.temp_documents().items(),
                        key=lambda item: _added_at(item[1]))
         out += [(scheme, tail, path) for tail, path in temps]
+    return out
+
+
+def pending_in(ref: str) -> list[tuple[object, str, Path]]:
+    """`pending()` for the tree at `ref`, by scheme and code. Which schemes
+    and where they live is the config checked out here, read once."""
+    cfg = current()
+    out = []
+    for scheme in cfg.schemes.values():
+        where = Path(cfg.rel(scheme.dir)).as_posix()
+        listed = subprocess.run(
+            ["git", "ls-tree", "-z", "--name-only", f"{ref}^{{commit}}",
+             f"./{where}/"], cwd=cfg.root, capture_output=True, text=True)
+        if listed.returncode:
+            print(f"luria concretize: cannot read {ref}: "
+                  f"{listed.stderr.strip()}", file=sys.stderr)
+            raise SystemExit(2)
+        for name in sorted(filter(None, listed.stdout.split("\0"))):
+            path = cfg.root / name
+            if (tail := scheme.temp_of(path)) is not None:
+                out.append((scheme, tail, path))
     return out
 
 
@@ -121,21 +151,26 @@ def _rewrite_files(renames: list[tuple[str, str]]) -> int:
     return touched
 
 
-def run(check: bool = False) -> None:
+def run(check: bool = False, ref: str = "") -> None:
     """Concretize every temporary code — or, with --check, exit 1 naming the
     ones that exist (the trunk guard: a temp code on main means this command
-    didn't run where merges serialize)."""
+    didn't run where merges serialize). `--check --ref REF` asks it of a
+    commit, as last fetched, and exits 2 if it cannot be read."""
     cfg = current()
-    todo = pending()
+    if ref and not check:
+        raise SystemExit("luria concretize: --ref goes with --check — only "
+                         "the working tree can be concretized")
+    todo = pending_in(str(ref)) if ref else pending()
+    where = f" in {ref}" if ref else ""
     if check:
         if todo:
             print(f"luria concretize: {len(todo)} temporary code(s) awaiting "
-                  "concretization", file=sys.stderr)
+                  f"concretization{where}", file=sys.stderr)
             for scheme, tail, path in todo:
                 print(f"  {scheme.prefix}-{tail}  {cfg.rel(path)}",
                       file=sys.stderr)
             raise SystemExit(1)
-        print("luria concretize: no temporary codes")
+        print(f"luria concretize: no temporary codes{where}")
         return
     if not todo:
         print("luria concretize: nothing to do")
