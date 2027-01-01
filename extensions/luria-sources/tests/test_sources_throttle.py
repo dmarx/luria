@@ -108,8 +108,8 @@ def test_the_wait_a_host_asked_for_is_carried_as_a_value(project):
 
 # ── and a remote that refuses is not asked again this run ─────────────────
 
-def test_one_refusal_ends_the_remote_for_the_run(project, monkeypatch):
-    """The second throttled identifier tells us nothing the first did not."""
+def test_one_refusal_ends_the_remote_for_the_lint(project, monkeypatch):
+    """`ask` unasked for patience, as the lint calls it: a person is waiting."""
     _project(project, network="auto")
     _note(project, 1, "2305.10755")
     _note(project, 2, "1904.10509")
@@ -194,3 +194,66 @@ def test_what_a_throttled_run_learned_is_kept(project, monkeypatch):
 
     assert len(written) == 12, "every answer it got should survive the throttle"
     assert problems, "and the ones it could not settle are reported"
+
+
+# ── `resolve` takes more than one refusal to believe it (#300) ────────────
+
+class _Page:
+    def read(self): return b"<title>A Paper</title>"
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+
+def _resolve(project, monkeypatch, notes: int, answer):
+    """Run `resolve` over `notes` identifiers, `answer(n)` being what the
+    host does with request n. Returns (requests, pauses, titles, problems)."""
+    _project(project, network="auto")
+    for n in range(1, notes + 1):
+        _note(project, n, f"{1000 + n}.10509")
+    asked, slept = [], []
+
+    def fake(url, timeout=0):
+        asked.append(url)
+        got = answer(len(asked))
+        if isinstance(got, Exception):
+            raise got
+        return got
+
+    monkeypatch.setattr(asking.urllib.request, "urlopen", fake)
+    monkeypatch.setattr(asking.time, "sleep", slept.append)
+    problems = check.resolve()
+    lock = project / "remotes.lock.json"
+    titles = json.loads(lock.read_text()).get("titles", {})
+    return asked, slept, titles, problems
+
+
+def test_a_host_that_answers_one_in_ten_is_asked_to_the_end(
+        project, monkeypatch):
+    """What arXiv does when it sheds load. Stopping at the first refusal
+    settled nothing in nine runs of ten."""
+    asked, slept, titles, problems = _resolve(
+        project, monkeypatch, 60,
+        lambda n: _Page() if n % 10 == 0 else _throttle())
+    assert len(asked) == 60 and len(titles) == 6 and len(problems) == 54
+    assert slept.count(asking.COURTESY) == 60, "a refusal is paused after too"
+
+
+def test_a_host_that_only_refuses_is_left_alone(project, monkeypatch):
+    asked, slept, titles, problems = _resolve(
+        project, monkeypatch, 60, lambda n: _throttle())
+    assert len(asked) == asking.PATIENCE
+    assert len(slept) < asking.PATIENCE, "no pause once it has stopped asking"
+    assert titles == {} and len(problems) == 60
+    assert "20 times in a row; not asked again" in problems[-1]
+
+
+def test_a_host_that_says_when_is_believed_at_once(project, monkeypatch):
+    asked, _, _, problems = _resolve(
+        project, monkeypatch, 60, lambda n: _throttle("600"))
+    assert len(asked) == 1 and len(problems) == 60
+
+
+def test_an_unreachable_host_is_not_paused_for(project, monkeypatch):
+    _, slept, _, _ = _resolve(
+        project, monkeypatch, 5, lambda n: OSError("no route"))
+    assert slept == []

@@ -57,18 +57,28 @@ RETRY_AFTER_CAP = 10.0
 # throttled used to write nothing at all, so the whole window was wasted.
 CHECKPOINT_EVERY = 10
 
-# Which remotes have said "not now" during THIS run. A rate limit belongs to a
-# host and a window, so the second throttled identifier tells us nothing the
-# first did not: once a remote refuses, the rest of its identifiers are
-# reported unasked instead of each paying its own round trip. Per-process, and
-# deliberately not persisted — the next run is a new window.
+# Which remotes are not asked again during THIS run, and why: once a remote is
+# refusing, the rest of its identifiers are reported unasked instead of each
+# paying its own round trip. Per-process, and deliberately not persisted — the
+# next run is a new window.
 _REFUSING: dict[str, str] = {}
+
+# How many times in a row each remote has refused this run.
+_STREAK: dict[str, int] = {}
+
+# How many refusals in a row `resolve` takes before it believes them
+# (ADR-tmp65mwg). arXiv sheds load by refusing about nine requests in ten at
+# random, so one refusal says little about the next request, and stopping at
+# the first settled nothing. Twenty in a row costs a minute at the courtesy
+# pace against a host that is down.
+PATIENCE = 20
 
 
 def forget_refusals() -> None:
     """Clear the per-run circuit breaker. For tests, and for a caller that
     runs more than one pass in one process."""
     _REFUSING.clear()
+    _STREAK.clear()
 
 # What came back, as a fact rather than as an absence. The distinction this
 # type exists for: "upstream has no such identifier" and "upstream would not
@@ -160,7 +170,9 @@ def _fetch(url: str, pattern: str) -> Fetched:
         time.sleep(wait)
         return _once(url, pattern)
     return got
-def ask(ident: "Identifier") -> Fetched | None:
+
+
+def ask(ident: "Identifier", patience: int = 1) -> Fetched | None:
     """Ask upstream what one identifier is, or None when the record declares
     no recipe for its remote.
 
@@ -168,15 +180,24 @@ def ask(ident: "Identifier") -> Fetched | None:
     the breaker is here rather than in `resolve` so that every caller
     inherits it, including the lint's per-identifier check, where a sustained
     throttle otherwise costs a round trip for each unknown citation.
+
+    `patience` is how many refusals in a row it takes. One, for a caller that
+    wants an answer now; `resolve` has time and takes `PATIENCE`. A refusal
+    that says when to come back is believed at once, whatever the patience.
     """
     recipe = current_settings().titles.get(ident.remote)
     remote = current().remotes.get(ident.remote)
     if recipe is None or remote is None:
         return None
-    if (refused := _REFUSING.get(ident.remote)) is not None:
-        return Fetched("throttled", detail=f"{refused}; not asked again "
+    if (why := _REFUSING.get(ident.remote)) is not None:
+        return Fetched("throttled", detail=f"{why}; not asked again "
                                            f"this run")
     got = _fetch(_title_url(remote, recipe.url, ident.uid), recipe.pattern)
-    if got.status == "throttled":
-        _REFUSING[ident.remote] = got.detail
+    if got.status != "throttled":
+        _STREAK.pop(ident.remote, None)
+        return got
+    _STREAK[ident.remote] = refused = _STREAK.get(ident.remote, 0) + 1
+    if got.retry_after is not None or refused >= patience:
+        _REFUSING[ident.remote] = got.detail + (
+            f", {refused} times in a row" if refused > 1 else "")
     return got
