@@ -74,6 +74,17 @@ def _rel(cfg, path: Path | None, dir: bool = False) -> str:
     return f"`{text}/`" if dir else f"`{text}`"
 
 
+def _sourced(cfg, family: str, rows: list[list[str]]) -> list[list[str]]:
+    """`rows`, each marked in its first cell when the family is the shipped
+    default rather than something `luria.yaml` says (ADR-047). The page
+    describes the config, so an entry the config never wrote says where it
+    came from (ADR-tmpky7q2)."""
+    if family not in cfg.inherited:
+        return rows
+    return [[f"{first} (luria's default; not in `luria.yaml`)", *rest]
+            for first, *rest in rows]
+
+
 def schemes_rows(cfg) -> list[list[str]]:
     """One row per referable document family — the thing a code names."""
     rows = []
@@ -85,7 +96,7 @@ def schemes_rows(cfg) -> list[list[str]]:
         else:
             view = "—"
         rows.append([f"`{prefix}-001`", _rel(cfg, s.dir, dir=True), view])
-    return rows
+    return _sourced(cfg, "schemes", rows)
 
 
 def families(cfg) -> list[dict]:
@@ -119,18 +130,20 @@ def contracts(cfg) -> list[dict]:
 def journals_rows(cfg) -> list[list[str]]:
     """Dated entries that persist. Unlike a fragment directory, nothing
     consumes them — the books are a view over sources that stay."""
-    return [[f"`{j.name}`",
+    return _sourced(cfg, "journals", [
+            [f"`{j.name}`",
              f"{_rel(cfg, j.dir, dir=True)} `yyyy/mm/dd/hhmmss.md`",
              _rel(cfg, j.output, dir=True), j.granularity, j.title]
-            for j in cfg.journals.values()]
+            for j in cfg.journals.values()])
 
 
 def fragments_rows(cfg) -> list[list[str]]:
     """Many small files assembled into one document, and then consumed —
     which is what makes a fragment directory conflict-free per contribution
     and a journal permanent."""
-    return [[_rel(cfg, cfg.root / d, dir=True), _rel(cfg, cfg.root / f.target),
-             f.style] for d, f in cfg.fragments.items()]
+    return _sourced(cfg, "fragments", [
+            [_rel(cfg, cfg.root / d, dir=True), _rel(cfg, cfg.root / f.target),
+             f.style] for d, f in cfg.fragments.items()])
 
 
 def remotes_rows(cfg) -> list[list[str]]:

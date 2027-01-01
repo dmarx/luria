@@ -2874,6 +2874,11 @@ class Config:
     # A scheme-index binding's page, by the scheme it indexes: where the
     # scheme's `README.stub` is read as prose, so where its links resolve.
     published_indexes: dict[str, Path] = dcfield(default_factory=dict)
+    # The families this record left to the shipped default (ADR-047): named
+    # in `FAMILIES`, absent from `luria.yaml`. They still apply; this is what
+    # lets the record description say so, and what keeps `luria collect`
+    # from consuming a directory nobody declared (#136).
+    inherited: frozenset[str] = frozenset()
     _raw: dict = dcfield(default_factory=dict, repr=False)
 
     def nested_records(self) -> list[Path]:
@@ -3253,6 +3258,7 @@ def _load(root: Path | None, text: str | None,
         decisions=root / paths["decisions"],
         design_principles=root / paths["design_principles"],
         fragments={k: _fragment(v) for k, v in raw["fragments"].items()},
+        inherited=frozenset(f for f in FAMILIES if f not in parsed),
         historical=frozenset(root / p for p in raw["code"]["historical"]),
         schemes=(schemes := _schemes(raw["schemes"], root, scaffolding,
                                      vocabularies, vocabulary_meta,
