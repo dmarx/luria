@@ -26,7 +26,7 @@ from pathlib import Path
 from luria import adr_index, directives, remotes
 from luria.config import current
 
-from .ask import CHECKPOINT_EVERY, COURTESY, _REFUSING, ask
+from .ask import CHECKPOINT_EVERY, COURTESY, PATIENCE, _REFUSING, ask
 from .settings import current_settings
 from .titles import normalize
 
@@ -127,15 +127,17 @@ def resolve(only: tuple[str, ...] = ()) -> list[str]:
     one (#250). Unsettled identifiers are asked first, so an interrupted run
     keeps the answers nobody had. What it learned is checkpointed as it goes,
     so a run that is throttled — or killed — keeps them. And a remote that
-    refuses ends there: the courtesy pause between requests is the floor on
-    this command's cost, and paying it 200 more times against a host that is
-    saying no is how an eleven-minute command became one nobody ran.
+    keeps refusing ends there: the courtesy pause between requests is the
+    floor on this command's cost, and paying it 200 more times against a host
+    that is saying no is how an eleven-minute command became one nobody ran.
+    It takes `PATIENCE` refusals in a row, since a host shedding load refuses
+    most requests and answers some (ADR-tmp65mwg).
     """
     state_now = dict(state())
     problems: list[str] = []
     learned = 0
     for ident in _queue(only, state_now):
-        got = ask(ident)
+        got = ask(ident, PATIENCE)
         if got is None:
             continue                      # remote has not declared how to ask
         if got.status == "ok":
@@ -155,7 +157,9 @@ def resolve(only: tuple[str, ...] = ()) -> list[str]:
         # in the middle used to write nothing at all.
         if learned and learned % CHECKPOINT_EVERY == 0:
             remotes.write_lock(sections={SECTION: state_now})
-        if got.status == "ok":
+        # After a refusal too, now that one is followed by another request.
+        # Not after `unreachable`: no host was asked anything.
+        if got.status != "unreachable":
             time.sleep(COURTESY)
     remotes.write_lock(sections={SECTION: state_now})
     return problems
