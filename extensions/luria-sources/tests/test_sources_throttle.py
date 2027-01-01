@@ -227,14 +227,14 @@ def _resolve(project, monkeypatch, notes: int, answer):
     return asked, slept, titles, problems
 
 
-def test_a_host_that_answers_one_in_ten_is_asked_to_the_end(
+def test_a_host_that_answers_now_and_then_is_asked_to_the_end(
         project, monkeypatch):
-    """What arXiv does when it sheds load. Stopping at the first refusal
-    settled nothing in nine runs of ten."""
+    """An answer starts the count again, so refusals have to be consecutive
+    to end the run."""
     asked, slept, titles, problems = _resolve(
         project, monkeypatch, 60,
-        lambda n: _Page() if n % 10 == 0 else _throttle())
-    assert len(asked) == 60 and len(titles) == 6 and len(problems) == 54
+        lambda n: _Page() if n % 5 == 0 else _throttle())
+    assert len(asked) == 60 and len(titles) == 12 and len(problems) == 48
     assert slept.count(asking.COURTESY) == 60, "a refusal is paused after too"
 
 
@@ -244,7 +244,7 @@ def test_a_host_that_only_refuses_is_left_alone(project, monkeypatch):
     assert len(asked) == asking.PATIENCE
     assert len(slept) < asking.PATIENCE, "no pause once it has stopped asking"
     assert titles == {} and len(problems) == 60
-    assert "20 times in a row; not asked again" in problems[-1]
+    assert f"{asking.PATIENCE} times in a row; not asked again" in problems[-1]
 
 
 def test_a_host_that_says_when_is_believed_at_once(project, monkeypatch):

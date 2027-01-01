@@ -29,7 +29,7 @@ status: Proposed
 # What the index shows in place of the code. Repeat it as the body's `# ADR-tmp65mwg:`
 # heading — someone reading the file alone needs one — and `luria lint` checks
 # that the two agree, because two copies of a string is a projection that drifts.
-title: 'Resolving titles takes twenty refusals in a row to stop asking a host'
+title: 'Resolving titles takes five refusals in a row to stop asking a host'
 
 # Which revision of this decision's claim you are reading. Standard frontmatter
 # for every scheme, and it moves rarely here: a decision that CHANGES is
@@ -46,7 +46,7 @@ tags:
 date: '2027-01-01'
 
 # Optional. The issue(s) this decision came from: '#123'.
-issue: '#000'
+issue: '#300'
 
 # Optional but wanted: the one-blob description the index table shows. Without
 # it the table falls back to the title, which is usually too terse to browse by.
@@ -58,15 +58,15 @@ issue: '#000'
 summary: >-
   arXiv sheds load by refusing about nine requests in ten at random, so a run
   of `luria-sources resolve` that stopped at the first refusal settled nothing
-  nine times in ten. It now takes twenty in a row, pausing after each, while a
+  nine times in ten. It now takes five in a row, pausing after each, while a
   refusal that says when to come back, and the lint, still stop at one.
-  Rejected: five in a row, a wall-clock budget, and a setting.
+  Rejected: twenty in a row, a wall-clock budget, and a setting.
 influenced_by:
 - ADR-096
 - ADR-114
 ---
 
-# ADR-tmp65mwg: Resolving titles takes twenty refusals in a row to stop asking a host
+# ADR-tmp65mwg: Resolving titles takes five refusals in a row to stop asking a host
 
 ## Context
 
@@ -82,7 +82,7 @@ with nothing settled.
 
 ## Decision
 
-**`resolve` stops asking a remote after `PATIENCE` (20) refusals in a row.**
+**`resolve` stops asking a remote after `PATIENCE` (5) refusals in a row.**
 Any other answer starts the count again. It pauses `COURTESY` after a refusal
 as it does after an answer, so a host is never asked faster than before.
 
@@ -95,28 +95,30 @@ Simulated over the 332 identifiers at a pass rate of one in ten:
 | refusals in a row | titles, mean | nothing settled | minutes, mean | a host that is down |
 |---|---|---|---|---|
 | 1 | 0.1 | 90% | 0.1 | 0 s |
-| 5 | 0.7 | 59% | 0.3 | 12 s |
+| **5** | 0.7 | 59% | 0.3 | 12 s |
 | 10 | 1.8 | 36% | 0.9 | 27 s |
-| **20** | 7.3 | 12% | 3.7 | 57 s |
+| 20 | 7.3 | 12% | 3.7 | 57 s |
 | 30 | 18.2 | 4% | 9.1 | 87 s |
 
 Unsettled identifiers are asked first and answers are kept, so what one run
 leaves the next one takes up.
 
+At that rate five still settles nothing in more than half of runs. That is
+accepted: a run stays under half a minute, and the next one tries again.
+
 ## Alternatives considered
 
-- **Five in a row**, [#300](https://github.com/dmarx/luria/issues/300)'s first figure. More than half of its runs would
-  still settle nothing.
-- **Thirty.** Settles more per run, at nine minutes of CI each time.
+- **Twenty or thirty.** Settle more per run, at four to nine minutes each. The
+  owner judged twenty too many requests to a host that is refusing.
 - **A wall-clock budget.** Bounds the cost directly, but spends all of it on a
   host that is down.
 - **A setting.** Nobody has needed another value yet.
 
 ## Consequences
 
-- `luria-sources resolve` against a host shedding load takes minutes where it
-  took a second. That is the time the answers cost.
+- `luria-sources resolve` against a host shedding load takes about 20
+  seconds where it took one.
 - The pass rate comes from one sample of 30 requests. A host much stingier
-  than one in ten would still often settle nothing.
+  than one in ten would almost always settle nothing.
 - Not yet fired on arXiv itself; the tests use a stand-in that answers one
   request in ten.

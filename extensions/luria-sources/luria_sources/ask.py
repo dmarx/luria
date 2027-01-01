@@ -69,9 +69,9 @@ _STREAK: dict[str, int] = {}
 # How many refusals in a row `resolve` takes before it believes them
 # (ADR-tmp65mwg). arXiv sheds load by refusing about nine requests in ten at
 # random, so one refusal says little about the next request, and stopping at
-# the first settled nothing. Twenty in a row costs a minute at the courtesy
-# pace against a host that is down.
-PATIENCE = 20
+# the first settled nothing. Five costs 12 seconds at the courtesy pace
+# against a host that is down.
+PATIENCE = 5
 
 
 def forget_refusals() -> None:
