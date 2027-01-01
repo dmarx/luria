@@ -163,7 +163,12 @@ roles:
     sources: true
     paths: [README.md, CLAUDE.md, AGENTS.md, CONTRIBUTING.md]
     checks: prose
-  # Add your code here, e.g. paths: ["src/**/*.py"], with `checks: code`.
+  # Files that cite the record without being part of it: their codes are
+  # checked, and `luria concretize` renumbers them. views.yaml's blurbs and
+  # comments do; add your code, e.g. "src/**/*.py".
+  code:
+    paths: [views.yaml]
+    checks: code
   workflows:
     paths: [".github/workflows/*.y*ml"]
     checks: workflow

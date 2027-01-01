@@ -53,6 +53,11 @@ AGENT_FILES = ("README.md", "CLAUDE.md", "AGENTS.md", "CONTRIBUTING.md")
 
 WORKFLOWS = ".github/workflows/*.y*ml"
 
+#: mantle's publication. Its blurbs and comments cite the record, so the
+#: `code` role names it: luria never read it, and a temporary code cited
+#: there was neither reported nor renumbered (#510).
+PUBLICATION = "views.yaml"
+
 
 def _parsed(root: Path) -> dict:
     import yaml
@@ -113,8 +118,12 @@ def _plan(root: Path, text: str, generated: frozenset[str]
     new: dict = {"sources": {"sources": True, "paths": agents, "checks": "prose"}}
     code = config.get("code") or {}
     globs = list(code.get("globs") or []) if isinstance(code, dict) else []
-    if globs:
-        new["code"] = {"paths": globs, "checks": "code"}
+    publication = [PUBLICATION] if (
+        (root / PUBLICATION).is_file()
+        and not any(root / PUBLICATION in root.glob(str(g)) for g in globs)
+    ) else []
+    if globs or publication:
+        new["code"] = {"paths": globs + publication, "checks": "code"}
     workflow = any(root.glob(WORKFLOWS))
     if workflow:
         new["workflows"] = {"paths": [WORKFLOWS], "checks": "workflow"}
@@ -122,6 +131,7 @@ def _plan(root: Path, text: str, generated: frozenset[str]
     rebuilt = yaml_edit.load(yaml_edit.dump(new))
     if globs:
         rebuilt["code"]["paths"] = _carried(code)
+        rebuilt["code"]["paths"].extend(publication)
     for key, value in roles.items():
         rebuilt[key] = value
     for key in list(roles):
