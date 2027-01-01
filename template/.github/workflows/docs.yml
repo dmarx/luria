@@ -109,7 +109,7 @@ jobs:
         with:
           # Assign real numbers to merge-allocated temporary codes
           # (LU-ADR-049) — only where merges serialize, which this job is.
-          # Harmless if no scheme sets `allocate = "merge"`.
+          # Needed by every scheme that does not set `allocate: filing`.
           concretize: "true"
       # The pages over the record — a scheme's index and its value pages, a
       # journal's books — are mantle's: it writes what views.yaml binds

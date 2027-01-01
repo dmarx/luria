@@ -50,9 +50,11 @@ inputs:
       numbers to any merge-allocated temporary codes (LU-ADR-049). Pass true
       ONLY where merges serialize — the push-to-default-branch run — and
       never on pull-request runs: concretizing on a branch is exactly the
-      premature number claim the temporary codes exist to avoid. A project
-      with no merge-allocated schemes can pass true harmlessly; the command
-      is a no-op with nothing pending.
+      premature number claim the temporary codes exist to avoid. Schemes
+      allocate at merge unless they set `allocate: filing`, so a record
+      wants this true unless all of its schemes do; with nothing pending the
+      command is a no-op. Left false, a default-branch run fails when it
+      finds a temporary code.
     default: "false"
   resolve:
     description: >-
@@ -212,8 +214,10 @@ runs:
         echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
     # The trunk's guard (LU-ADR-049): where concretization runs, a temporary
     # code surviving it means the concretizer is broken — fail here, at the
-    # serialization point, not in some later reader's checkout.
-    - if: ${{ inputs.concretize == 'true' }}
+    # serialization point, not in some later reader's checkout. A default-branch
+    # run that does not concretize is checked too: merge allocation is the
+    # default, and temporary codes nothing numbers would pile up unreported.
+    - if: ${{ inputs.concretize == 'true' || inputs.views == 'true' }}
       shell: bash
       run: luria concretize --check
     # Saved under a key no other step or run uses: two saves under one key
