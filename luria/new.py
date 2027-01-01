@@ -30,9 +30,11 @@ import re
 import sys
 from pathlib import Path
 
+from fire.decorators import SetParseFns
+
 from . import journal as journal_mod
 from .config import current
-from . import writes
+from . import writes, yaml_edit
 
 TEMPLATE_NAME = "_template.md"
 
@@ -124,9 +126,10 @@ def _sub_line(text: str, field: str, value, many: bool = False) -> str:
     elif field == "summary":
         replacement = f"summary: >-\n  {value}"
     else:
-        replacement = f"{field}: {value!r}"
+        replacement = f"{field}: {yaml_edit.scalar(value)}"
     if pattern.search(text):
-        return pattern.sub(replacement, text, count=1)
+        # A function, so a backslash in the value is text and not a group.
+        return pattern.sub(lambda _: replacement, text, count=1)
     return _append_field(text, replacement)
 
 
@@ -401,7 +404,7 @@ MIGRATION_TEMPLATE = '''\
 # artifact. `luria migrate {number} --dry-run` prints what it would do.
 # This file is deliberately never swept — its mapping remembers the old
 # spellings, which is its job. Uncomment the operations you need.
-title: "{title}"
+title: {title}
 issue: ""
 
 # operations:
@@ -436,7 +439,8 @@ def new_migration(fields: dict[str, str], name: str | None) -> Path:
     slug = name or re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
     path = mig_dir / f"{number}-{slug}.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    writes.write_text(path, MIGRATION_TEMPLATE.format(number=number, title=title))
+    writes.write_text(path, MIGRATION_TEMPLATE.format(
+        number=number, title=yaml_edit.scalar(title)))
     return path
 
 
@@ -572,6 +576,8 @@ def _file_drafts(kind: str | None, drafts: list[dict], where: str) -> None:
         print(current().rel(new_entry(resolved, fields, None)))
 
 
+@SetParseFns(title=str, status=str, summary=str, body=str, name=str,
+             draft=str)
 def run(kind: str = None, title: str = None, status: str = None,
         summary: str = None, tags: str = None,
         body: str = None, name: str = None, draft: str = None,
@@ -601,7 +607,12 @@ def run(kind: str = None, title: str = None, status: str = None,
     per draft.
 
     `--help` (or `-h`) lists the kinds and each kind's flags; with a KIND,
-    that kind's alone."""
+    that kind's alone.
+
+    The text flags are `SetParseFns(...=str)`: Fire would otherwise read each
+    as a Python literal, and a title with a comma arrived as a tuple (#522).
+    `tags` and a scheme's own fields keep Fire's reading, which is how a
+    comma-separated list reaches them."""
     # The declared-field catch-all would otherwise take `--help` as a field
     # named 'help' and refuse it (#328).
     if declared.pop("help", False) or declared.pop("h", False):

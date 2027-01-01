@@ -52,7 +52,7 @@ from pathlib import Path
 
 from .adr_index import parse_frontmatter, read_document
 from .config import Journal, current
-from . import writes
+from . import writes, yaml_edit
 
 # `2026/08/03/141530.md` — the path a `created` timestamp implies.
 PATH_RE = re.compile(r"(\d{4})/(\d{2})/(\d{2})/(\d{2})(\d{2})(\d{2})\.md$")
@@ -192,7 +192,7 @@ def new(journal: Journal, title: str, now: dt.datetime,
         "what was found along the way — the failed approaches and the traps the\n"
         "next person would otherwise rediscover.\n")
     writes.write_text(path, "---\n"
-        f"title: {title!r}\n"
+        f"title: {yaml_edit.scalar(title)}\n"
         f"created: '{now.isoformat(timespec='seconds')}'\n"
         "tags: []\n"
         "---\n\n"
