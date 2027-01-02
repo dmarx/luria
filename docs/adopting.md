@@ -202,9 +202,10 @@ green belongs to.
 
 **`dmarx/mantle`**, mantle's site action, builds the record into a static
 site and hands it to `actions/upload-pages-artifact` / `actions/deploy-pages`.
-It is pinned to the commit the Docs workflow publishes with. Its `luria`
+It runs mantle's `main`, as the Docs workflow's publish step does; to choose
+when mantle changes, name a commit in both ([ADR-192](../record/decisions.d/ADR-192.md)). Its `luria`
 input is the luria the record is exported with (`luria>=3` as scaffolded),
-so the site is read by the luria the record runs, not by mantle's pin.
+so the site is read by the luria the record runs, not by mantle's own.
 
 It runs after the Docs workflow completes on the default branch
 (`workflow_run`), not on push: the site is built from the committed views,

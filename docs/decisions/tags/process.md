@@ -4,7 +4,7 @@
 
 **Process** — how the machinery is adopted, run, and reported on.
 
-34 of 191 decisions. Back to the [full index](../README.md).
+35 of 192 decisions. Back to the [full index](../README.md).
 
 | # | Title | Summary | Status |
 |---|---|---|---|
@@ -42,3 +42,4 @@
 | [ADR-155](../../../record/decisions.d/ADR-155.md) | A run started by hand can do what a push or the schedule does | luria's CI, and the docs workflow `luria init` scaffolds, take two inputs when started by hand. `docs`, on by default, runs docs-generate and docs-lint as a push to the default branch does, on that branch only. `collect`, off by default, runs the weekly collection, after docs-generate and from the branch tip. Rejected: a separate workflow per job, which duplicates the jobs it would replace; and running every job on any manual run, which commits a collection nobody asked for. | Active |
 | [ADR-164](../../../record/decisions.d/ADR-164.md) | Checking an identifier against a third party is a component a record opts into, not part of core | The check that an `arxiv:` or `doi:` names the paper its document claims was baked into core. Its settings sat in `lint` and on every remote, and core lint opened sockets by default. It now ships as `luria-sources`, a package a record names under `extensions:`. Core loads it by entry point and gives its classes the seat core's own have. Rejected: switching the network default off and keeping the code, an extension that activates by being installed, and a plugin API wide enough to add commands to `luria`. | Active |
 | [ADR-189](../../../record/decisions.d/ADR-189.md) | Schemes allocate at merge unless they say otherwise | A scheme that names no `allocate:` now files under a temporary code, and `luria concretize` numbers it where merges serialize; `allocate: filing` keeps numbering on the spot. The generate action fails a default-branch run that finds a temporary code even when it was not asked to concretize, so a record whose workflow never numbers hears about it. Rejected: leaving `filing` the default, which makes every record collide once before it opts in; and having `luria init` write `allocate: merge`, which helps only new records and only the schemes the scaffold declares. | Proposed |
+| [ADR-192](../../../record/decisions.d/ADR-192.md) | luria and the records it scaffolds run mantle's main, unpinned | luria's CI and Pages, and the workflows `luria init` writes, use `dmarx/mantle@main`, so a change to mantle reaches them on their next run and not by a pull request that moves a commit. It mirrors mantle's own choice to run luria's latest release. Rejected: unpinning luria alone and leaving new records pinned, and waiting for mantle to have releases. | Active |
