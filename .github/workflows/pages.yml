@@ -1,8 +1,8 @@
 # Luria publishes its own record (ADR-009, ADR-178) with mantle's site
 # action, the one adopters get (ADR-171): luria builds no site since 3.0. The
 # action exports the record with this checkout's own luria (`luria: -e .`),
-# so the site is read by the luria that wrote it, not by mantle's pin. The
-# pin is mantle's commit, the same one CI's publish step uses.
+# so the site is read by the luria that wrote it, not by mantle's own. mantle
+# is its main as it stands when this runs, as in CI's publish step.
 #
 # The site is built from the committed views, so it builds after the job that
 # commits them: `workflow_run` fires when the CI workflow completes on the
@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: "22"
       - id: site
-        uses: dmarx/mantle@8e209b57048528caae1766fc16f6ed746b11cdcd
+        uses: dmarx/mantle@main
         with:
           luria: -e .
       - uses: actions/upload-pages-artifact@v3
