@@ -28,8 +28,8 @@ Two shapes, and the difference is about rendering, not about truth:
 - `relation` is the **spine**. A extends B means B came first, so the page
   nests A under B and the section reads oldest first.
 - `sibling` is the **cross-link**, rendered "alongside" — a rival that
-  succeeds nothing still belongs in the family, and joins the component
-  through it.
+  succeeds nothing still belongs in the family, and shows there through it.
+  One from another family shows in both, and the two stay apart (#210).
 
 Both are read through `relations.edges()`, which unions a relation with its
 declared converse. That is why a one-sided declaration renders correctly
@@ -66,7 +66,7 @@ from . import pattern_rules, relations
 @dataclass
 class Line:
     """One weakly-connected sequence: an ordered spine, plus the documents
-    attached to it only by a cross-link."""
+    attached to it by a cross-link, which may be on another line's spine."""
     spine: list[Adr] = field(default_factory=list)
     alongside: list[Adr] = field(default_factory=list)
     # Each spine member's distance from a root, for the rendered nesting.
@@ -233,27 +233,56 @@ def lines_of(chain) -> list[Line]:
     """Every sequence in one chain, spines ordered oldest first.
 
     A document is on the spine when it extends something or something
-    extends it; one attached only by a cross-link renders alongside. Both
+    extends it; one attached by a cross-link renders alongside. Both
     the page and `walk()` come through here, so the view and the query
     cannot disagree about what a line contains."""
     docs, spine, cross, via = _load(chain)
-    neighbours: dict[str, set[str]] = {c: set() for c in docs}
-    for code in docs:
-        for other in spine[code] + cross[code]:
-            neighbours[code].add(other)
-            neighbours[other].add(code)
     out: list[Line] = []
-    for group in _components(sorted(docs), neighbours):
-        depth = _depths(group, spine)
-        order, under, also = _order(group, spine, depth)
-        line = Line(depth=depth, under=under, also=also,
-                    via={edge: fields for edge, fields in via.items()
-                         if edge[0] in group})
-        for code in order:
-            on_spine = bool(spine[code]) or any(code in spine[o] for o in group)
-            (line.spine if on_spine else line.alongside).append(docs[code])
-        out.append(line)
+    for family, guests in _families(docs, spine, cross):
+        depth = _depths(family, spine)
+        order, under, also = _order(family, spine, depth)
+        out.append(Line(spine=[docs[c] for c in order],
+                        alongside=[docs[c] for c in guests],
+                        depth=depth, under=under, also=also,
+                        via={edge: fields for edge, fields in via.items()
+                             if edge[0] in family}))
     return out
+
+
+def _families(docs, spine: dict[str, list[str]], cross: dict[str, list[str]]
+              ) -> list[tuple[list[str], list[str]]]:
+    """(spine members, documents alongside) for each line (#210).
+
+    The spine alone makes a family. A document on no spine stands alongside
+    in every family it is a sibling of, with whatever else it is joined to
+    off any spine; a document on another family's spine stands alongside by
+    itself. So a comparison across two families shows in both and joins
+    neither. Siblings touching no family are a line of their own."""
+    def joined(held, keep) -> dict[str, set[str]]:
+        near: dict[str, set[str]] = {c: set() for c in docs}
+        for code, others in held.items():
+            for other in others:
+                if keep(code) and keep(other):
+                    near[code].add(other)
+                    near[other].add(code)
+        return near
+    succeeds = joined(spine, lambda c: True)
+    on_spine = {c for c in docs if succeeds[c]}
+    beside = joined(cross, lambda c: True)
+    off = joined(cross, lambda c: c not in on_spine)
+    loners = {c: g for g in _components(sorted(docs), off) for c in g}
+    out, placed = [], set()
+    for family in _components(sorted(docs), succeeds):
+        guests: set[str] = set()
+        for code in family:
+            for other in beside[code] - set(family):
+                guests.update([other] if other in on_spine
+                              else loners.get(other, [other]))
+        placed |= guests
+        out.append((family, sorted(guests)))
+    out += [([], group) for group in _components(sorted(docs), off)
+            if not placed & set(group)]
+    return sorted(out, key=lambda line: min(line[0] or line[1]))
 
 
 def walk() -> list[Line]:
