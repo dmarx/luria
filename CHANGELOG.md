@@ -5,6 +5,122 @@ Assembled from `changelog.d/` fragments on a cadence — never hand-edited
 
 <!-- luria-insert-here -->
 
+## 3.5.0 — 2027-01-02
+
+### Breaking
+
+- `luria lint` fails a scheme document whose `title:` cites a code, this
+  project's or a remote's. Reword the title and its heading, or put the code in
+  backticks if it is only mentioned; cite it in the body or a reference field.
+  Journal titles are not checked ([ADR-190](record/decisions.d/ADR-190.md), [#393](https://github.com/dmarx/luria/issues/393)).
+
+### Changed
+
+- The workflows `luria init` writes run mantle's `main` and not a commit of
+  it, so a record's site and published files follow mantle without an edit. To
+  move a record made before this, change `dmarx/mantle@COMMIT` to
+  `dmarx/mantle@main` in `pages.yml`, and `dmarx/mantle/publish@COMMIT` to
+  `dmarx/mantle/publish@main` in `docs.yml` ([ADR-192](record/decisions.d/ADR-192.md)).
+
+### Changed
+
+- A `sibling` no longer joins two lines of a chain into one. A rival that is a
+  step in another line stands alongside in both, and the lines stay separate.
+  One on no line stands alongside in each it is compared with. A line's
+  `invariant` no longer counts a rival from another line; the edge between them
+  is still checked ([ADR-191](record/decisions.d/ADR-191.md), [#210](https://github.com/dmarx/luria/issues/210)). The chain page follows with mantle's own change.
+
+### Fixed
+
+- `luria ack` no longer disarms a directive already above the line it
+  acknowledges. Acknowledging a second code on a line used to put the first
+  directive out of reach, so its finding came back. The two now share a line,
+  and in code, where a comment runs to the end of its line, the second code
+  joins the first directive.
+
+### Changed
+
+- A field may be declared with only a `blurb` or `label`. The record
+  description lists it as optional and says what it is for, and nothing checks
+  it. It used to be refused unless it also carried a constraint ([#319](https://github.com/dmarx/luria/issues/319)).
+- The template check no longer reports a list in an untyped field, which may
+  hold any value.
+
+### Fixed
+
+- A command that edits `luria.yaml` or `views.yaml` keeps the file's own
+  indentation. `luria upgrade` and `luria migrate` used to rewrite every line of
+  a file indented any other way than luria's, burying the change in the diff. A
+  file that mixes styles comes out in the one it uses most ([#523](https://github.com/dmarx/luria/issues/523)).
+
+### Fixed
+
+- A `luria.yaml` of the wrong shape is refused by name instead of crashing: a
+  scheme with no `dir:`, a journal with no `output:`, an entry with nothing
+  under it, or a table written as a list ([#330](https://github.com/dmarx/luria/issues/330)).
+- A family or settings table with nothing under it, as when every entry is
+  commented out, reads as an empty one instead of crashing. `remotes:` alone
+  declares no remotes.
+
+### Fixed
+
+- `luria new` leaves out a derived field the template carries. Its value comes
+  from another field, so every document filed from such a template started in
+  violation ([#235](https://github.com/dmarx/luria/issues/235)).
+- `luria init` no longer writes a workflow that cites one of luria's own
+  decisions as if it were the new record's, which `luria ack` then listed
+  as an unresolved code.
+
+### Fixed
+
+- `luria ack` writes a directive only where it is read as a comment. A citation
+  in frontmatter gets a `#` comment above its field, where `<!-- -->` used to
+  become part of the value or break the YAML ([#321](https://github.com/dmarx/luria/issues/321)). One inside a docstring or
+  a fenced block is named and left alone, where `#` used to be written into
+  the text and acknowledge nothing ([#320](https://github.com/dmarx/luria/issues/320)).
+- `luria ack --scope file` keeps a shebang and a coding line first.
+
+### Fixed
+
+- The repair no longer links a code in the heading that copies `title:`, which
+  made the two disagree and failed the next lint ([#393](https://github.com/dmarx/luria/issues/393)).
+
+### Changed
+
+- `luria new` accepts an issue number in a title, which it refused along with
+  codes.
+
+### Changed
+
+- `luria init` scaffolds a `code` role that names `views.yaml`, and
+  `luria upgrade check-bundles` writes one where the file exists. Its blurbs
+  and comments cite the record, but no role read it, so a wrong code there went
+  unreported and `luria concretize` left temporary codes in it. A record
+  already on roles adds `views.yaml` to the `paths:` of a role with
+  `checks: code` ([#510](https://github.com/dmarx/luria/issues/510)).
+
+### Fixed
+
+- `luria new` files `--title`, `--summary`, `--status` and `--body` exactly as
+  typed. Fire read each as a Python literal, so `--title "One, two"` crashed
+  for a scheme document and titled a journal entry `('One', 'two')`; now the
+  shell's quotes are all it takes. `--tags` and declared fields still take a
+  comma-separated list.
+- A title holding both kinds of quote, or a backslash, is written as valid
+  YAML; it used to be written with Python's escaping ([#522](https://github.com/dmarx/luria/issues/522)).
+
+### Fixed
+
+- A field's `default` is read by everything that reasons over the record's
+  facts: reported patterns and their comparisons, `coverage:` rules, shared
+  fields (`invariant`), and a record's own programs under `logic:`. A document
+  that left the field out was missing from all of them, so a pattern such as
+  `(c:CLAIM {retention: 'unreviewed'})` matched nothing when every document
+  relied on the default ([#410](https://github.com/dmarx/luria/issues/410)).
+  A record with such a field may see new pattern rows, or a coverage finding
+  clear. `luria export`'s `fields` table still holds only what each document
+  wrote.
+
 ## 3.4.1 — 2027-01-01
 
 ### Breaking
